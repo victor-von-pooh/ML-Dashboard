@@ -48,9 +48,6 @@ export interface StageAppProps {
   onProgressChange?: () => void
 }
 
-/** 何もしない関数 */
-function noop(): void {}
-
 /** 部品ごとの TanStack Query の client */
 function makeQueryClient(): QueryClient {
   return new QueryClient({
@@ -232,6 +229,11 @@ export function StageApp({
     reported.current = undefined
     return own
   }, [])
+  // 段階の物が変わったら, 部品の進みの読みを古くしてから (単独でも) 殻に知らせる
+  const progressChange = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['progress'] })
+    onProgressChange?.()
+  }, [queryClient, onProgressChange])
   const stage = useMemo<StageValue>(
     () => ({
       project,
@@ -239,9 +241,9 @@ export function StageApp({
       embedded,
       onStageChange,
       nextStage,
-      onProgressChange: onProgressChange ?? noop,
+      onProgressChange: progressChange,
     }),
-    [project, report, embedded, onStageChange, nextStage, onProgressChange],
+    [project, report, embedded, onStageChange, nextStage, progressChange],
   )
   return (
     <ThemeProvider readOnly={embedded}>

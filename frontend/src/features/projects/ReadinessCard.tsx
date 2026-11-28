@@ -14,7 +14,9 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { EnvironmentJob, ProjectReadiness } from '../../api/client'
 import {
+  useBlockedBack,
   useEnvironmentJob,
+  useProblemProject,
   useReadiness,
   useRecheckReadiness,
   useStartEnvironmentJob,
@@ -27,6 +29,7 @@ import {
   type ReadinessState,
 } from '../../lib/readiness'
 import { safeUrl } from '../../lib/requirements'
+import { STAGE_NAMES, useStage, type StageKey } from '../../lib/stage'
 
 const STATE: Record<ReadinessState, { icon: LucideIcon; label: string; className: string }> = {
   ok: { icon: CheckCircle2, label: 'そろっている', className: 'text-good-text' },
@@ -42,6 +45,11 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
   const job = useEnvironmentJob(projectId)
   const start = useStartEnvironmentJob(projectId)
   const [confirming, setConfirming] = useState(false)
+  // 殻で選んだ問題がこのプロジェクトを記録しているときだけ, 進みの戻る段階のボタンを出す
+  const { project: problemId, onStageChange } = useStage()
+  const problem = useProblemProject(problemId)
+  const own = problemId !== null && problem.data?.project_id === projectId
+  const back = useBlockedBack(own ? problemId : null)
   // 読み込む前だけ準備の結果のジョブを使う (読めない間に古い実行中を出し続けないため)
   const currentJob = job.isPending ? (readiness.data?.job ?? null) : (job.data ?? null)
   const running = currentJob?.status === 'running'
@@ -87,6 +95,8 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
           }}
           starting={start.isPending}
           startError={start.error}
+          back={back}
+          onBack={onStageChange}
           recheckError={recheck.error}
         />
       )}
@@ -104,6 +114,8 @@ function ReadinessBody({
   onStart,
   starting,
   startError,
+  back,
+  onBack,
   recheckError,
 }: {
   readiness: ProjectReadiness
@@ -115,6 +127,9 @@ function ReadinessBody({
   onStart: () => void
   starting: boolean
   startError: Error | null
+  /** 進みが blocked のときに戻る段階 (戻らないなら null) */
+  back: StageKey | null
+  onBack: ((stage: StageKey) => void) | undefined
   recheckError: Error | null
 }) {
   const items = readinessItems(readiness)
@@ -147,6 +162,12 @@ function ReadinessBody({
                   <p className="font-mono text-xs break-all text-ink-3">{item.detail}</p>
                 )}
                 {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
+                {/* 進みの戻る段階 (back) と同じ項目にだけ. 項目の文との食い違いは back を正とする */}
+                {back !== null && item.stage === back && onBack && (
+                  <Button className="mt-1" onClick={() => onBack(back)}>
+                    {STAGE_NAMES[back]}の段階へ
+                  </Button>
+                )}
               </div>
             </li>
           )

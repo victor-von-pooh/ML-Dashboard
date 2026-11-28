@@ -13,6 +13,7 @@ export type RecordedProjects = Schemas['RecordedProjects']
 export type ProblemTraining = Schemas['ProblemTraining']
 export type ProblemTrainings = Schemas['ProblemTrainings']
 export type ProblemProject = Schemas['ProblemProject']
+export type StageProgress = Schemas['StageProgress']
 export type RunSummary = Schemas['RunSummary']
 export type RunDetail = Schemas['RunDetail']
 export type RunModelSpec = Schemas['RunModelSpec']
@@ -173,6 +174,9 @@ export function createApi(base: string) {
     /** 識別子の問題の設定と, 記録したプロジェクトとの対応 (置き場に無ければ 404) */
     problemProject: (problemId: string) =>
       request<ProblemProject>(`${base}/problems/${encodeURIComponent(problemId)}/project`),
+    /** 学習・評価の段階の進みを問題の単位で読む (問題が無ければ 404, 壊れていれば 422) */
+    getProgress: (problemId: string) =>
+      request<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),
     /** 問題の設定ごとの学習で監視する指標と向き (ML-Quest が無ければ 501) */
     problemTrainings: () => request<ProblemTrainings>(`${base}/problems/training`),
     listRuns: (projectId: string) =>

@@ -3,8 +3,9 @@ import { useId } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { ApiError } from '../../api/client'
-import { useAddProject, useProblemProject } from '../../api/hooks'
+import { useAddProject, useBlockedBack, useProblemProject } from '../../api/hooks'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
+import { STAGE_NAMES, useStage } from '../../lib/stage'
 
 // リンクをボタンと同じ見た目にする
 const linkClass =
@@ -28,6 +29,8 @@ export function SelectedProblem({
 }) {
   const problem = useProblemProject(problemId)
   const add = useAddProject()
+  const { onStageChange } = useStage()
+  const back = useBlockedBack(problemId)
   const navigate = useNavigate()
   const pathLabelId = useId()
   const data = problem.data
@@ -84,6 +87,12 @@ export function SelectedProblem({
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
                 <span className="break-all">{data.reason}</span>
               </p>
+            )}
+            {/* 記録が無いか記録の場所に無いとき (進みの back が problem) は問題の設定の段階へ戻す */}
+            {back === 'problem' && onStageChange && (
+              <Button variant="primary" onClick={() => onStageChange('problem')}>
+                {STAGE_NAMES.problem}の段階へ
+              </Button>
             )}
             {data.project_id && (
               <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useStage } from '../lib/stage'
+import { asStageKey, useStage, type StageKey } from '../lib/stage'
 import { useApi, type BatchInfo, type EstimateRequest, type JobInfo, type RunNote } from './client'
 
 export const keys = {
@@ -11,6 +11,8 @@ export const keys = {
   problemTrainings: ['problems', 'training'] as const,
   problemProjects: ['problems', 'problem'] as const,
   problemProject: (problemId: string) => ['problems', 'problem', problemId] as const,
+  /** 部品の進みの読み (殻の知らせの後に頭の ['progress'] で読み直す) */
+  progress: (problemId: string) => ['progress', problemId] as const,
   project: (id: string) => ['projects', id] as const,
   runs: (projectId: string) => ['projects', projectId, 'runs'] as const,
   run: (projectId: string, runId: string) => ['projects', projectId, 'run', runId] as const,
@@ -208,6 +210,26 @@ export function useProblemProject(problemId: string | null) {
     queryFn: () => api.problemProject(problemId ?? ''),
     enabled: problemId !== null,
   })
+}
+
+/**
+ * 殻で選んだ問題の進みが blocked のときの, 戻る段階の鍵 (戻れないときは null)
+ *
+ * 条件と戻る段階は GET /api/progress の state と back をそのまま使う. 殻が onStageChange を
+ * 渡していない (単独) ときは読まない. 読めない (404, 422) ときと知らない鍵のときは null
+ */
+export function useBlockedBack(problemId: string | null): StageKey | null {
+  const api = useApi()
+  const { onStageChange } = useStage()
+  const progress = useQuery({
+    queryKey: keys.progress(problemId ?? ''),
+    queryFn: () => api.getProgress(problemId ?? ''),
+    enabled: problemId !== null && onStageChange !== undefined,
+  })
+  // 読み直しに失敗したら古い値でボタンを出さない
+  if (onStageChange === undefined || progress.isError || progress.data?.state !== 'blocked')
+    return null
+  return asStageKey(progress.data.back)
 }
 
 /** 問題の設定ごとの学習で監視する指標と向き (ML-Quest が無い場合は読み直さない) */
@@ -561,7 +583,11 @@ export function useRecheckReadiness(projectId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: () => api.getReadiness(projectId, true),
-    onSuccess: (readiness) => client.setQueryData(keys.readiness(projectId), readiness),
+    onSuccess: (readiness) => {
+      client.setQueryData(keys.readiness(projectId), readiness)
+      // 準備を確かめ直したら, 戻る段階の元の進みも読み直す
+      return client.invalidateQueries({ queryKey: ['progress'] })
+    },
   })
 }
 

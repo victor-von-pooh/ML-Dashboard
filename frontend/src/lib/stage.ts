@@ -34,6 +34,11 @@ export function nextStepText(
   return `次にすること: ${STAGE_NAMES[stage.nextStage]}の段階へ進みます. ${usage}`
 }
 
+/** 文字列を段階の鍵に絞る (知らない鍵は null) */
+export function asStageKey(value: string | null | undefined): StageKey | null {
+  return value != null && Object.hasOwn(STAGE_NAMES, value) ? (value as StageKey) : null
+}
+
 /** 根の部品が受け取った, 殻とのやり取り (単独では選びを持たず, 知らせはどこにも届かない) */
 export interface StageValue {
   /** 殻で選んだ問題の識別子 (null は選んでいない) */
