@@ -1,4 +1,5 @@
 import type { ConfigPath, EnvironmentJob, ProjectReadiness } from '../api/client'
+import type { StageKey } from './stage'
 
 /**
  * 準備の 1 項目の状態. ok = そろっている, missing = 足りない, unknown = 分からない,
@@ -14,6 +15,8 @@ export type ReadinessItem = {
   hint?: string
   // 辿った先のパスか Python
   detail?: string
+  // 足りない物を置く段階 (進みの戻る段階と合うときに, 戻るボタンを出す)
+  stage?: StageKey
 }
 
 /** config に書いたパスの項目 */
@@ -114,16 +117,22 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
 
 /** 学習の準備の項目 (データセット, モデルの定義, 環境の順) */
 export function readinessItems(readiness: ProjectReadiness): ReadinessItem[] {
-  const items = [
-    pathItem(
-      'データセット',
-      readiness.dataset,
-      'データの分析の段階でデータセットをこの場所に書き出します',
-    ),
+  const items: ReadinessItem[] = [
+    {
+      ...pathItem(
+        'データセット',
+        readiness.dataset,
+        'データの分析の段階でデータセットをこの場所に書き出します',
+      ),
+      stage: 'data',
+    },
   ]
   if (readiness.model_spec) {
     const hint = 'モデルの作成・選定の段階で定義をこの場所に置きます'
-    const item = pathItem('モデルの定義', readiness.model_spec, hint)
+    const item: ReadinessItem = {
+      ...pathItem('モデルの定義', readiness.model_spec, hint),
+      stage: 'model',
+    }
     // 仮のモデルの目印があれば, 無くても学習は止めず知らせるだけ
     items.push(
       readiness.model_placeholder && item.state === 'missing'
