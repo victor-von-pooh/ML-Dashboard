@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { useStage } from '../lib/stage'
 import { useApi, type BatchInfo, type EstimateRequest, type JobInfo, type RunNote } from './client'
 
 export const keys = {
@@ -145,42 +146,51 @@ export function useLog(projectId: string, runId: string, enabled: boolean) {
 export function useAddProject() {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: api.addProject,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: () => {
+      onProgressChange()
+      return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
         // 殻で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
-      ]),
+      ])
+    },
   })
 }
 
 export function useRemoveProject() {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: api.removeProject,
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: () => {
+      onProgressChange()
+      return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
         // 殻で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
-      ]),
+      ])
+    },
   })
 }
 
 export function useMoveProject() {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: ({ id, path }: { id: string; path: string }) => api.moveProject(id, path),
-    onSuccess: () =>
-      Promise.all([
+    onSuccess: () => {
+      onProgressChange()
+      return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
         // 殻で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
-      ]),
+      ])
+    },
   })
 }
 
@@ -258,18 +268,26 @@ export function useValidateConfig(projectId: string) {
 export function useCreateJob(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: (body: Parameters<typeof api.createJob>[1]) => api.createJob(projectId, body),
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.jobs }),
+    onSuccess: () => {
+      onProgressChange()
+      return client.invalidateQueries({ queryKey: keys.jobs })
+    },
   })
 }
 
 export function useRerunJob() {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: api.rerunJob,
-    onSuccess: () => client.invalidateQueries({ queryKey: keys.jobs }),
+    onSuccess: () => {
+      onProgressChange()
+      return client.invalidateQueries({ queryKey: keys.jobs })
+    },
   })
 }
 
@@ -317,6 +335,26 @@ function useRefreshOnJobChange(jobs: JobInfo[] | undefined) {
       void client.invalidateQueries({ queryKey: keys.runs(projectId) })
     }
   }, [client, jobs])
+}
+
+/**
+ * 実行中だったジョブが終わった (完了, 失敗, 中断) と画面が知った時点で, 殻に 1 度だけ知らせる
+ *
+ * 画面に 1 つだけ置く (サイドバーとメニューが各々ジョブの一覧を見るので, 重ねて呼ばないため).
+ * 起動は起動の操作で知らせ, 止める操作もここで (状態が変わったときに) 知らせる
+ */
+export function useNotifyJobEnd() {
+  const { onProgressChange } = useStage()
+  const jobs = useJobs().data
+  const running = useRef<Set<string> | null>(null)
+  useEffect(() => {
+    if (!jobs) return
+    const before = running.current
+    running.current = new Set(jobs.filter((job) => job.status === 'running').map((job) => job.id))
+    // 最初の読み込みは比べる相手が無いので, 覚えるだけ
+    if (before === null) return
+    if (jobs.some((job) => before.has(job.id) && job.status !== 'running')) onProgressChange()
+  }, [jobs, onProgressChange])
 }
 
 export function useJob(jobId: string) {
@@ -555,9 +593,11 @@ export function useBatches() {
 export function useCreateBatch(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: (body: Parameters<typeof api.createBatch>[1]) => api.createBatch(projectId, body),
     onSuccess: () => {
+      onProgressChange()
       void client.invalidateQueries({ queryKey: keys.batches })
       void client.invalidateQueries({ queryKey: keys.jobs })
     },

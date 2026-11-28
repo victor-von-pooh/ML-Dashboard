@@ -1,8 +1,8 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { JobInfo, ProjectDetail, RunDetail } from '../../api/client'
-import { StageApp } from '../../StageApp'
+import { StageApp, type StageAppProps } from '../../StageApp'
 
 const RUN_ID = 'demo/2026-11-28/10-00-00'
 // ジョブの無い (端末から起動した) 別の実験
@@ -130,7 +130,13 @@ function stubApi(base: string, state: ApiState) {
 }
 
 /** 経路 path (basename の下) を開いて根の部品を描く */
-function renderAt(path: string, basename = '', apiBase = '/api', embedded = false) {
+function renderAt(
+  path: string,
+  basename = '',
+  apiBase = '/api',
+  embedded = false,
+  extra: Partial<StageAppProps> = {},
+) {
   window.history.pushState({}, '', `${basename}${path}`)
   render(
     <StageApp
@@ -140,6 +146,7 @@ function renderAt(path: string, basename = '', apiBase = '/api', embedded = fals
       onProjectChange={() => {}}
       onProjectsChange={() => {}}
       embedded={embedded}
+      {...extra}
     />,
   )
 }
@@ -265,5 +272,46 @@ describe('実験の詳細の次の段階への案内', () => {
     })
     expect(await screen.findByText(/実験の一覧から登録/, {}, SLOW)).toBeInTheDocument()
     expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument()
+  })
+
+  describe('次の段階へのボタン', () => {
+    /** 殻の下で一式のある実験の詳細を開く */
+    async function openShell(extra: Partial<StageAppProps>) {
+      stubApi('/api/train', { jobs: [], bundle: true, runGate: null })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, extra)
+      return screen.findByText(/実験の一覧から登録/, {}, SLOW)
+    }
+
+    it('nextStage があれば段階の名前のボタンと文を出し, 押すとその鍵で onStageChange を呼ぶ', async () => {
+      const onStageChange = vi.fn()
+      await openShell({ onStageChange, nextStage: 'infer' })
+      expect(screen.getByText(/次にすること: 推論の段階へ進みます/)).toBeInTheDocument()
+      expect(onStageChange).not.toHaveBeenCalled()
+      fireEvent.click(screen.getByRole('button', { name: '推論の段階へ' }))
+      expect(onStageChange).toHaveBeenCalledWith('infer')
+      expect(onStageChange).toHaveBeenCalledTimes(1)
+    })
+
+    it('nextStage が null ならボタンを出さず, 後ろに要る段階が無い文を出す', async () => {
+      stubApi('/api/train', { jobs: [], bundle: true, runGate: null })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: null,
+      })
+      expect(await screen.findByText(/後ろに要る段階はありません/, {}, SLOW)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
+      expect(screen.queryByText(/実験の一覧から登録/)).toBeNull()
+    })
+
+    it('nextStage が undefined か単独ならボタンを出さず, 今の文だけを出す', async () => {
+      await openShell({ onStageChange: vi.fn() })
+      expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
+      expect(screen.queryByText(/後ろに要る段階はありません/)).toBeNull()
+      expect(screen.queryByText(/次にすること/)).toBeNull()
+      cleanup()
+      await openShell({ nextStage: 'infer' })
+      expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
+      expect(screen.queryByText(/次にすること/)).toBeNull()
+    })
   })
 })

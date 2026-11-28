@@ -29,6 +29,7 @@ import { groupImageSeries } from '../../lib/images'
 import { validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { jobStatus } from '../../lib/progress'
+import { nextStepText, STAGE_NAMES, useStage } from '../../lib/stage'
 import type { RunFile } from '../../api/client'
 import { EvaluationsTab } from './EvaluationsTab'
 import { PolicyTab } from './PolicyTab'
@@ -522,15 +523,24 @@ function NextStageNote({
   hasModel: boolean
   path: string | null
 }) {
+  const stage = useStage()
+  const { onStageChange, nextStage } = stage
+  // 殻の下で次の段階があるときだけボタンを出す (null と単独では文だけ)
+  const target = onStageChange !== undefined && nextStage ? nextStage : null
+  const usage =
+    (hasBundle
+      ? 'この実験は推論の一式 (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'
+      : '推論の段階の「学習の結果から作る」で, この実験のディレクトリ (重み) と, 写したモデルの定義 (model_spec.yaml) を選びます.') +
+    (hasModel ? ' プロジェクトの default の config の model.spec は変わりません.' : '')
   return (
-    <details className="mb-4 text-xs text-ink-3">
+    <details className="mb-4 text-xs text-ink-3" open={target !== null}>
       <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>
-      <p className="mt-1">
-        {hasBundle
-          ? 'この実験は推論の一式 (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'
-          : '推論の段階の「学習の結果から作る」で, この実験のディレクトリ (重み) と, 写したモデルの定義 (model_spec.yaml) を選びます.'}
-        {hasModel && ' プロジェクトの default の config の model.spec は変わりません.'}
-      </p>
+      <p className="mt-1">{nextStepText(stage, usage)}</p>
+      {target !== null && (
+        <Button variant="primary" className="mt-2" onClick={() => onStageChange?.(target)}>
+          {STAGE_NAMES[target]}の段階へ
+        </Button>
+      )}
       {path && (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span>実験のディレクトリ:</span>
