@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { ProblemProject, ProjectReadiness, StageProgress } from '../../api/client'
@@ -48,14 +48,19 @@ const READINESS = {
 } as unknown as ProjectReadiness
 
 /** 進みの答え (数は 404 か 422 の状態) */
-function stubApi(progress: StageProgress | number, problem: ProblemProject = PROBLEM) {
+function stubApi(
+  progress: StageProgress | number | (() => StageProgress | number),
+  problem: ProblemProject = PROBLEM,
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     const path = decodeURIComponent(url.split('?')[0]!.replace(/^\/api/, ''))
-    if (path === '/progress')
-      return typeof progress === 'number'
-        ? Response.json({ detail: 'x' }, { status: progress })
-        : Response.json(progress)
+    if (path === '/progress') {
+      const now = typeof progress === 'function' ? progress() : progress
+      return typeof now === 'number'
+        ? Response.json({ detail: 'x' }, { status: now })
+        : Response.json(now)
+    }
     if (path === '/problems/prob1/project') return Response.json(problem)
     if (path === '/projects/p1/readiness') return Response.json(READINESS)
     if (path === '/projects/p1/environment') return Response.json(null)
@@ -85,6 +90,18 @@ function renderAt(path: string, extra: Partial<StageAppProps> = {}) {
 }
 
 const SLOW = { timeout: 5000 }
+
+/** 進みを読んだ回数 */
+function progressCalls(fetchMock: ReturnType<typeof stubApi>): number {
+  return fetchMock.mock.calls.filter(([url]) => String(url).includes('/progress')).length
+}
+
+/** 応答を処理し終わるまで待つ (否定の確かめの前に) */
+async function settle() {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 100))
+  })
+}
 const blocked = (back: StageProgress['back']): StageProgress => ({
   state: 'blocked',
   summary: '足りません',
@@ -141,37 +158,49 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     const fetchMock = stubApi(blocked('problem'))
     renderAt('/')
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
+    await settle()
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
-    expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/progress'))).toBe(false)
+    expect(progressCalls(fetchMock)).toBe(0)
   })
 
   it.each([404, 422])('進みを読めない (%i) ときはボタンを出さない', async (status) => {
     const fetchMock = stubApi(status)
     renderAt('/', { onStageChange: vi.fn() })
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
-    await vi.waitFor(() =>
-      expect(fetchMock.mock.calls.some(([url]) => String(url).includes('/progress'))).toBe(true),
-    )
+    await vi.waitFor(() => expect(progressCalls(fetchMock)).toBeGreaterThan(0))
+    await settle()
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
   })
 
-  it('blocked でないときと, 知らない鍵のときはボタンを出さない', async () => {
-    stubApi({ state: 'done', summary: 'ok', back: null })
+  it.each([
+    ['blocked でない', { state: 'done', summary: 'ok', back: null } as StageProgress],
+    ['知らない鍵', { state: 'blocked', summary: 'x', back: 'other' } as unknown as StageProgress],
+  ])('進みが %s ときはボタンを出さない', async (_name, progress) => {
+    const fetchMock = stubApi(progress)
     renderAt('/', { onStageChange: vi.fn() })
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
-    cleanup()
-    stubApi({ state: 'blocked', summary: 'x', back: 'other' as 'data' })
-    renderAt('/', { onStageChange: vi.fn() })
-    expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
+    await vi.waitFor(() => expect(progressCalls(fetchMock)).toBeGreaterThan(0))
+    await settle()
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
   })
 
-  it('殻で選んだ問題が別のプロジェクトを記録していれば, 学習の準備にボタンを出さない', async () => {
-    stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
+  it('一度出たボタンは, 読み直しが失敗したら消える', async () => {
+    let answer: StageProgress | number = blocked('data')
+    stubApi(() => answer)
+    renderAt('/projects/p1', { onStageChange: vi.fn() })
+    await screen.findByRole('button', { name: 'データの分析の段階へ' }, SLOW)
+    answer = 422
+    fireEvent.click(screen.getByRole('button', { name: '確かめ直す' }))
+    await vi.waitFor(() => expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull())
+  })
+
+  it('殻で選んだ問題が別のプロジェクトを記録していれば, 進みを読まずボタンを出さない', async () => {
+    const fetchMock = stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
     renderAt('/projects/p1', { onStageChange: vi.fn() })
     expect(await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)).toBeInTheDocument()
     await vi.waitFor(() => expect(screen.getByText('データセット')).toBeInTheDocument())
+    await settle()
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
+    expect(progressCalls(fetchMock)).toBe(0)
   })
 })

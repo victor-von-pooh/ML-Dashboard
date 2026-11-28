@@ -48,8 +48,6 @@ export interface StageAppProps {
   onProgressChange?: () => void
 }
 
-/** 何もしない関数 */
-
 /** 部品ごとの TanStack Query の client */
 function makeQueryClient(): QueryClient {
   return new QueryClient({

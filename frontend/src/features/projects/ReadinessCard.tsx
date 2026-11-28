@@ -163,9 +163,9 @@ function ReadinessBody({
                 )}
                 {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
                 {/* 進みの戻る段階 (back) と同じ項目にだけ. 項目の文との食い違いは back を正とする */}
-                {item.stage !== undefined && item.stage === back && onBack && (
-                  <Button className="mt-1" onClick={() => onBack(item.stage as StageKey)}>
-                    {STAGE_NAMES[item.stage]}の段階へ
+                {back !== null && item.stage === back && onBack && (
+                  <Button className="mt-1" onClick={() => onBack(back)}>
+                    {STAGE_NAMES[back]}の段階へ
                   </Button>
                 )}
               </div>

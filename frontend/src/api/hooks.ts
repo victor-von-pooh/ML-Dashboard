@@ -226,7 +226,9 @@ export function useBlockedBack(problemId: string | null): StageKey | null {
     queryFn: () => api.getProgress(problemId ?? ''),
     enabled: problemId !== null && onStageChange !== undefined,
   })
-  if (onStageChange === undefined || progress.data?.state !== 'blocked') return null
+  // 読み直しに失敗したら古い値でボタンを出さない
+  if (onStageChange === undefined || progress.isError || progress.data?.state !== 'blocked')
+    return null
   return asStageKey(progress.data.back)
 }
 
@@ -581,7 +583,11 @@ export function useRecheckReadiness(projectId: string) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: () => api.getReadiness(projectId, true),
-    onSuccess: (readiness) => client.setQueryData(keys.readiness(projectId), readiness),
+    onSuccess: (readiness) => {
+      client.setQueryData(keys.readiness(projectId), readiness)
+      // 準備を確かめ直したら, 戻る段階の元の進みも読み直す
+      return client.invalidateQueries({ queryKey: ['progress'] })
+    },
   })
 }
 
