@@ -37,6 +37,7 @@ function RecordedProjects({
     },
     onSuccess: (project, item) => {
       setAdded(project.name)
+      stage.onProgressChange()
       // 置き場の問題の設定から登録したので, 殻の選びをその問題の設定にする. 同じ識別子と,
       // 殻で選んだ問題も同じプロジェクトを記録している場合は知らせない (一覧は同じ
       // プロジェクトを記録した問題の設定のうち新しい 1 件だけを出すので, 殻の選びを優先する)
@@ -122,6 +123,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
   const scanErrorId = useId()
   const client = useQueryClient()
   const api = useApi()
+  const stage = useStage()
   const scan = useScanProjects()
   const [path, setPath] = useState('')
   const [candidates, setCandidates] = useState<ProjectCandidate[]>([])
@@ -149,9 +151,11 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
     setAdding(true)
     setAddError(null)
     let failed = false
+    let registered = 0
     for (const target of selected) {
       try {
         await api.addProject({ path: target })
+        registered += 1
         setSelected((previous) => {
           const next = new Set(previous)
           next.delete(target)
@@ -170,6 +174,8 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
       client.invalidateQueries({ queryKey: keys.projects, exact: true }),
       client.invalidateQueries({ queryKey: keys.problemProjects }),
     ])
+    // 1 件でも登録できたら 1 度だけ知らせる (途中で失敗しても登録済みの分は進みが変わる)
+    if (registered > 0) stage.onProgressChange()
     setAdding(false)
     if (!failed) onClose()
   }

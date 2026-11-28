@@ -12,6 +12,7 @@ import {
 import { createBrowserRouter, RouterProvider, useLocation, useNavigate } from 'react-router'
 
 import { ApiContext, ApiError, createApi } from './api/client'
+import { useNotifyJobEnd } from './api/hooks'
 import { Layout } from './components/Layout'
 import { NotFound, RouteError } from './components/RouteError'
 import { AnalysisPage } from './features/analysis/AnalysisPage'
@@ -22,7 +23,7 @@ import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RequirementsPage } from './features/requirements/RequirementsPage'
 import { RunDetailPage } from './features/run/RunDetailPage'
 import { ProjectRunsPage } from './features/runs/RunsPage'
-import { StageContext, useStage, type StageValue } from './lib/stage'
+import { StageContext, useStage, type StageKey, type StageValue } from './lib/stage'
 import { ThemeProvider } from './lib/theme'
 
 /** 学習・評価の段階の画面の根の部品の props (殻と単独で同じ形) */
@@ -39,7 +40,16 @@ export interface StageAppProps {
   onProjectsChange: () => void
   /** 殻の下に載せたか (アプリの名前と明暗の切り替えを出さず, 明暗は読むだけにする) */
   embedded: boolean
+  /** 段階をまたいで移ってほしいときに呼ぶ (単独では無い) */
+  onStageChange?: (stage: StageKey) => void
+  /** 次の段階の行き先 (null は後ろに要る段階が無い. 単独では無い) */
+  nextStage?: StageKey | null
+  /** 段階の物が変わったとき (学習を起動した, ジョブが終わった, プロジェクトを登録した, 外したなど) に呼ぶ. 単独では何もしない */
+  onProgressChange?: () => void
 }
+
+/** 何もしない関数 */
+function noop(): void {}
 
 /** 部品ごとの TanStack Query の client */
 function makeQueryClient(): QueryClient {
@@ -82,13 +92,15 @@ function FollowProject() {
     followed.current = project
     const own = reportedBack(project)
     if (first || own || path.current === '/') return
-    void navigate('/')
+    // 殻の選びに合わせた移動なので, 戻るで同じ画面に戻らないよう履歴を増やさない
+    void navigate('/', { replace: true })
   }, [project, reportedBack, navigate])
   return null
 }
 
 /** 経路の一番外の要素 (殻の選びに合わせる見張りと, サイドバーと本文の枠) */
 function StageRoot() {
+  useNotifyJobEnd()
   return (
     <>
       <FollowProject />
@@ -192,7 +204,16 @@ function useMountedRouter(basename: string): StageRouter {
  * 自分のルーター (basename の下) と TanStack Query の client を持つ. 単独では main.tsx が
  * 既定の値 (basename `""`, apiBase `/api`, project null, embedded false) で描く
  */
-export function StageApp({ basename, apiBase, project, onProjectChange, embedded }: StageAppProps) {
+export function StageApp({
+  basename,
+  apiBase,
+  project,
+  onProjectChange,
+  embedded,
+  onStageChange,
+  nextStage,
+  onProgressChange,
+}: StageAppProps) {
   const [queryClient] = useState(makeQueryClient)
   // ルーターは部品ごとに 1 つ (殻は段階を移るたびに部品を作り直す). 経路の頭は最初の値を使う
   const router = useMountedRouter(basename)
@@ -212,8 +233,15 @@ export function StageApp({ basename, apiBase, project, onProjectChange, embedded
     return own
   }, [])
   const stage = useMemo<StageValue>(
-    () => ({ project, onProjectChange: report, embedded }),
-    [project, report, embedded],
+    () => ({
+      project,
+      onProjectChange: report,
+      embedded,
+      onStageChange,
+      nextStage,
+      onProgressChange: onProgressChange ?? noop,
+    }),
+    [project, report, embedded, onStageChange, nextStage, onProgressChange],
   )
   return (
     <ThemeProvider readOnly={embedded}>

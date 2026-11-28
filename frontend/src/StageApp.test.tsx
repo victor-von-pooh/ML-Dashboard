@@ -645,6 +645,106 @@ describe('外したときの下書き', () => {
   })
 })
 
+describe('進みが変わったときの onProgressChange', () => {
+  it('学習を起動できたら 1 度呼び, 起動できなかったら呼ばない', async () => {
+    const onProgressChange = vi.fn()
+    let accept = false
+    stubApi('/api/train', async () =>
+      accept
+        ? Response.json({ id: 'j1', project_id: 'p1', status: 'running', run_id: null })
+        : Response.json({ detail: '起動しません' }, { status: 400 }),
+    )
+    renderStage('/train/projects/p1/launch', { onProgressChange })
+    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
+    const start = screen.getByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    expect(await screen.findByText('起動しません')).toBeInTheDocument()
+    expect(onProgressChange).not.toHaveBeenCalled()
+    accept = true
+    fireEvent.click(start)
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
+  })
+
+  it('登録して開くで登録できたら呼び, 登録できなかったら呼ばない', async () => {
+    const onProgressChange = vi.fn()
+    const inner = stubApi()
+    let fail = true
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      fail && String(input) === '/api/train/projects' && init?.method === 'POST'
+        ? Response.json({ detail: '登録できません' }, { status: 500 })
+        : inner(input, init),
+    )
+    renderStage('/train', { project: 'fresh', onProgressChange })
+    const card = await screen.findByRole('region', { name: '選んだ問題' })
+    const button = await within(card).findByRole('button', { name: '登録して開く' })
+    fireEvent.click(button)
+    expect(await screen.findByText('登録できません')).toBeInTheDocument()
+    expect(onProgressChange).not.toHaveBeenCalled()
+    fail = false
+    fireEvent.click(button)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
+    expect(onProgressChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('登録のダイアログの 2 経路 (記録したプロジェクトと探した場所) でそれぞれ 1 度だけ呼ぶ', async () => {
+    const onProgressChange = vi.fn()
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/projects/scan'
+        ? Response.json([{ path: '/work/found', name: 'found', registered: false }])
+        : inner(input, init),
+    )
+    renderStage('/train', { onProgressChange })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
+    // 記録したプロジェクトから
+    fireEvent.click(await screen.findByRole('button', { name: 'fresh を登録', hidden: true }))
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
+    // 探した場所から
+    fireEvent.change(
+      screen.getByRole('textbox', { name: '探すディレクトリのパス', hidden: true }),
+      {
+        target: { value: '/work' },
+      },
+    )
+    fireEvent.click(screen.getByRole('button', { name: '探す', hidden: true }))
+    fireEvent.click(await screen.findByRole('button', { name: '1 件を登録', hidden: true }))
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(2))
+  })
+
+  it('実行中だったジョブが終わったと知った時点で 1 度だけ呼ぶ', async () => {
+    const onProgressChange = vi.fn()
+    const inner = stubApi()
+    let status = 'running'
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/jobs'
+        ? Response.json([{ id: 'j1', project_id: 'p1', status, run_id: null }])
+        : inner(input, init),
+    )
+    renderStage('/train', { onProgressChange })
+    await screen.findByRole('button', { name: /実行中/ })
+    // 起動の直後や読み込みでは呼ばない
+    expect(onProgressChange).not.toHaveBeenCalled()
+    status = 'finished'
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1), { timeout: 5000 })
+    await new Promise((resolve) => setTimeout(resolve, 2000))
+    expect(onProgressChange).toHaveBeenCalledTimes(1)
+  }, 15_000)
+})
+
+describe('殻の選びに合わせた移動', () => {
+  it('履歴を増やさず置き換える', async () => {
+    stubApi()
+    const view = renderStage('/train/jobs', { project: 'sales' })
+    await screen.findByRole('heading', { name: 'ジョブ' })
+    const length = window.history.length
+    view.rerender({ project: 'fresh' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train'))
+    expect(window.history.length).toBe(length)
+  })
+})
+
 describe('狭い画面の移動のメニュー', () => {
   // jsdom は CSS の幅の切り替え (md:hidden) を当てないので, メニューのボタンで選ぶ
   const openButton = () => screen.getByRole('button', { name: /移動のメニューを開く/ })
