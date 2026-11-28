@@ -1,0 +1,786 @@
+import hashlib
+import os
+import sys
+from pathlib import Path
+from typing import Any, Optional
+
+import pytest
+import yaml
+from fastapi.testclient import TestClient
+
+from test_api import register
+
+# 問題の識別子 (12 桁の 16 進)
+NAME = "0123456789ab"
+
+# 一覧の確かめに使う, 別の段階の置き場
+URL = "/api/progress"
+
+
+def sha(text: str) -> str:
+    """
+    文字の sha256 を返す関数
+
+    Parameters
+    ----------
+    text: str
+        文字
+
+    Returns
+    ----------
+    digest: str
+        16 進の sha256
+    """
+    digest = hashlib.sha256(text.encode()).hexdigest()
+
+    return digest
+
+
+def put_problem(
+    home: Path, project: Optional[Path], name: str = NAME,
+    extra: Optional[dict[str, Any]] = None
+) -> Path:
+    """
+    置き場に問題の設定を書く関数
+
+    Parameters
+    ----------
+    home: Path
+        ML-Pathfinder の置き場
+    project: Optional[Path]
+        記録する学習のプロジェクト (None なら記録しない)
+    name: str = NAME
+        識別子
+    extra: Optional[dict[str, Any]] = None
+        足す項目
+
+    Returns
+    ----------
+    path: Path
+        problem.yaml
+    """
+    body: dict[str, Any] = {"format_version": 2, "name": "課題"}
+    if project is not None:
+        body["project"] = {"path": str(project)}
+    body.update(extra or {})
+    path = home / "problems" / name / "problem.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump(body, allow_unicode=True))
+
+    return path
+
+
+def set_config(project: Path, text: str) -> None:
+    """
+    default の config を書き換える関数
+
+    Parameters
+    ----------
+    project: Path
+        プロジェクト
+    text: str
+        config の文 (experiment の項目は残す)
+
+    Returns
+    ----------
+    None
+    """
+    (project / "configs" / "default" / "train.yaml").write_text(
+        "experiment:\n  name: demo\n  output_dir: outputs\n" + text
+    )
+
+
+def make_dataset(project: Path, text: str = "a") -> Path:
+    """
+    データセットのディレクトリを作る関数
+
+    Parameters
+    ----------
+    project: Path
+        プロジェクト
+    text: str = "a"
+        dataset.yaml の中身
+
+    Returns
+    ----------
+    path: Path
+        データセットのディレクトリ
+    """
+    path = project / "dataset"
+    path.mkdir(exist_ok=True)
+    (path / "dataset.yaml").write_text(text)
+
+    return path
+
+
+def finish(
+    run_dir: Path, status: str = "completed",
+    model: Optional[str] = None, dataset: Optional[str] = None
+) -> None:
+    """
+    実験に run.json と source.yaml を書く関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    status: str = "completed"
+        run.json の状態
+    model: Optional[str] = None
+        source.yaml のモデルの定義の sha256
+    dataset: Optional[str] = None
+        source.yaml のデータセットの sha256
+
+    Returns
+    ----------
+    None
+    """
+    (run_dir / "run.json").write_text(
+        f'{{"format_version": 1, "status": "{status}"}}'
+    )
+    source: dict[str, Any] = {"script": "train.py"}
+    if model is not None:
+        source["model_spec"] = {
+            "path": "m.yaml", "status": "copied", "sha256": model
+        }
+    if dataset is not None:
+        source["dataset"] = {
+            "path": "dataset", "status": "hashed", "sha256": dataset
+        }
+    (run_dir / "source.yaml").write_text(yaml.safe_dump(source))
+
+
+@pytest.fixture
+def project(project_dir: Path) -> Path:
+    """
+    実験が完了していない状態のプロジェクト
+
+    Parameters
+    ----------
+    project_dir: Path
+        2 つの実験を持つプロジェクト
+
+    Returns
+    ----------
+    project: Path
+        run.json の無い (完了と数えない) プロジェクト
+    """
+    return project_dir
+
+
+def get(
+    client: TestClient, name: str = NAME
+) -> dict[str, Any]:
+    """
+    進みを読む関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    name: str = NAME
+        識別子
+
+    Returns
+    ----------
+    body: dict[str, Any]
+        応答の JSON
+    """
+    response = client.get(URL, params={"problem": name})
+    assert response.status_code == 200, response.text
+    body: dict[str, Any] = response.json()
+
+    return body
+
+
+def test_skip(
+    client: TestClient, project: Path, pathfinder_home: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    train の要否が偽なら, 前提が足りなくても skip を返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    ml_quest = pytest.importorskip("ml_quest")
+    put_problem(pathfinder_home, None)
+    needs = {
+        "data": {"needed": True}, "model": {"needed": True},
+        "train": {"needed": False}
+    }
+    monkeypatch.setattr(ml_quest, "stage_needs", lambda problem: needs)
+    body = get(client)
+    assert body["state"] == "skip" and body["back"] is None
+
+    # 要否を読めない問題 (ValueError) は 422 の固定の文
+    def fail(problem: dict[str, Any]) -> dict[str, Any]:
+        raise ValueError("読めない")
+
+    monkeypatch.setattr(ml_quest, "stage_needs", fail)
+    response = client.get(URL, params={"problem": NAME})
+    assert response.status_code == 422
+    assert "読めない" not in response.text
+
+    # ML-Quest が入っていなくても要る物として扱う
+    monkeypatch.setitem(sys.modules, "ml_quest", None)
+    assert get(client)["state"] == "blocked"
+
+
+def test_blocked(
+    client: TestClient, project: Path, pathfinder_home: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    blocked の各条件と back (最も前の段階) を確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    # 記録が無い, 記録の場所にプロジェクトが無い
+    put_problem(pathfinder_home, None)
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "problem")
+    put_problem(pathfinder_home, tmp_path / "none")
+    assert get(client)["back"] == "problem"
+    put_problem(pathfinder_home, project)
+    assert get(client)["state"] == "none"
+
+    # データセット (書いていなければ止めない)
+    set_config(project, "data:\n  dataset: dataset\n")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "data")
+    make_dataset(project)
+    assert get(client)["state"] == "none"
+
+    # モデルの定義. 仮のモデルの目印があれば止めない
+    set_config(project, "model:\n  spec: models/a.yaml\n")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "model")
+    set_config(
+        project, "model:\n  spec: models/a.yaml\n  placeholder: true\n"
+    )
+    assert get(client)["state"] == "none"
+    set_config(project, "model:\n  spec: ''\n  placeholder: true\n")
+    assert get(client)["state"] == "none"
+
+    # 両方足りなければ最も前の段階
+    set_config(
+        project,
+        "data:\n  dataset: nothing\nmodel:\n  spec: models/a.yaml\n"
+    )
+    assert get(client)["back"] == "data"
+
+    # 要らない段階の物は, config に場所を書いていても前提にしない
+    ml_quest = pytest.importorskip("ml_quest")
+    needs = {
+        "data": {"needed": False}, "model": {"needed": True},
+        "train": {"needed": True}
+    }
+    monkeypatch.setattr(ml_quest, "stage_needs", lambda problem: needs)
+    assert get(client)["back"] == "model"
+    needs["model"] = {"needed": False}
+    assert get(client)["state"] == "none"
+
+
+def test_running(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    登録したプロジェクトのジョブが実行中なら running を返すことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.jobs import Job, now_iso
+
+    from conftest import api_app
+
+    put_problem(pathfinder_home, project)
+    project_id = register(client, project)
+    manager = api_app(client).state.jobs
+    job = Job(
+        id="a" * 12, project_id=project_id, script="train.py",
+        config="c.yaml", created_at=now_iso(), pid=os.getpid(),
+        status="running", return_code=None, run_id=None,
+        finished_at=None, stop_requested=False
+    )
+    job_id = manager.create()
+    job.id = job_id
+    manager.save(job)
+    assert get(client)["state"] == "running"
+    job.status = "finished"
+    manager.save(job)
+    assert get(client)["state"] == "none"
+
+    # プロセスが死んだのに running のまま残った記録は動いていない物と
+    # して扱い, 実験の状態 (完了が無ければ none) で決める
+    job.pid = 2**22 + 12345
+    manager.save(job)
+    assert get(client)["state"] == "none"
+
+    # 動いたまま残った記録があっても, 読むだけで job.json を書かない
+    job.pid = os.getpid()
+    job.status = "running"
+    manager.save(job)
+    files = list(manager.jobs_dir.rglob("*"))
+    before = {str(item): item.stat().st_mtime_ns for item in files}
+    get(client)
+    after = {
+        str(item): item.stat().st_mtime_ns
+        for item in manager.jobs_dir.rglob("*")
+    }
+    assert before == after
+
+
+def test_done_stale(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    none, done, stale (定義, データセット, 両方), 印が無い実験を確かめる
+    関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    set_config(
+        project, "data:\n  dataset: dataset\nmodel:\n  spec: m.yaml\n"
+    )
+    make_dataset(project, "a")
+    (project / "m.yaml").write_text("m1")
+    assert get(client)["state"] == "none"
+
+    # 完了していない新しい実験は数えず, 印の無い完了は新しさ不明
+    old = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    finish(old)
+    body = get(client)
+    assert body["state"] == "done" and "分かりません" in body["summary"]
+
+    # 印が同じなら done (新しさは分かる)
+    finish(old, model=sha("m1"), dataset=sha("a"))
+    body = get(client)
+    assert body["state"] == "done" and "分かりません" not in body["summary"]
+
+    # 失敗した新しい実験は数えない
+    finish(project / "outputs" / "demo" / "2026-11-08" / "11-00-00", "failed")
+    assert get(client)["state"] == "done"
+
+    # モデルの定義だけ, データセットだけ, 両方が変わる
+    (project / "m.yaml").write_text("m2")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("stale", "model")
+    make_dataset(project, "b")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("stale", "data")
+    (project / "m.yaml").write_text("m1")
+    assert get(client)["back"] == "data"
+
+    # データセットの欄が無い実験は, データセットが変わっても古いと出さない
+    finish(old, model=sha("m1"))
+    body = get(client)
+    assert body["state"] == "done" and "データセット" in body["summary"]
+    (project / "m.yaml").write_text("m2")
+    assert get(client)["back"] == "model"
+
+    # hashed でない印は比べない
+    finish(old)
+    source = yaml.safe_load((old / "source.yaml").read_text())
+    source["dataset"] = {"path": "dataset", "status": "missing"}
+    (old / "source.yaml").write_text(yaml.safe_dump(source))
+    assert get(client)["state"] == "done"
+
+
+@pytest.mark.parametrize("name", [
+    "nothing000000", "0123456789", "0123456789ABC", "0123456789abc", "..",
+    "../0123456789ab", "0123456789a/",
+])
+def test_not_found(
+    client: TestClient, pathfinder_home: Path, project: Path, name: str
+) -> None:
+    """
+    置き場に無い, 形の違う識別子が 404 になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+    name: str
+        識別子
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    response = client.get(URL, params={"problem": name})
+    assert response.status_code == 404
+
+
+def test_not_found_kinds(
+    client: TestClient, pathfinder_home: Path, project: Path, tmp_path: Path
+) -> None:
+    """
+    problem.yaml がリンクか, 置き場の外へのリンクのディレクトリは 404 に
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    real = put_problem(pathfinder_home, project, "aaaaaaaaaaaa")
+    link = pathfinder_home / "problems" / NAME
+    link.mkdir()
+    (link / "problem.yaml").symlink_to(real)
+    assert client.get(URL, params={"problem": NAME}).status_code == 404
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (outside / "problem.yaml").write_text("format_version: 2\n")
+    (pathfinder_home / "problems" / "bbbbbbbbbbbb").symlink_to(outside)
+    assert client.get(
+        URL, params={"problem": "bbbbbbbbbbbb"}
+    ).status_code == 404
+
+
+@pytest.mark.parametrize("text", ["[", "- a\n", "name: x\n", "\xff"])
+def test_broken_problem(
+    client: TestClient, pathfinder_home: Path, text: str
+) -> None:
+    """
+    壊れた問題と問題でないファイルが 422 になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    text: str
+        problem.yaml の中身
+
+    Returns
+    ----------
+    None
+    """
+    path = pathfinder_home / "problems" / NAME / "problem.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_bytes(text.encode("latin-1"))
+    response = client.get(URL, params={"problem": NAME})
+    assert response.status_code == 422
+    assert str(path) not in response.text
+
+
+def test_new_version(client: TestClient, pathfinder_home: Path) -> None:
+    """
+    知らない新しい版の問題が 422 になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, None, extra={"format_version": 99})
+    assert client.get(URL, params={"problem": NAME}).status_code == 422
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root は権限を無視する")
+def test_permission(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    読めない問題と, 調べられないデータセットが 422 になり, 理由の文に
+    パスを含めないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    path = put_problem(pathfinder_home, project)
+    path.chmod(0)
+    try:
+        response = client.get(URL, params={"problem": NAME})
+        assert response.status_code == 422
+        assert str(path) not in response.text
+    finally:
+        path.chmod(0o644)
+
+    # データセットの場所を調べられない
+    outputs = project / "locked"
+    outputs.mkdir()
+    set_config(project, "data:\n  dataset: locked/dataset\n")
+    outputs.chmod(0)
+    try:
+        response = client.get(URL, params={"problem": NAME})
+        assert response.status_code == 422
+        assert str(project) not in response.text
+    finally:
+        outputs.chmod(0o755)
+
+
+def test_shape_error_is_not_swallowed(
+    client: TestClient, pathfinder_home: Path, project: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    形の誤り (KeyError など) を 422 にせず 500 にすることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core import progress
+
+    put_problem(pathfinder_home, project)
+
+    def broken(place: Path) -> Path:
+        raise KeyError("形")
+
+    monkeypatch.setattr(progress, "latest_completed", broken)
+    quiet = TestClient(client.app, raise_server_exceptions=False, headers={
+        key: value for key, value in client.headers.items()
+    })
+    quiet.cookies.update(client.cookies)
+    response = quiet.get(URL, params={"problem": NAME})
+    assert response.status_code == 500
+
+
+def test_get_does_not_write(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    進みを読んでも問題の置き場とプロジェクトのファイルを変えないことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+
+    def snapshot() -> dict[str, float]:
+        return {
+            str(item): item.stat().st_mtime
+            for base in (pathfinder_home, project) for item in base.rglob("*")
+        }
+
+    before = snapshot()
+    get(client)
+    assert snapshot() == before
+
+
+def test_nul_record(client: TestClient, pathfinder_home: Path) -> None:
+    """
+    NUL を含む記録を, 記録無し (blocked, problem) にすることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    path = pathfinder_home / "problems" / NAME / "problem.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        'format_version: 2\nname: x\nproject:\n  path: "/tmp/a\\0b"\n'
+    )
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "problem")
+
+
+def test_broken_config(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    default の config を読めないプロジェクトが blocked (problem) になる
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    (project / "configs" / "default" / "train.yaml").write_text("a: [\n")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "problem")
+
+
+def test_found_not_importable(
+    client: TestClient, pathfinder_home: Path, project: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ML-Found を読み込めなければ, データセットの新しさ不明の done に
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core import progress
+
+    put_problem(pathfinder_home, project)
+    set_config(project, "data:\n  dataset: dataset\n")
+    make_dataset(project, "a")
+    finish(
+        project / "outputs" / "demo" / "2026-11-08" / "10-00-00",
+        dataset=sha("zzz")
+    )
+
+    def fail() -> None:
+        raise ImportError("無い")
+
+    monkeypatch.setattr(progress, "import_ml_found", fail)
+    body = get(client)
+    assert body["state"] == "done" and "データセット" in body["summary"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root は権限を無視する")
+def test_unreadable_place(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    問題のディレクトリを読めない場合が, 404 でなく 422 になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    path = put_problem(pathfinder_home, project)
+    path.parent.chmod(0)
+    try:
+        response = client.get(URL, params={"problem": NAME})
+        assert response.status_code == 422
+        assert NAME not in response.text
+    finally:
+        path.parent.chmod(0o755)

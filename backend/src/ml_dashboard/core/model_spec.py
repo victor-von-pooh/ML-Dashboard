@@ -256,6 +256,42 @@ def find_model_spec_copy(
     return path, None
 
 
+def matches_current(
+    project_dir: Path, current: Any, sha256: Optional[str]
+) -> Optional[bool]:
+    """
+    今の定義が, 実験の記録した定義と同じ中身かを返す関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    current: Any
+        今の定義の場所 (config の model.spec の値)
+    sha256: Optional[str]
+        実験の記録した定義の SHA-256
+
+    Returns
+    ----------
+    same: Optional[bool]
+        同じ中身なら True, 違えば False, 比べられなければ None
+    """
+    # 参照 (${) を含む場所と, 記録の無い実験は比べずに終了
+    if sha256 is None or not isinstance(current, str) or "${" in current:
+        return None
+    path = Path(os.path.expanduser(current))
+    if not path.is_absolute():
+        path = project_dir / path
+
+    # リンクを辿らずに読み, 記録の sha256 と比べる
+    content, _ = read_copy(path)
+    if content is None:
+        return None
+    same = hashlib.sha256(content).hexdigest() == sha256
+
+    return same
+
+
 def compare_current(
     project_dir: Path, current: Any, sha256: Optional[str]
 ) -> str:
@@ -276,22 +312,13 @@ def compare_current(
     message: str
         同じモデルになるか, 違うモデルになるか, 比べられないか
     """
-    # 参照 (${) を含む場所と, 記録の無い実験は比べずに終了
-    unknown = (
-        "記録と比べられないので, この実験の後に書き換えていれば違うモデル"
-        "になります"
-    )
-    if sha256 is None or not isinstance(current, str) or "${" in current:
-        return unknown
-    path = Path(os.path.expanduser(current))
-    if not path.is_absolute():
-        path = project_dir / path
-
-    # リンクを辿らずに読み, 記録の sha256 と比べる
-    content, _ = read_copy(path)
-    if content is None:
-        return unknown
-    if hashlib.sha256(content).hexdigest() == sha256:
+    same = matches_current(project_dir, current, sha256)
+    if same is None:
+        message = (
+            "記録と比べられないので, この実験の後に書き換えていれば違うモデル"
+            "になります"
+        )
+    elif same:
         message = (
             "定義のファイルは記録と同じ中身です. 外部の重みのファイルは"
             "比べていません"

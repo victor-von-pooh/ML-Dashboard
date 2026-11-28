@@ -61,6 +61,15 @@ class RecordedProjects(BaseModel):
     error: Optional[str] = None
 
 
+class StageProgress(BaseModel):
+    # 学習・評価の段階の進み (殻の段階の並びに出す). state は skip,
+    # blocked, running, stale, done, none. back は blocked と stale で
+    # 戻る段階の鍵 (problem, data, model. 他は None)
+    state: Literal["skip", "blocked", "running", "stale", "done", "none"]
+    summary: str
+    back: Optional[Literal["problem", "data", "model"]] = None
+
+
 class ProblemProject(BaseModel):
     # ML-Pathfinder の問題の設定 1 件 (識別子で選んだもの) と, 記録した
     # 学習のプロジェクトとの対応
@@ -124,6 +133,16 @@ class RunModelSpec(BaseModel):
     # path は config の model.spec の場所, status は copied (model_spec.yaml
     # に写した) か写さなかった理由 (知らない値もそのまま), sha256 は写した
     # 中身の SHA-256. 分からないものは None
+    path: Optional[str] = None
+    status: Optional[str] = None
+    sha256: Optional[str] = None
+
+
+class RunDatasetMark(BaseModel):
+    # データセットの印 (ML-Found の source.yaml の dataset). path は config
+    # の data.dataset の場所, status は hashed (sha256 を求めた) か求めな
+    # かった理由 (知らない値もそのまま), sha256 は dataset.yaml (ファイル 1
+    # つのデータセットはそのファイル) の中身の SHA-256. 分からないものは None
     path: Optional[str] = None
     status: Optional[str] = None
     sha256: Optional[str] = None
@@ -213,6 +232,8 @@ class RunSource(BaseModel):
     experiment: Optional[str] = None
     overrides: Optional[list[str]] = None
     model_spec: Optional[RunModelSpec] = None
+    # データセットの印 (欄の無い実験は None)
+    dataset: Optional[RunDatasetMark] = None
 
 
 class EvaluationValue(BaseModel):
