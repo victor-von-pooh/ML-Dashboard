@@ -778,13 +778,29 @@ def test_run_source(client: TestClient, project_dir: Path) -> None:
     assert source == {
         "script": "train_hf.py", "default": "configs/default/hf.yaml",
         "experiment": None, "overrides": ["trainer.epochs=2"],
-        "model_spec": None
+        "model_spec": None, "dataset": None
     }
     runs = client.get(f"/api/projects/{project_id}/runs").json()
     assert any(
         run["source"] and run["source"]["script"] == "train_hf.py"
         for run in runs
     )
+
+    # データセットの印. 知らない status は値のまま, 形の違う sha256 は分から
+    # ないもの
+    (run_dir / "source.yaml").write_text(
+        "script: train.py\ndataset:\n  path: data\n  status: hashed\n"
+        f"  sha256: '{'0123456789abcdef' * 4}'\n"
+    )
+    mark = client.get(base).json()["source"]["dataset"]
+    assert mark == {
+        "path": "data", "status": "hashed", "sha256": "0123456789abcdef" * 4
+    }
+    (run_dir / "source.yaml").write_text(
+        "script: train.py\ndataset:\n  status: future\n  sha256: xyz\n"
+    )
+    mark = client.get(base).json()["source"]["dataset"]
+    assert mark == {"path": None, "status": "future", "sha256": None}
 
     # モデルの定義の写しの記録. 知らない status は値のまま, 形の違う値は
     # 分からないもの

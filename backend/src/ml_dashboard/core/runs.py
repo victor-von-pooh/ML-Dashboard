@@ -33,6 +33,7 @@ from ml_dashboard.core.models import (
     OptimizerInfo,
     ParamValue,
     Progress,
+    RunDatasetMark,
     RunDetail,
     RunEvaluations,
     RunFile,
@@ -753,6 +754,41 @@ def read_model_spec(data: Any) -> Optional[RunModelSpec]:
     return spec
 
 
+def read_dataset_mark(data: Any) -> Optional[RunDatasetMark]:
+    """
+    source.yaml の dataset (データセットの印) を読む関数
+
+    Parameters
+    ----------
+    data: Any
+        source.yaml の dataset の値
+
+    Returns
+    ----------
+    mark: Optional[RunDatasetMark]
+        印, 辞書でないか中身が無い場合は None. 文字でない path と status,
+        SHA-256 の形でない sha256 は None
+    """
+    if not isinstance(data, dict):
+        return None
+    path = data.get("path")
+    status = data.get("status")
+    sha256 = data.get("sha256")
+    mark = RunDatasetMark(
+        path=path if isinstance(path, str) else None,
+        status=status if isinstance(status, str) else None,
+        sha256=(
+            sha256
+            if isinstance(sha256, str) and SHA256_PATTERN.fullmatch(sha256)
+            else None
+        )
+    )
+    if not any(mark.model_dump().values()):
+        return None
+
+    return mark
+
+
 def read_source(run_dir: Path) -> Optional[RunSource]:
     """
     実験の起動のしかた (ML-Found の source.yaml) を読み込む関数
@@ -787,7 +823,8 @@ def read_source(run_dir: Path) -> Optional[RunSource]:
         **text,
         overrides=[str(item) for item in overrides]
         if isinstance(overrides, list) else None,
-        model_spec=read_model_spec(data.get("model_spec"))
+        model_spec=read_model_spec(data.get("model_spec")),
+        dataset=read_dataset_mark(data.get("dataset"))
     )
     if not any(source.model_dump().values()):
         return None

@@ -329,6 +329,67 @@ def read_placeholder(cfg: Any) -> bool:
     return placeholder
 
 
+def read_model_target(
+    cfg: Any, project_dir: Path
+) -> tuple[Optional[ConfigPath], bool]:
+    """
+    config のモデルの定義の場所と, 仮のモデルの目印を読む関数
+
+    学習の準備と学習・評価の段階の進みが同じ条件で見るため, 1 か所に置く
+
+    Parameters
+    ----------
+    cfg: Any
+        default の config (DictConfig)
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    target: Optional[ConfigPath]
+        model.spec の場所の確かめ (書いていなければ None)
+    placeholder: bool
+        model.placeholder が true か (model.spec を書いた場合だけ読む)
+    """
+    spec = read_config_path(cfg, MODEL_SPEC_KEY, project_dir)
+    target = spec if spec.value is not None or spec.error else None
+    placeholder = target is not None and read_placeholder(cfg)
+
+    # 目印があれば, 空の場所も仮のモデルで学習する (無いのと同じ扱い)
+    if placeholder and spec.value is not None and not spec.value.strip():
+        target = ConfigPath(
+            key=MODEL_SPEC_KEY, value=spec.value, exists=False
+        )
+
+    return target, placeholder
+
+
+def model_target_ready(
+    target: Optional[ConfigPath], placeholder: bool
+) -> bool:
+    """
+    モデルの定義が学習を止めない状態かを返す関数
+
+    Parameters
+    ----------
+    target: Optional[ConfigPath]
+        read_model_target が返した model.spec の場所の確かめ
+    placeholder: bool
+        仮のモデルの目印があるか
+
+    Returns
+    ----------
+    ready: bool
+        書いていないか, 定義がある, か仮のモデルの目印がある場合は True
+    """
+    # 目印があれば, 定義のファイルが無くても止めない
+    ready = target is None or target.exists is True or (
+        placeholder and target.exists is False and target.error is None
+    )
+
+    return ready
+
+
 def check_readiness(
     project: Project, refresh: bool = False
 ) -> ProjectReadiness:
@@ -363,15 +424,7 @@ def check_readiness(
         )
     else:
         dataset = read_config_path(cfg, DATASET_KEY, project_dir)
-        spec = read_config_path(cfg, MODEL_SPEC_KEY, project_dir)
-        model_spec = spec if spec.value is not None or spec.error else None
-        placeholder = model_spec is not None and read_placeholder(cfg)
-
-        # 目印があれば, 空の場所も仮のモデルで学習する (無いのと同じ扱い)
-        if placeholder and spec.value is not None and not spec.value.strip():
-            model_spec = ConfigPath(
-                key=MODEL_SPEC_KEY, value=spec.value, exists=False
-            )
+        model_spec, placeholder = read_model_target(cfg, project_dir)
         requires, requires_error = read_requires(cfg)
 
     # 入れる先の Python があれば, その Python で登録簿を確かめる
@@ -444,9 +497,7 @@ def check_readiness(
 
     # config にデータセットを書いていないプロジェクトは, 場所を確かめない.
     # 仮のモデルの目印があれば, 定義のファイルが無くても止めない
-    spec_ready = model_spec is None or model_spec.exists is True or (
-        placeholder and model_spec.exists is False and model_spec.error is None
-    )
+    spec_ready = model_target_ready(model_spec, placeholder)
     ready = (
         dataset.exists is not False and dataset.error is None
         and spec_ready

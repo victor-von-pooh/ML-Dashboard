@@ -114,6 +114,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Progress
+         * @description 殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     problem: str
+         *         問題の識別子 (置き場の直下のディレクトリの名前)
+         *
+         *     Returns
+         *     ----------
+         *     progress: StageProgress
+         *         state (skip, blocked, running, stale, done, none), summary,
+         *         back (blocked と stale で problem, data, model. 他は None)
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+         */
+        get: operations["get_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems/{problem_id}/project": {
         parameters: {
             query?: never;
@@ -2234,6 +2272,15 @@ export interface components {
             /** Python */
             python?: string | null;
         };
+        /** RunDatasetMark */
+        RunDatasetMark: {
+            /** Path */
+            path?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Sha256 */
+            sha256?: string | null;
+        };
         /** RunDetail */
         RunDetail: {
             /** Id */
@@ -2489,6 +2536,7 @@ export interface components {
             /** Overrides */
             overrides?: string[] | null;
             model_spec?: components["schemas"]["RunModelSpec"] | null;
+            dataset?: components["schemas"]["RunDatasetMark"] | null;
         };
         /** RunSummary */
         RunSummary: {
@@ -2611,6 +2659,18 @@ export interface components {
         ScanRequest: {
             /** Path */
             path: string;
+        };
+        /** StageProgress */
+        StageProgress: {
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "skip" | "blocked" | "running" | "stale" | "done" | "none";
+            /** Summary */
+            summary: string;
+            /** Back */
+            back?: ("problem" | "data" | "model") | null;
         };
         /** StopRequest */
         StopRequest: {
@@ -2845,6 +2905,42 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RecordedProjects"];
                 };
+            };
+        };
+    };
+    get_progress: {
+        parameters: {
+            query: {
+                problem: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StageProgress"];
+                };
+            };
+            /** @description 問題が置き場に無い */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 問題か学習のプロジェクトを読めない */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

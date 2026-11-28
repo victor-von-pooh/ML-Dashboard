@@ -1,4 +1,5 @@
 import importlib
+import logging
 from pathlib import Path
 from types import ModuleType
 from typing import Optional
@@ -24,6 +25,7 @@ from ml_dashboard.core.models import (
     RunResults,
     RunSummary,
     SampleCloud,
+    StageProgress,
     TargetPolicy,
 )
 from ml_dashboard.core.policy_estimate import (
@@ -34,6 +36,12 @@ from ml_dashboard.core.problems import (
     problem_project,
     problem_trainings,
     recorded_projects,
+)
+from ml_dashboard.core.progress import (
+    ProblemBrokenError,
+    ProblemMissingError,
+    progress_of,
+    read_progress_problem,
 )
 from ml_dashboard.core.projects import (
     Project,
@@ -66,6 +74,8 @@ from ml_dashboard.core.runs import (
 )
 
 router = APIRouter()
+
+LOGGER = logging.getLogger(__name__)
 
 # 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受けるパス
 RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
@@ -327,6 +337,95 @@ def list_recorded_projects(request: Request) -> RecordedProjects:
     registered = {project.path for project in get_store(request).load()}
     problems_dir: Path = request.app.state.problems_dir
     result = recorded_projects(problems_dir, registered)
+
+    return result
+
+
+def job_is_running(request: Request, place: Path) -> bool:
+    """
+    登録したプロジェクトの学習のジョブが実行中か後の処理中かを返す関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    place: Path
+        学習のプロジェクトの場所 (登録していなければジョブは無い)
+
+    Returns
+    ----------
+    running: bool
+        実行中か後の処理中のジョブがあれば True
+    """
+    # ジョブの状態は GET /jobs と同じ読み方 (動いていれば running)
+    projects = {item.id: item for item in get_store(request).load()}
+    ids = {item for item, value in projects.items() if Path(
+        value.path
+    ) == place}
+    if not ids:
+        return False
+    jobs = request.app.state.jobs.list_jobs(projects)
+    running = any(
+        job.project_id in ids and job.status == "running" for job in jobs
+    )
+
+    return running
+
+
+@router.get(
+    "/progress",
+    responses={
+        404: {"description": "問題が置き場に無い"},
+        422: {"description": "問題か学習のプロジェクトを読めない"},
+    },
+)
+def get_progress(request: Request, problem: str) -> StageProgress:
+    """
+    殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem: str
+        問題の識別子 (置き場の直下のディレクトリの名前)
+
+    Returns
+    ----------
+    progress: StageProgress
+        state (skip, blocked, running, stale, done, none), summary,
+        back (blocked と stale で problem, data, model. 他は None)
+
+    Raises
+    ----------
+    HTTPException
+        問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+    """
+    # 読めない場所は 422 (例外の文は出さない). 形の誤りは握らず 500
+    problems_dir: Path = request.app.state.problems_dir
+    try:
+        found = read_progress_problem(problems_dir, problem)
+    except ProblemMissingError as error:
+        raise HTTPException(
+            404, f"問題 {problem} が見つかりません"
+        ) from error
+    except ProblemBrokenError as error:
+        raise HTTPException(422, str(error)) from error
+    except (OSError, RuntimeError) as error:
+        LOGGER.warning("問題を読めません", exc_info=error)
+        raise HTTPException(
+            422, "問題を読めません (権限を確かめてください)"
+        ) from error
+    try:
+        result = progress_of(
+            found, lambda place: job_is_running(request, place)
+        )
+    except (OSError, RuntimeError) as error:
+        LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
+        raise HTTPException(
+            422, "学習のプロジェクトを調べられません (権限と, 循環した"
+            "リンクが無いことを確かめてください)"
+        ) from error
 
     return result
 
