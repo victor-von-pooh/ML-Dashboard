@@ -102,7 +102,7 @@ ML-Found が書く `run.json` がある実験では, 状態, ベストのエポ�
 | --- | --- |
 | `skip` | ML-Quest の `stage_needs(problem)` の `train.needed` が偽. 受け持ちから組み立てない. ML-Quest が入っていない (任意の依存) か古い版は要るものとして扱う. 版を読めない問題 (`ValueError`) は 422 |
 | `blocked` | 学習のプロジェクトの記録が無いか, 記録の場所に ML-Found のプロジェクトが無いか, default の config を読めない (`back` は `problem`). `data.needed` が真で `data.dataset` を書いていて, その場所にデータセットが無いか読めない (`data`). `model.needed` が真で `model.spec` を書いていて, その場所に定義が無く, `model.placeholder: true` も無い (`model`). 条件は「12. 学習の準備」と同じ (`data.dataset` と `model.spec` を書いていなければ止めない). `data.needed` か `model.needed` が偽なら, config に場所を書いていてもその段階の物を前提にしない. 足りない物が複数あれば `back` は最も前の段階 |
-| `running` | その場所を登録したプロジェクトの学習のジョブが実行中か後の処理中 (登録していなければジョブは無い). その場所の登録のジョブの `job.json` だけを読み, 状態の更新も保存もしない (GET で書かないため) |
+| `running` | その場所を登録したプロジェクトの学習のジョブが実行中か後の処理中 (登録していなければジョブは無い). その場所の登録のジョブの `job.json` だけを読み, 保存はしない (GET で書かないため). 記録が実行中でも, 終わりの判定 (`JobManager.is_active`. 「10. 学習の起動」の判定と同じ) でプロセスが終わっていれば動いていない物とし, 実験の状態 (`none`, `stale`, `done`) で決める |
 | `none` | 前提はあり, `run.json` の状態が `completed` の実験が無い |
 | `stale` | 完了した最も新しい実験の `source.yaml` の印を今と比べ, 違う. モデルの定義は `model_spec.sha256` と今の `model.spec` の中身 (「10. 学習の起動」の学習し直すときの比べと同じ `matches_current`), データセットは `dataset.sha256` と今の `data.dataset` の印 (ML-Found の `read_dataset_mark` の規則. ディレクトリは中の `dataset.yaml`, `dataset.yaml` を持たないファイル 1 つはそのファイルの sha256). 要らない段階の物は比べない. `back` は変わった物のうち最も前の段階 (データセットが変われば `data`, 定義だけなら `model`) |
 | `done` | 上のどれでもない. 印が無い (欄が無い, `hashed` でない, 今の印を求められない, ML-Found を読み込めない) 物は比べず, その物の新しさは分からないと `summary` に書く |

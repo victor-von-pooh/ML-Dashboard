@@ -350,7 +350,14 @@ def test_running(
     manager.save(job)
     assert get(client)["state"] == "none"
 
+    # プロセスが死んだのに running のまま残った記録は動いていない物と
+    # して扱い, 実験の状態 (完了が無ければ none) で決める
+    job.pid = 2**22 + 12345
+    manager.save(job)
+    assert get(client)["state"] == "none"
+
     # 動いたまま残った記録があっても, 読むだけで job.json を書かない
+    job.pid = os.getpid()
     job.status = "running"
     manager.save(job)
     files = list(manager.jobs_dir.rglob("*"))

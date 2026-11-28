@@ -357,18 +357,20 @@ def job_is_running(request: Request, place: Path) -> bool:
     running: bool
         実行中か後の処理中のジョブがあれば True
     """
-    # この場所の登録のジョブだけの job.json の読み取り (GET で更新も保存も
-    # しないため, refresh は通さない)
-    projects = get_store(request).load()
-    ids = {item.id for item in projects if Path(item.path) == place}
-    if not ids:
+    # この場所の登録のジョブだけの job.json の読み取り (GET で保存しない
+    # ため, refresh は通さず, プロセスの生死は is_active で確認)
+    projects = {
+        item.id: item for item in get_store(request).load()
+        if Path(item.path) == place
+    }
+    if not projects:
         return False
     manager = request.app.state.jobs
     running = False
     for path in manager.jobs_dir.glob("*/job.json"):
         job = manager.load(path.parent.name)
-        if job is not None and job.project_id in ids and (
-            job.status == "running"
+        if job is not None and job.project_id in projects and (
+            manager.is_active(job, projects[job.project_id])
         ):
             running = True
             break

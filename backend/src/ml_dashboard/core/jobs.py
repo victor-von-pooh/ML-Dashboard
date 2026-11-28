@@ -10,7 +10,7 @@ import tempfile
 import threading
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, Optional
@@ -835,6 +835,37 @@ class JobManager:
                 return True
 
         return False
+
+    def is_active(self, job: Job, project: Optional[Project]) -> bool:
+        """
+        ジョブが今も動いているかを, 記録を書かずに確かめる関数
+
+        refresh と同じ終わりの判定 (poll) を, ジョブの写しに使う. 記録の
+        保存はせず, 呼んだ側のジョブも変えない
+
+        Parameters
+        ----------
+        job: Job
+            ジョブ (読み込んだ記録)
+        project: Optional[Project]
+            ジョブのプロジェクト, 登録を外した場合は None
+
+        Returns
+        ----------
+        active: bool
+            記録が running で, プロセスも終わっていなければ True
+        """
+        if job.status != "running":
+            return False
+
+        # 写しに実験の結び付けと使い回しの印を付け, 元は変えない
+        copy = replace(job)
+        with self.lock:
+            run_dir = self.find_run(copy, project) if project else None
+            finished, _ = self.poll(copy, run_dir, project)
+        active = not finished
+
+        return active
 
     def refresh(self, job: Job, project: Optional[Project]) -> Job:
         """
