@@ -72,24 +72,26 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     ProblemMissingError
         形の違う識別子, 置き場の外を指すものと problem.yaml がリンクの
         もの, 無いもの
+    OSError
+        読めない場所 (権限など)
+    RuntimeError
+        循環したリンク
     ProblemBrokenError
         壊れた, 問題の設定でない, 新しい版の problem.yaml
     """
-    # 形の違う識別子と, ファイルでないか置き場の外を指すものは無い物と同じ
-    missing = ProblemMissingError(problem_id)
+    # 404 にするのは形の違う識別子, 置き場の外, 無いもの, リンクの
+    # problem.yaml だけ (読めない場所 (OSError, RuntimeError) は上へ)
+    missing = ProblemMissingError("問題が見つかりません")
     if not ID_PATTERN.fullmatch(problem_id):
         raise missing
-    try:
-        place = root / problem_id
-        path = place / PROBLEM_FILE
-        if place.resolve().parent != root.resolve() or path.is_symlink() or (
-            not path.is_file()
-        ):
-            raise missing
-    except (OSError, ValueError, RuntimeError) as error:
-        raise missing from error
+    place = root / problem_id
+    path = place / PROBLEM_FILE
+    if place.resolve().parent != root.resolve() or path.is_symlink() or (
+        not path.is_file()
+    ):
+        raise missing
 
-    # 読めない場所 (OSError) はそのまま上へ. 中身の誤りだけ理由にする
+    # 中身の誤りだけの理由化
     try:
         text = path.read_text(encoding="utf-8")
         problem = yaml.safe_load(text)
@@ -124,9 +126,14 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
     ----------
     needs: dict[str, bool]
         data, model, train ごとの要否. ML-Quest が入っていない (任意の
-        依存) か古いか, 要否を読めない問題は全て要る
+        依存) か古い場合は全て要る
+
+    Raises
+    ----------
+    ProblemBrokenError
+        版を読めない問題 (stage_needs の ValueError)
     """
-    # 要るものとして扱えば, 進める物を隠さない
+    # 決められない場合は要る物 (進める物を隠さないため)
     needs = {"data": True, "model": True, "train": True}
     try:
         module = importlib.import_module("ml_quest")
@@ -137,8 +144,10 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
         return needs
     try:
         found = function(problem)
-    except ValueError:
-        return needs
+    except ValueError as error:
+        raise ProblemBrokenError(
+            "問題の版を読めません (ML-Quest の版を確かめてください)"
+        ) from error
     for name in needs:
         needs[name] = found[name]["needed"] is not False
 
@@ -161,7 +170,9 @@ def recorded_place(problem: dict[str, Any]) -> Optional[Path]:
     """
     project = problem.get("project")
     value = project.get("path") if isinstance(project, dict) else None
-    if not isinstance(value, str) or not Path(value).is_absolute():
+    if not isinstance(value, str) or "\0" in value:
+        return None
+    if not Path(value).is_absolute():
         return None
     place = Path(resolved_path(value))
 
@@ -204,11 +215,14 @@ def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     Returns
     ----------
     sha256: Optional[str]
-        今の印. 求められなければ None
+        今の印. 求められないか, ML-Found を読み込めなければ None
     """
-    # 取り方は実験の source.yaml に残す ML-Found と同じ関数に任せる
-    import_ml_found()
-    from ml_found.experiment.dataset_mark import read_dataset_mark
+    # 取り方は実験の source.yaml に残す ML-Found と同じ関数
+    try:
+        import_ml_found()
+        from ml_found.experiment.dataset_mark import read_dataset_mark
+    except ImportError:
+        return None
 
     record = read_dataset_mark(cfg, project_dir)
     if record is None or record.get("status") != "hashed":
@@ -241,7 +255,7 @@ def blocked_progress(
     progress: Optional[StageProgress]
         足りなければ blocked (back は最も前の段階), 足りなければ None
     """
-    # 12 の節の学習の準備と同じ条件. config に場所を書いたときだけ見る
+    # 12 の節の学習の準備と同じ条件 (config に場所を書いたときだけ確認)
     if place is None:
         return StageProgress(
             state="blocked", back="problem",
@@ -302,7 +316,7 @@ def stale_progress(
         )
     source = read_source(run_dir)
 
-    # 比べる物ごとに, 同じか違うか比べられないか (印が無い物は比べない)
+    # 比べる物ごとの, 同じか違うか比べられないか (印が無い物は比べない)
     same: dict[str, Optional[bool]] = {}
     if needs["data"]:
         mark = source.dataset if source else None
@@ -335,7 +349,7 @@ def stale_progress(
             "(学習し直してください)"
         )
 
-    # 比べた物と, 印が無くて新しさが分からない物 (config に書いた物だけ)
+    # 印が無くて新しさが分からない物 (config に書いた物だけ)
     names = {"data": "データセット", "model": "モデルの定義"}
     unknown = [names[key] for key, value in same.items() if value is None]
     summary = "完了した実験があります"
@@ -365,7 +379,7 @@ def progress_of(
     progress: StageProgress
         state, summary, back
     """
-    # 要らない問題を先に採る (前提が足りなくても進める物が無いため)
+    # 要らない問題を先に判定 (前提が足りなくても進める物が無いため)
     needs = stage_needs_of(problem)
     if not needs["train"]:
         return StageProgress(
@@ -373,7 +387,7 @@ def progress_of(
             summary="この問題では学習・評価の段階は要りません"
         )
 
-    # 記録の場所に ML-Found のプロジェクトがあるか (登録は問わない)
+    # 記録の場所の ML-Found のプロジェクトの有無 (登録は問わない)
     place = recorded_place(problem)
     cfg = None
     if place is not None:
@@ -393,7 +407,7 @@ def progress_of(
         return blocked
     assert place is not None
 
-    # ジョブが動いていれば, 実験の新しさより先に動いていると出す
+    # ジョブが動いていれば, 実験の新しさより先に running
     if running(place):
         return StageProgress(
             state="running", summary="学習が実行中か, 学習の後の処理中です"

@@ -8,7 +8,6 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 
-from conftest import write_run
 from test_api import register
 
 # 問題の識別子 (12 桁の 16 進)
@@ -226,12 +225,14 @@ def test_skip(
     body = get(client)
     assert body["state"] == "skip" and body["back"] is None
 
-    # 要否を読めない問題 (ValueError) は要る物として扱う
+    # 要否を読めない問題 (ValueError) は 422 の固定の文
     def fail(problem: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("読めない")
 
     monkeypatch.setattr(ml_quest, "stage_needs", fail)
-    assert get(client)["state"] == "blocked"
+    response = client.get(URL, params={"problem": NAME})
+    assert response.status_code == 422
+    assert "読めない" not in response.text
 
     # ML-Quest が入っていなくても要る物として扱う
     monkeypatch.setitem(sys.modules, "ml_quest", None)
@@ -344,11 +345,22 @@ def test_running(
     job_id = manager.create()
     job.id = job_id
     manager.save(job)
-    manager.refresh = lambda item, found: item
     assert get(client)["state"] == "running"
     job.status = "finished"
     manager.save(job)
     assert get(client)["state"] == "none"
+
+    # 動いたまま残った記録があっても, 読むだけで job.json を書かない
+    job.status = "running"
+    manager.save(job)
+    files = list(manager.jobs_dir.rglob("*"))
+    before = {str(item): item.stat().st_mtime_ns for item in files}
+    get(client)
+    after = {
+        str(item): item.stat().st_mtime_ns
+        for item in manager.jobs_dir.rglob("*")
+    }
+    assert before == after
 
 
 def test_done_stale(
@@ -634,7 +646,6 @@ def test_get_does_not_write(
     None
     """
     put_problem(pathfinder_home, project)
-    write_run  # noqa: B018 (fixture の確認)
 
     def snapshot() -> dict[str, float]:
         return {
@@ -645,3 +656,124 @@ def test_get_does_not_write(
     before = snapshot()
     get(client)
     assert snapshot() == before
+
+
+def test_nul_record(client: TestClient, pathfinder_home: Path) -> None:
+    """
+    NUL を含む記録を, 記録無し (blocked, problem) にすることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    path = pathfinder_home / "problems" / NAME / "problem.yaml"
+    path.parent.mkdir(parents=True)
+    path.write_text(
+        'format_version: 2\nname: x\nproject:\n  path: "/tmp/a\\0b"\n'
+    )
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "problem")
+
+
+def test_broken_config(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    default の config を読めないプロジェクトが blocked (problem) になる
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    (project / "configs" / "default" / "train.yaml").write_text("a: [\n")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("blocked", "problem")
+
+
+def test_found_not_importable(
+    client: TestClient, pathfinder_home: Path, project: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ML-Found を読み込めなければ, データセットの新しさ不明の done に
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core import progress
+
+    put_problem(pathfinder_home, project)
+    set_config(project, "data:\n  dataset: dataset\n")
+    make_dataset(project, "a")
+    finish(
+        project / "outputs" / "demo" / "2026-11-08" / "10-00-00",
+        dataset=sha("zzz")
+    )
+
+    def fail() -> None:
+        raise ImportError("無い")
+
+    monkeypatch.setattr(progress, "import_ml_found", fail)
+    body = get(client)
+    assert body["state"] == "done" and "データセット" in body["summary"]
+
+
+@pytest.mark.skipif(os.geteuid() == 0, reason="root は権限を無視する")
+def test_unreadable_place(
+    client: TestClient, pathfinder_home: Path, project: Path
+) -> None:
+    """
+    問題のディレクトリを読めない場合が, 404 でなく 422 になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        置き場
+    project: Path
+        プロジェクト
+
+    Returns
+    ----------
+    None
+    """
+    path = put_problem(pathfinder_home, project)
+    path.parent.chmod(0)
+    try:
+        response = client.get(URL, params={"problem": NAME})
+        assert response.status_code == 422
+        assert NAME not in response.text
+    finally:
+        path.parent.chmod(0o755)

@@ -357,17 +357,21 @@ def job_is_running(request: Request, place: Path) -> bool:
     running: bool
         実行中か後の処理中のジョブがあれば True
     """
-    # ジョブの状態は GET /jobs と同じ読み方 (動いていれば running)
-    projects = {item.id: item for item in get_store(request).load()}
-    ids = {item for item, value in projects.items() if Path(
-        value.path
-    ) == place}
+    # この場所の登録のジョブだけの job.json の読み取り (GET で更新も保存も
+    # しないため, refresh は通さない)
+    projects = get_store(request).load()
+    ids = {item.id for item in projects if Path(item.path) == place}
     if not ids:
         return False
-    jobs = request.app.state.jobs.list_jobs(projects)
-    running = any(
-        job.project_id in ids and job.status == "running" for job in jobs
-    )
+    manager = request.app.state.jobs
+    running = False
+    for path in manager.jobs_dir.glob("*/job.json"):
+        job = manager.load(path.parent.name)
+        if job is not None and job.project_id in ids and (
+            job.status == "running"
+        ):
+            running = True
+            break
 
     return running
 
@@ -401,13 +405,13 @@ def get_progress(request: Request, problem: str) -> StageProgress:
     HTTPException
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
-    # 読めない場所は 422 (例外の文は出さない). 形の誤りは握らず 500
+    # 読めない場所は 422 (例外の文は出さない), 形の誤りは 500 のまま
     problems_dir: Path = request.app.state.problems_dir
     try:
         found = read_progress_problem(problems_dir, problem)
     except ProblemMissingError as error:
         raise HTTPException(
-            404, f"問題 {problem} が見つかりません"
+            404, "問題が見つかりません"
         ) from error
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
@@ -420,6 +424,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         result = progress_of(
             found, lambda place: job_is_running(request, place)
         )
+    except ProblemBrokenError as error:
+        raise HTTPException(422, str(error)) from error
     except (OSError, RuntimeError) as error:
         LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
         raise HTTPException(

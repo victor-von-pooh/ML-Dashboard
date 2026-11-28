@@ -96,18 +96,18 @@ ML-Found が書く `run.json` がある実験では, 状態, ベストのエポ�
 
 ### 学習・評価の段階の進み
 
-殻の段階の並びのために, 識別子で選んだ問題の学習・評価の段階の進みを `GET /progress?problem=<識別子>` で返す (ML-Studio の docs/DESIGN.md の 2 の節と 9 の節の R13, R15, R16). 登録したプロジェクトを介さず, 問題の設定の記録の場所から読む (登録は利用者が押したときだけ行うため). 返すのは `state`, `summary` (短い文), `back` (戻る段階の鍵 `problem`, `data`, `model`. `blocked` と `stale` だけ. 他は null). 状態は上から順に採る.
+殻の段階の並びのために, 識別子で選んだ問題の学習・評価の段階の進みを `GET /progress?problem=<識別子>` (`create_api` の中の形. 単独の起動では `/api/progress`, 殻の下では殻の頭の下) で返す (ML-Studio の docs/DESIGN.md の 2 の節と 9 の節の R13, R15, R16). 登録したプロジェクトを介さず, 問題の設定の記録の場所から読む (登録は利用者が押したときだけ行うため). 返すのは `state`, `summary` (短い文), `back` (戻る段階の鍵 `problem`, `data`, `model`. `blocked` と `stale` だけ. 他は null). 状態は上から順に採る.
 
 | 状態 | 条件 |
 | --- | --- |
-| `skip` | ML-Quest の `stage_needs(problem)` の `train.needed` が偽. 受け持ちから組み立てない. ML-Quest が入っていない (任意の依存), 古い版, 要否を読めない (`ValueError`) 問題は要るものとして扱う |
+| `skip` | ML-Quest の `stage_needs(problem)` の `train.needed` が偽. 受け持ちから組み立てない. ML-Quest が入っていない (任意の依存) か古い版は要るものとして扱う. 版を読めない問題 (`ValueError`) は 422 |
 | `blocked` | 学習のプロジェクトの記録が無いか, 記録の場所に ML-Found のプロジェクトが無いか, default の config を読めない (`back` は `problem`). `data.needed` が真で `data.dataset` を書いていて, その場所にデータセットが無いか読めない (`data`). `model.needed` が真で `model.spec` を書いていて, その場所に定義が無く, `model.placeholder: true` も無い (`model`). 条件は「12. 学習の準備」と同じ (`data.dataset` と `model.spec` を書いていなければ止めない). `data.needed` か `model.needed` が偽なら, config に場所を書いていてもその段階の物を前提にしない. 足りない物が複数あれば `back` は最も前の段階 |
-| `running` | その場所を登録したプロジェクトの学習のジョブが実行中か後の処理中 (登録していなければジョブは無い) |
+| `running` | その場所を登録したプロジェクトの学習のジョブが実行中か後の処理中 (登録していなければジョブは無い). その場所の登録のジョブの `job.json` だけを読み, 状態の更新も保存もしない (GET で書かないため) |
 | `none` | 前提はあり, `run.json` の状態が `completed` の実験が無い |
 | `stale` | 完了した最も新しい実験の `source.yaml` の印を今と比べ, 違う. モデルの定義は `model_spec.sha256` と今の `model.spec` の中身 (「10. 学習の起動」の学習し直すときの比べと同じ `matches_current`), データセットは `dataset.sha256` と今の `data.dataset` の印 (ML-Found の `read_dataset_mark` の規則. ディレクトリは中の `dataset.yaml`, `dataset.yaml` を持たないファイル 1 つはそのファイルの sha256). 要らない段階の物は比べない. `back` は変わった物のうち最も前の段階 (データセットが変われば `data`, 定義だけなら `model`) |
-| `done` | 上のどれでもない. 印が無い (欄が無い, `hashed` でない, 今の印を求められない) 物は比べず, その物の新しさは分からないと `summary` に書く |
+| `done` | 上のどれでもない. 印が無い (欄が無い, `hashed` でない, 今の印を求められない, ML-Found を読み込めない) 物は比べず, その物の新しさは分からないと `summary` に書く |
 
-- 識別子は 12 桁の 16 進だけを受け付け, 他と, `problem.yaml` がリンクか置き場の外を指すものと, 無いものは 404. 壊れた問題 (YAML の誤り, 問題の形でない, 新しい版) は 422
+- 識別子は 12 桁の 16 進だけを受け付け, 他と, `problem.yaml` がリンクか置き場の外を指すものと, 無いものは 404. 壊れた問題 (YAML の誤り, 問題の形でない, 新しい版, 版を読めない) は 422. 記録の場所が NUL を含む文字なら記録無し (`blocked`). 404 の文は入力を含まない固定の文
 - 読めない場所 (権限, 循環したリンク) は 422 で短い理由だけを返し (例外の文とパスは出さない), 詳細は警告のログに残す. 形の誤りは握らず 500. GET では問題の置き場もプロジェクトも書き換えない
 
 ### 書くもの
