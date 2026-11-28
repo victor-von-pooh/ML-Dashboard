@@ -7,8 +7,8 @@
 
 ### `GET /progress` で学習・評価の段階の進みを返す
 - 何を: `create_api` に `GET /progress?problem=<識別子>` を足し, 殻で選んだ問題の学習・評価の段階の `state`, `summary`, `back` を返す. 状態は上から順に採る. 問題が置き場に無ければ 404
-    - `skip`: 学習しない問題. ML-Quest の受け渡しの段階ごとの要否の `train` が偽なら `skip` (判定の条件 (機械学習を使わない, 既製のモデルをそのまま使う予測, 群分け, 似た写真を探す. 異常の検知の距離に基づく度合いは要る) は ML-Quest の「受け渡しに段階ごとの要否を足す」に移した. このアプリは組み立てない). ML-Quest が入っていない (任意の依存) か要否を読めない問題は要るものとして扱う
-    - `blocked`: 問題に学習のプロジェクトの記録が無いか, 記録の場所に ML-Found のプロジェクトが無い (`back` は `problem`). default の config の `data.dataset` を書いていて, その場所にデータセットが無い (`data`). `model.spec` を書いていて, その場所に定義が無く, `model.placeholder: true` (ML-Quest のファイルの組の骨組みが書く仮のモデルの目印) も無い (`model`). 条件は「12. 学習の準備」の確かめと同じにし, `data.dataset` と `model.spec` を書いていない前提は止めない. データの分析かモデルの作成・選定が要らない問題 (例: 距離に基づく度合いの異常の検知のモデルの定義) では, config に場所を書いていてもその物を前提にしない (要るかは同じ要否の `data` と `model` を読む). 足りない物が複数あれば, `back` は最も前の段階
+    - `skip`: ML-Quest の「受け渡しに段階ごとの要否を足す」の `stage_needs(problem)` の `needs.train.needed` が偽のとき (このアプリは受け持ちから組み立てない). ML-Quest が入っていない (任意の依存) か要否を読めない問題は要るものとして扱う
+    - `blocked`: 問題に学習のプロジェクトの記録が無いか, 記録の場所に ML-Found のプロジェクトが無い (`back` は `problem`). default の config の `data.dataset` を書いていて, その場所にデータセットが無い (`data`). `model.spec` を書いていて, その場所に定義が無く, `model.placeholder: true` (ML-Quest のファイルの組の骨組みが書く仮のモデルの目印) も無い (`model`). 条件は「12. 学習の準備」の確かめと同じにし, `data.dataset` と `model.spec` を書いていない前提は止めない. `needs.data.needed` か `needs.model.needed` が偽の問題では, config に場所を書いていてもその段階の物を前提にしない. 足りない物が複数あれば, `back` は最も前の段階
     - `running`: そのプロジェクトの学習のジョブが実行中か, 学習の後の処理中
     - `stale` と `done`: `run.json` の状態が完了の実験のうち最も新しいものの `source.yaml` の印 (モデルの定義の sha256 と `dataset.yaml` の sha256) を, 今の default の config の `model.spec` の中身と `data.dataset` の `dataset.yaml` と比べる. 違えば `stale` で, `back` は変わった物のうち最も前の段階 (データセットが変われば `data`, モデルの定義だけなら `model`). 印が無い物は比べず古いと出さない (全て無ければ `done` で, 新しさが分からないと `summary` に書く)
     - `none`: 前提はあり, 完了した実験が無い
@@ -26,7 +26,7 @@
 ## 優先度 中
 
 ### 実験の比べる物に `dataset.yaml` の sha256 を足す
-- 何を: `GET /progress` の `stale` の比べに, 完了した最も新しい実験の `source.yaml` の `dataset.yaml` の sha256 と, 今の `data.dataset` の `dataset.yaml` の sha256 の比べを足す. 違えば `back` を `data` にする. 欄の名前と形は ML-Found の docs/FORMAT.md に従い, 欄の無い実験は比べない
+- 何を: `GET /progress` の `stale` の比べに, 完了した最も新しい実験の `source.yaml` の `dataset.yaml` の sha256 と, 今の `data.dataset` のデータセットの印の比べを足す. 印はディレクトリなら中の `dataset.yaml` の sha256, `dataset.yaml` を持たないファイル 1 つのデータセットはそのファイルの sha256 (ML-Studio の docs/DESIGN.md の 9 の節のデータセットの印の規則. ML-Found が残す値と同じ取り方にするため). 違えば `back` を `data` にする. 欄の名前と形は ML-Found の docs/FORMAT.md に従い, 欄の無い実験は比べない
 - なぜ: データセットを書き出し直しても, 実験が古いと出ないため. 今の実験の `source.yaml` にデータセットの印が無い
 - 終わりの条件: ML-Found の版を上げ, API のテストで, データセットだけが変わると `stale` と `data`, 両方が変わると `data`, 欄の無い実験では古いと出さないことを確かめる. docs/DESIGN.md の 2 の節の「読むファイル」に読む欄を書く
 - つながり: ML-Studio の docs/DESIGN.md の 9 の節の R15 と段階の物の表. ML-Found の「実験の source.yaml に dataset.yaml の sha256 を残す」の後. 高の「`GET /progress` で学習・評価の段階の進みを返す」の後
