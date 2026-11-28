@@ -346,14 +346,23 @@ function useRefreshOnJobChange(jobs: JobInfo[] | undefined) {
 export function useNotifyJobEnd() {
   const { onProgressChange } = useStage()
   const jobs = useJobs().data
-  const running = useRef<Set<string> | null>(null)
+  // 前の読み込みで見えたジョブの ID と, そのうち実行中だったもの
+  const seen = useRef<{ all: Set<string>; running: Set<string> } | null>(null)
   useEffect(() => {
     if (!jobs) return
-    const before = running.current
-    running.current = new Set(jobs.filter((job) => job.status === 'running').map((job) => job.id))
+    const before = seen.current
+    seen.current = {
+      all: new Set(jobs.map((job) => job.id)),
+      running: new Set(jobs.filter((job) => job.status === 'running').map((job) => job.id)),
+    }
     // 最初の読み込みは比べる相手が無いので, 覚えるだけ
     if (before === null) return
-    if (jobs.some((job) => before.has(job.id) && job.status !== 'running')) onProgressChange()
+    // 実行中だったジョブが終わった, か, 読み直しの間に起動から終わりまで進んだ (前に見えず,
+    // 今は終わっている) ジョブがあれば, 何件でも 1 度だけ知らせる
+    const ended = jobs.some(
+      (job) => job.status !== 'running' && (before.running.has(job.id) || !before.all.has(job.id)),
+    )
+    if (ended) onProgressChange()
   }, [jobs, onProgressChange])
 }
 

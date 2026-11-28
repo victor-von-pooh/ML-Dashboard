@@ -300,7 +300,7 @@ describe('実験の詳細の次の段階への案内', () => {
       })
       expect(await screen.findByText(/後ろに要る段階はありません/, {}, SLOW)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
-      expect(screen.queryByText(/実験の一覧から登録/)).toBeNull()
+      expect(screen.getByText(/実験の一覧から登録/)).toBeInTheDocument()
     })
 
     it('nextStage が undefined か単独ならボタンを出さず, 今の文だけを出す', async () => {

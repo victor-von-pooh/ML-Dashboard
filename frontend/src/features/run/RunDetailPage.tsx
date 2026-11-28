@@ -524,9 +524,9 @@ function NextStageNote({
   path: string | null
 }) {
   const stage = useStage()
-  const { onStageChange, nextStage } = stage
+  const { onStageChange, nextStage: next } = stage
   // 殻の下で次の段階があるときだけボタンを出す (null と単独では文だけ)
-  const target = onStageChange !== undefined && nextStage ? nextStage : null
+  const target = onStageChange !== undefined && next ? next : null
   const usage =
     (hasBundle
       ? 'この実験は推論の一式 (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'

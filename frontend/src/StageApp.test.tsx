@@ -688,6 +688,31 @@ describe('進みが変わったときの onProgressChange', () => {
     expect(onProgressChange).toHaveBeenCalledTimes(1)
   })
 
+  it('登録のダイアログの 2 経路 (記録したプロジェクトと探した場所) でそれぞれ 1 度だけ呼ぶ', async () => {
+    const onProgressChange = vi.fn()
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/projects/scan'
+        ? Response.json([{ path: '/work/found', name: 'found', registered: false }])
+        : inner(input, init),
+    )
+    renderStage('/train', { onProgressChange })
+    fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
+    // 記録したプロジェクトから
+    fireEvent.click(await screen.findByRole('button', { name: 'fresh を登録', hidden: true }))
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
+    // 探した場所から
+    fireEvent.change(
+      screen.getByRole('textbox', { name: '探すディレクトリのパス', hidden: true }),
+      {
+        target: { value: '/work' },
+      },
+    )
+    fireEvent.click(screen.getByRole('button', { name: '探す', hidden: true }))
+    fireEvent.click(await screen.findByRole('button', { name: '1 件を登録', hidden: true }))
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(2))
+  })
+
   it('実行中だったジョブが終わったと知った時点で 1 度だけ呼ぶ', async () => {
     const onProgressChange = vi.fn()
     const inner = stubApi()
