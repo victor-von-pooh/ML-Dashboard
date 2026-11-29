@@ -663,8 +663,8 @@ def skipped_notice(skipped: list[str]) -> Optional[str]:
     notice = (
         f"evaluations/ の {len(skipped)} 個のファイルを出していません: "
         + ", ".join(shown) + (f" ほか {rest} 個" if rest > 0 else "")
-        + ". 名前の決まりは中の name がファイルの名前と同じで, 英数字と "
-        "_ . @ - だけです"
+        + ". 名前の決まりは, 中の name がファイルの名前と同じで, 英数字と "
+        "_ . @ - だけを使うことです"
     )
 
     return notice

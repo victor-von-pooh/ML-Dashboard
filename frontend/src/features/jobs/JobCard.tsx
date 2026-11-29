@@ -214,7 +214,7 @@ export function JobCard({
                 onClick={() => {
                   if (
                     window.confirm(
-                      'エポックの途中で学習を止めますか\n途中のエポックは捨て, 最後に終えたエポックの状態に戻します (設定によっては途中までの重みが残ります).',
+                      'エポックの途中で学習を止めますか (途中のエポックは捨て, 最後に終えたエポックの状態に戻します. 設定によっては途中までの重みが残ります)',
                     )
                   ) {
                     stop.mutate({ jobId: job.id, force: false, now: true })
@@ -235,8 +235,8 @@ export function JobCard({
                 if (
                   window.confirm(
                     finishing
-                      ? 'プロセスに割り込んで学習の後の処理を止めますか (Ctrl-C と同じ)\n推論の一式は残りません.'
-                      : 'プロセスに割り込んで学習を止めますか (Ctrl-C と同じ)\n今のエポックの結果は記録されません.',
+                      ? 'プロセスに割り込んで学習の後の処理を止めますか (Ctrl-C と同じ. 推論の一式は残りません)'
+                      : 'プロセスに割り込んで学習を止めますか (Ctrl-C と同じ. 今のエポックの結果は記録されません)',
                   )
                 ) {
                   stop.mutate({ jobId: job.id, force: true })

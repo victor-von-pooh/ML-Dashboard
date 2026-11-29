@@ -23,7 +23,7 @@ export function modelSpecStatus(spec: RunModelSpec): string {
   // 知らない値は写していないものとして値のまま出す (ML-Found の約束)
   if (status) {
     const reason = Object.hasOwn(STATUS_REASONS, status) ? STATUS_REASONS[status] : undefined
-    return `写していない: ${reason ?? status}`
+    return `写していません: ${reason ?? status}`
   }
   return '写したか分かりません'
 }

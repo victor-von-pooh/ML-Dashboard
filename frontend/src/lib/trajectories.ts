@@ -51,13 +51,13 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
       key: 'value',
       label: '重み付きの重点サンプリング',
       value: estimate.value,
-      note: '重みの和で割る. ばらつきが小さく, 少し偏ります',
+      note: '重みの和で割ります. ばらつきが小さく, 少し偏ります',
     },
     {
       key: 'ordinary',
       label: '普通の重点サンプリング',
       value: estimate.ordinary,
-      note: 'エピソードの数で割る. 偏りませんが, ばらつきが大きくなります',
+      note: 'エピソードの数で割ります. 偏りませんが, ばらつきが大きくなります',
     },
     {
       key: 'per_decision',

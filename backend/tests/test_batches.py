@@ -781,7 +781,7 @@ def test_runner_errors_and_marks(tmp_path: Path) -> None:
     states = [(item.state, item.reason) for item in batch.candidates]
     assert states[0] == ("finished", None)
     assert states[1][0] == "failed"
-    assert "起動できなかった" in (states[1][1] or "")
+    assert "起動失敗" in (states[1][1] or "")
     # 学習を始めた後に待てなかった候補は, 起動できなかったとしない
     assert states[2][0] == "finished"
     assert "終わりを待てなかった" in (states[2][1] or "")

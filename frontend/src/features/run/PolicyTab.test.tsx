@@ -105,7 +105,7 @@ describe('PolicyTab', () => {
     expect(rows).toHaveLength(6)
     expect(rows[2]).toHaveTextContent('環境の時間切れ')
     expect(rows[2]).toHaveTextContent('50.0%')
-    expect(rows[5]).toHaveTextContent('守りが元の制御に戻した')
+    expect(rows[5]).toHaveTextContent('守りで引き継ぎ')
     expect(screen.getByText(/守りが止めたか元の制御に戻した: 25.0%/)).toHaveTextContent('(2 / 8)')
     // 件数と説明の間にも区切りを入れ, 評価の名前はカードの見出しの次の段
     expect(

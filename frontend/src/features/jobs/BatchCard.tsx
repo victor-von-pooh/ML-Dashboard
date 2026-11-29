@@ -89,7 +89,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    'まとまりの記録と候補の config を消しますか. 候補のジョブと実験は残ります.',
+                    'まとまりの記録と候補の config を消しますか (候補のジョブと実験は残ります)',
                   )
                 ) {
                   remove.mutate(batch.id)
@@ -101,7 +101,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
           )}
           {!batch.finished && !batch.owned && (
             <p id={stopReasonId} className="max-w-64 text-xs text-ink-3">
-              取りやめは進めているプロセス ({batch.owner.hostname}) のサーバーの画面で行います.
+              取りやめは, 進めているプロセス ({batch.owner.hostname}) のサーバーの画面で行います.
               そのプロセスが応答しない場合は, 強制して取りやめられます
             </p>
           )}
