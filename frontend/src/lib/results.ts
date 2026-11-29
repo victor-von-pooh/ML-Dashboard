@@ -40,7 +40,7 @@ export const ORIGIN_LABELS: Record<string, string> = {
   synthetic: '作った正確な正解',
   environment: '環境の報酬',
   self: '学んだデータそのもの',
-  unknown: '不明',
+  unknown: '分からない',
 }
 
 /** 値の名前を「画面の言葉 (名前)」にする. 知らない名前はそのまま, 無ければ null */

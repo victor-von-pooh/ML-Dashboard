@@ -1628,7 +1628,7 @@ def trajectory_refusal(info: dict[str, Any]) -> Optional[str]:
     ):
         # 空間の種類は, 画面に出すので型の名前でなく言葉にする
         kind = space.get("type") if isinstance(space, dict) else None
-        shown = "連続の値" if kind == "box" else "分からない形"
+        shown = "連続の値" if kind == "box" else "不明な形"
         reason = (
             "行動を番号で選ぶ軌跡でないので見積もりません "
             f"(この軌跡の行動は{shown})"
