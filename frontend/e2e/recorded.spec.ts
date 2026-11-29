@@ -55,7 +55,7 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   expect(exported).toBeDefined()
   await page.goto(`/projects/${exported!.id}/launch`)
 
-  // ML-Quest の受け渡しの値 (総菜の作る量の見本は平均絶対誤差) と出どころ
+  // ML-Quest の受け渡しの値 (総菜を作る量の見本は平均絶対誤差) と出どころ
   const monitor = page.getByLabel('監視する指標', { exact: true })
   await expect(monitor).toHaveValue('valid/mae')
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('min')

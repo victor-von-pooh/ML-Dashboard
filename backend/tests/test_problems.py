@@ -148,10 +148,10 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     (tmp_path / "own").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "own")
     project = str((tmp_path / "own").resolve())
-    sales = quest.example_problem("総菜の作る量")
+    sales = quest.example_problem("総菜を作る量")
     sales["project"] = {"path": str(tmp_path / "link")}
     pretrained = quest.example_problem("写真の仕分け (既製のモデル)")
-    no_ml = quest.example_problem("問い合わせの振り分け (機械学習を使わない)")
+    no_ml = quest.example_problem("問い合わせの振り分け (機械学習なし)")
     for key, problem, stamp in [
         ("sales", sales, 400), ("pretrained", pretrained, 300),
         ("no_ml", no_ml, 200)
@@ -168,8 +168,8 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     result = client.get(url).json()
     problems = result["problems"]
     assert [item["problem"] for item in problems] == [
-        "総菜の作る量", "写真の仕分け (既製のモデル)",
-        "問い合わせの振り分け (機械学習を使わない)", "broken"
+        "総菜を作る量", "写真の仕分け (既製のモデル)",
+        "問い合わせの振り分け (機械学習なし)", "broken"
     ]
     expected = quest.handoff(sales)["training"]
     first = problems[0]
