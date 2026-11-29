@@ -25,7 +25,7 @@ def main() -> None:
     """
     # 記録したプロジェクトは, 監視する指標を書かない default の config を持つ
     root, project = Path(sys.argv[1]), Path(sys.argv[2])
-    sales = ml_quest.example_problem("総菜の作る量")
+    sales = ml_quest.example_problem("総菜を作る量")
     sales["name"] = "e2e の売上"
     sales["project"] = {"path": str(project)}
     ml_quest.save_problem(sales, root / "sales")

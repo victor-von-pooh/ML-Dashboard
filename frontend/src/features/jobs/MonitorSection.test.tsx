@@ -11,7 +11,7 @@ import { MonitorSection } from './MonitorSection'
 const PROJECT = '/work/own'
 
 const SALES: ProblemTraining = {
-  problem: '総菜の作る量',
+  problem: '総菜を作る量',
   problem_path: '/home/problems/sales/problem.yaml',
   project_path: PROJECT,
   monitor: 'valid/mae',
@@ -145,7 +145,7 @@ describe('MonitorSection (監視する指標)', () => {
     expect(screen.getByLabelText('向き')).toHaveValue('min')
     expect(screen.getByLabelText('問題から')).toHaveValue(SALES.problem_path)
     expect(screen.getByLabelText('監視する指標')).toHaveAccessibleDescription(
-      /問題「総菜の作る量」で選んだ指標から決めた, 監視する指標と向きです/,
+      /問題「総菜を作る量」で選んだ指標から決めた, 監視する指標と向きです/,
     )
     // 渡せない問題の設定は選べず, 理由が出る
     expect(screen.getByRole('option', { name: '写真の仕分け (使えません)' })).toBeDisabled()
