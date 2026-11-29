@@ -635,6 +635,16 @@ describe('外したときの下書き', () => {
     expect(launchDraft()).toBeUndefined()
   })
 
+  it('起動を押してから画面が移るまで, ボタンを押せなくして「起動しています」を出す', async () => {
+    await editLaunch({}, () => new Promise<Response>(() => {}))
+    const start = screen.getByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    const busy = await screen.findByRole('button', { name: '起動しています' })
+    expect(busy).toBeDisabled()
+    expect(screen.queryByRole('button', { name: '学習を開始' })).not.toBeInTheDocument()
+  })
+
   it('起動できなかったら下書きを書き戻す', async () => {
     await editLaunch({}, async () => Response.json({ detail: '起動しません' }, { status: 400 }))
     const start = screen.getByRole('button', { name: '学習を開始' })
@@ -642,6 +652,8 @@ describe('外したときの下書き', () => {
     fireEvent.click(start)
     expect(await screen.findByText('起動しません')).toBeInTheDocument()
     expect(launchDraft()?.value.text).toBe('trainer:\n  epochs: 9\n')
+    // 失敗した後は, 押し直せる状態に戻る
+    expect(screen.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   })
 })
 

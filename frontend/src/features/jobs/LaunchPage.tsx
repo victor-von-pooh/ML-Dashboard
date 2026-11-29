@@ -725,6 +725,7 @@ function LaunchForm({
               disabled={
                 !selectedScript ||
                 createBatch.isPending ||
+                create.isPending ||
                 loadingConfig ||
                 blockedByRequires ||
                 requiresPending ||
@@ -775,7 +776,7 @@ function LaunchForm({
                 .join(' ') || undefined
             }
           >
-            学習を開始
+            {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
         </div>
 

@@ -4,11 +4,13 @@ import { useId } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { encodeRunId, isCopyRefused, type JobInfo, type Progress } from '../../api/client'
-import { useRerunJob, useStopJob } from '../../api/hooks'
+import { useJobs, useRerunJob, useRun, useStopJob } from '../../api/hooks'
 import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
+import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { estimateRemaining, jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
+import { STAGE_NAMES, useStage } from '../../lib/stage'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
 export function ProgressBar({
@@ -70,6 +72,32 @@ export function ProgressBars({ progress }: { progress: Progress }) {
         max={progress.total_batches ?? null}
         detail={`${progress.batch}${progress.total_batches != null ? ` / ${progress.total_batches}` : ''} バッチ`}
       />
+    </div>
+  )
+}
+
+/**
+ * 完了したジョブの実験が次の段階 (推論) で使えるとき, その段階へ進むボタン. 殻の下で次の段階が
+ * あるときだけ出す (選んだ問題のまま開く). 実験の詳細の案内と同じ条件で決める
+ */
+function JobNextStage({ projectId, runId }: { projectId: string; runId: string }) {
+  const { onStageChange, nextStage: next } = useStage()
+  const run = useRun(projectId, runId)
+  // 同じ実験で別のジョブが動いているか後の処理で止まっていれば出さない (実験の詳細と同じ判定).
+  // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
+  const jobs = useJobs()
+  const phase = jobs.error
+    ? 'none'
+    : jobs.data
+      ? jobPhaseOf(jobs.data, projectId, runId).phase
+      : null
+  if (onStageChange === undefined || !next || !run.data) return null
+  if (!nextStage({ ...run.data, job: phase }).show) return null
+  return (
+    <div className="mt-3">
+      <Button variant="primary" onClick={() => onStageChange(next)}>
+        {STAGE_NAMES[next]}の段階へ
+      </Button>
     </div>
   )
 }
@@ -232,6 +260,9 @@ export function JobCard({
             )}
           </ErrorBox>
         </div>
+      )}
+      {detail && status === 'completed' && job.run_id && (
+        <JobNextStage projectId={job.project_id} runId={job.run_id} />
       )}
       {stop.error && (
         <div className="mt-3">
