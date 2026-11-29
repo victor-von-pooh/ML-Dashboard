@@ -75,7 +75,7 @@ describe('TaskPanel', () => {
       }),
     )
     expect(screen.getByText('無し')).toBeInTheDocument()
-    expect(screen.getByText('人が付けた正解 (annotation)')).toBeInTheDocument()
+    expect(screen.getByText('人が付けた (annotation)')).toBeInTheDocument()
     expect(screen.getByText('正解は人が付けたもの (検査員)')).toBeInTheDocument()
   })
 })
