@@ -142,7 +142,7 @@ export function formatCell(value: unknown): string {
 /** 点群の点 (x, y, z) */
 export type Point3 = [number, number, number]
 
-/** 領域の見本の凡例の名前 (名前の無い番号は「名前なし」) */
+/** 領域の見本の凡例の名前 (名前の無い番号は「-」) */
 export function className(name: string | null | undefined): string {
   return name ?? '-'
 }
