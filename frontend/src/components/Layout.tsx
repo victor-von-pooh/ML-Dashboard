@@ -6,8 +6,8 @@ import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-route
 import { useOwnsProject, useProjects, useRunningJobCount } from '../api/hooks'
 import logo from '../assets/logo.svg'
 import { useStage } from '../lib/stage'
-import { Button } from './ui'
 import { useTheme } from '../lib/themeContext'
+import { Button } from './ui'
 
 function ThemeToggle() {
   const { theme, toggle } = useTheme()
