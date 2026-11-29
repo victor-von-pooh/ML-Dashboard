@@ -725,6 +725,7 @@ function LaunchForm({
               disabled={
                 !selectedScript ||
                 createBatch.isPending ||
+                create.isPending ||
                 loadingConfig ||
                 blockedByRequires ||
                 requiresPending ||
@@ -777,9 +778,6 @@ function LaunchForm({
           >
             {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
-          <p className="sr-only" aria-live="polite">
-            {create.isPending ? '学習を起動しています' : ''}
-          </p>
         </div>
 
         <Card

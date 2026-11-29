@@ -4,11 +4,11 @@ import { useId } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { encodeRunId, isCopyRefused, type JobInfo, type Progress } from '../../api/client'
-import { useRerunJob, useRun, useStopJob } from '../../api/hooks'
+import { useJobs, useRerunJob, useRun, useStopJob } from '../../api/hooks'
 import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
-import { nextStage } from '../../lib/nextStage'
+import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { estimateRemaining, jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 
@@ -83,8 +83,16 @@ export function ProgressBars({ progress }: { progress: Progress }) {
 function JobNextStage({ projectId, runId }: { projectId: string; runId: string }) {
   const { onStageChange, nextStage: next } = useStage()
   const run = useRun(projectId, runId)
+  // 同じ実験で別のジョブが動いているか後の処理で止まっていれば出さない (実験の詳細と同じ判定).
+  // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
+  const jobs = useJobs()
+  const phase = jobs.error
+    ? 'none'
+    : jobs.data
+      ? jobPhaseOf(jobs.data, projectId, runId).phase
+      : null
   if (onStageChange === undefined || !next || !run.data) return null
-  if (!nextStage({ ...run.data, job: 'none' }).show) return null
+  if (!nextStage({ ...run.data, job: phase }).show) return null
   return (
     <div className="mt-3">
       <Button variant="primary" onClick={() => onStageChange(next)}>

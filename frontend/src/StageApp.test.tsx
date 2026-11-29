@@ -652,6 +652,8 @@ describe('外したときの下書き', () => {
     fireEvent.click(start)
     expect(await screen.findByText('起動しません')).toBeInTheDocument()
     expect(launchDraft()?.value.text).toBe('trainer:\n  epochs: 9\n')
+    // 失敗した後は, 押し直せる状態に戻る
+    expect(screen.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   })
 })
 

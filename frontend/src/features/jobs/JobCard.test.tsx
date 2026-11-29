@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -137,23 +137,61 @@ describe('JobCard', () => {
     it('完了したジョブで推論の一式があれば, 殻の中で「推論の段階へ」を出し押すと移る', async () => {
       const onStageChange = vi.fn()
       const getRun = vi.fn(async () => ({ status: 'completed', files }))
-      render(staged({ getRun }, { onStageChange, nextStage: 'infer' }))
+      render(
+        staged(
+          { getRun, listJobs: async () => [finished()] },
+          { onStageChange, nextStage: 'infer' },
+        ),
+      )
       fireEvent.click(await screen.findByRole('button', { name: '推論の段階へ' }))
       expect(onStageChange).toHaveBeenCalledWith('infer')
     })
 
+    /** 取得が済んで描かれるまで待つ (読み込み中の不在と見分けるため) */
+    async function settled(...mocks: ReturnType<typeof vi.fn>[]) {
+      await waitFor(() => mocks.forEach((mock) => expect(mock).toHaveBeenCalled()))
+      await act(async () => {
+        await Promise.all(mocks.flatMap((mock) => mock.mock.results.map((r) => r.value)))
+      })
+    }
+    const listJobs = () => vi.fn(async () => [finished()])
+
     it('推論の一式もモデルの定義も無い実験では出さない', async () => {
       const getRun = vi.fn(async () => ({ status: 'completed', files: [] }))
-      render(staged({ getRun }, { onStageChange: vi.fn(), nextStage: 'infer' }))
-      await waitFor(() => expect(getRun).toHaveBeenCalled())
+      const jobs = listJobs()
+      render(staged({ getRun, listJobs: jobs }, { onStageChange: vi.fn(), nextStage: 'infer' }))
+      await settled(getRun, jobs)
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
     })
 
     it('殻の外では出さない', async () => {
       const getRun = vi.fn(async () => ({ status: 'completed', files }))
-      render(staged({ getRun }, {}))
+      const jobs = listJobs()
+      render(staged({ getRun, listJobs: jobs }, {}))
+      await settled(getRun, jobs)
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+    })
+
+    it('同じ実験で別のジョブが動いていれば出さない', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const jobs = vi.fn(async () => [
+        finished(),
+        job({ id: 'ffffffffffff', created_at: '2026-11-28T11:00:00+09:00' }),
+      ])
+      render(staged({ getRun, listJobs: jobs }, { onStageChange: vi.fn(), nextStage: 'infer' }))
+      await settled(getRun, jobs)
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+    })
+
+    it('実験の詳細を読み込む間は出さず, 読み終えると出す', async () => {
+      let release: (value: unknown) => void = () => {}
+      const getRun = vi.fn(() => new Promise((resolve) => (release = resolve)))
+      const jobs = listJobs()
+      render(staged({ getRun, listJobs: jobs }, { onStageChange: vi.fn(), nextStage: 'infer' }))
       await waitFor(() => expect(getRun).toHaveBeenCalled())
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+      release({ status: 'completed', files })
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })
   })
 })
