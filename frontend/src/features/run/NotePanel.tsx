@@ -288,7 +288,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
           </div>
         )}
         <p className="text-[11px] text-ink-3">
-          この段階のデータの置き場に保存します (実験のディレクトリには書き込みません).
+          この段階のデータの置き場に保存します (実験のフォルダには書き込みません).
           {/* 上限に近づいたら文字数を出す (上限を超える分は入らない) */}
           <span
             id={`${noteId}-count`}

@@ -2839,13 +2839,13 @@ def test_validate_missing_paths(
     # 無いものだけを注意, 相対パスにはプロジェクトのディレクトリからと明記
     assert result["ok"] is True, result["error"]
     assert result["warnings"] == [
-        "data.cache_dir のディレクトリが見つかりません: cache "
-        "(プロジェクトのディレクトリから)",
+        "data.cache_dir のフォルダが見つかりません: cache "
+        "(プロジェクトのフォルダから)",
         f"data.test_file のファイルが見つかりません: {outside}",
-        "data.user_dir のディレクトリが見つかりません: "
-        "~no_such_user_for_test/data (プロジェクトのディレクトリから)",
+        "data.user_dir のフォルダが見つかりません: "
+        "~no_such_user_for_test/data (プロジェクトのフォルダから)",
         "data.valid_path のファイルが見つかりません: data/valid.csv "
-        "(プロジェクトのディレクトリから)"
+        "(プロジェクトのフォルダから)"
     ]
 
     # ML-Found が作る出力先と, ML-Found が確かめる再開元は対象外
@@ -3542,7 +3542,7 @@ def test_validate_uses_env_values(
     assert "gpu" not in json.dumps(result)
     assert result["warnings"] == [
         "data.train_path のファイルが見つかりません: missing.csv "
-        "(プロジェクトのディレクトリから)"
+        "(プロジェクトのフォルダから)"
     ]
 
 

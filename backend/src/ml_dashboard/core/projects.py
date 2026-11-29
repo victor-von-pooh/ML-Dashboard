@@ -351,7 +351,7 @@ class ProjectStore:
         # ML-Found のプロジェクトであることの確認
         project_dir = Path(path).expanduser().resolve()
         if not project_dir.is_dir():
-            raise ValueError(f"ディレクトリが見つかりません: {project_dir}")
+            raise ValueError(f"フォルダが見つかりません: {project_dir}")
         if not is_project_dir(project_dir):
             raise ValueError(
                 f"{DEFAULT_CONFIG} が無いので ML-Found のプロジェクトでは"
@@ -414,7 +414,7 @@ class ProjectStore:
             path.strip().strip("'\"")
         ).expanduser().resolve()
         if not project_dir.is_dir():
-            raise ValueError(f"ディレクトリが見つかりません: {project_dir}")
+            raise ValueError(f"フォルダが見つかりません: {project_dir}")
         if not is_project_dir(project_dir):
             raise ValueError(
                 f"{DEFAULT_CONFIG} が無いので ML-Found のプロジェクトでは"
@@ -671,7 +671,7 @@ def get_output_dirs(project_dir: Path) -> list[Path]:
     """
     if not is_project_dir(project_dir):
         raise ProjectError(
-            f"ディレクトリ {project_dir} が見つかりません"
+            f"フォルダ {project_dir} が見つかりません"
         )
 
     # 別の default の config や experiment の config で出力先を変えた実験も

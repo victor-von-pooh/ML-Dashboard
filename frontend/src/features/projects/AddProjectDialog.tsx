@@ -197,16 +197,16 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
         <hr className="border-line" />
         <p className="text-sm text-ink-2">
           ML-Found のプロジェクト (
-          <code className="font-mono text-xs">configs/default/train.yaml</code> を持つディレクトリ)
-          か, それを含むディレクトリのパスを入力してください. 3 階層下までまとめて探します
-          (隠しディレクトリ, outputs, data などは除きます).
+          <code className="font-mono text-xs">configs/default/train.yaml</code> を持つフォルダ) か,
+          それを含むフォルダのパスを入力してください. 3 階層下までまとめて探します (隠しフォルダ,
+          outputs, data などは除きます).
         </p>
         <form onSubmit={onScan} className="flex gap-2">
           <input
             ref={inputRef}
             value={path}
             onChange={(event) => setPath(event.target.value)}
-            aria-label="探すディレクトリのパス"
+            aria-label="探すフォルダのパス"
             aria-describedby={describedBy(scan.error != null && scanErrorId)}
             placeholder="例: ~/projects/my-experiments"
             className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-bg px-3 font-mono text-sm outline-none focus:border-accent"

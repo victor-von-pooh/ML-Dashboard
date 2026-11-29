@@ -303,7 +303,7 @@ def scan_projects(
     """
     root = Path(body.path).expanduser().resolve()
     if not root.is_dir():
-        raise HTTPException(400, f"ディレクトリが見つかりません: {root}")
+        raise HTTPException(400, f"フォルダが見つかりません: {root}")
 
     registered = {project.path for project in get_store(request).load()}
     candidates = [

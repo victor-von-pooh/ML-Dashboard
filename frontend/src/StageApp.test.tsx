@@ -714,12 +714,9 @@ describe('進みが変わったときの onProgressChange', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'fresh を登録', hidden: true }))
     await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
     // 探した場所から
-    fireEvent.change(
-      screen.getByRole('textbox', { name: '探すディレクトリのパス', hidden: true }),
-      {
-        target: { value: '/work' },
-      },
-    )
+    fireEvent.change(screen.getByRole('textbox', { name: '探すフォルダのパス', hidden: true }), {
+      target: { value: '/work' },
+    })
     fireEvent.click(screen.getByRole('button', { name: '探す', hidden: true }))
     fireEvent.click(await screen.findByRole('button', { name: '1 件を登録', hidden: true }))
     await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(2))

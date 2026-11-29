@@ -16,7 +16,7 @@ test('問題の設定の段階で書き出したプロジェクトを, 場所を
   const dialog = page.getByRole('dialog', { name: 'プロジェクトを登録' })
 
   // 開くと場所の欄に focus があり, Esc で閉じて開いたボタンに戻る
-  await expect(dialog.getByLabel('探すディレクトリのパス')).toBeFocused()
+  await expect(dialog.getByLabel('探すフォルダのパス')).toBeFocused()
   await page.keyboard.press('Escape')
   await expect(dialog).toBeHidden()
   await expect(opener).toBeFocused()
@@ -30,7 +30,7 @@ test('問題の設定の段階で書き出したプロジェクトを, 場所を
   await expect(dialog).not.toContainText('e2e の下書き')
 
   // 場所を打つ欄も残る
-  await expect(dialog.getByLabel('探すディレクトリのパス')).toBeVisible()
+  await expect(dialog.getByLabel('探すフォルダのパス')).toBeVisible()
 
   // 登録すると知らせ, 一覧から外れる
   await list.getByRole('button', { name: 'exported を登録' }).click()

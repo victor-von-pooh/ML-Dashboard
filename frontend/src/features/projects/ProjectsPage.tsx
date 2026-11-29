@@ -16,7 +16,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
   const onRemove = () => {
     if (
       window.confirm(
-        `「${project.name}」の登録を外しますか (実験のファイルは消えませんが, この段階で付けたメモ, タグ, 星は消えます. ディレクトリを移した場合は「場所を変える」でメモを残せます)`,
+        `「${project.name}」の登録を外しますか (実験のファイルは消えませんが, この段階で付けたメモ, タグ, 星は消えます. フォルダを移した場合は「場所を変える」でメモを残せます)`,
       )
     ) {
       remove.mutate(project.id)
@@ -24,7 +24,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
   }
   // ディレクトリを移した場合に, 登録 (メモ, タグ, 星) を残したまま場所を変える
   const onMove = () => {
-    const typed = window.prompt(`「${project.name}」の新しいディレクトリ`, project.path)
+    const typed = window.prompt(`「${project.name}」の新しいフォルダ`, project.path)
     // 前後の空白と引用符 (ターミナルから貼ったパスなど) を除く
     const path = typed?.trim().replace(/^['"]|['"]$/g, '')
     if (path && path !== project.path) move.mutate({ id: project.id, path })
@@ -82,8 +82,8 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="break-all">{project.error}</span>
           </p>
-          {/* ディレクトリが見つからない場合だけ (移した場合. API の文は「ディレクトリ <場所> が見つかりません」) */}
-          {/^ディレクトリ .+ が見つかりません$/s.test(project.error) && (
+          {/* フォルダが見つからない場合だけ (移した場合. API の文は「フォルダ <場所> が見つかりません」) */}
+          {/^フォルダ .+ が見つかりません$/s.test(project.error) && (
             <Button
               variant="secondary"
               onClick={onMove}
@@ -152,7 +152,7 @@ export function ProjectsPage() {
       {projects.data?.length === 0 && (
         <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
           <p>
-            ML-Found を使っているディレクトリ (<code>configs/default/train.yaml</code> を持つもの)
+            ML-Found を使っているフォルダ (<code>configs/default/train.yaml</code> を持つもの)
             を登録すると, その実験の一覧と学習曲線を見られます.
           </p>
           <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>

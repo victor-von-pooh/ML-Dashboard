@@ -53,7 +53,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
           label,
           state: 'missing',
           text: '登録した Python が見つかりません',
-          hint: 'プロジェクトのディレクトリを付け替えるか, 登録し直してください',
+          hint: 'プロジェクトのフォルダを付け替えるか, 登録し直してください',
           detail,
         }
   }
