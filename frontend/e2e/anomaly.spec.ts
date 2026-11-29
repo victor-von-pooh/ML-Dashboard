@@ -106,7 +106,7 @@ test('モデルの定義が無く推論の一式を持つ実験に, 実験の一
   await expect(page.getByText(/推論の段階の「実験の一覧から登録」で登録できます/)).toBeVisible()
   await expect(page.getByText(/学習の結果から作る/)).toHaveCount(0)
   await expect(page.getByText(/model\.spec は変わりません/)).toHaveCount(0)
-  await expect(page.getByRole('button', { name: /実験のディレクトリの場所/ })).toBeVisible()
+  await expect(page.getByRole('button', { name: /実験のフォルダの場所/ })).toBeVisible()
   await expect(page.locator('code').filter({ hasText: new RegExp(`${DISTANCE}$`) })).toBeVisible()
 })
 

@@ -530,7 +530,7 @@ function NextStageNote({
   const usage =
     (hasBundle
       ? 'この実験は推論の一式 (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'
-      : '推論の段階の「学習の結果から作る」で, この実験のディレクトリ (重み) と, 写したモデルの定義 (model_spec.yaml) を選びます.') +
+      : '推論の段階の「学習の結果から作る」で, この実験のフォルダ (重み) と, 写したモデルの定義 (model_spec.yaml) を選びます.') +
     (hasModel ? ' プロジェクトの default の config の model.spec は変わりません.' : '')
   return (
     <details className="mb-4 text-xs text-ink-3" open={target !== null}>
@@ -543,9 +543,9 @@ function NextStageNote({
       )}
       {path && (
         <p className="mt-1 flex flex-wrap items-center gap-2">
-          <span>実験のディレクトリ:</span>
+          <span>実験のフォルダ:</span>
           <code className="font-mono break-all text-ink-2 select-all">{path}</code>
-          <CopyButton text={path} label="実験のディレクトリの場所" />
+          <CopyButton text={path} label="実験のフォルダの場所" />
         </p>
       )}
     </details>

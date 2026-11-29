@@ -209,16 +209,16 @@ def find_model_spec_copy(
     try:
         relative = run_dir.relative_to(project_dir)
     except ValueError:
-        return None, "実験のディレクトリがプロジェクトの外にあります"
+        return None, "実験のフォルダがプロジェクトの外にあります"
     if ".." in relative.parts:
-        return None, "実験のディレクトリがプロジェクトの外にあります"
+        return None, "実験のフォルダがプロジェクトの外にあります"
     try:
         linked = run_dir.resolve() != project_dir.resolve() / relative
     except (OSError, RuntimeError):
         linked = True
     if linked:
         return None, (
-            "実験のディレクトリの途中にシンボリックリンクがあるので, "
+            "実験のフォルダの途中にシンボリックリンクがあるので, "
             "写した定義を新しい実験に写し直せません"
         )
 
@@ -250,7 +250,7 @@ def find_model_spec_copy(
             f"写しの場所 ({path}) からは外部の重みのファイル "
             f"(weights.path: {weights[0]}) を辿れないため, 写した定義を"
             "使えません (ML-ModelControl は weights.path を定義のファイルの"
-            "ディレクトリから辿る)"
+            "フォルダから辿る)"
         )
 
     return path, None

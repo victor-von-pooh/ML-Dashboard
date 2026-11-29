@@ -625,8 +625,8 @@ def describe_missing_path(
     except (OSError, RuntimeError, ValueError):
         # 無いユーザーの ~ や NUL 文字など, 確かめられない値も見つからない扱い
         pass
-    kind = "ディレクトリ" if word == "dir" else "ファイル"
-    base = "" if given.is_absolute() else " (プロジェクトのディレクトリから)"
+    kind = "フォルダ" if word == "dir" else "ファイル"
+    base = "" if given.is_absolute() else " (プロジェクトのフォルダから)"
     message = f"{name} の{kind}が見つかりません: {value}{base}"
 
     return message
