@@ -3074,6 +3074,40 @@
               }
             ],
             "title": "Default Config"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "running",
+              "finishing",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
+            "title": "State"
+          },
+          "remaining_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining Sec"
+          },
+          "problem_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem Id"
           }
         },
         "type": "object",
@@ -3094,7 +3128,10 @@
           "run_id",
           "run",
           "progress",
-          "config_text"
+          "config_text",
+          "state",
+          "remaining_sec",
+          "problem_id"
         ],
         "title": "JobInfo"
       },

@@ -37,6 +37,10 @@ function job(extra: Partial<JobInfo> = {}): JobInfo {
     default_config: null,
     project_name: 'demo',
     run: { status: 'completed', epochs: 3, planned_epochs: 3, diff: {} },
+    // ジョブの状態はバックエンドが決める (既定は後の処理中)
+    state: 'finishing',
+    remaining_sec: null,
+    problem_id: null,
     progress: {
       phase: 'valid',
       epoch: 3,
@@ -79,6 +83,7 @@ describe('JobCard', () => {
         <JobCard
           job={job({
             status: 'finished',
+            state: 'completed',
             return_code: 0,
             finished_at: '2026-11-28T10:01:00+09:00',
             progress: null,
@@ -100,15 +105,38 @@ describe('JobCard', () => {
     expect(force).toHaveAccessibleDescription(/同じプロセスと確かめられないので/)
   })
 
+  it('残りの時間はバックエンドの値を出し, 見積もれなければ出さない', () => {
+    const running = job({
+      state: 'running',
+      run: { status: 'running', epochs: 1, planned_epochs: 3, diff: {} },
+      remaining_sec: 90,
+    } as Partial<JobInfo>)
+    const { rerender } = render(wrap(<JobCard job={running} />))
+    expect(screen.getByText(/残り約 1 分 30 秒/)).toBeInTheDocument()
+    rerender(wrap(<JobCard job={{ ...running, remaining_sec: null }} />))
+    expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
+  })
+
   it('後の処理で止まったジョブは「完了」にしない', () => {
-    render(wrap(<JobCard job={job({ status: 'finished', return_code: 1, progress: null })} />))
+    render(
+      wrap(
+        <JobCard
+          job={job({ status: 'finished', state: 'failed', return_code: 1, progress: null })}
+        />,
+      ),
+    )
     expect(screen.getByText('失敗')).toBeInTheDocument()
     expect(screen.queryByText('完了')).not.toBeInTheDocument()
   })
 
   describe('推論の段階へ', () => {
     const finished = () =>
-      job({ status: 'finished', return_code: 0, finished_at: '2026-11-28T10:01:00+09:00' })
+      job({
+        status: 'finished',
+        state: 'completed',
+        return_code: 0,
+        finished_at: '2026-11-28T10:01:00+09:00',
+      })
     const files = [{ path: 'inference/inference.yaml' }]
 
     function staged(api: Partial<Record<keyof Api, unknown>>, stage: Partial<StageValue>) {

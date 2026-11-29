@@ -23,6 +23,11 @@ from ml_dashboard.core.env_refs import (
     read_texts,
     redact,
 )
+from ml_dashboard.core.job_state import (
+    JobState,
+    decide_state,
+    estimate_remaining,
+)
 from ml_dashboard.core.jobs import Job, JobManager, JobSignalError
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import (
@@ -37,6 +42,7 @@ from ml_dashboard.core.model_spec import (
     set_model_spec,
 )
 from ml_dashboard.core.models import Progress, RunSource, RunSummary
+from ml_dashboard.core.problems import problem_ids_by_place
 from ml_dashboard.core.projects import (
     Project,
     ProjectError,
@@ -224,6 +230,14 @@ class JobInfo(BaseModel):
     config_text: Optional[str]
     # 起動の前の確かめに使った default の config, None はスクリプトから選択
     default_config: Optional[str] = None
+    # ジョブの状態 (プロセスの生死と実験の状態を合わせたもの. 画面が表す
+    # 状態と同じ)
+    state: JobState
+    # 予定のエポックを終えるまでの残りの秒の目安 (進みが無いか見積もれな
+    # ければ None)
+    remaining_sec: Optional[float]
+    # ジョブのプロジェクトの場所を記録した問題の識別子 (無ければ None)
+    problem_id: Optional[str]
 
 
 class JobOutput(BaseModel):
@@ -1159,8 +1173,29 @@ def validate_text(
     return checked
 
 
+def problem_ids_of(request: Request) -> dict[str, str]:
+    """
+    プロジェクトの場所から記録した問題の識別子への対応を読む関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+
+    Returns
+    ----------
+    ids: dict[str, str]
+        場所から問題の識別子への対応
+    """
+    problems_dir: Path = request.app.state.problems_dir
+    ids = problem_ids_by_place(problems_dir)
+
+    return ids
+
+
 def to_job_info(
-    jobs: JobManager, job: Job, project: Optional[Project]
+    jobs: JobManager, job: Job, project: Optional[Project],
+    problem_ids: Optional[dict[str, str]] = None
 ) -> JobInfo:
     """
     ジョブに実験の概要と進み具合を加える関数
@@ -1173,6 +1208,8 @@ def to_job_info(
         ジョブ
     project: Optional[Project]
         ジョブのプロジェクト, 登録を外した場合は None
+    problem_ids: Optional[dict[str, str]]
+        プロジェクトの場所から記録した問題の識別子への対応 (None は無し)
 
     Returns
     ----------
@@ -1197,10 +1234,19 @@ def to_job_info(
     if config_path.parent.name == job.id and config_path.is_file():
         config_text = config_path.read_text(encoding="utf-8")
     data = asdict(job)
+    problem_id = None
+    if project is not None and problem_ids:
+        problem_id = problem_ids.get(str(Path(project.path).resolve()))
     info = JobInfo(
         **data, project_name=project.name if project else None, run=run,
         progress=progress, config_text=config_text,
-        attached=job.status == "running" and jobs.owns(job, run_dir)
+        attached=job.status == "running" and jobs.owns(job, run_dir),
+        state=decide_state(
+            job.status, run.status if run else None, job.return_code,
+            job.stop_requested, job.force_count
+        ),
+        remaining_sec=estimate_remaining(progress) if progress else None,
+        problem_id=problem_id
     )
 
     return info
@@ -1399,7 +1445,9 @@ def create_job(
         raise HTTPException(
             400, f"学習を起動できませんでした: {error}"
         ) from error
-    info = to_job_info(get_jobs(request), job, project)
+    info = to_job_info(
+        get_jobs(request), job, project, problem_ids_of(request)
+    )
 
     return info
 
@@ -1441,8 +1489,11 @@ def list_jobs(request: Request) -> list[JobInfo]:
         ジョブの一覧
     """
     projects = project_map(request)
+    problem_ids = problem_ids_of(request)
     jobs = [
-        to_job_info(get_jobs(request), job, projects.get(job.project_id))
+        to_job_info(
+            get_jobs(request), job, projects.get(job.project_id), problem_ids
+        )
         for job in get_jobs(request).list_jobs(projects)
     ]
 
@@ -1494,7 +1545,9 @@ def get_job(request: Request, job_id: str) -> JobInfo:
         ジョブの情報
     """
     job, project = load_job(request, job_id)
-    info = to_job_info(get_jobs(request), job, project)
+    info = to_job_info(
+        get_jobs(request), job, project, problem_ids_of(request)
+    )
 
     return info
 
@@ -1942,7 +1995,10 @@ def stop_job(request: Request, job_id: str, body: StopRequest) -> JobInfo:
         raise HTTPException(409, str(error)) from error
     if job is None:
         raise HTTPException(404, f"ジョブ {job_id} が見つかりません")
-    info = to_job_info(get_jobs(request), job, projects.get(job.project_id))
+    info = to_job_info(
+        get_jobs(request), job, projects.get(job.project_id),
+        problem_ids_of(request)
+    )
 
     return info
 

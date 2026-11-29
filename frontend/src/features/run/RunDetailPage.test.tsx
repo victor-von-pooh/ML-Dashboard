@@ -57,7 +57,11 @@ function runOf(bundle: boolean, id = RUN_ID): RunDetail {
 
 /** この実験を学習したジョブ. running の間は学習のスクリプトが後の処理をしている */
 function jobOf(status: 'running' | 'finished', returnCode = 0): JobInfo {
+  // ジョブの状態はバックエンドが決める (実験は完了. 動いていれば後の処理中, 終了コードが 0 でなければ失敗)
+  const state: JobInfo['state'] =
+    status === 'running' ? 'finishing' : returnCode === 0 ? 'completed' : 'failed'
   return {
+    state,
     id: '0123456789ab',
     project_id: 'p1',
     script: 'train.py',
@@ -235,7 +239,12 @@ describe('実験の詳細の次の段階への案内', () => {
     { label: '失敗', job: jobOf('finished', 1), text: /途中で失敗しました/ },
     {
       label: '中断',
-      job: { ...jobOf('finished', -2), stop_requested: true, force_count: 1 },
+      job: {
+        ...jobOf('finished', -2),
+        state: 'stopped' as const,
+        stop_requested: true,
+        force_count: 1,
+      },
       text: /途中で止まりました/,
     },
   ])(

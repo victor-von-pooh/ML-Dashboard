@@ -166,9 +166,12 @@ def test_validate_config(client: TestClient, project_dir: Path) -> None:
     assert outside.status_code == 404
 
 
-def test_job_lifecycle(client: TestClient, project_dir: Path) -> None:
+def test_job_lifecycle(
+    client: TestClient, project_dir: Path, pathfinder_home: Path
+) -> None:
     """
-    学習の起動, 実験との結び付け, 進み具合, 中断, 出力を確かめる関数
+    学習の起動, 実験との結び付け, 進み具合, 中断, 出力, 状態と残りの秒と
+    問題の識別子を確かめる関数
 
     Parameters
     ----------
@@ -176,6 +179,8 @@ def test_job_lifecycle(client: TestClient, project_dir: Path) -> None:
         API を呼ぶクライアント
     project_dir: Path
         プロジェクトのディレクトリ
+    pathfinder_home: Path
+        ML-Pathfinder の置き場
 
     Returns
     ----------
@@ -183,6 +188,18 @@ def test_job_lifecycle(client: TestClient, project_dir: Path) -> None:
     """
     (project_dir / "train.py").write_text(FAKE_TRAIN)
     project_id = register(client, project_dir)
+    # 壊れた問題の設定が混ざっても識別子は求まる
+    broken = pathfinder_home / "problems" / "broken" / "problem.yaml"
+    broken.parent.mkdir(parents=True)
+    broken.write_text("{: not yaml")
+    # 同じ場所を記録した問題が 2 つあれば更新の新しい方 (000000000002)
+    for key, stamp in (("000000000001", 1.0), ("000000000002", 2.0)):
+        folder = pathfinder_home / "problems" / key
+        folder.mkdir(parents=True)
+        (folder / "problem.yaml").write_text(
+            f"format_version: 2\nproject:\n  path: {project_dir}\n"
+        )
+        os.utime(folder / "problem.yaml", (stamp, stamp))
 
     # 存在しないスクリプトと, 誤りのある config は起動前に拒否
     bad_script = client.post(
@@ -210,6 +227,11 @@ def test_job_lifecycle(client: TestClient, project_dir: Path) -> None:
     # 段階を書かない前の版の progress.json は, バッチを回している間と読む
     assert job["progress"]["stage"] == "batches"
     assert job["project_name"] == "demo_task"
+    assert job["state"] == "running"
+    assert job["problem_id"] == "000000000002"
+    # 進みがあるジョブは残りの秒が入る (1 エポックの 3 割に 0.5 秒, 残り
+    # 99.7 エポック)
+    assert job["remaining_sec"] == pytest.approx(0.5 / 0.3 * 99.7)
 
     # 中断の要求で止まり, 実験は中断として残る
     stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
@@ -217,6 +239,11 @@ def test_job_lifecycle(client: TestClient, project_dir: Path) -> None:
     job = wait_for(client, job_id, "status", "finished")
     assert job["return_code"] == 0
     assert job["run"]["status"] == "stopped"
+    assert job["state"] == "stopped"
+    assert job["remaining_sec"] is None
+    listed = client.get("/api/jobs").json()
+    assert listed[0]["state"] == "stopped"
+    assert listed[0]["problem_id"] == "000000000002"
 
     output = client.get(f"/api/jobs/{job_id}/output").json()["text"]
     assert "experiment experiment.yaml" in output

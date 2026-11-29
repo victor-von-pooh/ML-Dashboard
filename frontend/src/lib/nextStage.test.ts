@@ -112,6 +112,7 @@ describe('jobPhaseOf', () => {
       stop_requested: false,
       force_count: 0,
       run: { status: 'completed' },
+      state: 'completed',
       ...extra,
     }) as unknown as JobInfo
   it('この実験のジョブが無い (端末から起動した学習) と none', () => {
@@ -119,20 +120,29 @@ describe('jobPhaseOf', () => {
     expect(jobPhaseOf([job({ project_id: 'p2' })], 'p1', 'r').phase).toBe('none')
   })
   it('動いているジョブは running, 終了コードが 0 なら none', () => {
-    expect(jobPhaseOf([job({ status: 'running', return_code: null })], 'p1', 'r').phase).toBe(
-      'running',
-    )
+    expect(
+      jobPhaseOf([job({ status: 'running', return_code: null, state: 'finishing' })], 'p1', 'r')
+        .phase,
+    ).toBe('running')
     expect(jobPhaseOf([job({})], 'p1', 'r').phase).toBe('none')
   })
   it('実験は完了でも終了コードが 0 でないか止めたジョブは halted', () => {
-    expect(jobPhaseOf([job({ return_code: 1 })], 'p1', 'r').phase).toBe('halted')
+    expect(jobPhaseOf([job({ return_code: 1, state: 'failed' })], 'p1', 'r').phase).toBe('halted')
     expect(
-      jobPhaseOf([job({ return_code: null, force_count: 1, stop_requested: true })], 'p1', 'r')
-        .phase,
+      jobPhaseOf(
+        [job({ return_code: null, force_count: 1, stop_requested: true, state: 'stopped' })],
+        'p1',
+        'r',
+      ).phase,
     ).toBe('halted')
   })
   it('同じ実験のジョブが複数あれば最も新しいものを見る', () => {
-    const old = job({ id: 'old', return_code: 1, created_at: '2026-11-28T09:00:00+09:00' })
+    const old = job({
+      id: 'old',
+      return_code: 1,
+      state: 'failed',
+      created_at: '2026-11-28T09:00:00+09:00',
+    })
     const latest = job({ id: 'new' })
     expect(jobPhaseOf([old, latest], 'p1', 'r')).toEqual({ phase: 'none', job: latest })
   })
