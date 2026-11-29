@@ -158,7 +158,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
               ) : (
                 <>
                   <span className="text-ink-3">
-                    {check.ok === true ? 'ある' : check.ok === false ? '無い' : '確かめていない'}
+                    {check.ok === true ? 'あり' : check.ok === false ? 'なし' : '未確認'}
                   </span>
                   {check.error && <span className="text-warning-text">({check.error})</span>}
                 </>

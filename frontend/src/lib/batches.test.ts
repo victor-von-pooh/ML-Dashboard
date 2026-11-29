@@ -46,10 +46,10 @@ describe('compareCandidates', () => {
 })
 
 describe('batchState', () => {
-  it('進めている途中, 終わった, 取りやめたを見分ける', () => {
+  it('進行中, 終了, 取りやめを見分ける', () => {
     const make = (finished: boolean, state: string) =>
       ({ finished, candidates: [{ state }] }) as unknown as BatchInfo
-    expect(batchState(make(false, 'waiting'))).toBe('進めている途中')
+    expect(batchState(make(false, 'waiting'))).toBe('進行中')
     expect(batchState(make(true, 'finished'))).toBe('終了')
     expect(batchState(make(true, 'cancelled'))).toBe('取りやめ')
   })

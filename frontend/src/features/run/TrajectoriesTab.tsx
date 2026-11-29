@@ -209,7 +209,7 @@ export function TrajectoriesTab({
                 {trajectories.map((item) => (
                   <option key={item.name} value={item.name}>
                     {item.name}
-                    {item.reason ? ' (見積もれない)' : ''}
+                    {item.reason ? ' (見積もり不可)' : ''}
                   </option>
                 ))}
               </select>

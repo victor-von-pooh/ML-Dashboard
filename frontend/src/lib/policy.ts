@@ -97,9 +97,9 @@ export function weightsStatus(status: RunPolicy['weights_status']): {
   tone: 'good' | 'critical' | 'warning'
 } {
   if (status === 'match') return { label: '一致', tone: 'good' }
-  if (status === 'mismatch') return { label: '違う (読む側は読まない)', tone: 'critical' }
-  if (status === 'missing') return { label: '重みが無い', tone: 'warning' }
-  return { label: '確かめていない', tone: 'warning' }
+  if (status === 'mismatch') return { label: '不一致 (読む側は読まない)', tone: 'critical' }
+  if (status === 'missing') return { label: '重みなし', tone: 'warning' }
+  return { label: '未確認', tone: 'warning' }
 }
 
 // 守り付きの評価の終え方の説明 (ML-Found の evaluate_policy の end)

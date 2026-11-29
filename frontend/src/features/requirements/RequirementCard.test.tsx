@@ -51,7 +51,7 @@ describe('RequirementCard', () => {
     const writeText = vi.fn().mockResolvedValue(undefined)
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     render(<RequirementCard requirement={rl} />)
-    expect(screen.getByText('足りない')).toBeInTheDocument()
+    expect(screen.getByText('不足')).toBeInTheDocument()
     expect(screen.getByText('次の一手')).toBeInTheDocument()
     expect(screen.getByText('pip install "gymnasium>=1.0"')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /説明/ })).toHaveAttribute(
@@ -72,7 +72,7 @@ describe('RequirementCard', () => {
 
   it('pip で入らない機能は公式の手順を案内し, http でない URL はリンクにしない', () => {
     render(<RequirementCard requirement={{ ...ros2, available: null }} />)
-    expect(screen.getByText('確かめられない')).toBeInTheDocument()
+    expect(screen.getByText('確認不可')).toBeInTheDocument()
     expect(screen.getByText(/pip では入りません/)).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
@@ -97,8 +97,8 @@ describe('RequirementCard', () => {
     const { unmount } = render(<RequirementCard requirement={old} />)
     expect(screen.getAllByText('版が古い')[0]).toBeInTheDocument()
     expect(screen.getByText('版が古い (gymnasium 0.29.1, 1.0 以上が必要です)')).toBeInTheDocument()
-    expect(screen.queryByText('足りない')).toBeNull()
-    expect(screen.queryByText('無い')).toBeNull()
+    expect(screen.queryByText('不足')).toBeNull()
+    expect(screen.queryByText('なし')).toBeNull()
     unmount()
 
     // 版を読めない時は確かめが通るので「ある」, 版の無い古い ML-Found の結果は「無い」
@@ -117,12 +117,12 @@ describe('RequirementCard', () => {
       ],
     }
     const second = render(<RequirementCard requirement={unread} />)
-    expect(screen.getByText('入っている')).toBeInTheDocument()
-    expect(screen.getByText('ある')).toBeInTheDocument()
+    expect(screen.getByText('導入済み')).toBeInTheDocument()
+    expect(screen.getByText('あり')).toBeInTheDocument()
     second.unmount()
     render(<RequirementCard requirement={rl} />)
-    expect(screen.getByText('足りない')).toBeInTheDocument()
-    expect(screen.getByText('無い')).toBeInTheDocument()
+    expect(screen.getByText('不足')).toBeInTheDocument()
+    expect(screen.getByText('なし')).toBeInTheDocument()
   })
 })
 

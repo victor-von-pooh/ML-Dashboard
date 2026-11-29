@@ -48,7 +48,7 @@ describe('TaskPanel', () => {
     )
   })
 
-  it('新しい版は出どころを「分からない (新しい版)」とし, 言い切らない', () => {
+  it('新しい版は出どころを「不明 (新しい版)」とし, 言い切らない', () => {
     show(
       task({
         newer_version: true,
@@ -60,7 +60,7 @@ describe('TaskPanel', () => {
         method: 'scratch',
       }),
     )
-    expect(screen.getByText('分からない (新しい版)')).toBeInTheDocument()
+    expect(screen.getByText('不明 (新しい版)')).toBeInTheDocument()
     expect(screen.queryByText(/超えられない/)).not.toBeInTheDocument()
     expect(screen.getByText('bert-base-uncased')).toBeInTheDocument()
   })

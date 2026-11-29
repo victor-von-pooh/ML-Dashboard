@@ -12,7 +12,7 @@ export function describeSource(source: string | null | undefined): string {
 /** 行動の空間を「0 から 1 の 2 個」の形にする. 番号で選ぶ空間でなければ, そうと言う */
 export function describeActionSpace(space: Record<string, unknown> | null | undefined): string {
   if (!space) return '不明'
-  if (space.type !== 'discrete') return space.type === 'box' ? '連続の値' : '分からない形'
+  if (space.type !== 'discrete') return space.type === 'box' ? '連続の値' : '不明な形'
   const n = typeof space.n === 'number' ? space.n : null
   const start = typeof space.start === 'number' ? space.start : 0
   if (n === null) return '番号で選ぶ行動 (数は不明)'

@@ -71,7 +71,7 @@ describe('方策の守りの表', () => {
     expect(describeFallback({ kind: 'action', action: 0 })).toBe('決めた行動 0 にする')
     expect(weightsStatus('match')).toEqual({ label: '一致', tone: 'good' })
     expect(weightsStatus('mismatch').tone).toBe('critical')
-    expect(weightsStatus('missing').label).toBe('重みが無い')
+    expect(weightsStatus('missing').label).toBe('重みなし')
   })
 })
 

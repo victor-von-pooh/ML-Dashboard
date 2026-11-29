@@ -157,8 +157,8 @@ export function environmentAction(readiness: ProjectReadiness): string | null {
 
 /** 環境のジョブの状態の文 */
 export const JOB_STATUS: Record<EnvironmentJob['status'], string> = {
-  running: '進めています',
-  succeeded: '終わりました',
-  failed: '失敗しました',
-  interrupted: '途中で止まりました (サーバーを起動し直したため)',
+  running: '実行中',
+  succeeded: '完了',
+  failed: '失敗',
+  interrupted: '中断 (サーバーを起動し直したため)',
 }

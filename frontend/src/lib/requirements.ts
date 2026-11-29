@@ -4,10 +4,10 @@ import type { Requirement } from '../api/client'
 
 type RequirementCheck = Requirement['checks'][number]
 
-/** 入っているかの表示. 色だけに頼らずアイコンと文字も付ける. 版が古い時は「足りない」と分ける */
+/** 入っているかの表示. 色だけに頼らずアイコンと文字も付ける. 版が古い時は「不足」と分ける */
 export function availability(available: boolean | null | undefined, old = false) {
   if (available === true)
-    return { label: '入っている', icon: CheckCircle2, className: 'text-good-text bg-good/10' }
+    return { label: '導入済み', icon: CheckCircle2, className: 'text-good-text bg-good/10' }
   if (available === false && old)
     return {
       label: '版が古い',
@@ -15,8 +15,8 @@ export function availability(available: boolean | null | undefined, old = false)
       className: 'text-critical-text bg-critical/10',
     }
   if (available === false)
-    return { label: '足りない', icon: XCircle, className: 'text-critical-text bg-critical/10' }
-  return { label: '確かめられない', icon: CircleHelp, className: 'text-ink-2 bg-surface-2' }
+    return { label: '不足', icon: XCircle, className: 'text-critical-text bg-critical/10' }
+  return { label: '確認不可', icon: CircleHelp, className: 'text-ink-2 bg-surface-2' }
 }
 
 /**
