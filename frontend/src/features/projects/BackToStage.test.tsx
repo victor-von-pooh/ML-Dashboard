@@ -62,6 +62,7 @@ function stubApi(
         : Response.json(now)
     }
     if (path === '/problems/prob1/project') return Response.json(problem)
+    if (path === '/problems/prob2/project') return Response.json({ ...PROBLEM, id: 'prob2' })
     if (path === '/projects/p1/readiness') return Response.json(READINESS)
     if (path === '/projects/p1/environment') return Response.json(null)
     if (path === '/projects/p1') return Response.json(PROJECT)
@@ -76,7 +77,7 @@ function stubApi(
 
 function renderAt(path: string, extra: Partial<StageAppProps> = {}) {
   window.history.pushState({}, '', path)
-  render(
+  const element = (props: Partial<StageAppProps>) => (
     <StageApp
       basename=""
       apiBase="/api"
@@ -85,8 +86,11 @@ function renderAt(path: string, extra: Partial<StageAppProps> = {}) {
       onProjectsChange={() => {}}
       embedded={false}
       {...extra}
-    />,
+      {...props}
+    />
   )
+  const view = render(element({}))
+  return { rerenderWith: (props: Partial<StageAppProps>) => view.rerender(element(props)) }
 }
 
 const SLOW = { timeout: 5000 }
@@ -202,5 +206,101 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     await settle()
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
     expect(progressCalls(fetchMock)).toBe(0)
+  })
+
+  describe('開いているプロジェクトと選んだ問題の食い違い', () => {
+    const MISMATCH = '開いている学習のプロジェクトは選んだ問題の物ではありません'
+
+    it('違う問題のプロジェクトの URL で文とボタンを出し, 押すとプロジェクトの画面へ移る', async () => {
+      stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
+      renderAt('/projects/p1')
+      expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
+      fireEvent.click(screen.getByRole('button', { name: 'プロジェクトの画面へ' }))
+      expect(window.location.pathname).toBe('/')
+      await vi.waitFor(() => expect(screen.queryByText(MISMATCH)).toBeNull())
+    })
+
+    it('同じ問題のプロジェクトでは出さない', async () => {
+      stubApi(blocked('data'))
+      renderAt('/projects/p1', { onStageChange: vi.fn() })
+      // 問題の読み込みが画面に反映されたことを, 戻るボタンが出ることで確かめてから否定を見る
+      await screen.findByRole('button', { name: 'データの分析の段階へ' }, SLOW)
+      expect(screen.queryByText(MISMATCH)).toBeNull()
+    })
+
+    it('project が無いときは出さず, 問題も読まない', async () => {
+      const fetchMock = stubApi(blocked('data'))
+      renderAt('/projects/p1', { project: null })
+      await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)
+      expect(screen.queryByText(MISMATCH)).toBeNull()
+      expect(fetchMock.mock.calls.some(([u]) => String(u).includes('/problems/prob1'))).toBe(false)
+    })
+
+    it('記録した学習のプロジェクトが無い問題でも出す', async () => {
+      stubApi(blocked('problem'), { ...PROBLEM, project_id: null })
+      renderAt('/projects/p1')
+      expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
+    })
+
+    it('問題を替えたとき, 前の問題の文を出さない', async () => {
+      stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
+      const view = renderAt('/projects/p1')
+      expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
+      view.rerenderWith({ project: 'prob2' })
+      await vi.waitFor(() => expect(screen.queryByText(MISMATCH)).toBeNull())
+      // 殻の選びに合わせて画面が移るので, 新しい問題を読み終えた後も出ない
+      await vi.waitFor(() => expect(window.location.pathname).toBe('/'))
+      await settle()
+      expect(screen.queryByText(MISMATCH)).toBeNull()
+    })
+
+    it('一度出た文は, 問題の読み直しが失敗したら (retry の後) 消える', async () => {
+      const fetchMock = stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
+      const base = fetchMock.getMockImplementation()!
+      let fail = false
+      fetchMock.mockImplementation(async (input) =>
+        fail && String(input).includes('/problems/prob1')
+          ? Response.json({ detail: 'x' }, { status: 500 })
+          : base(input),
+      )
+      const reads = () =>
+        fetchMock.mock.calls.filter(([u]) => String(u).includes('/problems/prob1')).length
+      renderAt('/projects/p1')
+      expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
+      const before = reads()
+      // 古くなった (staleTime の後) 状態にして, 画面が見えるようになった合図で読み直させる
+      vi.useFakeTimers({ toFake: ['Date'] })
+      try {
+        vi.setSystemTime(Date.now() + 60_000)
+        fail = true
+        window.dispatchEvent(new Event('visibilitychange'))
+        // 500 は 1 回だけ読み直す (makeQueryClient の retry). 2 回失敗して isError になる
+        await vi.waitFor(() => expect(reads()).toBe(before + 2), { timeout: 5000 })
+        await vi.waitFor(() => expect(screen.queryByText(MISMATCH)).toBeNull(), SLOW)
+      } finally {
+        vi.useRealTimers()
+      }
+    }, 20_000)
+
+    it('問題を読めないとき (最初から) は出さない', async () => {
+      const fetchMock = stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
+      const base = fetchMock.getMockImplementation()!
+      fetchMock.mockImplementation(async (input) =>
+        String(input).includes('/problems/prob1')
+          ? Response.json({ detail: 'x' }, { status: 500 })
+          : base(input),
+      )
+      renderAt('/projects/p1')
+      await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)
+      // 失敗が反映されるまで待つ (retry の後に 2 回)
+      await vi.waitFor(
+        () =>
+          expect(
+            fetchMock.mock.calls.filter(([u]) => String(u).includes('/problems/prob1')).length,
+          ).toBe(2),
+        SLOW,
+      )
+      expect(screen.queryByText(MISMATCH)).toBeNull()
+    })
   })
 })
