@@ -81,7 +81,7 @@ describe('BatchCard', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it('進めている途中のまとまりには消すボタンを出さない', () => {
+  it('進行中のまとまりには消すボタンを出さない', () => {
     const running = batch({
       finished: false,
       candidates: [

@@ -38,22 +38,22 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   // (先頭 20 点の最近傍の規則) よりクラスの正解率が落ちる
   await expect(page.getByRole('columnheader', { name: '守る指標' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: /accuracy_diff/ })).toBeVisible()
-  await expect(page.getByRole('row').filter({ hasText: '落ちた' })).toHaveCount(2)
+  await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 印を押すと, 落ちた指標の説明が開く
-  const badge = page.getByRole('button', { name: '守る指標: 落ちた' }).first()
+  const badge = page.getByRole('button', { name: '守る指標: 低下' }).first()
   await badge.click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
-  await expect(page.getByText(/^落ちた: by_class_test/)).toBeVisible()
+  await expect(page.getByText(/^低下: by_class_test/)).toBeVisible()
   // 説明の文を押しても (文を選ぶため) 閉じない
-  await page.getByText(/^落ちた: by_class_test/).click()
+  await page.getByText(/^低下: by_class_test/).click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(badge).toHaveAttribute('aria-expanded', 'false')
   // 守る指標の印と評価の値で絞り込む
-  await page.getByRole('button', { name: /^落ちた/ }).click()
+  await page.getByRole('button', { name: /^低下/ }).click()
   await expect(page).toHaveURL(/guard=dropped/)
   await expect(rows).toHaveCount(2)
-  await page.getByRole('button', { name: /^落ちた/ }).click()
+  await page.getByRole('button', { name: /^低下/ }).click()
   const search = page.getByPlaceholder(/絞り込/).first()
   await search.fill('accuracy_diff>1')
   await expect(page.getByText('条件に合う実験はありません.')).toBeVisible()
@@ -186,7 +186,7 @@ test('2 つの実験を比べ, config の違いと同じエポックの画像を
   const evaluations = page.getByRole('region', {
     name: 'テスト用の評価 (群分けは全ての行で数えた値)',
   })
-  await expect(evaluations.getByRole('row').filter({ hasText: '落ちた' })).toHaveCount(2)
+  await expect(evaluations.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 評価の列の並べ替えは URL に残り, 読み直しても同じ
   const header = evaluations.getByRole('columnheader', { name: /accuracy_diff/ })
   await header.getByRole('button').click()

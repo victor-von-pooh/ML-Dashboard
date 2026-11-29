@@ -35,12 +35,12 @@ export const METHOD_LABELS: Record<string, string> = {
 
 export const ORIGIN_LABELS: Record<string, string> = {
   process: '今ある処理の出力',
-  annotation: '人が付けた',
+  annotation: '人が付けた正解',
   measurement: '測定',
   synthetic: '作った正確な正解',
   environment: '環境の報酬',
   self: '学んだデータそのもの',
-  unknown: '分からない',
+  unknown: '不明',
 }
 
 /** 値の名前を「画面の言葉 (名前)」にする. 知らない名前はそのまま, 無ければ null */

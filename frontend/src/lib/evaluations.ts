@@ -206,16 +206,16 @@ export function matchesValueFilters(
 
 // 守る指標の判定の画面の言葉
 export const GUARD_LABELS: Record<GuardCheck['state'], string> = {
-  dropped: '落ちた',
+  dropped: '低下',
   kept: '維持',
-  unknown: '判断できない',
+  unknown: '判断不可',
 }
 
 /** 守る指標の判定の説明 (落ちた指標と判断できなかった理由) */
 export function guardDetail(guard: GuardCheck): string {
   const lines = [
-    ...guard.dropped.map((item) => `落ちた: ${item}`),
-    ...guard.unknown.map((item) => `判断できない: ${item}`),
+    ...guard.dropped.map((item) => `低下: ${item}`),
+    ...guard.unknown.map((item) => `判断不可: ${item}`),
   ]
   return lines.length > 0
     ? lines.join('\n')

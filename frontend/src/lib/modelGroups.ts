@@ -17,7 +17,7 @@ export function modelKey(model: RunModel | null | undefined): string {
 function baseLabel(model: RunModel | null | undefined): string {
   if (!model) return '定義の記録が無い'
   if (!model.origin_known) return '写し'
-  if (!model.sha256) return `${model.name} (中身が分からない)`
+  if (!model.sha256) return `${model.name} (中身が不明)`
   return model.name
 }
 

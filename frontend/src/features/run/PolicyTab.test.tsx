@@ -34,7 +34,7 @@ describe('PolicyTab', () => {
     expect(screen.getByRole('note')).toHaveTextContent('実機での実行は道具の外')
     expect(screen.getByRole('note')).toHaveTextContent('人が承認')
     expect(screen.getByText('元の制御に戻す (行動を返さない)')).toBeInTheDocument()
-    expect(screen.getByText('違う (読む側は読まない)')).toBeInTheDocument()
+    expect(screen.getByText('不一致 (読む側は読まない)')).toBeInTheDocument()
 
     const observation = screen.getByRole('table', { name: '観測の要素ごとの範囲と止める条件' })
     const cells = within(observation).getAllByRole('row')[1]!.textContent

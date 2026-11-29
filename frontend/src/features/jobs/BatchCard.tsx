@@ -29,7 +29,7 @@ const STATES: Record<
   BatchCandidate['state'],
   { icon: LucideIcon; label: string; className: string }
 > = {
-  waiting: { icon: Clock, label: '待つ', className: 'text-ink-3' },
+  waiting: { icon: Clock, label: '待機', className: 'text-ink-3' },
   running: { icon: Loader2, label: '学習中', className: 'text-accent-text' },
   finished: { icon: CheckCircle2, label: '終了', className: 'text-good-text' },
   cancelled: { icon: Ban, label: '取りやめ', className: 'text-ink-3' },

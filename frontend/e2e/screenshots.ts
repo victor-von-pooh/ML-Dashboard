@@ -125,10 +125,10 @@ try {
   await hidePaths(page)
   await fitHeight(page, listWidth)
   // 窓の大きさを変えると説明は閉じるので, 合わせた後に開く
-  const dropped = page.getByRole('button', { name: '守る指標: 落ちた' })
-  if ((await dropped.count()) === 0) throw new Error('「落ちた」の印のある実験がありません')
+  const dropped = page.getByRole('button', { name: '守る指標: 低下' })
+  if ((await dropped.count()) === 0) throw new Error('「低下」の印のある実験がありません')
   await dropped.first().click()
-  await page.getByText(/^落ちた: /).waitFor()
+  await page.getByText(/^低下: /).waitFor()
   // 学習の準備のカード (作業用のディレクトリの環境の注意) と, その下の間より下だけを写す
   const main = await page.getByRole('main').boundingBox()
   const readiness = await page.getByRole('region', { name: '学習の準備' }).boundingBox()

@@ -32,10 +32,10 @@ import { safeUrl } from '../../lib/requirements'
 import { STAGE_NAMES, useStage, type StageKey } from '../../lib/stage'
 
 const STATE: Record<ReadinessState, { icon: LucideIcon; label: string; className: string }> = {
-  ok: { icon: CheckCircle2, label: 'そろっている', className: 'text-good-text' },
-  missing: { icon: XCircle, label: '足りない', className: 'text-critical-text' },
-  unknown: { icon: CircleHelp, label: '分からない', className: 'text-ink-2' },
-  notice: { icon: Info, label: '準備は止めない', className: 'text-ink-2' },
+  ok: { icon: CheckCircle2, label: '準備済み', className: 'text-good-text' },
+  missing: { icon: XCircle, label: '不足', className: 'text-critical-text' },
+  unknown: { icon: CircleHelp, label: '不明', className: 'text-ink-2' },
+  notice: { icon: Info, label: '注意', className: 'text-ink-2' },
 }
 
 /** プロジェクトの学習の準備 (データセット, モデルの定義, 環境) と, 環境を作るボタン */

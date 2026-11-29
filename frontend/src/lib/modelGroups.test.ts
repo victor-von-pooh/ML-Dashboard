@@ -33,7 +33,7 @@ describe('モデルの定義の組', () => {
     expect(modelLabels([before, yml]).get(modelKey(yml))).toBe('net (models/net.yml, 11111111)')
     // 中身の分からない実験は別の組
     expect(modelLabels([model('net', 'models/net.yaml', null)]).get('models/net.yaml\n')).toBe(
-      'net (中身が分からない)',
+      'net (中身が不明)',
     )
   })
 
