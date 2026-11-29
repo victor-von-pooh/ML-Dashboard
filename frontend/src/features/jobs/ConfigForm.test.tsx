@@ -1,8 +1,25 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import { IntegerField, PrecisionField } from './ConfigForm'
+import type { ClassSpec, ParamSpec } from '../../api/client'
+import { ClassSection, IntegerField, ParamField, PrecisionField } from './ConfigForm'
+
+/** 引数の仕様 (既定の値だけを変える) */
+function param(name: string, value: unknown): ParamSpec {
+  return {
+    name,
+    kind: 'float',
+    default: value,
+    required: false,
+    advanced: false,
+    description: '',
+    minimum: null,
+    maximum: null,
+    exclusive_minimum: false,
+    exclusive_maximum: false,
+  }
+}
 
 /** 欄の書き換えを YAML の文字に重ねて, 最後の文字を返せるようにする */
 function setup(text: string, config: Record<string, unknown>) {
@@ -151,5 +168,68 @@ describe('IntegerField (勾配の蓄積)', () => {
     fireEvent.change(input, { target: { value: '4' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(parse(state.text)).toEqual({ trainer: { accumulate_grad_batches: 4 } })
+  })
+})
+
+describe('ParamField と ClassSection の値の無い表示', () => {
+  it('既定が null の引数は, 薄い「-」に加えて既定のままになることを欄の説明で出す', () => {
+    render(<ParamField spec={param('eta_min', null)} value={null} onChange={() => {}} />)
+    const input = screen.getByLabelText('eta_min')
+    expect(input).toHaveAttribute('placeholder', '-')
+    expect(input).toHaveAccessibleDescription(
+      '既定の値はありません (空のままなら書き込まず, 既定のままにします)',
+    )
+  })
+
+  it('既定のある引数には既定の値を薄く出し, 既定が無い旨は出さない', () => {
+    render(<ParamField spec={param('lr', 0.001)} value={null} onChange={() => {}} />)
+    const input = screen.getByLabelText('lr')
+    expect(input).toHaveAttribute('placeholder', '0.001')
+    expect(input).not.toHaveAccessibleDescription(/既定の値はありません/)
+  })
+
+  it('Scheduler の「-」の選択肢は, 使わないことを欄の下の説明で出す', () => {
+    const specs: ClassSpec[] = [
+      { name: 'StepLR', description: '', params: [], supported: true, note: '' },
+    ]
+    render(
+      <ClassSection
+        title="Scheduler"
+        section="scheduler"
+        kind="scheduler"
+        specs={specs}
+        config={{ scheduler: { name: null } }}
+        allowNone
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    const select = screen.getByRole('combobox', { name: 'Scheduler' })
+    expect(select).toHaveValue('')
+    expect(within(select).getByRole('option', { selected: true })).toHaveTextContent('-')
+    expect(select).toHaveAccessibleDescription(
+      '「-」は Scheduler を使いません (学習率を途中で変えません)',
+    )
+  })
+
+  it('Optimizer の欄には「-」の選択肢と説明を出さない', () => {
+    const specs: ClassSpec[] = [
+      { name: 'Adam', description: '', params: [], supported: true, note: '' },
+    ]
+    render(
+      <ClassSection
+        title="Optimizer"
+        section="optimizer"
+        kind="optimizer"
+        specs={specs}
+        config={{ optimizer: { name: 'Adam' } }}
+        allowNone={false}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    const select = screen.getByRole('combobox', { name: 'Optimizer' })
+    expect(within(select).queryByRole('option', { name: '-' })).toBeNull()
+    expect(select).not.toHaveAccessibleDescription(/使いません/)
   })
 })

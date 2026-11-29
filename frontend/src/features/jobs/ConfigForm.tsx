@@ -185,7 +185,7 @@ export function PrecisionField({
 }
 
 /** 1 つの引数の入力欄. 種類に合わせて真偽値か文字の欄を出し, 変えた場合だけ書き込む */
-function ParamField({
+export function ParamField({
   spec,
   value,
   onChange,
@@ -226,7 +226,12 @@ function ParamField({
 
   const range = describeRange(spec)
   // 誤りの間は, 同じ内容になりやすい範囲の説明を省略 (誤りは欄の下に別に出す)
-  const help = [spec.description, error ? '' : range].filter(Boolean).join(' · ')
+  // 既定が null の欄は, 薄い文字の「-」だけでなく, 空のままなら既定のままになることを文で出す
+  const noDefault =
+    spec.kind !== 'bool' && spec.default === null
+      ? '既定の値はありません (空のままなら書き込まず, 既定のままにします)'
+      : ''
+  const help = [spec.description, error ? '' : range, noDefault].filter(Boolean).join(' · ')
 
   return (
     <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-start gap-2">
@@ -275,7 +280,7 @@ function ParamField({
 }
 
 /** Optimizer か Scheduler の名前と引数の欄 */
-function ClassSection({
+export function ClassSection({
   title,
   section,
   kind,
@@ -296,6 +301,7 @@ function ClassSection({
   onEdit: (change: (text: string) => string) => void
 }) {
   const selectId = useId()
+  const noneId = useId()
   const intervalId = useId()
   const [advanced, setAdvanced] = useState(false)
   // 選び直した名前は, 読み直した config に反映されるまで先に表示
@@ -343,6 +349,7 @@ function ClassSection({
           id={selectId}
           value={name ?? ''}
           onChange={(event) => choose(event.target.value || null)}
+          aria-describedby={allowNone ? noneId : undefined}
           className="h-8 rounded-md border border-line bg-bg px-2 font-mono text-xs"
         >
           {allowNone && <option value="">-</option>}
@@ -354,6 +361,11 @@ function ClassSection({
             </option>
           ))}
         </select>
+        {allowNone && (
+          <p id={noneId} className="col-start-2 text-[11px] text-ink-3">
+            「-」は Scheduler を使いません (学習率を途中で変えません)
+          </p>
+        )}
       </div>
       {spec?.description && <p className="text-xs text-ink-3">{spec.description}</p>}
       {name && !spec && (
