@@ -213,6 +213,19 @@ export function useProblemProject(problemId: string | null) {
 }
 
 /**
+ * 殻で選んだ問題が, この学習のプロジェクトを記録したものか (判定は 1 か所. 学習の準備のカードと
+ * 開いているプロジェクトの食い違いの文が使う)
+ *
+ * 選んでいないとき, 読み込み中と読めなかったとき (失敗でも前の値が残るので値は使わない) は null
+ */
+export function useOwnsProject(projectId: string | undefined): boolean | null {
+  const { project } = useStage()
+  const problem = useProblemProject(project)
+  if (project === null || projectId === undefined || problem.isError || !problem.data) return null
+  return problem.data.project_id === projectId
+}
+
+/**
  * 殻で選んだ問題の進みが blocked のときの, 戻る段階の鍵 (戻れないときは null)
  *
  * 条件と戻る段階は GET /api/progress の state と back をそのまま使う. 殻が onStageChange を

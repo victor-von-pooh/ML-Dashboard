@@ -16,7 +16,7 @@ import type { EnvironmentJob, ProjectReadiness } from '../../api/client'
 import {
   useBlockedBack,
   useEnvironmentJob,
-  useProblemProject,
+  useOwnsProject,
   useReadiness,
   useRecheckReadiness,
   useStartEnvironmentJob,
@@ -47,8 +47,7 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
   const [confirming, setConfirming] = useState(false)
   // 殻で選んだ問題がこのプロジェクトを記録しているときだけ, 進みの戻る段階のボタンを出す
   const { project: problemId, onStageChange } = useStage()
-  const problem = useProblemProject(problemId)
-  const own = problemId !== null && problem.data?.project_id === projectId
+  const own = useOwnsProject(projectId) === true
   const back = useBlockedBack(own ? problemId : null)
   // 読み込む前だけ準備の結果のジョブを使う (読めない間に古い実行中を出し続けないため)
   const currentJob = job.isPending ? (readiness.data?.job ?? null) : (job.data ?? null)

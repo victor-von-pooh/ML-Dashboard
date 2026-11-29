@@ -1,11 +1,12 @@
 import clsx from 'clsx'
 import { FolderKanban, LayoutGrid, ListChecks, Menu, Moon, Sun, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent } from 'react'
-import { NavLink, Outlet, useLocation } from 'react-router'
+import { NavLink, Outlet, useLocation, useMatch, useNavigate } from 'react-router'
 
-import { useProjects, useRunningJobCount } from '../api/hooks'
+import { useOwnsProject, useProjects, useRunningJobCount } from '../api/hooks'
 import logo from '../assets/logo.svg'
 import { useStage } from '../lib/stage'
+import { Button } from './ui'
 import { useTheme } from '../lib/themeContext'
 
 function ThemeToggle() {
@@ -207,6 +208,10 @@ function NavMenu() {
 export function Layout() {
   // 殻の下では, アプリの名前と明暗の切り替えを殻の上の帯が持つ
   const { embedded } = useStage()
+  // 開いたプロジェクトが選んだ問題の記録した物でなければ食い違いを出す (読めない間は出さない)
+  const openId = useMatch('/projects/:projectId/*')?.params.projectId
+  const mismatch = useOwnsProject(openId) === false
+  const navigate = useNavigate()
 
   return (
     <div className="flex h-full">
@@ -262,6 +267,15 @@ export function Layout() {
         </header>
         <main id="main" tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto outline-none">
           <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-8">
+            {mismatch && (
+              <div
+                role="status"
+                className="mb-4 flex flex-wrap items-center gap-3 text-sm text-ink-2"
+              >
+                <p>開いている学習のプロジェクトは選んだ問題の物ではありません</p>
+                <Button onClick={() => void navigate('/')}>プロジェクトの画面へ</Button>
+              </div>
+            )}
             <Outlet />
           </div>
         </main>
