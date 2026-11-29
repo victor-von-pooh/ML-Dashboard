@@ -65,7 +65,7 @@ describe('TaskPanel', () => {
     expect(screen.getByText('bert-base-uncased')).toBeInTheDocument()
   })
 
-  it('元にしたものが無ければ「無し」, 他の出どころは説明の文', () => {
+  it('元にしたものが無ければ「-」, 他の出どころは説明の文', () => {
     show(
       task({
         origin: { type: 'annotation', name: '検査員', settings: null },
@@ -74,7 +74,7 @@ describe('TaskPanel', () => {
         base_experiment: null,
       }),
     )
-    expect(screen.getByText('無し')).toBeInTheDocument()
+    expect(screen.getByText('元にしたもの').nextElementSibling).toHaveTextContent(/^-$/)
     expect(screen.getByText('人が付けた (annotation)')).toBeInTheDocument()
     expect(screen.getByText('正解は人が付けたもの (検査員)')).toBeInTheDocument()
   })

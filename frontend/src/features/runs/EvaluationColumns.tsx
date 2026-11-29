@@ -135,7 +135,7 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
       window.removeEventListener('resize', place)
     }
   }, [open, detailId, place])
-  if (!guard) return <span className="text-xs text-ink-3">—</span>
+  if (!guard) return <span className="text-xs text-ink-3">-</span>
   const { icon: Icon, className } = GUARD_STYLE[guard.state]
   const toggle = () => {
     if (open) {
@@ -203,7 +203,7 @@ export function EvaluationCell({
   value: EvaluationValue | undefined
   format?: (value: number) => string
 }) {
-  if (value?.value == null) return <span className="text-ink-3">—</span>
+  if (value?.value == null) return <span className="text-ink-3">-</span>
   const tone = diffTone(value)
   if (!tone) {
     return (

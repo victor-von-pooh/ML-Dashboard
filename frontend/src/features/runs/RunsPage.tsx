@@ -438,12 +438,12 @@ function RunsPage({ projectId }: { projectId: string }) {
           <StatTile label="実験" value={all.length} hint={`完了 ${counts.completed ?? 0}`} />
           <StatTile
             label={bestRun?.best ? `ベスト (${bestRun.name})` : 'ベスト'}
-            value={bestRun?.best ? formatMetric(bestRun.best.value) : '—'}
+            value={bestRun?.best ? formatMetric(bestRun.best.value) : '-'}
             hint={bestRun?.best ? `${bestRun.best.monitor} · ${bestRun.id}` : undefined}
           />
           <StatTile
             label="最新の実験"
-            value={latest ? formatRelative(latest.started_at) : '—'}
+            value={latest ? formatRelative(latest.started_at) : '-'}
             hint={latest?.id}
           />
           <StatTile label="学習時間の合計" value={formatDuration(totalTime)} />
@@ -829,7 +829,7 @@ function RunRow({
               {modelLabel}
             </span>
           ) : (
-            <span className="text-xs text-ink-3">—</span>
+            <span className="text-xs text-ink-3">-</span>
           )}
         </td>
       )}
@@ -857,7 +857,7 @@ function RunRow({
               +{diff.length - 4}
             </span>
           )}
-          {diff.length === 0 && <span className="text-xs text-ink-3">なし</span>}
+          {diff.length === 0 && <span className="text-xs text-ink-3">-</span>}
         </div>
       </td>
       <td className="tabular-nums px-3 py-2.5 text-right whitespace-nowrap">
@@ -884,7 +884,7 @@ function RunRow({
             </div>
           </>
         ) : (
-          <span className="text-ink-3">—</span>
+          <span className="text-ink-3">-</span>
         )}
       </td>
       <td className="tabular-nums px-3 py-2.5 text-right whitespace-nowrap text-ink-2">

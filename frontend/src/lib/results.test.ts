@@ -160,7 +160,7 @@ describe('numericColumns', () => {
 
 describe('formatCell', () => {
   it('null, 整数, 小数, 真偽値, 文字を出す', () => {
-    expect(formatCell(null)).toBe('—')
+    expect(formatCell(null)).toBe('-')
     expect(formatCell(3)).toBe('3')
     expect(formatCell(0.123456)).toBe('0.1235')
     expect(formatCell(0.00001)).toBe('1.000e-5')
@@ -187,9 +187,9 @@ describe('formatPercent', () => {
 })
 
 describe('className と axisLabel', () => {
-  it('名前の無い番号は「名前なし」, 単位は軸の名前に括弧で添える', () => {
+  it('名前の無い番号は「-」, 単位は軸の名前に括弧で添える', () => {
     expect(className('road')).toBe('road')
-    expect(className(null)).toBe('名前なし')
+    expect(className(null)).toBe('-')
     expect(axisLabel('x', 'm')).toBe('x (m)')
     expect(axisLabel('y', null)).toBe('y')
   })

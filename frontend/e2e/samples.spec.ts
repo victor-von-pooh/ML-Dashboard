@@ -38,7 +38,7 @@ test('領域の見本を絵と凡例で見る', async ({ page }) => {
   await expect(rows.nth(0)).toContainText('background')
   await expect(rows.nth(1)).toContainText('road')
   await expect(rows.nth(1)).toContainText('#800000')
-  await expect(rows.nth(2)).toContainText('名前なし')
+  await expect(rows.nth(2)).toContainText(/^\d+-#/)
 
   // 名前を渡さなかった見本も, 書いた番号の凡例を出す
   await expect(page.getByRole('list', { name: 'segment_plain の領域の凡例' })).toBeVisible()

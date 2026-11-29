@@ -228,7 +228,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
                     : '-'}
                 </td>
                 <td className="px-4 py-1.5 align-top">
-                  <div className="font-mono text-xs">{item.scheduler ?? 'なし'}</div>
+                  <div className="font-mono text-xs">{item.scheduler ?? '-'}</div>
                   {item.scheduler && item.scheduler_params && (
                     <div className="mt-1.5 min-w-72">
                       <SchedulerParams scheduler={item.scheduler} params={item.scheduler_params} />

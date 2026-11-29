@@ -32,7 +32,7 @@ function Item({
   return (
     <div className={clsx('min-w-0', className)}>
       <dt className="text-xs text-ink-3">{label}</dt>
-      <dd className="mt-0.5 text-sm break-words text-ink">{children ?? '—'}</dd>
+      <dd className="mt-0.5 text-sm break-words text-ink">{children ?? '-'}</dd>
     </div>
   )
 }
@@ -75,7 +75,7 @@ function Origin({ task }: { task: RunTask }) {
                   {settings}
                 </pre>
               ) : (
-                '書いていない'
+                '-'
               )}
             </dd>
           </div>
@@ -119,7 +119,7 @@ function Base({ task }: { task: RunTask }) {
       </span>,
     )
   }
-  if (items.length === 0) return <>無し</>
+  if (items.length === 0) return <>-</>
   return <span className="flex flex-col gap-0.5">{items}</span>
 }
 

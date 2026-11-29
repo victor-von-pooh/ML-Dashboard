@@ -104,8 +104,9 @@ describe('GuardBadge', () => {
     expect(badge).toHaveAttribute('aria-expanded', 'false')
   })
   it('守る指標の表が無い実験には印を出さない', () => {
-    render(<GuardBadge guard={null} />)
-    expect(screen.getByText('—')).toBeInTheDocument()
+    const { container } = render(<GuardBadge guard={null} />)
+    expect(container).toHaveTextContent(/^-$/)
+    expect(screen.queryByRole('button')).toBeNull()
   })
 })
 

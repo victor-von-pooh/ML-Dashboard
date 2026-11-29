@@ -342,11 +342,11 @@ export function RunDetailPage() {
         />
         <StatTile
           label="パラメータ数"
-          value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '—'}
+          value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
         />
         <StatTile
           label="デバイス"
-          value={data.device ?? '—'}
+          value={data.device ?? '-'}
           hint={data.seed != null ? `seed ${data.seed}` : undefined}
         />
         <StatTile

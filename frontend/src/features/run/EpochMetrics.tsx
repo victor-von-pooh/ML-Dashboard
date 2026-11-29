@@ -34,7 +34,7 @@ function Cell({ cell, interval }: { cell: EpochCell | undefined; interval: numbe
             : 'このエポックの記録がありません'
         }
       >
-        {cell.skipped ? '検証なし' : '—'}
+        {cell.skipped ? '検証なし' : '-'}
       </td>
     )
   }
@@ -160,7 +160,7 @@ export function EpochMetrics({
               ' 「最良 (推測)」は監視しない指標の, 記録した全てのエポックの中で最も良い値です (向きは指標の名前から推測).'}
             {table.skipped &&
               ` 検証は ${validInterval} エポックおきなので, 検証しないエポックの検証用の値は「検証なし」です.`}
-            {table.missing && ' — は history.csv に値の無い列です.'}
+            {table.missing && ' 「-」は history.csv に値の無い列です.'}
           </p>
         </>
       )}

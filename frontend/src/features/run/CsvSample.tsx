@@ -105,7 +105,7 @@ function CsvGrid({
                         empty && 'text-ink-3',
                       )}
                     >
-                      {empty ? '—' : value}
+                      {empty ? '-' : value}
                     </td>
                   )
                 })}
@@ -246,7 +246,7 @@ export function CsvCompare({
       </div>
       <p className="mt-2 text-xs text-ink-3">
         同じ名前の見本は最後のエポックのものを並べます. 列は左の表の順に揃え,
-        片方の表に無い列と空の値は「—」にします.
+        片方の表に無い列と空の値は「-」にします.
       </p>
     </Card>
   )

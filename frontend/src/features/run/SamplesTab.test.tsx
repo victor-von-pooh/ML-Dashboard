@@ -68,7 +68,7 @@ describe('SamplesTab', () => {
     const rows = within(legend).getAllByRole('listitem')
     expect(rows).toHaveLength(2)
     expect(rows[0]).toHaveTextContent('0background#000000')
-    expect(rows[1]).toHaveTextContent('2名前なし#008000')
+    expect(rows[1]).toHaveTextContent('2-#008000')
     expect(screen.getByRole('img', { name: /plain の学習の後/ })).toBeInTheDocument()
     expect(screen.queryByRole('list', { name: 'plain の領域の凡例' })).toBeNull()
   })
@@ -151,7 +151,7 @@ describe('SamplesTab', () => {
     ]
     render(wrap(<SamplesTab samples={samples} projectId="p" runId="table/2026-11-22/10-00-00" />))
 
-    // 見本ごとの表 (列はファイルの順. 空の値は「—」. 数の列は右に寄せる)
+    // 見本ごとの表 (列はファイルの順. 空の値は「-」. 数の列は右に寄せる)
     const generated = await screen.findByRole('table', { name: 'generated の学習の後 (表)' })
     const headers = within(generated).getAllByRole('columnheader')
     expect(headers.map((header) => header.textContent)).toEqual(['age', 'income', 'city'])
@@ -165,7 +165,7 @@ describe('SamplesTab', () => {
       )
     expect(cells).toEqual([
       ['25', '400.5', 'tokyo'],
-      ['31', '—', 'osaka'],
+      ['31', '-', 'osaka'],
     ])
     expect(headers[0]).toHaveClass('text-right')
     expect(headers[2]).not.toHaveClass('text-right')

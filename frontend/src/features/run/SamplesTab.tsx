@@ -327,7 +327,7 @@ function SampleCard({
             <figcaption className="space-y-0.5 text-xs">
               {sample.caption && <p className="text-sm text-ink">{sample.caption}</p>}
               <p className="text-ink-3">
-                分割 <span className="font-mono text-ink-2">{sample.split ?? '—'}</span>
+                分割 <span className="font-mono text-ink-2">{sample.split ?? '-'}</span>
                 {' · '}
                 <span className="font-mono">{sample.path}</span>
               </p>

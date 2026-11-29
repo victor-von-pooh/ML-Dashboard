@@ -1,6 +1,6 @@
 /** 秒数を「1 時間 2 分」「3.4 秒」のように表す */
 export function formatDuration(seconds: number | null | undefined): string {
-  if (seconds == null || !Number.isFinite(seconds)) return '—'
+  if (seconds == null || !Number.isFinite(seconds)) return '-'
   if (seconds < 60) return `${seconds < 10 ? seconds.toFixed(2) : seconds.toFixed(1)} 秒`
   const total = Math.round(seconds)
   const hours = Math.floor(total / 3600)
@@ -12,7 +12,7 @@ export function formatDuration(seconds: number | null | undefined): string {
 
 /** 指標の値を桁に合わせて表す */
 export function formatMetric(value: number | null | undefined): string {
-  if (value == null || !Number.isFinite(value)) return '—'
+  if (value == null || !Number.isFinite(value)) return '-'
   if (value === 0) return '0'
   const abs = Math.abs(value)
   if (abs >= 1e5 || abs < 1e-3) return value.toExponential(3)
