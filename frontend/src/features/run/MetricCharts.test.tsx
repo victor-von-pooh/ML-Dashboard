@@ -163,7 +163,7 @@ describe('MetricCharts', () => {
     // 横軸の列そのもののグラフと, エポックの軸の上の更新ごとの学習率は出さない
     expect(screen.queryByRole('img', { name: /^env_steps / })).not.toBeInTheDocument()
     expect(drawn.get('lr の env_steps に対する推移')).toHaveLength(1)
-    expect(screen.getByText(/更新ごとの学習率は, 横軸がエポックのときだけ/)).toBeInTheDocument()
+    expect(screen.getByText(/更新ごとの学習率は横軸がエポックのときだけ/)).toBeInTheDocument()
   })
 
   it('横軸の候補がエポックだけの実験には, 横軸を選ぶ欄を出さない', () => {

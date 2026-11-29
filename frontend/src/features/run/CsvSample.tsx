@@ -245,7 +245,7 @@ export function CsvCompare({
         <CompareSide sample={rightSample} projectId={projectId} runId={runId} columns={columns} />
       </div>
       <p className="mt-2 text-xs text-ink-3">
-        同じ名前の見本は, 最後のエポックのものを並べます. 列は左の表の順に揃え,
+        同じ名前の見本は最後のエポックのものを並べます. 列は左の表の順に揃え,
         片方の表に無い列と空の値は「—」にします.
       </p>
     </Card>

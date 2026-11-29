@@ -94,7 +94,7 @@ test('自己符号化器と距離に基づく度合いを, 一覧と比較で上
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   const evaluations = page.getByRole('region', { name: /^テスト用の評価/ })
   await expect(evaluations.getByRole('columnheader', { name: /上位 K 件の適合率/ })).toBeVisible()
-  await expect(evaluations.locator('[title*="異常の割合が小さいと低く出る"]')).toBeVisible()
+  await expect(evaluations.locator('[title*="異常の割合が小さいと低く出ます"]')).toBeVisible()
   await expect(evaluations.getByRole('columnheader', { name: /上位の件数 K/ })).toBeVisible()
 })
 

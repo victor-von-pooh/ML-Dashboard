@@ -121,7 +121,7 @@ function EstimateResult({ estimate }: { estimate: PolicyEstimate }) {
       </div>
       {estimate.underflow_episodes > 0 && (
         <p className="text-xs text-ink-2">
-          {estimate.underflow_episodes} エピソードの重みは, 最も大きい重みより非常に小さいので 0
+          {estimate.underflow_episodes} エピソードの重みは最も大きい重みより非常に小さいので 0
           として計算しました.
         </p>
       )}

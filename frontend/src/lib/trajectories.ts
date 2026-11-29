@@ -51,19 +51,19 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
       key: 'value',
       label: '重み付きの重点サンプリング',
       value: estimate.value,
-      note: '重みの和で割る. ばらつきが小さく, 少し偏る',
+      note: '重みの和で割る. ばらつきが小さく, 少し偏ります',
     },
     {
       key: 'ordinary',
       label: '普通の重点サンプリング',
       value: estimate.ordinary,
-      note: 'エピソードの数で割る. 偏らないが, ばらつきが大きい',
+      note: 'エピソードの数で割る. 偏りませんが, ばらつきが大きくなります',
     },
     {
       key: 'per_decision',
       label: '歩ごとの重点サンプリング',
       value: estimate.per_decision,
-      note: '各歩の報酬に, その歩までの重みを掛ける',
+      note: '各歩の報酬に, その歩までの重みを掛けます',
     },
     {
       key: 'behavior_value',

@@ -285,7 +285,7 @@ const COMPARE_SUFFIXES: [string, string][] = [
 const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
   group_stability: {
     k: { label: '群の数', note: null },
-    method: { label: '作り直し方', note: 'seed は種を変え, sample は標本を変える' },
+    method: { label: '作り直し方', note: 'seed は種を変え, sample は標本を変えます' },
     repeats: { label: '作り直した回数', note: null },
   },
   group_summary: {
@@ -303,7 +303,7 @@ const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
 // 分割は _ を含まない名前 (anomaly_scores_test を anomaly_<分割> と取り違えないため)
 const ANOMALY_SCORE: MetricLabel = {
   label: '異常の度合い',
-  note: '大きいほど学習用の正常の行から外れている',
+  note: '大きいほど学習用の正常の行から外れています',
 }
 const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
@@ -336,7 +336,7 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       k: { label: '上位の件数 K', note: '上位 K 件の適合率の K' },
       precision_at_k: {
         label: '上位 K 件の適合率',
-        note: '度合いの高い K 行のうち異常の行の割合. 異常の割合が小さいと低く出る',
+        note: '度合いの高い K 行のうち異常の行の割合. 異常の割合が小さいと低く出ます',
       },
       average_precision: {
         label: 'PR-AUC',
@@ -375,7 +375,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       k: { label: '上位の割合 K', note: '0 から 1. 0.3 は上位 30 %' },
       qini: {
         label: 'Qini の係数',
-        note: '効果の見積もりの高い順の並びの良さ. 1 は理想の並び, 0 はでたらめに配るのと同じ, 負はでたらめより悪い',
+        note: '効果の見積もりの高い順の並びの良さ. 1 は理想の並び, 0 はでたらめに配るのと同じ, 負はでたらめより悪くなります',
       },
       uplift_at_k: {
         label: '上位 K 割の効果の差',
@@ -405,15 +405,15 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       rmse: {
         label: '売れた数の二乗平均平方根誤差',
-        note: '記録の値段での売れた数の予測と記録の差の二乗の平均の平方根. 大きく外れた予測を重く数える',
+        note: '記録の値段での売れた数の予測と記録の差の二乗の平均の平方根. 大きく外れた予測を重く数えます',
       },
       elasticity: {
         label: '値段の弾力性の平均',
-        note: '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均. -2 は 2 % 減る. 良し悪しの向きは無い',
+        note: '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均. -2 は 2 % 減ります. 良し悪しの向きはありません',
       },
       elasticity_counted: {
         label: '弾力性を数えた商品の数',
-        note: '今の値段での予測した数が 0 の商品は数えない',
+        note: '今の値段での予測した数が 0 の商品は数えません',
       },
       profit: {
         label: '選んだ値段での見込みの利益',
@@ -429,12 +429,12 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       profit_ratio: {
         label: '見込みの利益の比',
-        note: '選んだ値段での見込みの利益を今の値段での見込みの利益で割った値. 100 % は変わらない. 今の利益が 0 以下なら「—」',
+        note: '選んだ値段での見込みの利益を今の値段での見込みの利益で割った値. 100 % は変わりません. 今の利益が 0 以下なら「—」',
       },
       changed: { label: '値段を変える商品の数', note: '選んだ変える割合が 0 % でない商品の数' },
       max_change: {
         label: '値段を変える幅の上限',
-        note: '変える割合の絶対値の上限 (守る指標). 超える候補は選ばない',
+        note: '変える割合の絶対値の上限 (守る指標). 超える候補は選びません',
       },
     },
   ],
@@ -481,11 +481,11 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       order_cost_saving: {
         label: '発注の数の損の差',
-        note: '前の期間と同じ数の発注での損から, 選んだ発注の数での損を引いた値. 0 より大きければ損が減る',
+        note: '前の期間と同じ数の発注での損から, 選んだ発注の数での損を引いた値. 0 より大きければ損が減ります',
       },
       order_cost_ratio: {
         label: '発注の数の損の比',
-        note: '選んだ発注の数での損を前の期間と同じ数の発注での損で割った値. 100 % は変わらない. 前の期間の損が 0 なら「—」',
+        note: '選んだ発注の数での損を前の期間と同じ数の発注での損で割った値. 100 % は変わりません. 前の期間の損が 0 なら「—」',
       },
       capped: {
         label: '上限に当たった行の数',

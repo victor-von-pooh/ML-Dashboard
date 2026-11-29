@@ -170,7 +170,7 @@ export function MetricCharts({
       </div>
       {hiddenSteps && (
         <p className="text-right text-[11px] text-ink-3">
-          更新ごとの学習率は, 横軸がエポックのときだけ重ねます
+          更新ごとの学習率は横軸がエポックのときだけ重ねます
         </p>
       )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

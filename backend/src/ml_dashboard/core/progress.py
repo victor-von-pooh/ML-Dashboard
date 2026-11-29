@@ -384,7 +384,7 @@ def progress_of(
     if not needs["train"]:
         return StageProgress(
             state="skip",
-            summary="この問題では学習・評価の段階は要りません"
+            summary="この問題では学習・評価の段階は不要です"
         )
 
     # 記録の場所の ML-Found のプロジェクトの有無 (登録は問わない)

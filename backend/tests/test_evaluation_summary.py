@@ -1042,7 +1042,7 @@ def test_load_plain_evaluations_dir(
     shutil.rmtree(run_dir / "evaluations")
     (run_dir / "evaluations").symlink_to(outside / "evaluations")
     assert load_plain_evaluations(run_dir, files) == (
-        [], ["metrics.json (読めない)"]
+        [], ["metrics.json (読めません)"]
     )
     monkeypatch.setattr(os, "supports_dir_fd", set())
     assert load_plain_evaluations(run_dir, files)[0] == []
@@ -1143,9 +1143,14 @@ def test_skip_fifo_and_renamed(
     # 出さないファイルごとの理由
     assert summary.notice is not None
     assert "3 個" in summary.notice
-    assert "deep.json (JSON の辞書でない)" in summary.notice
-    assert "pipe.json (普通のファイルでない (FIFO など))" in summary.notice
-    assert "renamed.json (中の name がファイルの名前と違う)" in summary.notice
+    assert "deep.json (JSON の辞書ではありません)" in summary.notice
+    assert (
+        "pipe.json (FIFO など普通のファイルではありません)" in summary.notice
+    )
+    assert (
+        "renamed.json (中の name がファイルの名前と違います)"
+        in summary.notice
+    )
     assert "ファイルの名前と同じ" in summary.notice
 
 
@@ -1206,12 +1211,13 @@ def test_evaluation_problem_reasons(tmp_path: Path) -> None:
     folder = run_dir / "evaluations"
     data = json.loads((folder / "metrics.json").read_text(encoding="utf-8"))
     assert evaluation_problem(folder, "metrics", data) is None
-    assert evaluation_problem(folder, "metrics", {"name": "x"}) == "形が違う"
+    shape = evaluation_problem(folder, "metrics", {"name": "x"})
+    assert shape == "形が違います"
     assert evaluation_problem(folder, "bad:name", {
         **data, "name": "bad:name"
-    }) == "名前が決まりに合わない"
+    }) == "名前が決まりに合っていません"
     assert evaluation_problem(folder, "other", data) == (
-        "中の name がファイルの名前と違う"
+        "中の name がファイルの名前と違います"
     )
 
     # 大文字と小文字を区別しない置き場で name="Metrics" で書き直した場合
@@ -1241,7 +1247,7 @@ def test_evaluation_problem_reasons(tmp_path: Path) -> None:
     if not (other_folder / "Metrics.json").exists():
         (other_folder / "Metrics.json").write_text("{}", encoding="utf-8")
         assert evaluation_problem(other_folder, "metrics", upper) == (
-            "中の name がファイルの名前と違う"
+            "中の name がファイルの名前と違います"
         )
 
 
@@ -1260,9 +1266,9 @@ def test_shown_names() -> None:
     """
     surrogate = os.fsdecode(b"\xff.json")
     notice = skipped_notice([
-        skip_entry(surrogate, "形が違う"),
-        skip_entry("a\u202eb.json", "形が違う"),
-        skip_entry("x" * 200 + ".json", "形が違う"),
+        skip_entry(surrogate, "形が違います"),
+        skip_entry("a\u202eb.json", "形が違います"),
+        skip_entry("x" * 200 + ".json", "形が違います"),
     ])
     assert notice is not None
     notice.encode("utf-8")

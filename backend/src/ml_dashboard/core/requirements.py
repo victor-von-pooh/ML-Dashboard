@@ -529,12 +529,12 @@ def describe_next_step(requirement: Requirement) -> str:
     elif install.url:
         step = (
             f"{requirement.name}: pip では入らないので, 公式の手順 "
-            f"{install.url} に従って入れる"
+            f"{install.url} に従って入れてください"
         )
     else:
         step = (
             f"{requirement.name}: 入れ方は ML-Found の docs/DESIGN.md の"
-            "「追加の依存」を見る"
+            "「追加の依存」を見てください"
         )
 
     return step
@@ -603,11 +603,11 @@ def describe_old_version(requirement: Requirement) -> str:
     Returns
     ----------
     text: str
-        「gymnasium 0.29.1, 1.0 以上が要る」のような文. 複数は "; " で
+        「gymnasium 0.29.1, 1.0 以上が必要です」のような文. 複数は "; " で
         つなぐ
     """
     text = "; ".join(
-        f"{check.name} {check.version}, {check.min_version} 以上が要る"
+        f"{check.name} {check.version}, {check.min_version} 以上が必要です"
         for check in old_checks(requirement)
     )
 

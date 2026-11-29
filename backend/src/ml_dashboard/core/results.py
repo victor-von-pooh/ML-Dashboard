@@ -413,8 +413,8 @@ def read_task(
         return None
     if data is None:
         notices.append(
-            "task.yaml を読めませんでした (YAML として読めないか, 辞書で"
-            "ない)"
+            "task.yaml を読めませんでした (YAML として読めないか, "
+            "辞書ではありません)"
         )
         return None
 
@@ -564,7 +564,7 @@ def evaluation_problem(
         のどれか. 問題が無ければ None
     """
     if not has_evaluation_shape(data):
-        return "形が違う"
+        return "形が違います"
     name: str = data["name"]
 
     # 大文字と小文字だけが違い, 同じファイルを指す名前 (大文字と小文字を
@@ -576,9 +576,9 @@ def evaluation_problem(
     )
     problem: Optional[str] = None
     if not same:
-        problem = "中の name がファイルの名前と違う"
+        problem = "中の name がファイルの名前と違います"
     elif EVALUATION_NAME.fullmatch(name) is None:
-        problem = "名前が決まりに合わない"
+        problem = "名前が決まりに合っていません"
 
     return problem
 
@@ -663,8 +663,8 @@ def skipped_notice(skipped: list[str]) -> Optional[str]:
     notice = (
         f"evaluations/ の {len(skipped)} 個のファイルを出していません: "
         + ", ".join(shown) + (f" ほか {rest} 個" if rest > 0 else "")
-        + ". 名前の決まりは, 中の name がファイルの名前と同じで, 英数字と "
-        "_ . @ - だけ"
+        + ". 名前の決まりは中の name がファイルの名前と同じで, 英数字と "
+        "_ . @ - だけです"
     )
 
     return notice
@@ -692,15 +692,15 @@ def skip_reason(path: Path) -> str:
     try:
         link_stat = path.lstat()
     except OSError:
-        return "読めない"
+        return "読めません"
     if stat.S_ISLNK(link_stat.st_mode):
-        reason = "シンボリックリンク"
+        reason = "シンボリックリンクです"
     elif not stat.S_ISREG(link_stat.st_mode):
-        reason = "普通のファイルでない (FIFO など)"
+        reason = "FIFO など普通のファイルではありません"
     elif link_stat.st_size > MAX_EVALUATION_BYTES:
-        reason = "大きすぎる"
+        reason = "大きすぎます"
     else:
-        reason = "読めない"
+        reason = "読めません"
 
     return reason
 
@@ -1184,7 +1184,7 @@ def load_plain_evaluations(
     dir_fd = open_plain_dir(folder)
     identity = dir_identity(folder) if dir_fd is None else None
     if dir_fd is None and (can_use_dir_fd() or identity is None):
-        skipped = [skip_entry(path.name, "読めない") for path in files]
+        skipped = [skip_entry(path.name, "読めません") for path in files]
         return loaded, skipped
     try:
         for path in files:
@@ -1203,7 +1203,9 @@ def load_plain_evaluations(
             if isinstance(data, dict):
                 loaded.append((path.stem, data))
             else:
-                skipped.append(skip_entry(path.name, "JSON の辞書でない"))
+                skipped.append(
+                    skip_entry(path.name, "JSON の辞書ではありません")
+                )
     finally:
         if dir_fd is not None:
             os.close(dir_fd)
@@ -1245,7 +1247,7 @@ def load_checked_evaluations(
         if problem is None and data["name"] != stem and (
             f"{data['name']}.json" in names
         ):
-            problem = "中の name がファイルの名前と違う"
+            problem = "中の name がファイルの名前と違います"
         if problem is None:
             checked.append((stem, data))
         else:
@@ -1992,7 +1994,7 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     reason = None
     if item.get("newer_version") is True:
         reason = (
-            "見本の一覧 (samples/index.json) の版が, この画面の ML-Found の"
+            "見本の一覧 (samples/index.json) の版がこの画面の ML-Found の"
             "知っている版より新しいので, 値の決まりを読まず, 元の座標に"
             "戻せません. ファイルのままの座標で出します"
         )

@@ -3,14 +3,14 @@ import type { RunModelSpec } from '../api/client'
 // モデルの定義を写さなかった理由 (ML-Found の source.yaml の model_spec の status).
 // 起動し直すときのお知らせ (バックエンドの MODEL_SPEC_REASONS) と同じ言葉
 const STATUS_REASONS: Record<string, string> = {
-  missing: '定義のファイルが無い',
-  outside: '定義がプロジェクトの外にある',
-  link: '定義の場所がシンボリックリンク',
-  not_file: '定義が普通のファイルでない',
-  unreadable: '定義を読めない',
-  too_large: '定義が 16 MiB を超える',
-  invalid: '定義の場所を読めない',
-  write_failed: '写しを書けなかった',
+  missing: '定義のファイルがありません',
+  outside: '定義がプロジェクトの外にあります',
+  link: '定義の場所がシンボリックリンクです',
+  not_file: '定義が普通のファイルではありません',
+  unreadable: '定義を読めません',
+  too_large: '定義が 16 MiB を超えています',
+  invalid: '定義の場所を読めません',
+  write_failed: '写しを書けませんでした',
 }
 
 /** 写したかの言葉. 写した場合は写しのファイルと sha256 の先頭を添える */
@@ -25,10 +25,10 @@ export function modelSpecStatus(spec: RunModelSpec): string {
     const reason = Object.hasOwn(STATUS_REASONS, status) ? STATUS_REASONS[status] : undefined
     return `写していない: ${reason ?? status}`
   }
-  return '写したか分からない'
+  return '写したか分かりません'
 }
 
 /** 起動のしかたの行に出す「場所 (写したか)」の文 */
 export function describeModelSpec(spec: RunModelSpec): string {
-  return `${spec.path ?? '場所が分からない'} (${modelSpecStatus(spec)})`
+  return `${spec.path ?? '場所が分かりません'} (${modelSpecStatus(spec)})`
 }

@@ -78,7 +78,7 @@ export function EpochMetrics({
         {heading}
         <p className="text-xs text-ink-3">
           学習の後の見本はエポックに結び付かないので, 指標を並べません.
-          最後のエポックの監視する指標と検証用の値は, 上の「最終」の欄にあります.
+          最後のエポックの監視する指標と検証用の値は上の「最終」の欄にあります.
         </p>
       </section>
     )
