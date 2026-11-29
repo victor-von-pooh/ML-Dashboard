@@ -251,7 +251,9 @@ function LaunchForm({
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
   const blockedByRequires = missingRequirements.length > 0 || requiresError !== null
-  // 書き換えた中身の requires をまだ確かめていない間も開始しない
+  // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず知らせだけ出す.
+  // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に確かめ直しが始まり, ボタンを止めると
+  // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
 
   // 書き換えた中身を下書きに残す (殻の中で段階を移るなど, 確かめなしに外されても戻せるように).
@@ -609,12 +611,6 @@ function LaunchForm({
               <p className="text-xs text-ink-3">
                 Python: <span className="font-mono break-all">{project.data.python}</span>
               </p>
-              {edited && (
-                <p className="text-xs text-ink-3">
-                  書き換えた config はこの段階のデータの置き場に保存して渡します.
-                  プロジェクトのファイルは変えません.
-                </p>
-              )}
             </div>
           </Card>
 
@@ -728,7 +724,6 @@ function LaunchForm({
                 create.isPending ||
                 loadingConfig ||
                 blockedByRequires ||
-                requiresPending ||
                 activeBatch !== undefined
               }
               onClick={launchCandidates}
@@ -759,13 +754,7 @@ function LaunchForm({
             variant={usingCandidates ? 'secondary' : 'primary'}
             icon={Play}
             className="h-10 w-full"
-            disabled={
-              !selectedScript ||
-              create.isPending ||
-              loadingConfig ||
-              blockedByRequires ||
-              requiresPending
-            }
+            disabled={!selectedScript || create.isPending || loadingConfig || blockedByRequires}
             onClick={launch}
             aria-describedby={
               [
@@ -778,6 +767,18 @@ function LaunchForm({
           >
             {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
+          {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
+          {requiresPending && (
+            <p aria-hidden className="text-xs text-ink-3">
+              config の requires を確かめています
+            </p>
+          )}
+          {edited && (
+            <p className="text-xs text-ink-3">
+              書き換えた config はこの段階のデータの置き場に保存して渡します.
+              プロジェクトのファイルは変えません.
+            </p>
+          )}
         </div>
 
         <Card
