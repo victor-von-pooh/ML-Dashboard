@@ -430,9 +430,49 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
   const start = page.getByRole('button', { name: '学習を開始' })
   await expect(start).toBeEnabled()
 
-  // 欄に打った直後, Enter も Tab も使わず, ボタンを押す動きで欄から離れる
+  // 欄に打った直後, Enter も Tab も使わず, 確かめ直しの待ち (400ms) の間に押す.
+  // force は押せるまで待たない. 止まっているボタンを押しても何も起きないので,
+  // ボタンを止める作りだとここで起動しない
   await page.getByLabel('エポック数').fill('2')
-  await start.click()
+  await start.click({ force: true })
   await expect(page).toHaveURL(/\/jobs\//)
   expect(await countJobs()).toBe(before + 1)
+})
+
+test('エポック数を書き換えた直後に「候補を順に学習する」を 1 回押すと起動を頼む', async ({
+  page,
+}) => {
+  // 候補の定義は demo に無いので一覧を差し替え, まとまりの作成は頼みが届くかだけを見る
+  await page.route('**/model-specs*', (route) =>
+    route.fulfill({
+      json: {
+        default_spec: 'models/a.yaml',
+        specs: ['a', 'b'].map((name) => ({
+          name,
+          path: `models/${name}.yaml`,
+          size: 10,
+          reason: null,
+        })),
+      },
+    }),
+  )
+  let asked = 0
+  await page.route('**/api/projects/*/batches', (route) => {
+    if (route.request().method() !== 'POST') return route.fallback()
+    asked += 1
+    return route.fulfill({ status: 422, json: { detail: 'テスト' } })
+  })
+  await page.goto(`/projects/${projectId}/launch`)
+  await page
+    .getByLabel('experiment の config')
+    .selectOption('configs/experiment/examples/quick.yaml')
+  const group = page.getByRole('list', { name: 'モデルの定義の候補' })
+  await group.getByRole('checkbox').first().check()
+  await group.getByRole('checkbox').nth(1).check()
+  const start = page.getByRole('button', { name: /個の候補を順に学習する/ })
+  await expect(start).toBeEnabled()
+
+  await page.getByLabel('エポック数').fill('2')
+  await start.click({ force: true })
+  await expect.poll(() => asked).toBe(1)
 })
