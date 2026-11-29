@@ -16,13 +16,13 @@ describe('モデルの定義の写し', () => {
 
   it('写さなかった理由を言葉にし, 知らない値は写していないものとして値のまま出す', () => {
     expect(modelSpecStatus({ path: 'm.yaml', status: 'missing', sha256: null })).toBe(
-      '写していない: 定義のファイルが無い',
+      '写していません: 定義のファイルがありません',
     )
-    expect(modelSpecStatus({ status: 'renamed' })).toBe('写していない: renamed')
-    expect(modelSpecStatus({ status: 'toString' })).toBe('写していない: toString')
-    expect(modelSpecStatus({ path: 'm.yaml' })).toBe('写したか分からない')
+    expect(modelSpecStatus({ status: 'renamed' })).toBe('写していません: renamed')
+    expect(modelSpecStatus({ status: 'toString' })).toBe('写していません: toString')
+    expect(modelSpecStatus({ path: 'm.yaml' })).toBe('写したか分かりません')
     expect(describeModelSpec({ status: 'link' })).toBe(
-      '場所が分からない (写していない: 定義の場所がシンボリックリンク)',
+      '場所が分かりません (写していません: 定義の場所がシンボリックリンクです)',
     )
   })
 })

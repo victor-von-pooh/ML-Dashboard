@@ -36,7 +36,7 @@ export const METHOD_LABELS: Record<string, string> = {
 export const ORIGIN_LABELS: Record<string, string> = {
   process: '今ある処理の出力',
   annotation: '人が付けた',
-  measurement: '測った',
+  measurement: '測定',
   synthetic: '作った正確な正解',
   environment: '環境の報酬',
   self: '学んだデータそのもの',

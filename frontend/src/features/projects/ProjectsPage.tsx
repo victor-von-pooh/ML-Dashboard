@@ -16,7 +16,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
   const onRemove = () => {
     if (
       window.confirm(
-        `「${project.name}」の登録を外しますか? 実験のファイルは消えませんが, この段階で付けたメモ, タグ, 星は消えます (ディレクトリを移した場合は「場所を変える」でメモを残せます).`,
+        `「${project.name}」の登録を外しますか (実験のファイルは消えませんが, この段階で付けたメモ, タグ, 星は消えます. ディレクトリを移した場合は「場所を変える」でメモを残せます)`,
       )
     ) {
       remove.mutate(project.id)

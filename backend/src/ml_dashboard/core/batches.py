@@ -809,7 +809,7 @@ class BatchManager:
                 except Exception as error:
                     batch.candidates[index].state = "failed"
                     batch.candidates[index].reason = (
-                        f"起動できなかったため: {error}"
+                        f"起動失敗: {error}"
                     )
                     self.save(batch)
                     return None

@@ -31,9 +31,9 @@ const STATES: Record<
 > = {
   waiting: { icon: Clock, label: '待つ', className: 'text-ink-3' },
   running: { icon: Loader2, label: '学習中', className: 'text-accent-text' },
-  finished: { icon: CheckCircle2, label: '終わった', className: 'text-good-text' },
-  cancelled: { icon: Ban, label: '取りやめた', className: 'text-ink-3' },
-  failed: { icon: TriangleAlert, label: '起動できなかった', className: 'text-warning-text' },
+  finished: { icon: CheckCircle2, label: '終了', className: 'text-good-text' },
+  cancelled: { icon: Ban, label: '取りやめ', className: 'text-ink-3' },
+  failed: { icon: TriangleAlert, label: '起動失敗', className: 'text-warning-text' },
 }
 
 /** 候補のまとまり. 候補ごとの状態, 待っているジョブ, 取りやめ, 候補の実験を比べる, 記録を消す */
@@ -89,7 +89,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    'まとまりの記録と候補の config を消しますか? 候補のジョブと実験は残ります.',
+                    'まとまりの記録と候補の config を消しますか (候補のジョブと実験は残ります)',
                   )
                 ) {
                   remove.mutate(batch.id)
@@ -114,7 +114,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    `持ち主のサーバー (${batch.owner.hostname}, pid ${batch.owner.pid}) が応答しない場合だけ使います. 動いている場合は, そのプロセスの記録と食い違います.\n待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか?`,
+                    `持ち主のサーバー (${batch.owner.hostname}, pid ${batch.owner.pid}) が応答しない場合だけ使います. 動いている場合は, そのプロセスの記録と食い違います.\n待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか`,
                   )
                 ) {
                   stop.mutate({ batchId: batch.id, force: true })
@@ -131,7 +131,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    '待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか?',
+                    '待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか',
                   )
                 ) {
                   stop.mutate({ batchId: batch.id, force: false })

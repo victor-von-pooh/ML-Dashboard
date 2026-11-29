@@ -175,7 +175,7 @@ function ReadinessBody({
 
       {readiness.manual.length > 0 && (
         <div className="text-xs text-ink-2">
-          pip では入らない機能は, 公式の手順で入れます:{' '}
+          pip では入らない機能は公式の手順で入れます:{' '}
           {readiness.manual.map((requirement) => {
             const url = safeUrl(requirement.install.url)
             return url ? (
@@ -254,7 +254,7 @@ function ReadinessBody({
           )}
           <div className="flex gap-2">
             <Button ref={runRef} variant="primary" onClick={onStart} disabled={starting}>
-              {starting ? '始めています' : '実行する'}
+              {starting ? '始めています…' : '実行する'}
             </Button>
             <Button variant="ghost" onClick={onCancel} disabled={starting}>
               やめる

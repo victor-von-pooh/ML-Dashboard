@@ -476,7 +476,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
     # 割合で書いた warmup は, 学習を始めるときに回数に直すことをお知らせ
     if ratio is not None and warmup is None:
         notes.append(
-            f"warmup の回数は, 学習を始めるときに ML-Found が {total} の "
+            f"warmup の回数は学習を始めるときに ML-Found が {total} の "
             f"{ratio} 倍 (四捨五入) にします"
         )
 
@@ -1613,7 +1613,7 @@ def find_run_experiment(
     )
     if not allowed:
         raise ValueError(
-            "experiment の config は, プロジェクトの configs の中か画面から"
+            "experiment の config はプロジェクトの configs の中か画面から"
             f"起動した学習の YAML だけを読みます: {experiment}"
         )
     if not path.is_file():
@@ -1754,7 +1754,7 @@ def plan_model_spec(
             return ModelSpecPlan(
                 path=path, text=changed, original=original,
                 note=(
-                    f"モデルの定義は, この実験に写した定義 ({path}) を"
+                    f"モデルの定義はこの実験に写した定義 ({path}) を"
                     "使います (config の model.spec を書き換えました. 今の"
                     f"プロジェクトの {current_text} とは違うことがあります)"
                 )
@@ -1771,7 +1771,7 @@ def plan_model_spec(
     plan = ModelSpecPlan(
         text=changed,
         fallback=(
-            f"モデルの定義は, 今のプロジェクトの {current_text} から組み立て"
+            f"モデルの定義は今のプロジェクトの {current_text} から組み立て"
             f"ます ({same}): {reason}"
         )
     )

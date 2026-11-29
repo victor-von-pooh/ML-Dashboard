@@ -281,7 +281,7 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
           異常の割合が小さいと上位 K 件の適合率は低く出ます.
         </li>
         <li>
-          異常の正解の無い分割は, 度合いの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
+          異常の正解の無い分割は度合いの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
           度合いの高い順の上位 K 行の要約 (anomaly_top_&lt;分割&gt;. 最も外れた列とその割合)
           を出します. 一覧と比較の列にはならないので, ここで見ます.
         </li>
@@ -350,7 +350,8 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
         </li>
         <li>
           1 人の顧客には処置したかしないかの片方の結果しか無いので,
-          正解の効果は顧客ごとには見えません. 評価は, 効果の見積もりの高い順に並べた上位の行の中で,
+          正解の効果は顧客ごとには見えません. 評価では,
+          効果の見積もりの高い順に並べた上位の行の中で,
           処置の群と対照の群の結果の平均の差を数えた値です.
         </li>
         <li>
@@ -366,7 +367,7 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
         </li>
         <li>
           推論の段階では, 効果の高い順に配る数の上限まで配ります.
-          効果は無作為に配った記録を前提にした見積もりなので, 配った後の効果は,
+          効果は無作為に配った記録を前提にした見積もりなので, 配った後の効果は
           配る相手と配らない相手を無作為に分けて比べると確かめられます.
         </li>
       </ul>
@@ -434,7 +435,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
           試しに値段を変えた売れ行きの記録から, 値段を入力に入れて売れた数 (1 行の記録で売れた数)
-          を予測し, 商品ごとに見込みの利益が最も大きい値段を選びます. 今の値段は,
+          を予測し, 商品ごとに見込みの利益が最も大きい値段を選びます. 今の値段は
           商品ごとの記録の値段の中央値 (商品の id の列が無ければ行の値段) です.
         </li>
         <li>
@@ -461,7 +462,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
         </li>
         <li>
           推論の段階では, 新しい行の値段を今の値段として, 同じ候補と上限で値段を選びます.
-          見込みは試しに値段を変えた記録を前提にするので, 値段を変えた後の利益は,
+          見込みは試しに値段を変えた記録を前提にするので, 値段を変えた後の利益は
           値段を変える商品と変えない商品を無作為に分けて比べると確かめられます.
         </li>
       </ul>

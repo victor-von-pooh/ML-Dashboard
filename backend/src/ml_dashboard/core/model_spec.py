@@ -36,14 +36,14 @@ RUN_MARKERS = ("config.yaml", "source.yaml")
 # status. 実験の詳細の画面の言葉と同じ. 知らない値は写していないものとして
 # 値のまま出す)
 MODEL_SPEC_REASONS = {
-    "missing": "定義のファイルが無い",
-    "outside": "定義がプロジェクトの外にある",
-    "link": "定義の場所がシンボリックリンク",
-    "not_file": "定義が普通のファイルでない",
-    "unreadable": "定義を読めない",
-    "too_large": "定義が 16 MiB を超える",
-    "invalid": "定義の場所を読めない",
-    "write_failed": "写しを書けなかった",
+    "missing": "定義のファイルがありません",
+    "outside": "定義がプロジェクトの外にあります",
+    "link": "定義の場所がシンボリックリンクです",
+    "not_file": "定義が普通のファイルではありません",
+    "unreadable": "定義を読めません",
+    "too_large": "定義が 16 MiB を超えています",
+    "invalid": "定義の場所を読めません",
+    "write_failed": "写しを書けませんでした",
 }
 
 
@@ -236,7 +236,7 @@ def find_model_spec_copy(
         return None, reason
     if hashlib.sha256(content).hexdigest() != spec.sha256:
         return None, (
-            f"写した定義 ({MODEL_SPEC_FILE}) の中身が, 学習を始めたときの"
+            f"写した定義 ({MODEL_SPEC_FILE}) の中身が学習を始めたときの"
             "中身 (source.yaml の sha256) と違います"
         )
 

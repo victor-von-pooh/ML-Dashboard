@@ -3054,7 +3054,7 @@ def test_relaunch_model_spec(
     # 中身が記録と違う写し, 写していない実験, 知らない status は今の定義
     for status, digest, message in (
         ("copied", "0" * 64, "中身が"),
-        ("missing", sha, "定義のファイルが無い"),
+        ("missing", sha, "定義のファイルがありません"),
         ("renamed", sha, "(renamed)"),
     ):
         result = plan(status, digest)

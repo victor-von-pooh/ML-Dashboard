@@ -351,7 +351,7 @@ describe('指標の良い向き', () => {
   it('異常の検知の評価は, 名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
     expect(metricLabel('k', 'anomaly_test')?.label).toBe('上位の件数 K')
     expect(metricLabel('anomalies', 'anomaly_unlabeled')?.label).toBe('異常の行の数')
-    expect(metricNote('precision_at_k', 'anomaly_valid')).toMatch(/異常の割合が小さいと低く出る/)
+    expect(metricNote('precision_at_k', 'anomaly_valid')).toMatch(/異常の割合が小さいと低く出ます/)
     expect(metricLabel('average_precision', 'anomaly_test')?.label).toBe('PR-AUC')
     // 度合いの分布と上位の行の要約の score は異常の度合い
     expect(metricLabel('quantile', 'anomaly_scores_test')?.label).toBe('分位')
@@ -408,7 +408,9 @@ describe('指標の良い向き', () => {
   it('値段を変える判断の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'price_test')?.label).toBe('売れた数の平均絶対誤差')
     expect(metricLabel('rmse', 'price_valid')?.label).toBe('売れた数の二乗平均平方根誤差')
-    expect(metricNote('elasticity', 'price_test')).toMatch(/1 % 上げたとき.*良し悪しの向きは無い/)
+    expect(metricNote('elasticity', 'price_test')).toMatch(
+      /1 % 上げたとき.*良し悪しの向きはありません/,
+    )
     expect(metricLabel('profit_gain', 'price_test')?.label).toBe('見込みの利益の差')
     expect(metricLabel('profit_ratio', 'price_test')?.label).toBe('見込みの利益の比')
     expect(metricLabel('max_change', 'price_test')?.label).toBe('値段を変える幅の上限')
@@ -434,7 +436,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('分位点の損失の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')
     expect(metricLabel('order_cost_saving', 'demand_test')?.label).toBe('発注の数の損の差')
-    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変わらない/)
+    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変わりません/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
     expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('分位点の損失')
     // demand_levels_test は demand_<分割> の列の名前を引かない

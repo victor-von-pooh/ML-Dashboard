@@ -78,7 +78,7 @@ describe('GuardBadge', () => {
         <GuardBadge guard={{ state: 'kept', dropped: [], unknown: [] }} />
       </main>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 保った' })
+    const badge = screen.getByRole('button', { name: '守る指標: 維持' })
     fireEvent.click(badge)
     fireEvent.blur(badge, { relatedTarget: null })
     expect(badge).toHaveAttribute('aria-expanded', 'true')
@@ -94,7 +94,7 @@ describe('GuardBadge', () => {
         <button type="button">次</button>
       </main>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 保った' })
+    const badge = screen.getByRole('button', { name: '守る指標: 維持' })
     fireEvent.click(badge)
     // 説明の文を押してフォーカスが main に移った後, Tab で次のボタンへ
     fireEvent.blur(badge, { relatedTarget: screen.getByRole('main') })

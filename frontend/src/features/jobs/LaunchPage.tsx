@@ -314,7 +314,7 @@ function LaunchForm({
 
   const selectConfig = (path: string) => {
     setFormError(null)
-    if (edited && !window.confirm('書き換えた内容を捨てて, 別の config に切り替えますか?')) return
+    if (edited && !window.confirm('書き換えた内容を捨てて, 別の config に切り替えますか')) return
     setChosenPath(path)
     setDraft(null)
     // 捨てた書き換えは, 新しい config を読む間に外されても下書きに残さない
@@ -333,7 +333,7 @@ function LaunchForm({
       switching &&
       edited &&
       !window.confirm(
-        `書き換えた内容を捨てて, ${next} と ${matched.replace('configs/experiment/', '')} に切り替えますか?`,
+        `書き換えた内容を捨てて, ${next} と ${matched.replace('configs/experiment/', '')} に切り替えますか`,
       )
     )
       return
@@ -968,7 +968,7 @@ function RunSourceNotice({
           実験 {runLink} のスクリプトと experiment の config を入れました
           {defaultConfig && (
             <>
-              . 起動の前の確かめは, 実験が元にした default (
+              . 起動の前の確かめは実験が元にした default (
               <span className="font-mono">{defaultConfig}</span>) で行います
             </>
           )}

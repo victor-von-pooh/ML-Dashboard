@@ -50,8 +50,8 @@ describe('batchState', () => {
     const make = (finished: boolean, state: string) =>
       ({ finished, candidates: [{ state }] }) as unknown as BatchInfo
     expect(batchState(make(false, 'waiting'))).toBe('進めている途中')
-    expect(batchState(make(true, 'finished'))).toBe('終わった')
-    expect(batchState(make(true, 'cancelled'))).toBe('取りやめた')
+    expect(batchState(make(true, 'finished'))).toBe('終了')
+    expect(batchState(make(true, 'cancelled'))).toBe('取りやめ')
   })
 })
 

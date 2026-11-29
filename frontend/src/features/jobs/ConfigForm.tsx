@@ -556,7 +556,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま). 使えるかは, cpu では「確かめる」で, cuda と mps では起動した学習の初めに分かります. mps では速さが少し上がるだけで, メモリを減らすのは勾配の蓄積の方です"
+                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま). 使えるかは cpu では「確かめる」で, cuda と mps では起動した学習の初めに分かります. mps では速さが少し上がるだけで, メモリを減らすのは勾配の蓄積の方です"
               />
             )}
             {getIn(config, 'trainer.accumulate_grad_batches') !== undefined && (

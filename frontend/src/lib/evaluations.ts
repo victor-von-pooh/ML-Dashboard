@@ -207,7 +207,7 @@ export function matchesValueFilters(
 // 守る指標の判定の画面の言葉
 export const GUARD_LABELS: Record<GuardCheck['state'], string> = {
   dropped: '落ちた',
-  kept: '保った',
+  kept: '維持',
   unknown: '判断できない',
 }
 
@@ -219,7 +219,7 @@ export function guardDetail(guard: GuardCheck): string {
   ]
   return lines.length > 0
     ? lines.join('\n')
-    : 'テスト用の守る指標は, 全て比べる相手より落ちていません'
+    : 'テスト用の守る指標は全て比べる相手より落ちていません'
 }
 
 // 比べる相手との表の形の差の列の終わり (ML-Found の docs/FORMAT.md)

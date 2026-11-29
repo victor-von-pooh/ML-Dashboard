@@ -34,11 +34,11 @@ export function compareCandidates(
   }
 }
 
-/** まとまりの状態の言葉 (取りやめたまとまりは「取りやめた」) */
+/** まとまりの状態の言葉 (取りやめたまとまりは「取りやめ」) */
 export function batchState(batch: BatchInfo): string {
   if (!batch.finished) return '進めている途中'
   const cancelled = batch.candidates.some((candidate) => candidate.state === 'cancelled')
-  return cancelled ? '取りやめた' : '終わった'
+  return cancelled ? '取りやめ' : '終了'
 }
 
 /**
