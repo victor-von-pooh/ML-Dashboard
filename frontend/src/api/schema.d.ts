@@ -1678,6 +1678,15 @@ export interface components {
             config_text: string | null;
             /** Default Config */
             default_config?: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "running" | "finishing" | "completed" | "stopped" | "failed" | "unknown";
+            /** Remaining Sec */
+            remaining_sec: number | null;
+            /** Problem Id */
+            problem_id: string | null;
         };
         /** JobOutput */
         JobOutput: {

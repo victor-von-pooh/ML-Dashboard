@@ -457,3 +457,40 @@ def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
     )
 
     return result
+
+
+def problem_ids_by_place(root: Path) -> dict[str, str]:
+    """
+    記録したプロジェクトの場所から, それを記録した問題の識別子を引く対応を
+    作る関数
+
+    Parameters
+    ----------
+    root: Path
+        ML-Pathfinder の置き場の problems
+
+    Returns
+    ----------
+    ids: dict[str, str]
+        記録の場所 (リンクを辿った場所) から問題の識別子への対応. 同じ場所を
+        記録した問題が複数あれば更新の新しい 1 件 (場所の今の有無は問わない)
+    """
+    # 場所が今あるかは見ない (ジョブは登録したプロジェクトの物で, 一覧とは
+    # 違い登録済みの場所を引くため)
+    files, _ = problem_files(root)
+    found: list[tuple[str, str, str]] = []
+    for file in files:
+        record, _ = read_record(file)
+        if record is None:
+            continue
+        try:
+            place = str(Path(record["project_path"]).resolve())
+        except (OSError, RuntimeError):
+            continue
+        found.append((modified_at(file) or "", file.parent.name, place))
+
+    # 古い順に入れ, 新しい問題が同じ場所を上書きする
+    found.sort(key=lambda item: item[0])
+    ids = {place: problem for _, problem, place in found}
+
+    return ids

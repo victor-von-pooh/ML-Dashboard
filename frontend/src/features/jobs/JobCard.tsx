@@ -9,7 +9,7 @@ import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
-import { estimateRemaining, jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
+import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
@@ -53,8 +53,14 @@ export function ProgressBar({
 }
 
 /** エポックとバッチの進捗バー */
-export function ProgressBars({ progress }: { progress: Progress }) {
-  const remaining = estimateRemaining(progress, progress.start_epoch)
+export function ProgressBars({
+  progress,
+  remaining,
+}: {
+  progress: Progress
+  /** 残りの秒の目安 (バックエンドの値. 見積もれなければ null) */
+  remaining: number | null
+}) {
   const phase = phaseLabel(progress.phase, progress.stage)
   return (
     <div className="space-y-3">
@@ -295,7 +301,7 @@ export function JobCard({
       )}
       {running && !finishing && job.progress && (
         <div className="mt-4">
-          <ProgressBars progress={job.progress} />
+          <ProgressBars progress={job.progress} remaining={job.remaining_sec} />
         </div>
       )}
       {running && !finishing && !job.progress && (
