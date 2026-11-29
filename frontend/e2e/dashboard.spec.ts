@@ -408,3 +408,31 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   ).toBeVisible()
   await expect(page.getByText(`エポック ${detail.best.epoch} (max)`)).toBeVisible()
 })
+
+test('エポック数を書き換えた直後に「学習を開始」を 1 回押すと起動する', async ({
+  page,
+  request,
+}) => {
+  test.setTimeout(90_000)
+  const countJobs = async () =>
+    ((await (await request.get('/api/jobs')).json()) as { project_id: string }[]).filter(
+      (job) => job.project_id === projectId,
+    ).length
+  const before = await countJobs()
+
+  await page.goto(`/projects/${projectId}/launch`)
+  await page
+    .getByLabel('experiment の config')
+    .selectOption('configs/experiment/examples/quick.yaml')
+  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  await expect(editor).toHaveValue(/epochs: 3/)
+  // 前の確かめが落ち着いてから書き換える (書き換えた直後の状態を作るため)
+  const start = page.getByRole('button', { name: '学習を開始' })
+  await expect(start).toBeEnabled()
+
+  // 欄に打った直後, Enter も Tab も使わず, ボタンを押す動きで欄から離れる
+  await page.getByLabel('エポック数').fill('2')
+  await start.click()
+  await expect(page).toHaveURL(/\/jobs\//)
+  expect(await countJobs()).toBe(before + 1)
+})

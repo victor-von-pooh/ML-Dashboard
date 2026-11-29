@@ -251,7 +251,9 @@ function LaunchForm({
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
   const blockedByRequires = missingRequirements.length > 0 || requiresError !== null
-  // 書き換えた中身の requires をまだ確かめていない間も開始しない
+  // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず知らせだけ出す.
+  // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に確かめ直しが始まり, ボタンを止めると
+  // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
 
   // 書き換えた中身を下書きに残す (殻の中で段階を移るなど, 確かめなしに外されても戻せるように).
@@ -728,7 +730,6 @@ function LaunchForm({
                 create.isPending ||
                 loadingConfig ||
                 blockedByRequires ||
-                requiresPending ||
                 activeBatch !== undefined
               }
               onClick={launchCandidates}
@@ -759,13 +760,7 @@ function LaunchForm({
             variant={usingCandidates ? 'secondary' : 'primary'}
             icon={Play}
             className="h-10 w-full"
-            disabled={
-              !selectedScript ||
-              create.isPending ||
-              loadingConfig ||
-              blockedByRequires ||
-              requiresPending
-            }
+            disabled={!selectedScript || create.isPending || loadingConfig || blockedByRequires}
             onClick={launch}
             aria-describedby={
               [
