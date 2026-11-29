@@ -189,11 +189,11 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
     <dl className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
       <div className="flex gap-1">
         <dt className="text-ink-3">分割</dt>
-        <dd className="font-mono">{evaluation.split ?? '—'}</dd>
+        <dd className="font-mono">{evaluation.split ?? '-'}</dd>
       </div>
       <div className="flex gap-1">
         <dt className="text-ink-3">エポック</dt>
-        <dd className="tabular-nums">{evaluation.epoch ?? '分からない'}</dd>
+        <dd className="tabular-nums">{evaluation.epoch ?? '-'}</dd>
       </div>
       {evaluation.baseline && (
         <div className="flex gap-1">

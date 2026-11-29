@@ -379,7 +379,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       uplift_at_k: {
         label: '上位 K 割の効果の差',
-        note: '効果の見積もりの高い順の上位 K 割の行での, 処置の群と対照の群の結果の平均の差. 上位に片方の群が無ければ「—」',
+        note: '効果の見積もりの高い順の上位 K 割の行での, 処置の群と対照の群の結果の平均の差. 上位に片方の群が無ければ「-」',
       },
       effect: {
         label: '全体の効果の差',
@@ -429,7 +429,7 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       profit_ratio: {
         label: '見込みの利益の比',
-        note: '選んだ値段での見込みの利益を今の値段での見込みの利益で割った値. 100 % は変わりません. 今の利益が 0 以下なら「—」',
+        note: '選んだ値段での見込みの利益を今の値段での見込みの利益で割った値. 100 % は変わりません. 今の利益が 0 以下なら「-」',
       },
       changed: { label: '値段を変える商品の数', note: '選んだ変える割合が 0 % でない商品の数' },
       max_change: {
@@ -485,7 +485,7 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       order_cost_ratio: {
         label: '発注の数の損の比',
-        note: '選んだ発注の数での損を前の期間と同じ数の発注での損で割った値. 100 % は変わりません. 前の期間の損が 0 なら「—」',
+        note: '選んだ発注の数での損を前の期間と同じ数の発注での損で割った値. 100 % は変わりません. 前の期間の損が 0 なら「-」',
       },
       capped: {
         label: '上限に当たった行の数',

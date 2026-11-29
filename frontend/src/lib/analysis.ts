@@ -43,7 +43,7 @@ export type { Direction }
 
 // 項目が無い実験をまとめる値の鍵と表示
 const MISSING = '__missing__'
-export const MISSING_LABEL = '(項目なし)'
+export const MISSING_LABEL = '-'
 
 /** 値をまとめるための鍵. 型が違う同じ見た目の値 (1 と "1" など) は分ける */
 export function paramKey(value: ParamValue | undefined): string {

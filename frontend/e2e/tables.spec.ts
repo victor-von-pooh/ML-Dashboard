@@ -35,7 +35,7 @@ test('監視の valid/column_distance は小さいほど良く, 最良のエポ�
   )
 })
 
-test('列ごとの分布の近さの表を, 値の無い欄を「—」にして出す', async ({ page }) => {
+test('列ごとの分布の近さの表を, 値の無い欄を「-」にして出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
   await page.getByRole('tab', { name: /評価/ }).click()
   const valid = page.locator('section').filter({ hasText: 'column_distance_valid' })
@@ -44,7 +44,7 @@ test('列ごとの分布の近さの表を, 値の無い欄を「—」にして
     '小さいほど良い',
   )
   const city = table.getByRole('row').filter({ hasText: 'city' })
-  await expect(city.getByRole('cell')).toHaveText(['city', 'category', '0.1800', '—', '0.05000'])
+  await expect(city.getByRole('cell')).toHaveText(['city', 'category', '0.1800', '-', '0.05000'])
   await expect(table.getByRole('row').filter({ hasText: '(全ての列の平均)' })).toBeVisible()
   await expect(page.locator('section').filter({ hasText: 'column_distance_test' })).toBeVisible()
 })

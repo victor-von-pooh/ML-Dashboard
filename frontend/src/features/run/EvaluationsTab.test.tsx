@@ -33,7 +33,7 @@ describe('EvaluationsTab', () => {
     expect(screen.getByText(/3,000 行のうち/)).toBeInTheDocument()
   })
 
-  it('表を作る課題の列ごとの分布の近さは, 向きを見出しに添え, 値の無い欄を「—」にする', () => {
+  it('表を作る課題の列ごとの分布の近さは, 向きを見出しに添え, 値の無い欄を「-」にする', () => {
     // ML-Quest の表の生成の骨組みが書く evaluations/column_distance_valid.json の形
     const distance: Evaluation = {
       name: 'column_distance_valid',
@@ -81,8 +81,8 @@ describe('EvaluationsTab', () => {
       within(rows[2]!)
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
-    ).toEqual(['city', 'category', '0.1800', '—', '0.05000'])
-    expect(within(rows[3]!).getAllByRole('cell')[1]).toHaveTextContent('—')
+    ).toEqual(['city', 'category', '0.1800', '-', '0.05000'])
+    expect(within(rows[3]!).getAllByRole('cell')[1]).toHaveTextContent('-')
   })
 
   it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの印を付ける', () => {
@@ -438,8 +438,8 @@ describe('EvaluationsTab', () => {
     const note = screen.getByRole('region', { name: '値段を変える判断の評価の読み方' })
     expect(within(note).queryByText('変える割合の候補')).toBeNull()
     expect(within(note).queryByText('値段を変える幅の上限 (守る指標)')).toBeNull()
-    // 今の利益が 0 以下で比の無い欄は「—」
-    expect(within(screen.getAllByRole('row')[1]!).getAllByRole('cell')[2]).toHaveTextContent('—')
+    // 今の利益が 0 以下で比の無い欄は「-」
+    expect(within(screen.getAllByRole('row')[1]!).getAllByRole('cell')[2]).toHaveTextContent('-')
     // 候補に数でない値があるものと負の上限は出さない
     rerender(
       <EvaluationsTab
@@ -637,13 +637,13 @@ describe('EvaluationsTab', () => {
       expect(within(note).queryByText('発注に使う水準 τ')).toBeNull()
       expect(within(note).queryByText('発注の数の上限 (守る指標)')).toBeNull()
       expect(screen.queryByText('商品ごとの発注の数')).toBeNull()
-      // 前の期間の損が 0 で比の無い欄は「—」
+      // 前の期間の損が 0 で比の無い欄は「-」
       rerender(
         <EvaluationsTab
           evaluations={[{ ...demand, rows: [{ ...demand.rows[0], order_cost_ratio: null }] }]}
         />,
       )
-      expect(within(screen.getAllByRole('row')[1]!).getAllByRole('cell')[7]).toHaveTextContent('—')
+      expect(within(screen.getAllByRole('row')[1]!).getAllByRole('cell')[7]).toHaveTextContent('-')
       // 名前の形の違う評価 (demand_items_test) には読み方を出さない
       rerender(<EvaluationsTab evaluations={[{ ...demand, name: 'demand_items_test' }]} />)
       expect(

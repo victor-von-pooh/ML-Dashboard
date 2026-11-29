@@ -256,7 +256,7 @@ function ParamField({
             onChange={(event) => setText(event.target.value)}
             onBlur={commit}
             onKeyDown={(event) => event.key === 'Enter' && commit()}
-            placeholder={spec.default === null ? '(なし)' : formatInput(spec.default)}
+            placeholder={spec.default === null ? '-' : formatInput(spec.default)}
             aria-invalid={invalid}
             aria-required={spec.required}
             aria-describedby={describedBy(help && helpId, invalid && errorId)}
@@ -345,7 +345,7 @@ function ClassSection({
           onChange={(event) => choose(event.target.value || null)}
           className="h-8 rounded-md border border-line bg-bg px-2 font-mono text-xs"
         >
-          {allowNone && <option value="">なし</option>}
+          {allowNone && <option value="">-</option>}
           {name && !spec && <option value={name}>{name} (自作)</option>}
           {specs.map((item) => (
             <option key={item.name} value={item.name} disabled={!item.supported}>

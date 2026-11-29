@@ -15,7 +15,7 @@ describe('formatDuration', () => {
     expect(formatDuration(42.3)).toBe('42.3 秒')
     expect(formatDuration(125)).toBe('2 分 5 秒')
     expect(formatDuration(3 * 3600 + 120)).toBe('3 時間 2 分')
-    expect(formatDuration(null)).toBe('—')
+    expect(formatDuration(null)).toBe('-')
   })
 })
 
@@ -26,7 +26,7 @@ describe('formatMetric', () => {
     expect(formatMetric(0.0000185)).toBe('1.850e-5')
     expect(formatMetric(1234.56)).toBe('1234.6')
     expect(formatMetric(0)).toBe('0')
-    expect(formatMetric(undefined)).toBe('—')
+    expect(formatMetric(undefined)).toBe('-')
   })
 })
 

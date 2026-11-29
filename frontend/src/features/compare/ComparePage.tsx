@@ -309,7 +309,7 @@ export function ComparePage() {
                                 </div>
                               </>
                             ) : (
-                              '—'
+                              '-'
                             )}
                           </td>
                           <td className="tabular-nums px-4 py-2 text-right">{slot.run.epochs}</td>
@@ -510,7 +510,7 @@ export function ComparePage() {
                               config[key] === undefined && 'text-ink-3',
                             )}
                           >
-                            {config[key] === undefined ? '—' : formatValue(config[key])}
+                            {config[key] === undefined ? '-' : formatValue(config[key])}
                           </td>
                         ))}
                       </tr>

@@ -292,7 +292,7 @@ function ProblemPicker({
           aria-describedby={hintId}
           className="h-8 w-full rounded-md border border-line bg-bg px-2 text-xs"
         >
-          <option value="">選ぶ</option>
+          <option value="">-</option>
           {problems.map((item) => (
             <option
               key={item.problem_path}

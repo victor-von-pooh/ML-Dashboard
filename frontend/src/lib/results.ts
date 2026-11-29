@@ -129,7 +129,7 @@ export function formatPercent(
 
 /** 評価の表の値の表示 */
 export function formatCell(value: unknown): string {
-  if (value == null) return '—'
+  if (value == null) return '-'
   if (typeof value === 'number') {
     if (Number.isInteger(value)) return String(value)
     const abs = Math.abs(value)
@@ -144,7 +144,7 @@ export type Point3 = [number, number, number]
 
 /** 領域の見本の凡例の名前 (名前の無い番号は「名前なし」) */
 export function className(name: string | null | undefined): string {
-  return name ?? '名前なし'
+  return name ?? '-'
 }
 
 /** 点群の図の軸の名前 (単位があれば添える) */

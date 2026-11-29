@@ -94,7 +94,7 @@ describe('analysis', () => {
     expect(groupByParam(mixed, 'v', 'best', 'max').map((row) => row.value)).toEqual([
       '"1"',
       '1',
-      '(項目なし)',
+      '-',
       '"null"',
       'null',
     ])
