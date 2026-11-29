@@ -188,6 +188,10 @@ def test_job_lifecycle(
     """
     (project_dir / "train.py").write_text(FAKE_TRAIN)
     project_id = register(client, project_dir)
+    # 壊れた問題の設定が混ざっても識別子は求まる
+    broken = pathfinder_home / "problems" / "broken" / "problem.yaml"
+    broken.parent.mkdir(parents=True)
+    broken.write_text("{: not yaml")
     # 同じ場所を記録した問題が 2 つあれば更新の新しい方 (000000000002)
     for key, stamp in (("000000000001", 1.0), ("000000000002", 2.0)):
         folder = pathfinder_home / "problems" / key
@@ -225,8 +229,9 @@ def test_job_lifecycle(
     assert job["project_name"] == "demo_task"
     assert job["state"] == "running"
     assert job["problem_id"] == "000000000002"
-    # 残りの秒は進みと同じ値から求めた目安 (見積もれなければ None)
-    assert job["remaining_sec"] is None or job["remaining_sec"] >= 0
+    # 進みがあるジョブは残りの秒が入る (1 エポックの 3 割に 0.5 秒, 残り
+    # 99.7 エポック)
+    assert job["remaining_sec"] == pytest.approx(0.5 / 0.3 * 99.7)
 
     # 中断の要求で止まり, 実験は中断として残る
     stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})

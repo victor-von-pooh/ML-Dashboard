@@ -1489,11 +1489,11 @@ def list_jobs(request: Request) -> list[JobInfo]:
         ジョブの一覧
     """
     projects = project_map(request)
+    problem_ids = problem_ids_of(request)
     jobs = [
         to_job_info(
-        get_jobs(request), job, projects.get(job.project_id),
-        problem_ids_of(request)
-    )
+            get_jobs(request), job, projects.get(job.project_id), problem_ids
+        )
         for job in get_jobs(request).list_jobs(projects)
     ]
 
