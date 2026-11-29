@@ -775,8 +775,11 @@ function LaunchForm({
                 .join(' ') || undefined
             }
           >
-            学習を開始
+            {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
+          <p className="sr-only" aria-live="polite">
+            {create.isPending ? '学習を起動しています' : ''}
+          </p>
         </div>
 
         <Card

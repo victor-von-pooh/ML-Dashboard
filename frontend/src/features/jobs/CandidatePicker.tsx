@@ -105,7 +105,9 @@ export function CandidatePicker({
         )}
         <p className="flex items-center gap-1.5 text-xs text-ink-3" aria-live="polite">
           <Layers className="size-3.5" aria-hidden />
-          選んだ候補: {chosen.length} 個
+          {chosen.length === 0
+            ? `選ばなければ今の config の ${shown} で 1 つ学習します`
+            : `選んだ候補: ${chosen.length} 個`}
           {full && ` (${MAX_CANDIDATES} 個まで選びました. 他の候補は外してから選べます)`}
         </p>
       </div>
