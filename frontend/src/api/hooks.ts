@@ -573,8 +573,10 @@ export function useEnvironmentJob(projectId: string) {
   const status = query.data?.status
   const previous = useRef(status)
   useEffect(() => {
-    // 終わったときは, サーバーが覚えた結果を捨てているので読み直すだけでよい
-    if (previous.current === 'running' && status !== 'running') {
+    // 終わったときは, サーバーが覚えた結果を捨てているので読み直すだけでよい.
+    // 終わりは終わった状態 (succeeded, failed, interrupted) が届いたときだけ
+    // (読み込みの失敗や記録が無いだけで状態が消えたときは知らせない)
+    if (previous.current === 'running' && status !== undefined && status !== 'running') {
       void client.invalidateQueries({ queryKey: keys.readiness(projectId) })
       void client.invalidateQueries({ queryKey: keys.project(projectId), exact: true })
       void client.invalidateQueries({ queryKey: keys.requirements(projectId) })

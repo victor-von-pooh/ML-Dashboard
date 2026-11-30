@@ -162,10 +162,13 @@ describe('useNotifyJobEnd', () => {
 
 describe('useEnvironmentJob', () => {
   /** 環境のジョブの状態を差し替えながら, 読み直させる */
-  async function run(states: ('running' | 'finished')[]) {
+  async function run(states: ('running' | 'succeeded' | 'failed' | null)[]) {
     let index = 0
     const { wrapper, onProgressChange, client } = setup({
-      getEnvironmentJob: async () => ({ status: states[Math.min(index, states.length - 1)] }),
+      getEnvironmentJob: async () => {
+        const status = states[Math.min(index, states.length - 1)]
+        return status === null ? null : { status }
+      },
     })
     renderHook(() => useEnvironmentJob('p1'), { wrapper })
     await waitFor(() =>
@@ -182,7 +185,7 @@ describe('useEnvironmentJob', () => {
   }
 
   it('動いていたジョブが終わったときに 1 度だけ呼ぶ', async () => {
-    const { onProgressChange, next } = await run(['running', 'finished', 'finished'])
+    const { onProgressChange, next } = await run(['running', 'failed', 'failed'])
     expect(onProgressChange).not.toHaveBeenCalled()
     await next()
     await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
@@ -190,8 +193,14 @@ describe('useEnvironmentJob', () => {
     expect(onProgressChange).toHaveBeenCalledTimes(1)
   })
 
+  it('終わった状態が届かず, 記録が無くなっただけでは呼ばない', async () => {
+    const { onProgressChange, next } = await run(['running', null])
+    await next()
+    expect(onProgressChange).not.toHaveBeenCalled()
+  })
+
   it('最初から終わっているジョブでは呼ばない', async () => {
-    const { onProgressChange, next } = await run(['finished', 'finished'])
+    const { onProgressChange, next } = await run(['succeeded', 'succeeded'])
     await next()
     expect(onProgressChange).not.toHaveBeenCalled()
   })

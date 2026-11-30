@@ -9,7 +9,6 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
-from ml_dashboard.core.jobs import Job
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     History,
@@ -39,8 +38,10 @@ from ml_dashboard.core.problems import (
     recorded_projects,
 )
 from ml_dashboard.core.progress import (
+    PlaceJobs,
     ProblemBrokenError,
     ProblemMissingError,
+    job_order,
     progress_of,
     read_progress_problem,
 )
@@ -342,9 +343,10 @@ def list_recorded_projects(request: Request) -> RecordedProjects:
     return result
 
 
-def job_is_running(request: Request, place: Path) -> bool:
+def place_jobs(request: Request, place: Path) -> PlaceJobs:
     """
-    登録したプロジェクトの学習のジョブが実行中か後の処理中かを返す関数
+    登録したプロジェクトのジョブを 1 度だけ走査し, 実行中か後の処理中の
+    ジョブがあるかと, 最も新しく起動したジョブとその実験を返す関数
 
     Parameters
     ----------
@@ -355,8 +357,9 @@ def job_is_running(request: Request, place: Path) -> bool:
 
     Returns
     ----------
-    running: bool
-        実行中か後の処理中のジョブがあれば True
+    jobs: PlaceJobs
+        running, latest (起動の時刻, 終わった時刻, ID の順で最も新しい
+        物), run_dir (最も新しいジョブの実験. 無いか辿れなければ None)
     """
     # この場所の登録のジョブだけの job.json の読み取り (GET で保存しない
     # ため, refresh は通さず, プロセスの生死は is_active で確認)
@@ -364,55 +367,33 @@ def job_is_running(request: Request, place: Path) -> bool:
         item.id: item for item in get_store(request).load()
         if Path(item.path) == place
     }
+    found = PlaceJobs()
     if not projects:
-        return False
+        return found
     manager = request.app.state.jobs
-    running = False
     for path in manager.jobs_dir.glob("*/job.json"):
         job = manager.load(path.parent.name)
-        if job is not None and job.project_id in projects and (
-            manager.is_active(job, projects[job.project_id])
+        if job is None or job.project_id not in projects:
+            continue
+        if not found.running and manager.is_active(
+            job, projects[job.project_id]
         ):
-            running = True
-            break
+            found.running = True
+        if found.latest is None or job_order(job) > job_order(found.latest):
+            found.latest = job
 
-    return running
+    # 最も新しいジョブの実験 (失敗の案内の行き先と, 直したかの比べに使う)
+    latest = found.latest
+    if latest is not None and latest.run_id is not None:
+        try:
+            found.run_dir = resolve_run_dir(
+                manager.output_dirs(latest, projects[latest.project_id]),
+                latest.run_id
+            )
+        except (ProjectError, RunNotFoundError, OSError):
+            found.run_dir = None
 
-
-def latest_job(request: Request, place: Path) -> Optional[Job]:
-    """
-    登録したプロジェクトの, 最も新しく起動した学習のジョブを返す関数
-
-    Parameters
-    ----------
-    request: Request
-        リクエスト
-    place: Path
-        学習のプロジェクトの場所 (登録していなければジョブは無い)
-
-    Returns
-    ----------
-    job: Optional[Job]
-        起動の時刻が最も新しいジョブ (無ければ None)
-    """
-    # job_is_running と同じく job.json を読むだけ (GET で保存しないため)
-    projects = {
-        item.id for item in get_store(request).load()
-        if Path(item.path) == place
-    }
-    if not projects:
-        return None
-    manager = request.app.state.jobs
-    found = [
-        job for job in (
-            manager.load(path.parent.name)
-            for path in manager.jobs_dir.glob("*/job.json")
-        )
-        if job is not None and job.project_id in projects
-    ]
-    latest = max(found, key=lambda job: job.created_at, default=None)
-
-    return latest
+    return found
 
 
 def registered_project(request: Request, place: Path) -> Optional[Project]:
@@ -488,9 +469,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         ) from error
     try:
         result = progress_of(
-            found, lambda place: job_is_running(request, place),
-            lambda place: registered_project(request, place),
-            lambda place: latest_job(request, place)
+            found, lambda place: place_jobs(request, place),
+            lambda place: registered_project(request, place)
         )
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
