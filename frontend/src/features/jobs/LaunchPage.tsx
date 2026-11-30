@@ -775,7 +775,7 @@ function LaunchForm({
           )}
           {edited && (
             <p className="text-xs text-ink-3">
-              書き換えた config はこの段階の作業フォルダに保存して渡します.
+              書き換えた config はこの段階の保存先に保存して渡します.
               プロジェクトのファイルは変えません.
             </p>
           )}
