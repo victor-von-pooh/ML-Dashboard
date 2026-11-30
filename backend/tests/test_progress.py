@@ -490,7 +490,7 @@ def test_next(
     python.write_text("")
     launch = f"/projects/{project_id}/launch"
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を始める", launch)
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
 
     # 完了した実験が新しければ次の 1 手は無い
     old = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
@@ -511,6 +511,55 @@ def test_next(
     # 環境が無くなれば, 学習し直す前に作る
     python.unlink()
     assert get(client)["next"]["label"] == "環境を作る"
+
+
+def test_next_other_environment(
+    client: TestClient, project: Path, pathfinder_home: Path,
+    tmp_path: Path
+) -> None:
+    """
+    利用者が選んだ別の環境 (プロジェクトの .venv でない) は, 環境を作る
+    手を出さずに学習を開始する手を返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+
+    # プロジェクトの外の Python を選んで登録する
+    other = tmp_path / "other" / "bin" / "python"
+    other.parent.mkdir(parents=True)
+    other.write_text("")
+    other.chmod(0o755)
+    response = client.post(
+        "/api/projects", json={"path": str(project), "python": str(other)}
+    )
+    assert response.status_code == 201, response.text
+    project_id = response.json()["id"]
+    assert not (project / ".venv").exists()
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == (
+        "学習を開始する", f"/projects/{project_id}/launch"
+    )
+
+    # 選んだ環境が無くなっても, 画面から作れないので作る手は出さない
+    other.unlink()
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == (
+        "学習を開始する", f"/projects/{project_id}/launch"
+    )
 
 
 @pytest.mark.parametrize("name", [

@@ -403,7 +403,7 @@ def next_step(
     path = f"/projects/{project.id}/launch"
     if progress.state == "none":
         return NextStep(
-            label="学習を始める",
+            label="学習を開始する",
             detail="前提がそろい, 完了した実験がまだありません", path=path
         )
     changed = "データセット" if progress.back == "data" else "モデルの定義"
