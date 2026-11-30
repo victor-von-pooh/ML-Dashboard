@@ -630,17 +630,18 @@ def next_step(
     if failure is not None:
         return failure
 
-    # 起動の画面 (今の config. 実験の設定の写しで起動し直さない)
+    # 起動の画面 (今の config. 実験の設定の写しで起動し直さない). label
+    # は起動の画面のボタンの文と同じ (学習し直すときも同じボタンを押す)
     path = f"/projects/{project.id}/launch"
     if progress.state == "none":
         return NextStep(
-            label="学習を開始する",
+            label="学習を開始",
             detail="前提がそろい, 完了した実験がまだありません", path=path
         )
     changed = "データセット" if progress.back == "data" else "モデルの定義"
 
     return NextStep(
-        label="学習し直す",
+        label="学習を開始",
         detail=f"最新の実験の後に{changed}が変わりました", path=path
     )
 

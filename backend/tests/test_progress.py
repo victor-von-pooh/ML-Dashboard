@@ -490,7 +490,7 @@ def test_next(
     python.write_text("")
     launch = f"/projects/{project_id}/launch"
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
 
     # 完了した実験が新しければ次の 1 手は無い
     old = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
@@ -501,11 +501,11 @@ def test_next(
     # 古ければ同じ起動の画面で学習し直す (理由は変わった物)
     (project / "m.yaml").write_text("m2")
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習し直す", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert "モデルの定義" in step["detail"]
     make_dataset(project, "b")
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習し直す", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert "データセット" in step["detail"]
 
     # 環境が無くなれば, 学習し直す前に作る
@@ -600,7 +600,7 @@ def test_next_failed_job(
     # 失敗を案内せずに起動の画面
     (project / "m.yaml").write_text("m2")
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
     (project / "m.yaml").write_text("m1")
     make_dataset(project, "b")
     assert get(client)["next"]["path"] == launch
@@ -610,13 +610,13 @@ def test_next_failed_job(
     # 利用者が中断した物は失敗に数えない
     add("2026-11-08T12:00:00+09:00", -2, stop_requested=True)
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
 
     # 実験の無い失敗の後に config かファイルを書き換えていれば直した物
     early = "2026-11-08T13:00:00+09:00"
     add(early, 1, finished_at=early)
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
     late = add("2026-11-08T14:00:00+09:00", 1)
     assert get(client)["next"]["path"] == f"/jobs/{late}"
     future = 7289654400  # 2201-01-01 (終わった時刻より後)
@@ -638,7 +638,7 @@ def test_next_failed_job(
     add("いつか", 1)
     add("2026-11-08T16:00:00+09:00", 0)
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
 
 
 def test_next_other_environment(
@@ -679,14 +679,14 @@ def test_next_other_environment(
     assert not (project / ".venv").exists()
     step = get(client)["next"]
     assert (step["label"], step["path"]) == (
-        "学習を開始する", f"/projects/{project_id}/launch"
+        "学習を開始", f"/projects/{project_id}/launch"
     )
 
     # 選んだ環境が無くなっても, 画面から作れないので作る手は出さない
     other.unlink()
     step = get(client)["next"]
     assert (step["label"], step["path"]) == (
-        "学習を開始する", f"/projects/{project_id}/launch"
+        "学習を開始", f"/projects/{project_id}/launch"
     )
 
 
