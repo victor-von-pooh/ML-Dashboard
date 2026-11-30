@@ -9,7 +9,7 @@ VERDICT_EVALUATIONS: tuple[tuple[str, str], ...] = (
 )
 
 # 分割の画面の名前
-SPLIT_LABELS = {"test": "テスト用", "valid": "確認用"}
+SPLIT_LABELS = {"test": "テスト用", "valid": "検証用"}
 
 # 偶然とは言いにくいとする片側の確率の境
 SIGNIFICANCE = 0.05
@@ -492,7 +492,7 @@ def verdict_of(evaluations: list[Evaluation]) -> Verdict:
     Returns
     ----------
     verdict: Verdict
-        テスト用 (無ければ確認用) の trivial_<分割> の 1 行目で判定した
+        テスト用 (無ければ検証用) の trivial_<分割> の 1 行目で判定した
         結果. どちらも無ければ判定できない
     """
     # 名前と分割の合う評価を, テスト用を先に探す
