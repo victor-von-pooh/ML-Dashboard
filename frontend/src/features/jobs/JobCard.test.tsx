@@ -211,6 +211,36 @@ describe('JobCard', () => {
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
     })
 
+    it('実験の判定が赤なら, 承知の上で進むまで出さない', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const getResults = vi.fn(async () => ({
+        verdict: {
+          level: 'bad',
+          title: '比べる相手を明らかに下回りました',
+          text: 'テスト用の 12 行で正解率 41.7% (5/12).',
+          chance: 'この差が偶然で起きる見込み: 50 回に 1 回ほど',
+          reason: null,
+          split: 'test',
+          rows: 12,
+          p_value: 0.014,
+        },
+      }))
+      const jobs = listJobs()
+      render(
+        staged(
+          { getRun, getResults, listJobs: jobs },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(
+        await screen.findByRole('heading', { name: '比べる相手を明らかに下回りました' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '直し方を見る' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '承知の上で進む' }))
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+    })
+
     it('実験の詳細を読み込む間は出さず, 読み終えると出す', async () => {
       let release: (value: unknown) => void = () => {}
       const getRun = vi.fn(() => new Promise((resolve) => (release = resolve)))

@@ -648,6 +648,25 @@ class PolicyEstimate(BaseModel):
     notes: list[str] = []
 
 
+# 結果の良し悪しの判定 (good: 緑, unclear: 黄, bad: 赤, unknown: 灰)
+VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
+
+
+class Verdict(BaseModel):
+    # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
+    # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
+    # なければ text と chance は None で reason に理由). split は使った分割
+    # (test か valid), p_value は観た差の向きの片側の確率
+    level: VerdictLevel
+    title: str
+    text: Optional[str] = None
+    chance: Optional[str] = None
+    reason: Optional[str] = None
+    split: Optional[str] = None
+    rows: Optional[int] = None
+    p_value: Optional[float] = None
+
+
 class RunResults(BaseModel):
     # 実験の任意のファイル (task.yaml, evaluations/, samples/,
     # policy/policy.json, trajectories/). 無い実験は None と空のリスト
@@ -659,6 +678,9 @@ class RunResults(BaseModel):
     policy_outcomes: list[PolicyOutcome] = []
     # 評価の軌跡の表 (trajectories/. 名前の順. 無ければ空)
     trajectories: list[TrajectoryInfo] = []
+    # 結果の良し悪しの判定 (evaluations/trivial_<分割>.json から. 無ければ
+    # 判定できない)
+    verdict: Optional[Verdict] = None
     # 読めなかったファイルなど (画面に注意として出す)
     notices: list[str] = []
 

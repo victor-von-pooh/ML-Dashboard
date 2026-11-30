@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { JobInfo, ProjectDetail, RunDetail } from '../../api/client'
+import type { JobInfo, ProjectDetail, RunDetail, Verdict } from '../../api/client'
 import { StageApp, type StageAppProps } from '../../StageApp'
 
 const RUN_ID = 'demo/2026-11-28/10-00-00'
@@ -92,6 +92,8 @@ interface ApiState {
   bundle: boolean
   /** 実験の詳細の答えを待たせる間の約束 (null は待たせない) */
   runGate: Promise<void> | null
+  /** 結果の良し悪しの判定 (省くと返さない) */
+  verdict?: Verdict
 }
 
 /** API の頭 base の下に, state に合わせて答える fetch */
@@ -120,6 +122,7 @@ function stubApi(base: string, state: ApiState) {
           trajectories: [],
           policy_outcomes: [],
           notices: [],
+          verdict: state.verdict ?? null,
         })
       if (path === `${run}/relaunch`) return Response.json({ reason: null })
     }
@@ -321,6 +324,75 @@ describe('実験の詳細の次の段階への案内', () => {
       await openShell({ nextStage: 'infer' })
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
       expect(screen.queryByText(/次にすること/)).toBeNull()
+    })
+  })
+
+  describe('結果の良し悪しの判定', () => {
+    const RED: Verdict = {
+      level: 'bad',
+      title: '比べる相手を明らかに下回りました',
+      text: 'テスト用の 12 行で正解率 41.7% (5/12). いつも「no」と答えるだけで 75.0% 当たります.',
+      chance: 'この差が偶然で起きる見込み: 50 回に 1 回ほど',
+      reason: null,
+      split: 'test',
+      rows: 12,
+      p_value: 0.014,
+    }
+
+    /** 殻の下で判定を持つ実験の詳細を開く */
+    async function openWith(verdict: Verdict) {
+      stubApi('/api/train', { jobs: [], bundle: true, runGate: null, verdict })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+      })
+      return screen.findByRole('heading', { name: verdict.title }, SLOW)
+    }
+
+    it('赤では次の段階へのボタンを出さず, 直し方と承知の上で進むボタンを出す', async () => {
+      await openWith(RED)
+      expect(screen.getByText(RED.text!)).toBeInTheDocument()
+      expect(screen.getByText(RED.chance!)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
+
+      // 直し方は押すと開く
+      const fix = screen.getByRole('button', { name: '直し方を見る' })
+      expect(fix).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(fix)
+      expect(fix).toHaveAttribute('aria-expanded', 'true')
+      expect(screen.getByText(/評価の行は 12 行です/)).toBeInTheDocument()
+
+      // 承知の上で進むと案内を出す
+      fireEvent.click(screen.getByRole('button', { name: '承知の上で進む' }))
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '承知の上で進む' })).toBeNull()
+    })
+
+    it('黄は注意を添えて次の段階へのボタンを出す', async () => {
+      await openWith({
+        ...RED,
+        level: 'unclear',
+        title: '比べる相手と差があるとは言えません',
+        chance: 'この差が偶然で起きる見込み: 3 回に 1 回ほど',
+      })
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+      expect(screen.getByText(/差がはっきりしないまま進めることになります/)).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+    })
+
+    it('判定できなければ理由を出し, 次の段階へのボタンは止めない', async () => {
+      await openWith({
+        level: 'unknown',
+        title: '判定できません',
+        text: null,
+        chance: null,
+        reason: 'この実験は判定に使う数を記録していません',
+        split: null,
+        rows: null,
+        p_value: null,
+      })
+      expect(screen.getByText('この実験は判定に使う数を記録していません')).toBeInTheDocument()
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })
   })
 })

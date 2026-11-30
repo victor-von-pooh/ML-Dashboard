@@ -154,6 +154,14 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   await expect(page.getByText('予測する (predict)')).toBeVisible()
   await expect(page.getByText('作った正確な正解 (synthetic)')).toBeVisible()
 
+  // 結果の良し悪しの判定: デモはテスト用の点で一番多いクラスと比べる数 (trivial_test) を書く
+  await expect(
+    page.getByRole('heading', {
+      name: /比べる相手を上回りました|比べる相手と差があるとは言えません/,
+    }),
+  ).toBeVisible()
+  await expect(page.getByText(/いつも「[01]」と答える場合/)).toBeVisible()
+
   // 評価: 守る指標の表を先頭に, しきい値の曲線
   await page.getByRole('tab', { name: /評価/ }).click()
   await expect(page.getByText('守る指標').first()).toBeVisible()

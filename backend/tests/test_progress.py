@@ -7,6 +7,7 @@ from typing import Any, Optional
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from test_evaluation_summary import write_evaluation
 
 from test_api import register
 
@@ -515,6 +516,65 @@ def test_next(
     # 環境が無くなれば, 学習し直す前に作る
     python.unlink()
     assert get(client)["next"]["label"] == "環境を作る"
+
+
+def test_next_red_verdict(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    完了した最新の実験の判定が赤なら, state は done のまま次の 1 手で
+    直し方を見せ, 黄と判定できない場合は null のままにすることを確かめる
+    関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    run_id = "demo/2026-11-08/10-00-00"
+    run_dir = project / "outputs" / run_id
+    finish(run_dir)
+
+    # 判定できない (数の記録が無い) なら次の 1 手は無い
+    body = get(client)
+    assert body["state"] == "done" and body["next"] is None
+
+    # 赤で登録していなければ登録して開く
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 12, "correct": 5, "trivial_correct": 9}]
+    )
+    body = get(client)
+    assert body["state"] == "done"
+    assert body["next"]["label"] == "登録して開く"
+    assert body["next"]["path"] is None
+
+    # 登録していれば実験の画面で直し方を見る
+    project_id = register(client, project)
+    body = get(client)
+    assert body["state"] == "done"
+    assert body["next"] == {
+        "label": "直し方を見る",
+        "detail": "最新の学習が比べる相手を明らかに下回りました. "
+        "直し方を確かめてから進みます",
+        "path": f"/projects/{project_id}/runs/{run_id}"
+    }
+
+    # 黄なら次の 1 手は無い
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 12, "correct": 8, "trivial_correct": 9}]
+    )
+    assert get(client)["next"] is None
 
 
 def test_next_failed_job(
