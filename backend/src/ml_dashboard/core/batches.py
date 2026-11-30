@@ -651,7 +651,7 @@ class BatchManager:
                 self.finish_candidate(
                     batch_id, index, "finished",
                     f"終わりを待てなかったため ({message}). ジョブの状態は"
-                    "ジョブの画面で確かめてください"
+                    "ジョブの画面で確認してください"
                 )
             else:
                 self.finish_candidate(batch_id, index, "failed", message)

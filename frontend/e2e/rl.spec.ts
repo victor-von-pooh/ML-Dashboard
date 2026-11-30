@@ -157,8 +157,8 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
     'href',
     'https://docs.ros.org/',
   )
-  await page.getByRole('button', { name: '確かめ直す' }).click()
-  await expect(page.getByRole('button', { name: '確かめ直す' })).toBeEnabled()
+  await page.getByRole('button', { name: '再確認' }).click()
+  await expect(page.getByRole('button', { name: '再確認' })).toBeEnabled()
 
   // 学習の起動: requires: [rl] が足りないので, カードと次の一手が出て開始できない
   await page.getByRole('link', { name: '学習を起動' }).click()
@@ -177,6 +177,6 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
   // 戻すと再び止まり, 確かめのボタンも次の一手を誤りとして出す
   await page.getByRole('textbox', { name: 'config の中身' }).fill('requires: [rl]\n')
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'pip install' })).toBeVisible()
 })

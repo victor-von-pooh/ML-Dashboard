@@ -14,7 +14,7 @@ router = APIRouter()
 # 環境のジョブを始められない場合の応答
 CONFLICT: dict[int | str, dict[str, str]] = {
     400: {"description": "入れるものが無い"},
-    409: {"description": "動いているか, 確かめた後に変わった"}
+    409: {"description": "動いているか, 確認した後に変わった"}
 }
 
 

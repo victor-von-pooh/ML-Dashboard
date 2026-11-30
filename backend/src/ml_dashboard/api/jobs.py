@@ -1785,7 +1785,7 @@ def plan_model_spec(
     except Exception as error:
         return ModelSpecPlan(
             text=text,
-            fallback=f"モデルの定義の写しを使えません: {describe(error)}"
+            fallback=f"モデルの定義のコピーを使えません: {describe(error)}"
         )
     stale = run_of_copy(project_dir, written) is not None
     original = (
@@ -1807,7 +1807,7 @@ def plan_model_spec(
             return ModelSpecPlan(
                 path=path, text=changed, original=original,
                 note=(
-                    f"モデルの定義はこの実験に写した定義 ({path}) を"
+                    f"モデルの定義はこの実験にコピーした定義 ({path}) を"
                     "使います (config の model.spec を書き換えました. 今の"
                     f"プロジェクトの {current_text} とは違うことがあります)"
                 )
@@ -1920,7 +1920,7 @@ def plan_relaunch(
     else:
         notes.append(
             f"実験が元にした default の config ({source.default}) が "
-            "configs/default に無いので, 起動の前の確かめは"
+            "configs/default に無いので, 起動の前の確認は"
             "スクリプトから選んだ default で行います"
         )
     plan = RelaunchPlan(

@@ -516,7 +516,7 @@ export function ConfigForm({
       ) : !config ? (
         <p className="text-sm text-ink-3">
           config に誤りがあるのでフォームを表示できません. YAML の欄を直すか,
-          「確かめる」で理由を見てください.
+          「確認する」で理由を見てください.
         </p>
       ) : (
         <div className="space-y-6">
@@ -568,7 +568,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま). 使えるかは cpu では「確かめる」で, cuda と mps では起動した学習の初めに分かります. mps では速さが少し上がるだけで, メモリを減らすのは勾配の蓄積の方です"
+                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま). 使えるかは cpu では「確認する」で, cuda と mps では起動した学習の初めに分かります. mps では速さが少し上がるだけで, メモリを減らすのは勾配の蓄積の方です"
               />
             )}
             {getIn(config, 'trainer.accumulate_grad_batches') !== undefined && (

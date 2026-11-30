@@ -71,7 +71,7 @@ function RecordedProjects({
       ))}
       {list && list.projects.length === 0 && !list.error && (
         <p className="text-xs text-ink-3">
-          登録していない書き出したプロジェクトはありません (置き場:{' '}
+          登録していない書き出したプロジェクトはありません (保存先:{' '}
           <span className="font-mono break-all">{list.root}</span>). 下の欄で場所を書いて探せます.
         </p>
       )}

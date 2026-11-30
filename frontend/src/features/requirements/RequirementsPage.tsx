@@ -36,29 +36,29 @@ export function RequirementsPage() {
               onClick={() => recheck.mutate()}
               disabled={recheck.isPending || report.isPending}
             >
-              {recheck.isPending ? '確かめています' : '確かめ直す'}
+              {recheck.isPending ? '確認しています' : '再確認'}
             </Button>
           </>
         }
       />
 
       {report.isPending ? (
-        <Spinner label="プロジェクトの Python で確かめています" />
+        <Spinner label="プロジェクトの Python で確認しています" />
       ) : report.error ? (
         <ErrorBox error={report.error} live={false} />
       ) : (
         <div className="space-y-4">
           <p className="text-xs text-ink-3">
-            確かめた Python: <span className="font-mono break-all">{report.data.python}</span>
+            確認した Python: <span className="font-mono break-all">{report.data.python}</span>
             {' · '}
             {formatDateTime(report.data.checked_at)}. 入れるときは, この Python
-            の環境でコマンドを実行します. 入れた後は「確かめ直す」を押します.
+            の環境でコマンドを実行します. 入れた後は「再確認」を押します.
           </p>
           {recheck.error && <ErrorBox error={recheck.error} />}
           {report.data.error && (
             <ErrorBox error={report.data.error} live={false}>
               <p className="mt-1 text-xs text-ink-2">
-                確かめられない間も学習は起動できます.
+                確認できない間も学習は起動できます.
                 足りなければ学習のスクリプトが入れ方を示して止まります.
               </p>
             </ErrorBox>

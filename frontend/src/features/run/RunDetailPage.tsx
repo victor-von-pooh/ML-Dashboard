@@ -289,7 +289,7 @@ export function RunDetailPage() {
             学習のジョブが学習の後の処理 (評価や推論の一式の書き出しなど) の途中で
             {jobStatus(ownJob) === 'stopped' ? '止まりました' : '失敗しました'}.
             推論の一式を書き終えていない場合があるので, 推論の段階で使う方法は出しません.
-            ジョブの出力を確かめてください.
+            ジョブの出力を確認してください.
           </span>
           <Link to={`/jobs/${ownJob.id}`} className="text-accent-text hover:underline">
             ジョブを開く
@@ -530,7 +530,7 @@ function NextStageNote({
   const usage =
     (hasBundle
       ? 'この実験は推論の一式 (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'
-      : '推論の段階の「学習の結果から作る」で, この実験のフォルダ (重み) と, 写したモデルの定義 (model_spec.yaml) を選びます.') +
+      : '推論の段階の「学習の結果から作る」で, この実験のフォルダ (重み) と, コピーしたモデルの定義 (model_spec.yaml) を選びます.') +
     (hasModel ? ' プロジェクトの default の config の model.spec は変わりません.' : '')
   return (
     <details className="mb-4 text-xs text-ink-3" open={target !== null}>

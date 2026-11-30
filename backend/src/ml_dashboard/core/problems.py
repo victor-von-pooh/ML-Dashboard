@@ -418,7 +418,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
             problem=title, problem_path=str(path), project_path=project_path,
             reason=(
                 f"監視する指標か向きの形が違います ({monitor!r}, {mode!r}). "
-                "ML-Quest の版を確かめてください"
+                "ML-Quest の版を確認してください"
             ),
             updated_at=updated_at
         )

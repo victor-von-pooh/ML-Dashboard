@@ -143,13 +143,13 @@ def run_check_process(
                 )
             except OSError as error:
                 raise ValueError(
-                    f"確かめのプロセスを動かせません: {error}"
+                    f"確認のプロセスを動かせません: {error}"
                 ) from error
             try:
                 process.wait(timeout=CHECK_TIMEOUT)
             except subprocess.TimeoutExpired:
                 raise ValueError(
-                    f"自作のクラスの確かめが {CHECK_TIMEOUT} 秒で"
+                    f"自作のクラスの確認が {CHECK_TIMEOUT} 秒で"
                     "終わりませんでした"
                 ) from None
             finally:
@@ -166,7 +166,7 @@ def run_check_process(
     if not isinstance(result, dict):
         tail = stderr.strip()[-STDERR_CHARS:]
         raise ValueError(
-            "自作のクラスを確かめるプロセスが結果を返さずに終わりました "
+            "自作のクラスを確認するプロセスが結果を返さずに終わりました "
             f"(終了コード {process.returncode})"
             + (f": {tail}" if tail else "")
         )

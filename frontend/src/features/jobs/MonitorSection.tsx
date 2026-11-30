@@ -199,7 +199,7 @@ export function MonitorSection({
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-all">
               前の実験の記録に {monitor} がありません.
-              学習のスクリプトが記録する名前か確かめてください (記録にある名前:{' '}
+              学習のスクリプトが記録する名前か確認してください (記録にある名前:{' '}
               {[...known].sort().join(', ')})
             </span>
           </p>

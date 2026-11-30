@@ -3074,7 +3074,7 @@ def test_relaunch_model_spec(
             "spec": f"{relative}/model_spec.yaml", "hidden_dim": 8
         }
     }
-    assert "この実験に写した定義" in result["model_spec_note"]
+    assert "この実験にコピーした定義" in result["model_spec_note"]
     assert "models/model.yaml" in result["model_spec_note"]
     assert not any("モデルの定義" in note for note in result["notes"])
 
@@ -3230,7 +3230,8 @@ def test_model_spec_copy_place(project_dir: Path, tmp_path: Path) -> None:
         tmp_path / "outside_run" / "model_spec.yaml"
     )
     reason = place(run_dir)
-    assert reason is not None and "写した定義 (model_spec.yaml) が" in reason
+    assert reason is not None
+    assert "コピーした定義 (model_spec.yaml) が" in reason
     assert "シンボリックリンクです" in reason
     (run_dir / "model_spec.yaml").unlink()
     path, reason = find_model_spec_copy(project_dir, run_dir, record)

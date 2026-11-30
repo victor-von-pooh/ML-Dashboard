@@ -16,7 +16,7 @@ export function modelKey(model: RunModel | null | undefined): string {
 /** 組の表示の名前の元 (同じ名前の組を見分ける前) */
 function baseLabel(model: RunModel | null | undefined): string {
   if (!model) return '定義の記録が無い'
-  if (!model.origin_known) return '写し'
+  if (!model.origin_known) return 'コピー'
   if (!model.sha256) return `${model.name} (中身が不明)`
   return model.name
 }

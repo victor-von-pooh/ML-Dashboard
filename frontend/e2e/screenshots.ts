@@ -120,13 +120,13 @@ try {
   await page.setViewportSize({ width: listWidth, height: 900 })
   await page.goto(`/projects/${projectId}`)
   await page.getByRole('columnheader', { name: '守る指標' }).waitFor()
-  await page.getByText('学習の準備を確かめています').waitFor({ state: 'hidden' })
+  await page.getByText('学習の準備を確認しています').waitFor({ state: 'hidden' })
   await assertNoNotice(page)
   await hidePaths(page)
   await fitHeight(page, listWidth)
   // 窓の大きさを変えると説明は閉じるので, 合わせた後に開く
   const dropped = page.getByRole('button', { name: '守る指標: 低下' })
-  if ((await dropped.count()) === 0) throw new Error('「低下」の印のある実験がありません')
+  if ((await dropped.count()) === 0) throw new Error('「低下」の目印のある実験がありません')
   await dropped.first().click()
   await page.getByText(/^低下: /).waitFor()
   // 学習の準備のカード (作業用のディレクトリの環境の注意) と, その下の間より下だけを写す
@@ -176,7 +176,7 @@ try {
     'trainer:\n  epochs: 3\nscheduler:\n  name: CosineAnnealingLR\n  interval: step\n' +
       '  params:\n    T_max: auto\n  warmup_ratio: 0.1\n',
   )
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await page.getByText(/読み込めました/).waitFor()
   await shoot(page, 'launch.png')
 

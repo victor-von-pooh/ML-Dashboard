@@ -126,7 +126,7 @@ function EstimateResult({ estimate }: { estimate: PolicyEstimate }) {
         </p>
       )}
       <div>
-        <h3 className="text-sm font-medium">ML-Found の知らせ</h3>
+        <h3 className="text-sm font-medium">ML-Found からのお知らせ</h3>
         {estimate.notes.length === 0 ? (
           <p className="mt-1 text-sm text-ink-2">ありません.</p>
         ) : (

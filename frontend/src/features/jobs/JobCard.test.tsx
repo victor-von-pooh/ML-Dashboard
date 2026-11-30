@@ -97,12 +97,12 @@ describe('JobCard', () => {
     expect(screen.getByRole('img', { name: '状態: 完了' })).toBeInTheDocument()
   })
 
-  it('同じプロセスと確かめられない場合は, 後の処理中のプロセスに割り込まず理由を出す', () => {
+  it('同じプロセスだと確認できない場合は, 後の処理中のプロセスに割り込まず理由を出す', () => {
     render(wrap(<JobCard job={job({ attached: false })} />))
     expect(screen.getByText('後の処理中')).toBeInTheDocument()
     const force = screen.getByRole('button', { name: /すぐに止める/ })
     expect(force).toBeDisabled()
-    expect(force).toHaveAccessibleDescription(/同じプロセスと確かめられないので/)
+    expect(force).toHaveAccessibleDescription(/同じプロセスだと確認できないので/)
   })
 
   it('残りの時間はバックエンドの値を出し, 見積もれなければ出さない', () => {

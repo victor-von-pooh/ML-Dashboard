@@ -248,7 +248,7 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
     ...(score ? [['度合いの決め方', score] as [string, string]] : []),
     ...(k != null ? [['上位の件数 K', `${k} 件`] as [string, string]] : []),
     ...(capacity != null
-      ? [['人が 1 回に確かめる件数の上限', `${capacity} 件`] as [string, string]]
+      ? [['人が 1 回に確認する件数の上限', `${capacity} 件`] as [string, string]]
       : []),
   ]
   return (
@@ -286,7 +286,7 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
           を出します. 一覧と比較の列にはならないので, ここで見ます.
         </li>
         <li>
-          推論の段階では, 度合いの高い順に人が 1 回に確かめる件数の上限まで人の確かめに回します.
+          推論の段階では, 度合いの高い順に人が 1 回に確認する件数の上限まで人の確認に回します.
         </li>
       </ul>
     </section>
@@ -368,7 +368,7 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
         <li>
           推論の段階では, 効果の高い順に配る数の上限まで配ります.
           効果は無作為に配った記録を前提にした見積もりなので, 配った後の効果は
-          配る相手と配らない相手を無作為に分けて比べると確かめられます.
+          配る相手と配らない相手を無作為に分けて比べると確認できます.
         </li>
       </ul>
     </section>
@@ -463,7 +463,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
         <li>
           推論の段階では, 新しい行の値段を今の値段として, 同じ候補と上限で値段を選びます.
           見込みは試しに値段を変えた記録を前提にするので, 値段を変えた後の利益は
-          値段を変える商品と変えない商品を無作為に分けて比べると確かめられます.
+          値段を変える商品と変えない商品を無作為に分けて比べると確認できます.
         </li>
       </ul>
     </section>

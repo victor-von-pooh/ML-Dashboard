@@ -136,7 +136,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
   await expect(items.getByText('プロジェクトの .venv がまだありません')).toBeVisible()
   await expect(items.getByText(/default の config に data.dataset がありません/)).toBeVisible()
   await page.getByRole('button', { name: '環境を作る' }).click()
-  const confirm = page.getByRole('region', { name: '入れる内容の確かめ' })
+  const confirm = page.getByRole('region', { name: '入れる内容の確認' })
   await expect(confirm.getByText(/ml-found @ git\+https/)).toBeVisible()
   await expect(confirm.getByText(/学習に使う Python を/)).toBeVisible()
   await confirm.getByRole('button', { name: 'やめる' }).click()
@@ -216,7 +216,7 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
   await expect(page.getByRole('textbox', { name: 'config の中身' })).toHaveValue(/name: SGD/)
 
   // 起動の前の確認は, 実験が元にした default で行う
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await expect(page.getByText('default: configs/default/train.yaml')).toBeVisible()
 })
@@ -251,7 +251,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   await expect(editor).toHaveValue(/lr: 0.05/)
 
   // ML-Found で確かめてから起動し, ジョブの画面で完了を待つ
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
@@ -306,12 +306,12 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   // 組み合わせの誤り (closure を使う Optimizer) は ML-Found の確かめで分かる
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('LBFGS')
   await expect(editor).toHaveValue(/name: LBFGS/)
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByText(/accumulate_grad_batches/).first()).toBeVisible()
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('Adam')
   await expect(editor).toHaveValue(/name: Adam/)
 
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
@@ -371,7 +371,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   )
   await expect(interval).toHaveValue('2')
 
-  await page.getByRole('button', { name: 'ML-Found で config を確かめる' }).click()
+  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)

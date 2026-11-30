@@ -18,7 +18,9 @@ MODEL_SPEC_FILE = "model_spec.yaml"
 MAX_MODEL_SPEC_BYTES = 16 * 1024 * 1024
 
 # 写した定義を使えずに起動しないときの文の頭 (画面が見分ける)
-COPY_REFUSED = "model.spec が指す, 実験に写した定義を使えないので起動しません"
+COPY_REFUSED = (
+    "model.spec が指す, 実験にコピーした定義を使えないので起動しません"
+)
 
 # 写した定義の入れ子の深さの上限 (深い入れ子で長く止まらないため) と,
 # 深さを数える YAML の字句
@@ -43,7 +45,7 @@ MODEL_SPEC_REASONS = {
     "unreadable": "定義を読めません",
     "too_large": "定義が 16 MiB を超えています",
     "invalid": "定義の場所を読めません",
-    "write_failed": "写しを書けませんでした",
+    "write_failed": "コピーを書けませんでした",
 }
 
 
@@ -109,13 +111,13 @@ def load_definition(content: bytes) -> tuple[Any, Optional[str]]:
     """
     # 別名 (&a と *a) を持つ定義は読まない (自分を指す別名と, 別名を重ねて
     # 大きく膨らむ定義で止まらないため). 深い入れ子も読めないものとする
-    name = f"写した定義 ({MODEL_SPEC_FILE})"
+    name = f"コピーした定義 ({MODEL_SPEC_FILE})"
     depth = 0
     try:
         for event in yaml.parse(content, Loader=yaml.SafeLoader):
             if isinstance(event, yaml.AliasEvent):
                 return None, (
-                    f"{name} が YAML の別名 (*) を使うので, 確かめずに"
+                    f"{name} が YAML の別名 (*) を使うので, 確認せずに"
                     "使いません"
                 )
             # 深すぎる入れ子は, 最後まで読まずに打ち切り
@@ -152,7 +154,7 @@ def read_copy(copy: Path) -> tuple[Optional[bytes], Optional[str]]:
         読めない理由, 読めた場合は None
     """
     # リンク, 普通でないファイル, 大きすぎるファイルの除外
-    name = f"写した定義 ({MODEL_SPEC_FILE})"
+    name = f"コピーした定義 ({MODEL_SPEC_FILE})"
     try:
         found = copy.lstat()
     except FileNotFoundError:
@@ -199,9 +201,9 @@ def find_model_spec_copy(
     # 写した記録のある実験だけの選別 (知らない status は写していないもの)
     if spec.status != "copied":
         reason = MODEL_SPEC_REASONS.get(spec.status or "", spec.status)
-        return None, f"この実験はモデルの定義を写していません ({reason})"
+        return None, f"この実験はモデルの定義をコピーしていません ({reason})"
     if spec.sha256 is None:
-        return None, "写したモデルの定義の sha256 が記録されていません"
+        return None, "コピーしたモデルの定義の sha256 が記録されていません"
 
     # ML-Found が新しい実験に写し直せるように, プロジェクトの中で途中に
     # リンクの無い場所に限定
@@ -219,14 +221,14 @@ def find_model_spec_copy(
     if linked:
         return None, (
             "実験のフォルダの途中にシンボリックリンクがあるので, "
-            "写した定義を新しい実験に写し直せません"
+            "コピーした定義を新しい実験にコピーし直せません"
         )
 
     # config の参照 (${) とホームの展開 (~) に読まれる場所の除外
     path = (relative / MODEL_SPEC_FILE).as_posix()
     if "${" in path or path.startswith("~"):
         return None, (
-            "写した定義の場所が ${ を含むか ~ で始まるので, config に"
+            "コピーした定義の場所が ${ を含むか ~ で始まるので, config に"
             "書けません"
         )
 
@@ -236,7 +238,7 @@ def find_model_spec_copy(
         return None, reason
     if hashlib.sha256(content).hexdigest() != spec.sha256:
         return None, (
-            f"写した定義 ({MODEL_SPEC_FILE}) の中身が学習を始めたときの"
+            f"コピーした定義 ({MODEL_SPEC_FILE}) の中身が学習を始めたときの"
             "中身 (source.yaml の sha256) と違います"
         )
 
@@ -247,8 +249,8 @@ def find_model_spec_copy(
     weights = find_weight_paths(definition)
     if weights:
         return None, (
-            f"写しの場所 ({path}) からは外部の重みのファイル "
-            f"(weights.path: {weights[0]}) を辿れないため, 写した定義を"
+            f"コピーの場所 ({path}) からは外部の重みのファイル "
+            f"(weights.path: {weights[0]}) を辿れないため, コピーした定義を"
             "使えません (ML-ModelControl は weights.path を定義のファイルの"
             "フォルダから辿る)"
         )
@@ -551,10 +553,10 @@ def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
     # 写した実験の記録と, 写しの中身の確かめ直し
     source = read_source(run_dir)
     if not run_dir.is_dir():
-        reason: Optional[str] = "その実験がありません (消した実験の写し)"
+        reason: Optional[str] = "その実験がありません (消した実験のコピー)"
     elif source is None or source.model_spec is None:
         reason = (
-            "その実験に, 写した定義の記録 (source.yaml の model_spec) が"
+            "その実験に, コピーした定義の記録 (source.yaml の model_spec) が"
             "ありません"
         )
     else:

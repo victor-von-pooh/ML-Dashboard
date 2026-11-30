@@ -10,7 +10,7 @@ const STATUS_REASONS: Record<string, string> = {
   unreadable: '定義を読めません',
   too_large: '定義が 16 MiB を超えています',
   invalid: '定義の場所を読めません',
-  write_failed: '写しを書けませんでした',
+  write_failed: 'コピーを書けませんでした',
 }
 
 /** 写したかの言葉. 写した場合は写しのファイルと sha256 の先頭を添える */
@@ -18,14 +18,14 @@ export function modelSpecStatus(spec: RunModelSpec): string {
   const status = spec.status ?? null
   if (status === 'copied') {
     const sha = spec.sha256 ? `, sha256 ${spec.sha256.slice(0, 12)}` : ''
-    return `写した: model_spec.yaml${sha}`
+    return `コピーした: model_spec.yaml${sha}`
   }
   // 知らない値は写していないものとして値のまま出す (ML-Found の約束)
   if (status) {
     const reason = Object.hasOwn(STATUS_REASONS, status) ? STATUS_REASONS[status] : undefined
-    return `写していません: ${reason ?? status}`
+    return `コピーしていません: ${reason ?? status}`
   }
-  return '写したか分かりません'
+  return 'コピーしたか分かりません'
 }
 
 /** 起動のしかたの行に出す「場所 (写したか)」の文 */

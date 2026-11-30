@@ -103,7 +103,7 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
         problem = yaml.safe_load(text)
     except (UnicodeDecodeError, yaml.YAMLError) as error:
         raise ProblemBrokenError(
-            "問題のファイルを読めません (YAML の書き方を確かめてください)"
+            "問題のファイルを読めません (YAML の書き方を確認してください)"
         ) from error
     version = problem.get("format_version") if isinstance(
         problem, dict
@@ -152,7 +152,7 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
         found = function(problem)
     except ValueError as error:
         raise ProblemBrokenError(
-            "問題の版を読めません (ML-Quest の版を確かめてください)"
+            "問題の版を読めません (ML-Quest の版を確認してください)"
         ) from error
     for name in needs:
         needs[name] = found[name]["needed"] is not False

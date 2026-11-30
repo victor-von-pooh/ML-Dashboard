@@ -66,12 +66,12 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
           }}
           disabled={recheck.isPending || readiness.isFetching || running}
         >
-          {recheck.isPending || readiness.isFetching ? '確かめています' : '確かめ直す'}
+          {recheck.isPending || readiness.isFetching ? '確認しています' : '再確認'}
         </Button>
       }
     >
       {readiness.isPending ? (
-        <Spinner label="学習の準備を確かめています" />
+        <Spinner label="学習の準備を確認しています" />
       ) : readiness.error ? (
         <ErrorBox error={readiness.error} live={false} />
       ) : (
@@ -200,7 +200,7 @@ function ReadinessBody({
       {readiness.unknown.length > 0 && (
         <p className="text-xs text-ink-2">
           requires の {readiness.unknown.join(', ')} は ML-Found の登録簿に無いので,
-          ここでは入れられません (プロジェクトの機能は学習のスクリプトが確かめます).
+          ここでは入れられません (プロジェクトの機能は学習のスクリプトが確認します).
         </p>
       )}
       {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}
@@ -228,7 +228,7 @@ function ReadinessBody({
       )}
       {confirming && (
         <section
-          aria-label="入れる内容の確かめ"
+          aria-label="入れる内容の確認"
           className="space-y-2 rounded-lg border border-line bg-surface-2 p-3"
         >
           {readiness.commands.length > 0 ? (

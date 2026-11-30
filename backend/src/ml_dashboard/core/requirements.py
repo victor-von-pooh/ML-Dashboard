@@ -360,7 +360,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         stop_group(process)
         report = RequirementReport(
             python=python, checked_at=checked_at,
-            error=f"プロジェクトの Python の確かめが {CHECK_TIMEOUT} 秒で"
+            error=f"プロジェクトの Python での確認が {CHECK_TIMEOUT} 秒で"
             "終わりませんでした"
         )
         return report
@@ -372,7 +372,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         report = RequirementReport(
             python=python, checked_at=checked_at,
             error=(
-                "プロジェクトの Python で追加の依存を確かめられませんでした "
+                "プロジェクトの Python で追加の依存を確認できませんでした "
                 f"(終了コード {process.returncode})"
                 + (f": {tail}" if tail else "")
             )
@@ -668,7 +668,7 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     if status.unknown:
         warnings.append(
             "requires の " + ", ".join(status.unknown) + " は ML-Found の"
-            "登録簿に無いので, 入っているかを確かめていません"
+            "登録簿に無いので, 入っているかを確認していません"
         )
     unchecked = [
         name for name in status.unchecked if name not in status.unknown
@@ -676,11 +676,11 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     if unchecked:
         warnings.append(
             "requires の " + ", ".join(unchecked) + " は入っているかを"
-            "確かめられませんでした"
+            "確認できませんでした"
         )
     if status.check_error is not None:
         warnings.append(
-            "requires の機能が入っているかを確かめられませんでした: "
+            "requires の機能が入っているかを確認できませんでした: "
             f"{status.check_error}"
         )
 

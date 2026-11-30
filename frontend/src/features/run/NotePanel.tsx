@@ -269,7 +269,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
         {restored && restoredText !== null && (
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <span role="status">
-              保存していない書きかけを下書きから戻しました (
+              保存していない作成中のメモを下書きから戻しました (
               <span className="tabular-nums">{new Date(restored.time).toLocaleString()}</span>
               ). 保存するまで実験のメモは変わりません
             </span>
@@ -288,7 +288,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
           </div>
         )}
         <p className="text-[11px] text-ink-3">
-          この段階のデータの置き場に保存します (実験のフォルダには書き込みません).
+          この段階の作業フォルダに保存します (実験のフォルダには書き込みません).
           {/* 上限に近づいたら文字数を出す (上限を超える分は入らない) */}
           <span
             id={`${noteId}-count`}

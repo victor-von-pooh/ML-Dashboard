@@ -681,7 +681,7 @@ class EnvironmentJobs:
                 raise ValueError("入れるものがありません")
             if readiness.commands != commands:
                 raise LookupError(
-                    "確かめた後に入れるものが変わりました. 確かめ直して"
+                    "確認した後に入れるものが変わりました. 再確認して"
                     "ください"
                 )
             job = EnvironmentJob(
