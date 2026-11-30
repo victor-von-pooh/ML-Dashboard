@@ -7,6 +7,7 @@
 """
 
 import importlib
+import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -41,7 +42,16 @@ from ml_dashboard.core.projects import (
     get_output_dirs,
     is_project_dir,
 )
-from ml_dashboard.core.runs import find_run_dirs, read_json, read_source
+from ml_dashboard.core.results import read_verdict
+from ml_dashboard.core.runs import (
+    find_run_dirs,
+    make_run_id,
+    read_json,
+    read_source,
+)
+
+# 判定を読めない場合の警告の出し先
+LOGGER = logging.getLogger(__name__)
 
 # ML-Pathfinder の問題の識別子 (12 桁の 16 進)
 ID_PATTERN = re.compile(r"[0-9a-f]{12}")
@@ -185,6 +195,28 @@ def recorded_place(problem: dict[str, Any]) -> Optional[Path]:
     return place
 
 
+def latest_completed_run(project_dir: Path) -> Optional[tuple[str, Path]]:
+    """
+    完了した最も新しい実験の ID とディレクトリを返す関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    run: Optional[tuple[str, Path]]
+        run.json の状態が completed の最も新しい実験の ID とディレクトリ
+        (無ければ None)
+    """
+    for output_dir, run_dir in find_run_dirs(get_output_dirs(project_dir)):
+        if read_json(run_dir / "run.json").get("status") == "completed":
+            return make_run_id(output_dir, run_dir), run_dir
+
+    return None
+
+
 def latest_completed(project_dir: Path) -> Optional[Path]:
     """
     完了した最も新しい実験のディレクトリを返す関数
@@ -199,11 +231,10 @@ def latest_completed(project_dir: Path) -> Optional[Path]:
     run_dir: Optional[Path]
         run.json の状態が completed の最も新しい実験 (無ければ None)
     """
-    for _, run_dir in find_run_dirs(get_output_dirs(project_dir)):
-        if read_json(run_dir / "run.json").get("status") == "completed":
-            return run_dir
+    found = latest_completed_run(project_dir)
+    run_dir = found[1] if found is not None else None
 
-    return None
+    return run_dir
 
 
 def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
@@ -649,6 +680,55 @@ def next_step(
     )
 
 
+def red_step(
+    place: Path, project: Optional[Project]
+) -> Optional[NextStep]:
+    """
+    完了した最も新しい実験の判定が赤なら, 直し方を見る次の 1 手を返す
+    関数
+
+    Parameters
+    ----------
+    place: Path
+        学習のプロジェクトの場所
+    project: Optional[Project]
+        記録した場所を登録したプロジェクト (登録していなければ None)
+
+    Returns
+    ----------
+    step: Optional[NextStep]
+        実験の画面 (判定のカードに「直し方を見る」がある) への次の 1 手.
+        登録していなければ「登録して開く」. 赤でなければ None
+    """
+    # 判定の数の評価だけの読み込み (殻が何度も読み直す GET を軽く保つため).
+    # 判定は補助の情報なので, 読めなければ進みの応答を止めずに無いものとする
+    found = latest_completed_run(place)
+    if found is None:
+        return None
+    try:
+        level = read_verdict(found[1]).level
+    except Exception:
+        LOGGER.warning("実験の判定を読めません: %s", found[1], exc_info=True)
+        return None
+    if level != "bad":
+        return None
+    detail = (
+        "最新の学習が比べる相手を明らかに下回りました. "
+        "直し方を確かめてから進みます"
+    )
+    if project is None:
+        return NextStep(
+            label="登録して開く",
+            detail=detail + ". 学習のプロジェクトをまだ登録していません"
+        )
+    step = NextStep(
+        label="直し方を見る", detail=detail,
+        path=f"/projects/{project.id}/runs/{quote(found[0], safe='/')}"
+    )
+
+    return step
+
+
 def progress_of(
     problem: dict[str, Any], jobs: Callable[[Path], PlaceJobs],
     registered: Callable[[Path], Optional[Project]]
@@ -713,6 +793,12 @@ def progress_of(
         failure_step(found, place, cfg, needs)
         if progress.state in ("none", "stale") else None
     )
-    progress.next = next_step(progress, registered(place), failure)
+    project = registered(place)
+    progress.next = next_step(progress, project, failure)
+
+    # 完了した最新の実験が比べる相手を明らかに下回った場合の, 次の段階へ
+    # 進ませない次の 1 手 (state は done のまま)
+    if progress.state == "done":
+        progress.next = red_step(place, project)
 
     return progress

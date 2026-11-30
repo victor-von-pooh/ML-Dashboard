@@ -2539,6 +2539,7 @@ export interface components {
              * @default []
              */
             trajectories: components["schemas"]["TrajectoryInfo"][];
+            verdict?: components["schemas"]["Verdict"] | null;
             /**
              * Notices
              * @default []
@@ -2813,6 +2814,28 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** Verdict */
+        Verdict: {
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "good" | "unclear" | "bad" | "unknown";
+            /** Title */
+            title: string;
+            /** Text */
+            text?: string | null;
+            /** Chance */
+            chance?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Split */
+            split?: string | null;
+            /** Rows */
+            rows?: number | null;
+            /** P Value */
+            p_value?: number | null;
         };
     };
     responses: never;

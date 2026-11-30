@@ -40,6 +40,7 @@ import { ConfigTab, EnvTab, FilesTab, LogTab, ModelTab } from './RunTabs'
 import { SamplesTab } from './SamplesTab'
 import { TrajectoriesTab } from './TrajectoriesTab'
 import { TaskPanel } from './TaskPanel'
+import { VerdictCard } from './VerdictCard'
 
 // 同じファイルの一覧からは同じ並びを返し, 描画のたびに作り直さないようにする
 const seriesCache = new WeakMap<RunFile[], ReturnType<typeof groupImageSeries>>()
@@ -114,6 +115,8 @@ export function RunDetailPage() {
   // 詳細の読み直しが解けるまでは, 一式の無い古いファイルの一覧で案内を決めない.
   // 動いているのを見たか (seen), 終わりを見たか (ended), 読み直しが解けたか (reread) を
   // 描画の間に合わせ, 別の実験に移ったら初めから見る
+  // 判定が赤の実験で「承知の上で進む」を押した実験 (保存しない. 別の実験に移るか開き直すと止める)
+  const [proceededRun, setProceededRun] = useState<string | null>(null)
   const [watch, setWatch] = useState({ runId, seen: false, ended: false, reread: false })
   if (watch.runId !== runId) {
     setWatch({ runId, seen: false, ended: false, reread: false })
@@ -127,9 +130,9 @@ export function RunDetailPage() {
   useEffect(() => {
     if (!awaitingReread) return
     void refetchHistory()
-    void refetchResults()
-    // 読み直しが解けたら (失敗しても) 今の中身で案内を決める. 別の実験に移っていれば捨てる
-    void refetchRun().finally(() =>
+    // 実験の詳細と判定 (学習の後の処理で書く評価) の読み直しが解けたら (失敗しても) 今の中身で
+    // 案内を決める. 別の実験に移っていれば捨てる
+    void Promise.allSettled([refetchRun(), refetchResults()]).finally(() =>
       setWatch((current) =>
         current.runId === runId && current.ended ? { ...current, reread: true } : current,
       ),
@@ -192,6 +195,12 @@ export function RunDetailPage() {
     halted,
   } = nextStage({ ...data, job: jobPhase })
   const hasFile = (path: string) => data.files.some((file) => file.path === path)
+  // 結果の良し悪しの判定 (完了した実験だけ). 赤では承知の上で進むまで次の段階への案内を
+  // 出さず, 判定を読む間も出さない (赤の実験で案内が一瞬出ないため. 読めなければ出す)
+  const verdict = data.status === 'completed' ? (results.data?.verdict ?? null) : null
+  const proceeded = proceededRun === `${projectId}/${runId}`
+  const verdictHolds =
+    data.status === 'completed' && (results.isPending || (verdict?.level === 'bad' && !proceeded))
   // 学習の記録が無く評価だけを持つ実験 (学習曲線の代わりに評価のタブへ案内する)
   const untrained =
     !hasFile('run.json') &&
@@ -263,7 +272,14 @@ export function RunDetailPage() {
           もう一度起動できません: {relaunch.data.reason}
         </p>
       )}
-      {showNextStage && (
+      {verdict && (
+        <VerdictCard
+          verdict={verdict}
+          proceeded={proceeded}
+          onProceed={() => setProceededRun(`${projectId}/${runId}`)}
+        />
+      )}
+      {showNextStage && !verdictHolds && (
         <NextStageNote
           hasBundle={hasBundle}
           hasModel={data.model != null}

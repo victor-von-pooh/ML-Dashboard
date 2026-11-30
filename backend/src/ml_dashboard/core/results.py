@@ -27,6 +27,7 @@ from ml_dashboard.core.models import (
     SampleCloud,
     TaskOrigin,
     TrajectoryInfo,
+    Verdict,
 )
 from ml_dashboard.core.projects import (
     Project,
@@ -39,6 +40,13 @@ from ml_dashboard.core.runs import (
     is_run_dir,
     make_run_id,
     resolve_run_file,
+)
+from ml_dashboard.core.verdict import (
+    NOT_RECORDED,
+    UNREADABLE,
+    VERDICT_EVALUATIONS,
+    unknown,
+    verdict_of,
 )
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終え方の並びと,
@@ -1799,7 +1807,8 @@ def read_results(
             notices=(
                 [EVALUATIONS_LINK_NOTICE]
                 if (run_dir / EVALUATIONS_DIR).is_symlink() else []
-            )
+            ),
+            verdict=unknown(NOT_RECORDED)
         )
         return results
 
@@ -1811,18 +1820,20 @@ def read_results(
             "ML-Found を読み込めないので, task.yaml, evaluations/, samples/, "
             "policy/, trajectories/ を出せません: "
             f"{type(error).__name__}: {error}"
-        ])
+        ], verdict=unknown(UNREADABLE))
         return results
 
     outcomes: list[PolicyOutcome] = []
+    evaluations = read_evaluations(run_dir, notices, outcomes)
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
-        evaluations=read_evaluations(run_dir, notices, outcomes),
+        evaluations=evaluations,
         samples=read_samples(run_dir, notices),
         policy=read_policy(run_dir),
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
-        notices=notices
+        notices=notices,
+        verdict=verdict_of(evaluations)
     )
 
     return results
@@ -2013,3 +2024,41 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     )
 
     return cloud
+
+
+def read_verdict(run_dir: Path) -> Verdict:
+    """
+    実験の判定の数の評価 (evaluations/trivial_<分割>.json) だけを読んで
+    結果の良し悪しを判定する関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    verdict: Verdict
+        判定. 評価を読めなければ判定できない
+    """
+    # 判定に使う名前のファイルだけを, 評価のタブと同じ決まりで読む
+    # (大文字と小文字を区別しない置き場の名前も, 評価のタブと同じく拾う)
+    names = {f"{name}.json".casefold() for name, _ in VERDICT_EVALUATIONS}
+    files = [
+        path for path in evaluation_files(run_dir)
+        if path.name.casefold() in names
+    ]
+    if not files:
+        return unknown(NOT_RECORDED)
+    try:
+        checked, _ = load_checked_evaluations(run_dir, files)
+    except Exception:
+        return unknown(UNREADABLE)
+    evaluations = [
+        evaluation for evaluation in (
+            to_evaluation(data) for _, data in checked
+        ) if evaluation is not None
+    ]
+    verdict = verdict_of(evaluations)
+
+    return verdict

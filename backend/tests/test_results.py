@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from ml_found.experiment import task as found_task
 
 from ml_dashboard.core import results as results_module
+from ml_dashboard.core.verdict import NOT_RECORDED
 
 from conftest import write_run
 from test_api import register
@@ -274,7 +275,9 @@ def test_results_legacy_and_missing(
     for run_id in (RESULTS_RUN, LEGACY_RUN):
         response = client.get(results_url(project_id, run_id))
         assert response.status_code == 200
-        assert response.json() == empty
+        body = response.json()
+        assert body.pop("verdict")["reason"] == NOT_RECORDED
+        assert body == empty
 
     # 無い実験と, 外への移動は 404
     missing = client.get(results_url(project_id, "demo/2026-11-08/12-00-00"))
