@@ -9,8 +9,11 @@
 import importlib
 import re
 from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
 import yaml
 from omegaconf import OmegaConf
@@ -23,9 +26,10 @@ from ml_dashboard.core.environment import (
     read_model_target,
     target_python,
 )
+from ml_dashboard.core.jobs import Job
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import matches_current
-from ml_dashboard.core.models import NextStep, StageProgress
+from ml_dashboard.core.models import NextStep, RunSource, StageProgress
 from ml_dashboard.core.problems import (
     PROBLEM_FILE,
     PROBLEM_VERSION,
@@ -290,6 +294,51 @@ def blocked_progress(
     return None
 
 
+def compare_marks(
+    source: Optional[RunSource], place: Path, cfg: Any,
+    needs: dict[str, bool]
+) -> dict[str, Optional[bool]]:
+    """
+    実験の印 (source.yaml のデータセットとモデルの定義) を今と比べる関数
+
+    Parameters
+    ----------
+    source: Optional[RunSource]
+        実験の起動のしかた (読めなければ None)
+    place: Path
+        学習のプロジェクトの場所
+    cfg: Any
+        default の config
+    needs: dict[str, bool]
+        data, model, train ごとの要否
+
+    Returns
+    ----------
+    same: dict[str, Optional[bool]]
+        要る物 (data, model) ごとの, 同じか違うか比べられないか (印が
+        無い物は None)
+    """
+    same: dict[str, Optional[bool]] = {}
+    if needs["data"]:
+        mark = source.dataset if source else None
+        stamp = mark.sha256 if mark and mark.status == "hashed" else None
+        if stamp is not None:
+            current = current_dataset_sha(cfg, place)
+            same["data"] = None if current is None else current == stamp
+        else:
+            same["data"] = None
+    if needs["model"]:
+        spec = source.model_spec if source else None
+        target, _ = read_model_target(cfg, place)
+        value = None if target is None else target.value
+        same["model"] = (
+            None if spec is None or spec.sha256 is None or value is None
+            else matches_current(place, value, spec.sha256)
+        )
+
+    return same
+
+
 def stale_progress(
     place: Path, cfg: Any, needs: dict[str, bool]
 ) -> StageProgress:
@@ -316,26 +365,9 @@ def stale_progress(
         return StageProgress(
             state="none", summary="完了した実験がまだありません"
         )
-    source = read_source(run_dir)
 
     # 比べる物ごとの, 同じか違うか比べられないか (印が無い物は比べない)
-    same: dict[str, Optional[bool]] = {}
-    if needs["data"]:
-        mark = source.dataset if source else None
-        stamp = mark.sha256 if mark and mark.status == "hashed" else None
-        if stamp is not None:
-            current = current_dataset_sha(cfg, place)
-            same["data"] = None if current is None else current == stamp
-        else:
-            same["data"] = None
-    if needs["model"]:
-        spec = source.model_spec if source else None
-        target, _ = read_model_target(cfg, place)
-        value = None if target is None else target.value
-        same["model"] = (
-            None if spec is None or spec.sha256 is None or value is None
-            else matches_current(place, value, spec.sha256)
-        )
+    same = compare_marks(read_source(run_dir), place, cfg, needs)
 
     # 変わった物のうち最も前の段階 (データセットが変われば data)
     if same.get("data") is False:
@@ -361,8 +393,199 @@ def stale_progress(
     return StageProgress(state="done", summary=summary)
 
 
+@dataclass
+class PlaceJobs:
+    # 学習のプロジェクトの場所を登録したプロジェクトのジョブの様子 (1 度の
+    # 走査で求める). 実行中か後の処理中のジョブがあるか, 最も新しく起動
+    # したジョブ, その実験のディレクトリ (無いか辿れなければ None)
+    running: bool = False
+    latest: Optional[Job] = None
+    run_dir: Optional[Path] = None
+
+
+def iso_seconds(text: Optional[str]) -> Optional[float]:
+    """
+    ISO 8601 の日時の文字を, 比べられる秒に直す関数
+
+    Parameters
+    ----------
+    text: Optional[str]
+        日時 (タイムゾーンの無い物はこの計算機の時刻とみなす)
+
+    Returns
+    ----------
+    seconds: Optional[float]
+        UNIX 時刻の秒. 無いか読めなければ None
+    """
+    if not isinstance(text, str):
+        return None
+    try:
+        seconds = datetime.fromisoformat(text).timestamp()
+    except (ValueError, OverflowError, OSError):
+        return None
+
+    return seconds
+
+
+def job_order(job: Job) -> tuple[float, float, str]:
+    """
+    ジョブの新しさの順の鍵を返す関数
+
+    Parameters
+    ----------
+    job: Job
+        ジョブ
+
+    Returns
+    ----------
+    key: tuple[float, float, str]
+        起動の時刻, 終わった時刻, ID の順 (同じ時刻でも順を決めるため).
+        読めない時刻は最も古い物とする (新しいと言い切れないため)
+    """
+    oldest = float("-inf")
+    created = iso_seconds(job.created_at)
+    finished = iso_seconds(job.finished_at)
+    key = (
+        oldest if created is None else created,
+        oldest if finished is None else finished,
+        job.id,
+    )
+
+    return key
+
+
+def job_failed(job: Optional[Job]) -> bool:
+    """
+    ジョブが失敗して終わったか (終了コードが 0 でない) を返す関数
+
+    Parameters
+    ----------
+    job: Optional[Job]
+        ジョブ (無ければ None)
+
+    Returns
+    ----------
+    failed: bool
+        終わったジョブの終了コードが 0 でなく, 中断を要求していなければ
+        True (中断は利用者が止めた物なので失敗に数えない)
+    """
+    failed = (
+        job is not None and job.status == "finished"
+        and job.return_code is not None and job.return_code != 0
+        and not job.stop_requested
+    )
+
+    return failed
+
+
+def touched_after(
+    job: Job, place: Path, cfg: Any, needs: dict[str, bool]
+) -> bool:
+    """
+    実験の無い失敗の後に, default の config, データセット, モデルの定義の
+    ファイルを書き換えたかを返す関数
+
+    印 (source.yaml) が無いので, ファイルの更新の時刻だけで軽く比べる
+
+    Parameters
+    ----------
+    job: Job
+        失敗したジョブ
+    place: Path
+        学習のプロジェクトの場所
+    cfg: Any
+        default の config
+    needs: dict[str, bool]
+        data, model, train ごとの要否
+
+    Returns
+    ----------
+    touched: bool
+        どれかの更新の時刻が, ジョブの終わった (無ければ起動の) 時刻より
+        新しければ True. 時刻を読めなければ False (直したと言い切れない
+        ため)
+    """
+    ended = iso_seconds(job.finished_at)
+    if ended is None:
+        ended = iso_seconds(job.created_at)
+    if ended is None:
+        return False
+
+    # 実験の前に止まる誤りは config の書き方が多いので config も見る
+    files = [place / DEFAULT_CONFIG]
+    if needs["data"]:
+        dataset = read_config_path(cfg, DATASET_KEY, place)
+        if dataset.path is not None:
+            files += [Path(dataset.path), Path(dataset.path) / "dataset.yaml"]
+    if needs["model"]:
+        target, _ = read_model_target(cfg, place)
+        if target is not None and target.path is not None:
+            files.append(Path(target.path))
+    for file in files:
+        try:
+            if file.stat().st_mtime > ended:
+                return True
+        except OSError:
+            continue
+
+    return False
+
+
+def failure_step(
+    jobs: PlaceJobs, place: Path, cfg: Any, needs: dict[str, bool]
+) -> Optional[NextStep]:
+    """
+    最も新しいジョブが失敗し, その後に直していなければ, 誤りを確かめる
+    次の 1 手を返す関数
+
+    Parameters
+    ----------
+    jobs: PlaceJobs
+        場所のジョブの様子
+    place: Path
+        学習のプロジェクトの場所
+    cfg: Any
+        default の config
+    needs: dict[str, bool]
+        data, model, train ごとの要否
+
+    Returns
+    ----------
+    step: Optional[NextStep]
+        実験があれば実験の画面, 実験の前に止まっていればジョブの画面への
+        次の 1 手. 失敗していないか, 失敗の後にデータセットかモデルの
+        定義が変わった (直した) なら None
+    """
+    latest = jobs.latest
+    if latest is None or not job_failed(latest):
+        return None
+    lead = "前の学習が失敗しました. "
+
+    # 実験があれば stale と同じ印で比べ, 変わっていれば直した物とする
+    if jobs.run_dir is not None and latest.run_id:
+        same = compare_marks(read_source(jobs.run_dir), place, cfg, needs)
+        if False in same.values():
+            return None
+        return NextStep(
+            label="失敗した学習を確かめる",
+            detail=lead + "実験の記録の誤りを確かめてから学習し直します",
+            path=f"/projects/{latest.project_id}/runs/"
+            f"{quote(latest.run_id, safe='/')}"
+        )
+    if touched_after(latest, place, cfg, needs):
+        return None
+    step = NextStep(
+        label="失敗した学習を確かめる",
+        detail=lead + "ジョブの出力の誤りを確かめてから学習し直します",
+        path=f"/jobs/{latest.id}"
+    )
+
+    return step
+
+
 def next_step(
-    progress: StageProgress, project: Optional[Project]
+    progress: StageProgress, project: Optional[Project],
+    failure: Optional[NextStep] = None
 ) -> Optional[NextStep]:
     """
     none と stale の進みに, 段階の中で利用者が次に押す物を決める関数
@@ -373,6 +596,9 @@ def next_step(
         決めた進み (state と back)
     project: Optional[Project]
         記録した場所を登録したプロジェクト (登録していなければ None)
+    failure: Optional[NextStep] = None
+        最も新しいジョブの失敗を確かめる次の 1 手 (failure_step. 無ければ
+        None)
 
     Returns
     ----------
@@ -399,6 +625,11 @@ def next_step(
             path=f"/projects/{project.id}"
         )
 
+    # 最も新しいジョブが失敗していれば, 誤りを確かめられる画面へ. 起動
+    # し直すだけでは同じ誤りで止まるため
+    if failure is not None:
+        return failure
+
     # 起動の画面 (今の config. 実験の設定の写しで起動し直さない)
     path = f"/projects/{project.id}/launch"
     if progress.state == "none":
@@ -415,7 +646,7 @@ def next_step(
 
 
 def progress_of(
-    problem: dict[str, Any], running: Callable[[Path], bool],
+    problem: dict[str, Any], jobs: Callable[[Path], PlaceJobs],
     registered: Callable[[Path], Optional[Project]]
 ) -> StageProgress:
     """
@@ -426,9 +657,9 @@ def progress_of(
     ----------
     problem: dict[str, Any]
         問題の設定
-    running: Callable[[Path], bool]
-        学習のプロジェクトの場所から, 学習のジョブが実行中か後の処理中か
-        を返す関数
+    jobs: Callable[[Path], PlaceJobs]
+        学習のプロジェクトの場所から, その場所を登録したプロジェクトの
+        ジョブの様子 (実行中か, 最も新しいジョブとその実験) を返す関数
     registered: Callable[[Path], Optional[Project]]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトを
         返す関数 (登録していなければ None)
@@ -467,12 +698,17 @@ def progress_of(
     assert place is not None
 
     # ジョブが動いていれば, 実験の新しさより先に running
-    if running(place):
+    found = jobs(place)
+    if found.running:
         return StageProgress(
             state="running", summary="学習が実行中か, 学習の後の処理中です"
         )
 
     progress = stale_progress(place, cfg, needs)
-    progress.next = next_step(progress, registered(place))
+    failure = (
+        failure_step(found, place, cfg, needs)
+        if progress.state in ("none", "stale") else None
+    )
+    progress.next = next_step(progress, registered(place), failure)
 
     return progress

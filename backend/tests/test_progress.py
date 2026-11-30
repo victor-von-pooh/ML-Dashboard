@@ -513,6 +513,134 @@ def test_next(
     assert get(client)["next"]["label"] == "環境を作る"
 
 
+def test_next_failed_job(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    最も新しいジョブが失敗していれば, 状態を変えずに次の 1 手をその実験
+    かジョブの画面へ向け, 失敗の後に直していれば起動の画面に戻すことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.jobs import Job
+
+    from conftest import api_app
+
+    put_problem(pathfinder_home, project)
+    set_config(
+        project, "data:\n  dataset: dataset\nmodel:\n  spec: m.yaml\n"
+    )
+    make_dataset(project, "a")
+    (project / "m.yaml").write_text("m1")
+    project_id = register(client, project)
+    python = project / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("")
+    manager = api_app(client).state.jobs
+    launch = f"/projects/{project_id}/launch"
+    lead = "前の学習が失敗しました. "
+    # ファイルを書いた後に終わったジョブ (直していない失敗)
+    ended = "2200-01-01T00:00:00+09:00"
+
+    def add(
+        created_at: str, return_code: Optional[int],
+        run_id: Optional[str] = None, stop_requested: bool = False,
+        finished_at: str = ended, job_id: Optional[str] = None
+    ) -> str:
+        job = Job(
+            id=job_id or manager.create(), project_id=project_id,
+            script="train.py", config="c.yaml", created_at=created_at,
+            pid=None, status="finished", return_code=return_code,
+            run_id=run_id, finished_at=finished_at,
+            stop_requested=stop_requested
+        )
+        if job_id is not None:
+            manager.job_dir(job_id).mkdir(parents=True, exist_ok=True)
+        manager.save(job)
+        return job.id
+
+    # 実験の前に止まった (実験が無い) なら, ジョブの画面とその出力の文
+    failed = add("2026-11-08T10:00:00+09:00", 1)
+    body = get(client)
+    assert body["state"] == "none"
+    assert body["next"] == {
+        "label": "失敗した学習を確かめる",
+        "detail": lead + "ジョブの出力の誤りを確かめてから学習し直します",
+        "path": f"/jobs/{failed}",
+    }
+
+    # 実験があれば, その実験の画面と実験の記録の文 (時刻は時差を読んで
+    # 比べる. 同じ時刻の 09:00 は 10:00+09:00 の後)
+    finish(
+        project / "outputs" / "demo" / "2026-11-08" / "11-00-00", "failed",
+        model=sha("m1"), dataset=sha("a")
+    )
+    add("2026-11-08T02:00:00+00:00", 2, run_id="demo/2026-11-08/11-00-00")
+    step = get(client)["next"]
+    assert step["path"] == (
+        f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
+    )
+    assert step["detail"] == (
+        lead + "実験の記録の誤りを確かめてから学習し直します"
+    )
+
+    # 失敗の後にモデルの定義かデータセットが変わっていれば (直した),
+    # 失敗を案内せずに起動の画面
+    (project / "m.yaml").write_text("m2")
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    (project / "m.yaml").write_text("m1")
+    make_dataset(project, "b")
+    assert get(client)["next"]["path"] == launch
+    make_dataset(project, "a")
+    assert get(client)["next"]["label"] == "失敗した学習を確かめる"
+
+    # 利用者が中断した物は失敗に数えない
+    add("2026-11-08T12:00:00+09:00", -2, stop_requested=True)
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+
+    # 実験の無い失敗の後に config かファイルを書き換えていれば直した物
+    early = "2026-11-08T13:00:00+09:00"
+    add(early, 1, finished_at=early)
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+    late = add("2026-11-08T14:00:00+09:00", 1)
+    assert get(client)["next"]["path"] == f"/jobs/{late}"
+    future = 7289654400  # 2201-01-01 (終わった時刻より後)
+    config = project / "configs" / "default" / "train.yaml"
+    os.utime(config, (future, future))
+    assert get(client)["next"]["path"] == launch
+    os.utime(config, (0, 0))
+
+    # 同じ起動の時刻なら, 終わった時刻, 次に ID の新しい物
+    same = "2026-11-08T15:00:00+09:00"
+    add(same, 0, finished_at="2200-01-01T01:00:00+09:00", job_id="b" * 12)
+    add(same, 1, finished_at=ended, job_id="c" * 12)
+    assert get(client)["next"]["path"] == launch
+    add(same, 1, finished_at="2200-01-01T01:00:00+09:00", job_id="d" * 12)
+    assert get(client)["next"]["path"] == f"/jobs/{'d' * 12}"
+
+    # 読めない時刻のジョブは最も古い物とし, 最も新しいジョブが成功して
+    # いれば前の失敗は案内しない
+    add("いつか", 1)
+    add("2026-11-08T16:00:00+09:00", 0)
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+
+
 def test_next_other_environment(
     client: TestClient, project: Path, pathfinder_home: Path,
     tmp_path: Path
