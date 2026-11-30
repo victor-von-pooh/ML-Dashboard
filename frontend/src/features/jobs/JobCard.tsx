@@ -1,16 +1,17 @@
 import clsx from 'clsx'
 import { ExternalLink, OctagonX, RotateCcw, SkipBack, Square } from 'lucide-react'
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { encodeRunId, isCopyRefused, type JobInfo, type Progress } from '../../api/client'
-import { useJobs, useRerunJob, useRun, useStopJob } from '../../api/hooks'
+import { useJobs, useRerunJob, useResults, useRun, useStopJob } from '../../api/hooks'
 import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
+import { VerdictCard } from '../run/VerdictCard'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
 export function ProgressBar({
@@ -84,11 +85,15 @@ export function ProgressBars({
 
 /**
  * 完了したジョブの実験が次の段階 (推論) で使えるとき, その段階へ進むボタン. 殻の下で次の段階が
- * あるときだけ出す (選んだ問題のまま開く). 実験の詳細の案内と同じ条件で決める
+ * あるときだけ出す (選んだ問題のまま開く). 実験の詳細の案内と同じ条件で決める. 実験の判定が赤なら,
+ * 実験の詳細と同じ判定のカード (直し方を見る, 承知の上で進む) を出し, 承知の上で進むまでボタンを出さない
  */
 function JobNextStage({ projectId, runId }: { projectId: string; runId: string }) {
   const { onStageChange, nextStage: next } = useStage()
   const run = useRun(projectId, runId)
+  // 結果の良し悪しの判定 (読む間はボタンを出さない. 読めなければ判定が無いものとして出す)
+  const results = useResults(projectId, runId)
+  const [proceeded, setProceeded] = useState(false)
   // 同じ実験で別のジョブが動いているか後の処理で止まっていれば出さない (実験の詳細と同じ判定).
   // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
   const jobs = useJobs()
@@ -99,11 +104,19 @@ function JobNextStage({ projectId, runId }: { projectId: string; runId: string }
       : null
   if (onStageChange === undefined || !next || !run.data) return null
   if (!nextStage({ ...run.data, job: phase }).show) return null
+  if (results.isPending) return null
+  const verdict = run.data.status === 'completed' ? (results.data?.verdict ?? null) : null
+  const red = verdict?.level === 'bad'
   return (
     <div className="mt-3">
-      <Button variant="primary" onClick={() => onStageChange(next)}>
-        {STAGE_NAMES[next]}の段階へ
-      </Button>
+      {red && (
+        <VerdictCard verdict={verdict} proceeded={proceeded} onProceed={() => setProceeded(true)} />
+      )}
+      {(!red || proceeded) && (
+        <Button variant="primary" onClick={() => onStageChange(next)}>
+          {STAGE_NAMES[next]}の段階へ
+        </Button>
+      )}
     </div>
   )
 }

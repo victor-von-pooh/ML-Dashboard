@@ -13,6 +13,7 @@ from ml_dashboard.core.verdict import (
     NO_ROWS,
     NOT_RECORDED,
     binomial_tails,
+    chance_line,
     chance_text,
     judge_classification,
     judge_regression,
@@ -212,6 +213,14 @@ def test_regression_levels() -> None:
     )
     assert judge_regression(20, 5, 15, "valid").level == "bad"
     assert judge_regression(20, 10, 10, "valid").level == "unclear"
+
+    # 半分以上の確率は回数にせず, よく起きることの文
+    even = judge_regression(20, 10, 10, "valid")
+    assert even.chance == "この差は偶然でもよく起きます"
+    same = judge_classification(12, 9, 9, "test")
+    assert same.chance == "この差は偶然でもよく起きます"
+    assert chance_line(0.4999) == "この差が偶然で起きる見込み: 2 回に 1 回ほど"
+    assert chance_line(0.5) == "この差は偶然でもよく起きます"
 
     # 行が 0 と, 全ての行で差が無い
     assert judge_regression(0, 0, 0, "test").reason == NO_ROWS

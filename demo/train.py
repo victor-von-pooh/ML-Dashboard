@@ -414,6 +414,22 @@ def write_test_results(
         )
     )
 
+    # 結果の良し悪しの判定の数 (学習用の点で一番多いクラスを, いつも返した
+    # 場合と比べる. ML-Dashboard の判定のカードが読む)
+    majority = int(torch.bincount(train_y.cpu()).argmax())
+    save_evaluation(
+        experiment, "trivial_test", {
+            "rows": len(test_y),
+            "correct": int((predicted == test_y).sum()),
+            "trivial_correct": int((test_y == majority).sum()),
+            "trivial_answer": majority
+        }, split="test", baseline="いつも一番多いクラス",
+        description=(
+            "テスト用の点で, 学習用の点で一番多いクラスをいつも返す場合と"
+            "比べる数 (結果の良し悪しの判定に使う)"
+        )
+    )
+
 
 def write_results(
     experiment: Experiment, model: nn.Module, cfg: DictConfig,

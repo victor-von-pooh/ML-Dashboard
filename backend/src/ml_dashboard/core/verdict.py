@@ -18,6 +18,9 @@ SIGNIFICANCE = 0.05
 CHANCE_STEPS = (1, 2, 3, 5, 10, 20, 50, 100, 1000)
 CHANCE_LIMIT = 1000
 
+# これ以上の片側の確率は回数にせず「偶然でもよく起きます」とする境
+OFTEN = 0.5
+
 # 判定ごとの見出し
 TITLES: dict[VerdictLevel, str] = {
     "bad": "比べる相手を明らかに下回りました",
@@ -165,6 +168,29 @@ def chance_text(p: float) -> str:
     return text
 
 
+def chance_line(p: float) -> str:
+    """
+    判定に添える, この差が偶然で起きる見込みの文を作る関数
+
+    Parameters
+    ----------
+    p: float
+        観た差の向きの片側の確率
+
+    Returns
+    ----------
+    line: str
+        p が 0.5 以上なら「この差は偶然でもよく起きます」, 他は
+        「この差が偶然で起きる見込み: N 回に 1 回ほど」
+    """
+    # 半分以上の確率は回数にせず, よく起きることの文 (「1 回に 1 回」を避ける)
+    if p >= OFTEN:
+        return "この差は偶然でもよく起きます"
+    line = f"この差が偶然で起きる見込み: {chance_text(p)}"
+
+    return line
+
+
 def level_of(upper: float, lower: float) -> VerdictLevel:
     """
     上回る側と下回る側の片側の確率から判定を決める関数
@@ -235,7 +261,7 @@ def judged(
     """
     verdict = Verdict(
         level=level, title=TITLES[level], text=text,
-        chance=f"この差が偶然で起きる見込み: {chance_text(p_value)}",
+        chance=chance_line(p_value),
         split=split, rows=rows, p_value=p_value
     )
 
