@@ -671,7 +671,7 @@ def stop_batch(
             409,
             "別のサーバーのプロセス (" + found.owner.hostname
             + ") が進めているまとまりなので, そのプロセスで取りやめて"
-            "ください. 持ち主が応答しない場合は, 確かめてから強制して"
+            "ください. 持ち主が応答しない場合は, 確認してから強制して"
             "取りやめられます"
         )
     projects = project_map(request)
@@ -736,8 +736,8 @@ def delete_batch(request: Request, batch_id: str) -> None:
     except OSError as error:
         raise HTTPException(
             500,
-            f"候補のまとまりの記録を消せませんでした ({error}). 置き場の "
-            f"batches/{batch_id} の権限を確かめてください"
+            f"候補のまとまりの記録を消せませんでした ({error}). 保存先の "
+            f"batches/{batch_id} の権限を確認してください"
         ) from error
     if not removed:
         raise HTTPException(

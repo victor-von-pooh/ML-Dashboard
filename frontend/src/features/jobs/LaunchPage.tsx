@@ -630,14 +630,14 @@ function LaunchForm({
             />
           </div>
 
-          <Card title="起動の前の確かめ">
+          <Card title="起動の前の確認">
             <div className="space-y-3 text-sm">
               <Button
                 icon={ShieldCheck}
                 onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
                 disabled={validate.isPending || loadingConfig}
               >
-                ML-Found で config を確かめる
+                ML-Found で config を確認する
               </Button>
               {validate.data?.ok === false && (
                 <div className="space-y-1">
@@ -737,7 +737,7 @@ function LaunchForm({
               }
             >
               {createBatch.isPending
-                ? '候補のまとまりを作っています (候補の config を確かめています)'
+                ? '候補のまとまりを作っています (候補の config を確認しています)'
                 : `${chosenSpecs.length} 個の候補を順に学習する`}
             </Button>
           )}
@@ -770,12 +770,12 @@ function LaunchForm({
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (
             <p aria-hidden className="text-xs text-ink-3">
-              config の requires を確かめています
+              config の requires を確認しています
             </p>
           )}
           {edited && (
             <p className="text-xs text-ink-3">
-              書き換えた config はこの段階のデータの置き場に保存して渡します.
+              書き換えた config はこの段階の保存先に保存して渡します.
               プロジェクトのファイルは変えません.
             </p>
           )}
@@ -845,7 +845,7 @@ function RequiresNotice({
   // 開始のボタンを押せない理由の短い要約 (読み上げと aria-describedby に使う)
   const described = missing.length > 0 ? describeMissing(missing) : null
   const summary = pending
-    ? 'config の requires を確かめています'
+    ? 'config の requires を確認しています'
     : described
       ? described.summary
       : error
@@ -864,7 +864,7 @@ function RequiresNotice({
       {requestError && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires を確かめられませんでした: {requestError.message}
+          requires を確認できませんでした: {requestError.message}
         </p>
       )}
       {error && <ErrorBox error={`config の requires の誤り: ${error}`} live={false} />}
@@ -879,13 +879,13 @@ function RequiresNotice({
           }
           actions={
             <Button variant="ghost" icon={RefreshCw} onClick={onRecheck} disabled={rechecking}>
-              確かめ直す
+              再確認
             </Button>
           }
         >
           <div className="space-y-3">
             <p className="text-xs text-ink-2">
-              {described.text} 次の一手で入れてから「確かめ直す」を押します ({link}).
+              {described.text} 次の一手で入れてから「再確認」を押します ({link}).
             </p>
             {missing.map((requirement) => (
               <RequirementCard key={requirement.name} requirement={requirement} />
@@ -900,13 +900,13 @@ function RequiresNotice({
       {unknown.length > 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の {unknown.join(', ')} は ML-Found の登録簿に無いので, 確かめていません
+          requires の {unknown.join(', ')} は ML-Found の登録簿に無いので, 確認していません
         </p>
       )}
       {checkError && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の機能が入っているかを確かめられませんでした (開始は止めません): {checkError}
+          requires の機能が入っているかを確認できませんでした (開始は止めません): {checkError}
         </p>
       )}
     </div>
@@ -968,7 +968,7 @@ function RunSourceNotice({
           実験 {runLink} のスクリプトと experiment の config を入れました
           {defaultConfig && (
             <>
-              . 起動の前の確かめは実験が元にした default (
+              . 起動の前の確認は実験が元にした default (
               <span className="font-mono">{defaultConfig}</span>) で行います
             </>
           )}
@@ -979,7 +979,7 @@ function RunSourceNotice({
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {copyRefused
-              ? '写した定義が使えなくなったので起動していません. 「今の定義で起動する」を押すか, 実験の詳細から開き直してください'
+              ? 'コピーした定義が使えなくなったので起動していません. 「今の定義で起動する」を押すか, 実験の詳細から開き直してください'
               : copyNote}
           </span>
           <Button variant="ghost" icon={RotateCcw} onClick={onRestoreSpec}>

@@ -27,7 +27,7 @@ function pathItem(label: string, status: ConfigPath, hint: string): ReadinessIte
       label,
       state: 'unknown',
       text: `default の config に ${status.key} がありません`,
-      hint: `学習のスクリプトが読む場所を ${status.key} に書くと, ここで確かめられます`,
+      hint: `学習のスクリプトが読む場所を ${status.key} に書くと, ここで確認できます`,
     }
   }
   if (status.exists) {
@@ -93,13 +93,13 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'unknown',
-      text: `ML-Found が古い版なので ${readiness.outdated.join(', ')} を確かめられません`,
+      text: `ML-Found が古い版なので ${readiness.outdated.join(', ')} を確認できません`,
       hint: '「足りないものを入れる」で ML-Found を入れ直します',
       detail,
     }
   }
   if (readiness.ml_found == null) {
-    return { label, state: 'unknown', text: '入っているかを確かめられませんでした', detail }
+    return { label, state: 'unknown', text: '入っているかを確認できませんでした', detail }
   }
   if (readiness.switch_python) {
     return {

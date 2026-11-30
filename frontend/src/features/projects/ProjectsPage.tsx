@@ -132,7 +132,7 @@ export function ProjectsPage() {
     <>
       <PageHeader
         title={STAGE_NAME}
-        subtitle="ML-Found で学習したプロジェクトの実験を確かめます"
+        subtitle="ML-Found で学習したプロジェクトの実験を確認します"
         actions={
           <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>
             プロジェクトを登録

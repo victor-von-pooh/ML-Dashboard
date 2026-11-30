@@ -155,7 +155,7 @@
             }
           },
           "404": {
-            "description": "問題が置き場に無い"
+            "description": "問題が保存先に無い"
           },
           "422": {
             "description": "問題か学習のプロジェクトを読めない"
@@ -2095,7 +2095,7 @@
             "description": "入れるものが無い"
           },
           "409": {
-            "description": "動いているか, 確かめた後に変わった"
+            "description": "動いているか, 確認した後に変わった"
           },
           "422": {
             "description": "Validation Error",

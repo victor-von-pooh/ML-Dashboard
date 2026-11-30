@@ -33,7 +33,7 @@ function DeploymentNote() {
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-text" aria-hidden />
       <p>
         実機での実行は道具の外です. この段階は方策を動かさず, 重みも配りません. 方策を使ってよいか
-        (配備) と守りの範囲は, この画面で中身を確かめたうえで人が承認します.
+        (配備) と守りの範囲は, この画面で中身を確認したうえで人が承認します.
       </p>
     </div>
   )
@@ -280,7 +280,7 @@ export function PolicyTab({
         <DeploymentNote />
         <ErrorBox error={policy.error ?? 'policy.json を読めません'} live={false}>
           <p className="mt-1 text-xs text-ink-2">
-            守りを読み違えないように, 読めない一式の中身は出しません.
+            守りを読み違えないように, 読めない方策の一式の中身は出しません.
           </p>
         </ErrorBox>
       </div>
@@ -326,14 +326,14 @@ export function PolicyTab({
             </dd>
             <dt className="text-ink-3">sha256</dt>
             <dd className="font-mono text-xs break-all">{policy.weights_sha256 ?? '不明'}</dd>
-            <dt className="text-ink-3">確かめ</dt>
+            <dt className="text-ink-3">確認</dt>
             <dd className={clsx('inline-flex items-center gap-1 font-medium', tone.className)}>
               <WeightsIcon className="size-4" aria-hidden />
               {weights.label}
             </dd>
           </dl>
           <p className="mt-3 text-xs text-ink-3">
-            重みは sha256 を確かめるだけで, 読み込みもダウンロードもしません.
+            重みは sha256 を確認するだけで, 読み込みもダウンロードもしません.
           </p>
         </Card>
       </div>

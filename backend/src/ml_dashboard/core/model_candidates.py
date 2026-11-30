@@ -364,7 +364,7 @@ def describe_models(
             project_dir, spec.path, sha256, sources, output_dirs
         )
         models[key] = RunModel(
-            name=spec_name(origin) if known else "写し", path=origin,
+            name=spec_name(origin) if known else "コピー", path=origin,
             sha256=sha256, origin_known=known
         )
 

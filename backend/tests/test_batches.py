@@ -249,7 +249,7 @@ def test_describe_models(project_dir: Path) -> None:
         assert model(name).origin_known
     # 辿れない写しは「写し」
     for name in ("d", "e", "f", "g"):
-        assert model(name).name == "写し", name
+        assert model(name).name == "コピー", name
         assert not model(name).origin_known
     assert model("h").name == "net" and model("h").sha256 is None
     assert model("i") is None

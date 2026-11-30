@@ -2949,7 +2949,7 @@ export interface operations {
                     "application/json": components["schemas"]["StageProgress"];
                 };
             };
-            /** @description 問題が置き場に無い */
+            /** @description 問題が保存先に無い */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -4417,7 +4417,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 動いているか, 確かめた後に変わった */
+            /** @description 動いているか, 確認した後に変わった */
             409: {
                 headers: {
                     [name: string]: unknown;

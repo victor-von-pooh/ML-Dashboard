@@ -424,7 +424,7 @@ def registered_project(request: Request, place: Path) -> Optional[Project]:
 @router.get(
     "/progress",
     responses={
-        404: {"description": "問題が置き場に無い"},
+        404: {"description": "問題が保存先に無い"},
         422: {"description": "問題か学習のプロジェクトを読めない"},
     },
 )
@@ -465,7 +465,7 @@ def get_progress(request: Request, problem: str) -> StageProgress:
     except (OSError, RuntimeError) as error:
         LOGGER.warning("問題を読めません", exc_info=error)
         raise HTTPException(
-            422, "問題を読めません (権限を確かめてください)"
+            422, "問題を読めません (権限を確認してください)"
         ) from error
     try:
         result = progress_of(
@@ -478,7 +478,7 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
         raise HTTPException(
             422, "学習のプロジェクトを調べられません (権限と, 循環した"
-            "リンクが無いことを確かめてください)"
+            "リンクが無いことを確認してください)"
         ) from error
 
     return result

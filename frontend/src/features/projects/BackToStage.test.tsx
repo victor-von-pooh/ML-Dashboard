@@ -194,7 +194,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     renderAt('/projects/p1', { onStageChange: vi.fn() })
     await screen.findByRole('button', { name: 'データの分析の段階へ' }, SLOW)
     answer = 422
-    fireEvent.click(screen.getByRole('button', { name: '確かめ直す' }))
+    fireEvent.click(screen.getByRole('button', { name: '再確認' }))
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull())
   })
 
