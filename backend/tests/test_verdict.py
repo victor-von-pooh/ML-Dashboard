@@ -140,7 +140,7 @@ def test_classification_levels() -> None:
     assert bad.level == "bad"
     assert bad.title == "比べる相手を明らかに下回りました"
     assert bad.text == (
-        "確認用の 12 行で正解率 41.7% (5/12). いつも「no」と答えるだけで "
+        "検証用の 12 行で正解率 41.7% (5/12). いつも「no」と答えるだけで "
         "75.0% 当たります."
     )
     assert bad.chance == "この差が偶然で起きる見込み: 50 回に 1 回ほど"
@@ -301,7 +301,7 @@ def test_verdict_from_rows() -> None:
 
 def test_verdict_split_choice() -> None:
     """
-    テスト用を先に, 無ければ確認用を使い, 学習用では判定しないことを
+    テスト用を先に, 無ければ検証用を使い, 学習用では判定しないことを
     確かめる関数
 
     Parameters
