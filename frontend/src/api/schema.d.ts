@@ -137,8 +137,8 @@ export interface paths {
          *     progress: StageProgress
          *         state (skip, blocked, running, stale, done, none), summary,
          *         back (blocked と stale で problem, data, model. 他は None),
-         *         next (none と stale での次の 1 手 (label, detail, path).
-         *         他は None)
+         *         next (none と stale での次の 1 手 (label, detail, path). 最も
+         *         新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)
          *
          *     Raises
          *     ----------
