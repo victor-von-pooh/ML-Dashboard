@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
+from ml_dashboard.core.jobs import Job
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     History,
@@ -378,6 +379,42 @@ def job_is_running(request: Request, place: Path) -> bool:
     return running
 
 
+def latest_job(request: Request, place: Path) -> Optional[Job]:
+    """
+    登録したプロジェクトの, 最も新しく起動した学習のジョブを返す関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    place: Path
+        学習のプロジェクトの場所 (登録していなければジョブは無い)
+
+    Returns
+    ----------
+    job: Optional[Job]
+        起動の時刻が最も新しいジョブ (無ければ None)
+    """
+    # job_is_running と同じく job.json を読むだけ (GET で保存しないため)
+    projects = {
+        item.id for item in get_store(request).load()
+        if Path(item.path) == place
+    }
+    if not projects:
+        return None
+    manager = request.app.state.jobs
+    found = [
+        job for job in (
+            manager.load(path.parent.name)
+            for path in manager.jobs_dir.glob("*/job.json")
+        )
+        if job is not None and job.project_id in projects
+    ]
+    latest = max(found, key=lambda job: job.created_at, default=None)
+
+    return latest
+
+
 def registered_project(request: Request, place: Path) -> Optional[Project]:
     """
     学習のプロジェクトの場所を登録したプロジェクトを返す関数
@@ -426,8 +463,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
     progress: StageProgress
         state (skip, blocked, running, stale, done, none), summary,
         back (blocked と stale で problem, data, model. 他は None),
-        next (none と stale での次の 1 手 (label, detail, path).
-        他は None)
+        next (none と stale での次の 1 手 (label, detail, path). 最も
+        新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)
 
     Raises
     ----------
@@ -452,7 +489,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
     try:
         result = progress_of(
             found, lambda place: job_is_running(request, place),
-            lambda place: registered_project(request, place)
+            lambda place: registered_project(request, place),
+            lambda place: latest_job(request, place)
         )
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error

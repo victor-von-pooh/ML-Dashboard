@@ -9,10 +9,12 @@ import {
   useAddProject,
   useCreateBatch,
   useCreateJob,
+  useEnvironmentJob,
   useMoveProject,
   useNotifyJobEnd,
   useRemoveProject,
   useRerunJob,
+  useStartEnvironmentJob,
 } from './hooks'
 
 /** 渡した API の一部と殻とのやり取りで包む */
@@ -81,6 +83,12 @@ describe('成功したときだけ onProgressChange を 1 度呼ぶ', () => {
       run: (m: ReturnType<typeof useCreateBatch>) =>
         m.mutateAsync({ script: 'train.py' } as Parameters<typeof m.mutateAsync>[0]),
     },
+    {
+      name: '環境のジョブを始める',
+      key: 'startEnvironmentJob',
+      use: () => useStartEnvironmentJob('p1'),
+      run: (m: ReturnType<typeof useStartEnvironmentJob>) => m.mutateAsync([['uv', 'sync']]),
+    },
   ] as const
 
   it.each(cases)('$name', async ({ key, use, run }) => {
@@ -147,6 +155,43 @@ describe('useNotifyJobEnd', () => {
       [job('old', 'finished'), job('a', 'running')],
       [job('old', 'finished'), job('a', 'running')],
     ])
+    await next()
+    expect(onProgressChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('useEnvironmentJob', () => {
+  /** 環境のジョブの状態を差し替えながら, 読み直させる */
+  async function run(states: ('running' | 'finished')[]) {
+    let index = 0
+    const { wrapper, onProgressChange, client } = setup({
+      getEnvironmentJob: async () => ({ status: states[Math.min(index, states.length - 1)] }),
+    })
+    renderHook(() => useEnvironmentJob('p1'), { wrapper })
+    await waitFor(() =>
+      expect(client.getQueryData(['projects', 'p1', 'environment'])).toBeDefined(),
+    )
+    await act(async () => {})
+    const next = async () => {
+      index += 1
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ['projects', 'p1', 'environment'] })
+      })
+    }
+    return { onProgressChange, next }
+  }
+
+  it('動いていたジョブが終わったときに 1 度だけ呼ぶ', async () => {
+    const { onProgressChange, next } = await run(['running', 'finished', 'finished'])
+    expect(onProgressChange).not.toHaveBeenCalled()
+    await next()
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
+    await next()
+    expect(onProgressChange).toHaveBeenCalledTimes(1)
+  })
+
+  it('最初から終わっているジョブでは呼ばない', async () => {
+    const { onProgressChange, next } = await run(['finished', 'finished'])
     await next()
     expect(onProgressChange).not.toHaveBeenCalled()
   })

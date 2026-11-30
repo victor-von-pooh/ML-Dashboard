@@ -11,6 +11,7 @@ import re
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
 import yaml
 from omegaconf import OmegaConf
@@ -23,6 +24,7 @@ from ml_dashboard.core.environment import (
     read_model_target,
     target_python,
 )
+from ml_dashboard.core.jobs import Job
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import matches_current
 from ml_dashboard.core.models import NextStep, StageProgress
@@ -361,8 +363,33 @@ def stale_progress(
     return StageProgress(state="done", summary=summary)
 
 
+def job_failed(job: Optional[Job]) -> bool:
+    """
+    ジョブが失敗して終わったか (終了コードが 0 でない) を返す関数
+
+    Parameters
+    ----------
+    job: Optional[Job]
+        ジョブ (無ければ None)
+
+    Returns
+    ----------
+    failed: bool
+        終わったジョブの終了コードが 0 でなく, 中断を要求していなければ
+        True (中断は利用者が止めた物なので失敗に数えない)
+    """
+    failed = (
+        job is not None and job.status == "finished"
+        and job.return_code is not None and job.return_code != 0
+        and not job.stop_requested
+    )
+
+    return failed
+
+
 def next_step(
-    progress: StageProgress, project: Optional[Project]
+    progress: StageProgress, project: Optional[Project],
+    latest: Optional[Job] = None
 ) -> Optional[NextStep]:
     """
     none と stale の進みに, 段階の中で利用者が次に押す物を決める関数
@@ -373,6 +400,8 @@ def next_step(
         決めた進み (state と back)
     project: Optional[Project]
         記録した場所を登録したプロジェクト (登録していなければ None)
+    latest: Optional[Job] = None
+        そのプロジェクトの最も新しいジョブ (無ければ None)
 
     Returns
     ----------
@@ -399,6 +428,23 @@ def next_step(
             path=f"/projects/{project.id}"
         )
 
+    # 最も新しいジョブが失敗していれば, 誤りを確かめられる実験の画面
+    # (実験の前に止まったならジョブの画面) へ. 起動し直すだけでは同じ
+    # 誤りで止まるため
+    if job_failed(latest):
+        assert latest is not None
+        where = (
+            f"/projects/{latest.project_id}/runs/"
+            f"{quote(latest.run_id, safe='/')}"
+            if latest.run_id else f"/jobs/{latest.id}"
+        )
+        return NextStep(
+            label="失敗した学習を確かめる",
+            detail="前の学習が失敗しました. 実験の記録の誤りを確かめてから"
+            "学習し直します",
+            path=where
+        )
+
     # 起動の画面 (今の config. 実験の設定の写しで起動し直さない)
     path = f"/projects/{project.id}/launch"
     if progress.state == "none":
@@ -416,7 +462,8 @@ def next_step(
 
 def progress_of(
     problem: dict[str, Any], running: Callable[[Path], bool],
-    registered: Callable[[Path], Optional[Project]]
+    registered: Callable[[Path], Optional[Project]],
+    latest: Callable[[Path], Optional[Job]]
 ) -> StageProgress:
     """
     問題の設定と記録した学習のプロジェクトの様子から, 学習・評価の段階の
@@ -432,6 +479,9 @@ def progress_of(
     registered: Callable[[Path], Optional[Project]]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトを
         返す関数 (登録していなければ None)
+    latest: Callable[[Path], Optional[Job]]
+        学習のプロジェクトの場所から, その場所を登録したプロジェクトの
+        最も新しいジョブを返す関数 (無ければ None)
 
     Returns
     ----------
@@ -473,6 +523,6 @@ def progress_of(
         )
 
     progress = stale_progress(place, cfg, needs)
-    progress.next = next_step(progress, registered(place))
+    progress.next = next_step(progress, registered(place), latest(place))
 
     return progress

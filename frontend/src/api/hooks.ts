@@ -556,10 +556,14 @@ export function useReadiness(projectId: string) {
   })
 }
 
-/** 環境のジョブ. 動いている間は出力を読み直し, 終わったら準備と Python を読み直す */
+/**
+ * 環境のジョブ. 動いている間は出力を読み直し, 終わったら準備と Python を読み直して,
+ * 殻に進みを読み直してもらう (環境の有無は次の 1 手を変えるため)
+ */
 export function useEnvironmentJob(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   const query = useQuery({
     queryKey: keys.environment(projectId),
     queryFn: () => api.getEnvironmentJob(projectId),
@@ -575,19 +579,24 @@ export function useEnvironmentJob(projectId: string) {
       void client.invalidateQueries({ queryKey: keys.project(projectId), exact: true })
       void client.invalidateQueries({ queryKey: keys.requirements(projectId) })
       void client.invalidateQueries({ queryKey: ['projects', projectId, 'requires'] })
+      onProgressChange()
     }
     previous.current = status
-  }, [status, projectId, client])
+  }, [status, projectId, client, onProgressChange])
   return query
 }
 
-/** 確かめたコマンドで環境のジョブを始める */
+/** 確かめたコマンドで環境のジョブを始める (始めたら殻に進みを読み直してもらう) */
 export function useStartEnvironmentJob(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
+  const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: (commands: string[][]) => api.startEnvironmentJob(projectId, commands),
-    onSuccess: (job) => client.setQueryData(keys.environment(projectId), job),
+    onSuccess: (job) => {
+      client.setQueryData(keys.environment(projectId), job)
+      onProgressChange()
+    },
   })
 }
 

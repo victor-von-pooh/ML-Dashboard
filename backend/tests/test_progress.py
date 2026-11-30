@@ -513,6 +513,81 @@ def test_next(
     assert get(client)["next"]["label"] == "環境を作る"
 
 
+def test_next_failed_job(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    最も新しいジョブが失敗していれば, 状態を変えずに次の 1 手をその実験
+    かジョブの画面へ向けることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.jobs import Job, now_iso
+
+    from conftest import api_app
+
+    put_problem(pathfinder_home, project)
+    project_id = register(client, project)
+    python = project / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("")
+    manager = api_app(client).state.jobs
+
+    def add(
+        created_at: str, return_code: Optional[int],
+        run_id: Optional[str] = None, stop_requested: bool = False
+    ) -> str:
+        job = Job(
+            id=manager.create(), project_id=project_id, script="train.py",
+            config="c.yaml", created_at=created_at, pid=None,
+            status="finished", return_code=return_code, run_id=run_id,
+            finished_at=now_iso(), stop_requested=stop_requested
+        )
+        manager.save(job)
+        return job.id
+
+    # 実験の前に止まった (実験が無い) なら, ジョブの画面
+    failed = add("2026-11-08T10:00:00+09:00", 1)
+    body = get(client)
+    assert body["state"] == "none"
+    assert body["next"] == {
+        "label": "失敗した学習を確かめる",
+        "detail": "前の学習が失敗しました. 実験の記録の誤りを確かめてから"
+        "学習し直します",
+        "path": f"/jobs/{failed}",
+    }
+
+    # 実験があれば, その実験の画面
+    add("2026-11-08T11:00:00+09:00", 2, run_id="demo/2026-11-08/11-00-00")
+    assert get(client)["next"]["path"] == (
+        f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
+    )
+
+    # 利用者が中断した物は失敗に数えない
+    add("2026-11-08T12:00:00+09:00", -2, stop_requested=True)
+    launch = f"/projects/{project_id}/launch"
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+
+    # 最も新しいジョブが成功していれば, 前の失敗は案内しない
+    add("2026-11-08T13:00:00+09:00", 1)
+    assert get(client)["next"]["label"] == "失敗した学習を確かめる"
+    add("2026-11-08T14:00:00+09:00", 0)
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始する", launch)
+
+
 def test_next_other_environment(
     client: TestClient, project: Path, pathfinder_home: Path,
     tmp_path: Path
