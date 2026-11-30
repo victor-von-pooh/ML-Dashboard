@@ -482,6 +482,10 @@ def test_next(
     assert (step["label"], step["path"]) == (
         "環境を作る", f"/projects/{project_id}"
     )
+    assert step["detail"] == (
+        "学習に使う環境がまだありません. "
+        "「環境を作る」の後に「実行する」で始めます"
+    )
     assert ".venv" not in step["detail"]
 
     # 環境があれば起動の画面

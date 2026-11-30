@@ -617,11 +617,14 @@ def next_step(
 
     # 作れる環境 (プロジェクトの .venv) が無ければ, 学習の準備の欄で作る.
     # Python のファイルの有無だけを見る (殻が何度も読み直す GET を軽く
-    # 保つため)
+    # 保つため). ボタンの後にコマンドを確かめる「実行する」があるため,
+    # detail でその 2 段目を伝える
     python, managed = target_python(project)
     if managed and not Path(python).is_file():
         return NextStep(
-            label="環境を作る", detail="学習に使う環境がまだありません",
+            label="環境を作る",
+            detail="学習に使う環境がまだありません. "
+            "「環境を作る」の後に「実行する」で始めます",
             path=f"/projects/{project.id}"
         )
 
