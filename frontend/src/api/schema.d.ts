@@ -1756,6 +1756,15 @@ export interface components {
             /** Default Spec */
             default_spec?: string | null;
         };
+        /** NextStep */
+        NextStep: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+            /** Path */
+            path?: string | null;
+        };
         /** OptimizerInfo */
         OptimizerInfo: {
             /** Name */
@@ -2680,6 +2689,7 @@ export interface components {
             summary: string;
             /** Back */
             back?: ("problem" | "data" | "model") | null;
+            next?: components["schemas"]["NextStep"] | null;
         };
         /** StopRequest */
         StopRequest: {

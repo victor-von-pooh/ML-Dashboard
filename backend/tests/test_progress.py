@@ -224,6 +224,7 @@ def test_skip(
     monkeypatch.setattr(ml_quest, "stage_needs", lambda problem: needs)
     body = get(client)
     assert body["state"] == "skip" and body["back"] is None
+    assert body["next"] is None
 
     # 要否を読めない問題 (ValueError) は 422 の固定の文
     def fail(problem: dict[str, Any]) -> dict[str, Any]:
@@ -267,6 +268,7 @@ def test_blocked(
     put_problem(pathfinder_home, None)
     body = get(client)
     assert (body["state"], body["back"]) == ("blocked", "problem")
+    assert body["next"] is None
     put_problem(pathfinder_home, tmp_path / "none")
     assert get(client)["back"] == "problem"
     put_problem(pathfinder_home, project)
@@ -345,7 +347,8 @@ def test_running(
     job_id = manager.create()
     job.id = job_id
     manager.save(job)
-    assert get(client)["state"] == "running"
+    body = get(client)
+    assert body["state"] == "running" and body["next"] is None
     job.status = "finished"
     manager.save(job)
     assert get(client)["state"] == "none"
@@ -436,6 +439,78 @@ def test_done_stale(
     source["dataset"] = {"path": "dataset", "status": "missing"}
     (old / "source.yaml").write_text(yaml.safe_dump(source))
     assert get(client)["state"] == "done"
+
+
+def test_next(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    none と stale の次の 1 手 (登録, 環境, 起動, 学習し直し) と, done の
+    null を確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        置き場
+
+    Returns
+    ----------
+    None
+    """
+    put_problem(pathfinder_home, project)
+    set_config(
+        project, "data:\n  dataset: dataset\nmodel:\n  spec: m.yaml\n"
+    )
+    make_dataset(project, "a")
+    (project / "m.yaml").write_text("m1")
+
+    # 登録していなければ, 段階の頭で登録する
+    body = get(client)
+    assert body["state"] == "none"
+    assert body["next"] == {
+        "label": "登録して開く",
+        "detail": "学習のプロジェクトをまだ登録していません", "path": None
+    }
+
+    # 登録したが入れる先の環境が無ければ, プロジェクトの画面で作る
+    project_id = register(client, project)
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == (
+        "環境を作る", f"/projects/{project_id}"
+    )
+    assert ".venv" not in step["detail"]
+
+    # 環境があれば起動の画面
+    python = project / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("")
+    launch = f"/projects/{project_id}/launch"
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を始める", launch)
+
+    # 完了した実験が新しければ次の 1 手は無い
+    old = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    finish(old, model=sha("m1"), dataset=sha("a"))
+    body = get(client)
+    assert body["state"] == "done" and body["next"] is None
+
+    # 古ければ同じ起動の画面で学習し直す (理由は変わった物)
+    (project / "m.yaml").write_text("m2")
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習し直す", launch)
+    assert "モデルの定義" in step["detail"]
+    make_dataset(project, "b")
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習し直す", launch)
+    assert "データセット" in step["detail"]
+
+    # 環境が無くなれば, 学習し直す前に作る
+    python.unlink()
+    assert get(client)["next"]["label"] == "環境を作る"
 
 
 @pytest.mark.parametrize("name", [

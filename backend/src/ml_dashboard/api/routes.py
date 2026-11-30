@@ -378,6 +378,31 @@ def job_is_running(request: Request, place: Path) -> bool:
     return running
 
 
+def registered_project(request: Request, place: Path) -> Optional[Project]:
+    """
+    学習のプロジェクトの場所を登録したプロジェクトを返す関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    place: Path
+        学習のプロジェクトの場所
+
+    Returns
+    ----------
+    project: Optional[Project]
+        その場所を登録したプロジェクト (選んだ問題の欄の開く先と同じ
+        対応. 登録していなければ None)
+    """
+    projects = {
+        project.path: project for project in get_store(request).load()
+    }
+    project = projects.get(str(place))
+
+    return project
+
+
 @router.get(
     "/progress",
     responses={
@@ -424,7 +449,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         ) from error
     try:
         result = progress_of(
-            found, lambda place: job_is_running(request, place)
+            found, lambda place: job_is_running(request, place),
+            lambda place: registered_project(request, place)
         )
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error

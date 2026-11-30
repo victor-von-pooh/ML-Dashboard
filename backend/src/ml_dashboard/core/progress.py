@@ -21,10 +21,11 @@ from ml_dashboard.core.environment import (
     model_target_ready,
     read_config_path,
     read_model_target,
+    target_python,
 )
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import matches_current
-from ml_dashboard.core.models import StageProgress
+from ml_dashboard.core.models import NextStep, StageProgress
 from ml_dashboard.core.problems import (
     PROBLEM_FILE,
     PROBLEM_VERSION,
@@ -32,6 +33,7 @@ from ml_dashboard.core.problems import (
 )
 from ml_dashboard.core.projects import (
     DEFAULT_CONFIG,
+    Project,
     get_output_dirs,
     is_project_dir,
 )
@@ -359,8 +361,62 @@ def stale_progress(
     return StageProgress(state="done", summary=summary)
 
 
+def next_step(
+    progress: StageProgress, project: Optional[Project]
+) -> Optional[NextStep]:
+    """
+    none と stale の進みに, 段階の中で利用者が次に押す物を決める関数
+
+    Parameters
+    ----------
+    progress: StageProgress
+        決めた進み (state と back)
+    project: Optional[Project]
+        記録した場所を登録したプロジェクト (登録していなければ None)
+
+    Returns
+    ----------
+    step: Optional[NextStep]
+        次の 1 手. none と stale 以外は None
+    """
+    if progress.state not in ("none", "stale"):
+        return None
+
+    # 登録していなければ, 段階の頭の選んだ問題の欄で登録する
+    if project is None:
+        return NextStep(
+            label="登録して開く",
+            detail="学習のプロジェクトをまだ登録していません"
+        )
+
+    # 作れる環境 (プロジェクトの .venv) が無ければ, 学習の準備の欄で作る.
+    # Python のファイルの有無だけを見る (殻が何度も読み直す GET を軽く
+    # 保つため)
+    python, managed = target_python(project)
+    if managed and not Path(python).is_file():
+        return NextStep(
+            label="環境を作る", detail="学習に使う環境がまだありません",
+            path=f"/projects/{project.id}"
+        )
+
+    # 起動の画面 (今の config. 実験の設定の写しで起動し直さない)
+    path = f"/projects/{project.id}/launch"
+    if progress.state == "none":
+        return NextStep(
+            label="学習を始める",
+            detail="前提がそろい, 完了した実験がまだありません", path=path
+        )
+    changed = "データセット" if progress.back == "data" else "モデルの定義"
+
+    return NextStep(
+        label="学習し直す",
+        detail=f"最新の実験の後に{changed}が変わりました", path=path
+    )
+
+
 def progress_of(
-    problem: dict[str, Any], running: Callable[[Path], bool]
+    problem: dict[str, Any], running: Callable[[Path], bool],
+    registered: Callable[[Path], Optional[Project]]
 ) -> StageProgress:
     """
     問題の設定と記録した学習のプロジェクトの様子から, 学習・評価の段階の
@@ -373,11 +429,14 @@ def progress_of(
     running: Callable[[Path], bool]
         学習のプロジェクトの場所から, 学習のジョブが実行中か後の処理中か
         を返す関数
+    registered: Callable[[Path], Optional[Project]]
+        学習のプロジェクトの場所から, その場所を登録したプロジェクトを
+        返す関数 (登録していなければ None)
 
     Returns
     ----------
     progress: StageProgress
-        state, summary, back
+        state, summary, back, next
     """
     # 要らない問題を先に判定 (前提が足りなくても進める物が無いため)
     needs = stage_needs_of(problem)
@@ -413,4 +472,7 @@ def progress_of(
             state="running", summary="学習が実行中か, 学習の後の処理中です"
         )
 
-    return stale_progress(place, cfg, needs)
+    progress = stale_progress(place, cfg, needs)
+    progress.next = next_step(progress, registered(place))
+
+    return progress

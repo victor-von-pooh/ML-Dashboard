@@ -3345,6 +3345,35 @@
         "type": "object",
         "title": "ModelSpecList"
       },
+      "NextStep": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "detail"
+        ],
+        "title": "NextStep"
+      },
       "OptimizerInfo": {
         "properties": {
           "name": {
@@ -6604,6 +6633,16 @@
               }
             ],
             "title": "Back"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextStep"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
