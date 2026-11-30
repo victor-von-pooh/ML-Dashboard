@@ -61,13 +61,23 @@ class RecordedProjects(BaseModel):
     error: Optional[str] = None
 
 
+class NextStep(BaseModel):
+    # 段階の中で利用者が次に押す物. label は押すボタンの文に近い句,
+    # detail は理由の 1 行, path は段階の経路の頭からの行き先 (頭なら None)
+    label: str
+    detail: str
+    path: Optional[str] = None
+
+
 class StageProgress(BaseModel):
     # 学習・評価の段階の進み (殻の段階の並びに出す). state は skip,
     # blocked, running, stale, done, none. back は blocked と stale で
-    # 戻る段階の鍵 (problem, data, model. 他は None)
+    # 戻る段階の鍵 (problem, data, model. 他は None). next は none と
+    # stale での次の 1 手 (他は None)
     state: Literal["skip", "blocked", "running", "stale", "done", "none"]
     summary: str
     back: Optional[Literal["problem", "data", "model"]] = None
+    next: Optional[NextStep] = None
 
 
 class ProblemProject(BaseModel):

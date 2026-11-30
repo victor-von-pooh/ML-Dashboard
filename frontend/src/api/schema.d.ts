@@ -136,7 +136,9 @@ export interface paths {
          *     ----------
          *     progress: StageProgress
          *         state (skip, blocked, running, stale, done, none), summary,
-         *         back (blocked と stale で problem, data, model. 他は None)
+         *         back (blocked と stale で problem, data, model. 他は None),
+         *         next (none と stale での次の 1 手 (label, detail, path).
+         *         他は None)
          *
          *     Raises
          *     ----------
@@ -1756,6 +1758,15 @@ export interface components {
             /** Default Spec */
             default_spec?: string | null;
         };
+        /** NextStep */
+        NextStep: {
+            /** Label */
+            label: string;
+            /** Detail */
+            detail: string;
+            /** Path */
+            path?: string | null;
+        };
         /** OptimizerInfo */
         OptimizerInfo: {
             /** Name */
@@ -2680,6 +2691,7 @@ export interface components {
             summary: string;
             /** Back */
             back?: ("problem" | "data" | "model") | null;
+            next?: components["schemas"]["NextStep"] | null;
         };
         /** StopRequest */
         StopRequest: {
