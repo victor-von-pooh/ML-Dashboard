@@ -1,4 +1,5 @@
 import json
+import logging
 import math
 import os
 import re
@@ -48,6 +49,8 @@ from ml_dashboard.core.verdict import (
     unknown,
     verdict_of,
 )
+
+LOGGER = logging.getLogger(__name__)
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終え方の並びと,
 # 守りの結果ごとの数の列 (ML-Found の docs/DESIGN.md の「守り付きの評価」)
@@ -1833,10 +1836,36 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=verdict_of(evaluations)
+        verdict=safe_verdict(evaluations)
     )
 
     return results
+
+
+def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
+    """
+    評価から判定し, 思わない誤りでは判定できないにする関数
+
+    判定は補助の情報なので, どんな誤りでも実験の画面と進みの応答を止めず,
+    警告のログだけに残す
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    verdict: Verdict
+        判定. 誤りなら「評価を読めませんでした」の判定できない
+    """
+    try:
+        verdict = verdict_of(evaluations)
+    except Exception:
+        LOGGER.warning("実験の判定を求められません", exc_info=True)
+        verdict = unknown(UNREADABLE)
+
+    return verdict
 
 
 class SampleCloudError(Exception):
@@ -2059,6 +2088,6 @@ def read_verdict(run_dir: Path) -> Verdict:
             to_evaluation(data) for _, data in checked
         ) if evaluation is not None
     ]
-    verdict = verdict_of(evaluations)
+    verdict = safe_verdict(evaluations)
 
     return verdict

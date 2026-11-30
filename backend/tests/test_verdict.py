@@ -5,13 +5,17 @@ import pytest
 from fastapi.testclient import TestClient
 from test_evaluation_summary import write_evaluation
 
+from ml_dashboard.core import results
 from ml_dashboard.core.models import Evaluation
 from ml_dashboard.core.results import read_verdict
 from ml_dashboard.core.verdict import (
     BAD_SHAPE,
+    MAX_ROWS,
     NO_DIFFERENCE,
     NO_ROWS,
     NOT_RECORDED,
+    TOO_LARGE,
+    UNREADABLE,
     binomial_tails,
     chance_line,
     chance_text,
@@ -227,6 +231,39 @@ def test_regression_levels() -> None:
     assert judge_regression(5, 0, 0, "test").reason == NO_DIFFERENCE
 
 
+
+def test_too_many_rows() -> None:
+    """
+    行の数の上限 (ちょうど上限は判定し, 超えれば大きすぎる) を確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    # ちょうど上限の行は判定する
+    at_limit = judge_classification(MAX_ROWS, MAX_ROWS // 2, MAX_ROWS // 2,
+                                    "test")
+    assert at_limit.level == "unclear"
+
+    # 上限を超える行は分類も回帰も判定しない
+    over = judge_classification(MAX_ROWS + 1, 0, 0, "test")
+    assert over.level == "unknown" and over.reason == TOO_LARGE
+    assert judge_regression(MAX_ROWS + 1, 1, 0, "test").reason == TOO_LARGE
+
+    # 極端に大きい数 (lgamma が溢れる大きさ) も評価の行から判定しない
+    huge = 10 ** 400
+    rows = (
+        {"rows": huge, "correct": 1, "trivial_correct": 1},
+        {"rows": huge, "correct": huge, "trivial_correct": 1},
+        {"rows": huge, "better_rows": huge, "worse_rows": 0},
+    )
+    for row in rows:
+        assert verdict_from_row(row, "test").reason == TOO_LARGE
+
 def test_verdict_from_rows() -> None:
     """
     評価の 1 行の形の確かめと, 分類と回帰の見分けを確かめる関数
@@ -332,3 +369,48 @@ def test_results_verdict(client: TestClient, project_dir: Path) -> None:
     assert verdict["split"] == "test"
     assert verdict["p_value"] == pytest.approx(0.0142527818679)
     assert read_verdict(run_dir).level == "bad"
+
+
+def test_results_verdict_errors(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    極端に大きい行の数を判定しないことと, 判定の思わない誤りで実験の
+    任意のファイルの API が 500 にならないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    # lgamma が溢れる大きさの行の数は, 大きすぎるとして判定しない
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 10 ** 400, "correct": 1, "trivial_correct": 1}],
+        baseline="いつも一番多い答え"
+    )
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.json()["verdict"]["reason"] == TOO_LARGE
+    assert read_verdict(run_dir).reason == TOO_LARGE
+
+    # 判定の思わない誤りは, 判定できないにする
+    def broken(*_: Any) -> None:
+        raise OverflowError
+
+    monkeypatch.setattr(results, "verdict_of", broken)
+    response = client.get(url)
+    assert response.status_code == 200
+    assert response.json()["verdict"]["reason"] == UNREADABLE
+    assert read_verdict(run_dir).reason == UNREADABLE
