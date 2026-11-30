@@ -38,6 +38,11 @@ BAD_SHAPE = "判定に使う数の形が違います"
 NO_ROWS = "評価の行が 0 行です"
 NO_DIFFERENCE = "全ての行で誤差が同じです"
 UNREADABLE = "評価を読めませんでした"
+TOO_LARGE = "判定に使う数が大きすぎます"
+
+# 判定する行の数の上限 (大きすぎる数は lgamma が溢れ, 計算も遅く, 相手の
+# 割合の丸めで誤った判定になるため)
+MAX_ROWS = 10 ** 9
 
 
 def log_pmf(i: int, n: int, p: float) -> float:
@@ -316,11 +321,14 @@ def judge_classification(
     Returns
     ----------
     verdict: Verdict
-        二項分布 B(n, k0 / n) で k を比べた判定. n が 0 なら判定できない
+        二項分布 B(n, k0 / n) で k を比べた判定. n が 0 か MAX_ROWS を
+        超えれば判定できない
     """
-    # 行の無い評価の除外
+    # 行の無い評価と, 行の多すぎる評価の除外
     if n <= 0:
         return unknown(NO_ROWS)
+    if n > MAX_ROWS:
+        return unknown(TOO_LARGE)
 
     # 相手の正解率 p0 に対する当たりの数の片側の確率
     p0 = k0 / n
@@ -371,11 +379,14 @@ def judge_regression(
     ----------
     verdict: Verdict
         差のある行のうち better を B(better + worse, 0.5) で比べた判定.
-        行が無いか差のある行が無ければ判定できない
+        行が無いか, 差のある行が無いか, 行が MAX_ROWS を超えれば判定
+        できない
     """
-    # 行か差のある行の無い評価の除外
+    # 行か差のある行の無い評価と, 行の多すぎる評価の除外
     if n <= 0:
         return unknown(NO_ROWS)
+    if n > MAX_ROWS:
+        return unknown(TOO_LARGE)
     m = better + worse
     if m <= 0:
         return unknown(NO_DIFFERENCE)
