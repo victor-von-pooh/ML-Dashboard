@@ -35,7 +35,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(note.getByText('0.8', { exact: true })).toBeVisible()
   await expect(note.getByText('発注の数の上限 (ガードレール指標)', { exact: true })).toBeVisible()
   await expect(note.getByText('60', { exact: true })).toBeVisible()
-  await expect(note.getByText(/売れる数を在庫の数 \+ 発注の数として/)).toBeVisible()
+  await expect(note.getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeVisible()
 
   // 需要の誤差と発注の数の損の比べ (損の比は % で書く)
   const table = page.locator('section').filter({ hasText: 'demand_test' }).filter({
@@ -117,7 +117,7 @@ test('一覧と比較で, テスト用の需要の誤差と発注の数の損の
   await expect(evaluations.getByRole('columnheader', { name: /発注の数の損の差/ })).toContainText(
     '(大きいほど良い)',
   )
-  await expect(evaluations.locator('[title*="100 % は変わりません"]').first()).toBeVisible()
+  await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
   // 比較では発注の数の損の比の見出しで良い順 (小さい順) に並べる
   await ratio.getByRole('button').click()
   await expect(ratio).toHaveAttribute('aria-sort', 'ascending')

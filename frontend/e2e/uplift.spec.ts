@@ -71,7 +71,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(curve.getByText('Qini の曲線', { exact: true })).toBeVisible()
   await expect(
     curve.getByRole('img', {
-      name: 'qini_curve_test の曲線 (横軸 fraction. 系列: Qini の値 (qini), でたらめに配る線 (random))',
+      name: 'qini_curve_test の曲線 (横軸 fraction. 系列: Qini の値 (qini), ランダムに割り当てた場合の線 (random))',
     }),
   ).toBeVisible()
 })

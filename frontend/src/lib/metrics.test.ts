@@ -387,12 +387,14 @@ describe('指標の良い向き', () => {
     expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置群の行の数')
     expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照群の行の数')
     expect(metricLabel('k', 'uplift_test')?.label).toBe('上位の割合 K')
-    expect(metricNote('qini', 'uplift_test')).toMatch(/^Qini の係数 \(.*0 はでたらめに配るのと同じ/)
+    expect(metricNote('qini', 'uplift_test')).toMatch(
+      /^Qini の係数 \(.*0 はランダムに割り当てた場合と同じ/,
+    )
     expect(metricLabel('uplift_at_k', 'uplift_test')?.label).toBe('上位 K 割の効果の差')
     expect(metricLabel('effect', 'uplift_test')?.label).toBe('全体の効果の差')
     // Qini の曲線の qini は係数でなく曲線の値
     expect(metricLabel('qini', 'qini_curve_test')?.label).toBe('Qini の値')
-    expect(metricLabel('random', 'qini_curve_test')?.label).toBe('でたらめに配る線')
+    expect(metricLabel('random', 'qini_curve_test')?.label).toBe('ランダムに割り当てた場合の線')
     expect(metricLabel('fraction', 'qini_curve_valid')?.label).toBe('上位の行の割合')
     // qini_curve_test を uplift_<分割> と, uplift_test_extra を uplift_<分割> と取り違えない
     expect(metricLabel('treated', 'qini_curve_test')).toBeNull()
@@ -440,7 +442,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('分位点の損失の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')
     expect(metricLabel('order_cost_saving', 'demand_test')?.label).toBe('発注の数の損の差')
-    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変わりません/)
+    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変化なし/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
     expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('分位点の損失')
     // demand_levels_test は demand_<分割> の列の名前を引かない

@@ -111,7 +111,7 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   await expect(
     evaluations.getByRole('columnheader', { name: /売れた数の平均絶対誤差/ }),
   ).toContainText('(小さいほど良い)')
-  await expect(evaluations.locator('[title*="100 % は変わりません"]').first()).toBeVisible()
+  await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
   // 比較では見込みの利益の比の見出しで良い順 (大きい順) に並べる
   await ratio.getByRole('button').click()
   await expect(ratio).toHaveAttribute('aria-sort', 'descending')

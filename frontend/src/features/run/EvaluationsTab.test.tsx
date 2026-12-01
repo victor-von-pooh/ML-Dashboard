@@ -562,7 +562,7 @@ describe('EvaluationsTab', () => {
       expect(
         within(note).getByText('発注の数の上限 (ガードレール指標)').nextSibling,
       ).toHaveTextContent('60')
-      expect(within(note).getByText(/売れる数を在庫の数 \+ 発注の数として/)).toBeInTheDocument()
+      expect(within(note).getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeInTheDocument()
       expect(screen.getByText('需要の予測の誤差と発注の数の損')).toBeInTheDocument()
       expect(screen.getByText('水準ごとの分位点の損失')).toBeInTheDocument()
       const [summary, perLevel] = screen.getAllByRole('table')
