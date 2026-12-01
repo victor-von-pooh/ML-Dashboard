@@ -305,15 +305,15 @@ const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
 // 異常の検知 (ML-Quest の異常の検知の骨組み) の評価の列の日本語の名前. 名前の後ろの
 // 分割は _ を含まない名前 (anomaly_scores_test を anomaly_<分割> と取り違えないため)
 const ANOMALY_SCORE: MetricLabel = {
-  label: '異常の度合い',
+  label: '異常スコア',
   note: '大きいほど学習用の正常の行から外れています',
 }
 const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
     /^anomaly_scores_[^_]+$/,
-    '度合いの分布',
+    '異常スコアの分布',
     {
-      quantile: { label: '分位', note: '0 から 1. 0.95 は度合いの低い方から 95 % の位置' },
+      quantile: { label: '分位', note: '0 から 1. 0.95 は異常スコアの低い方から 95 % の位置' },
       score: ANOMALY_SCORE,
     },
   ],
@@ -321,12 +321,12 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     /^anomaly_top_[^_]+$/,
     '上位の行の要約',
     {
-      rank: { label: '順位', note: '度合いの高い順' },
+      rank: { label: '順位', note: '異常スコアの高い順' },
       score: ANOMALY_SCORE,
-      column: { label: '最も外れた列', note: '度合いのうち最も大きい分の列' },
+      column: { label: '最も外れた列', note: '異常スコアのうち最も大きい分の列' },
       column_share: {
         label: 'その列が占める割合',
-        note: '度合いのうち最も外れた列が占める割合. 0 から 1',
+        note: '異常スコアのうち最も外れた列が占める割合. 0 から 1',
       },
     },
   ],
@@ -339,11 +339,11 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       k: { label: '上位の件数 K', note: '上位 K 件の適合率の K' },
       precision_at_k: {
         label: '上位 K 件の適合率',
-        note: '度合いの高い K 行のうち異常の行の割合. 異常の割合が小さいと低く出ます',
+        note: '異常スコアの高い K 行のうち異常の行の割合. 異常の割合が小さいと低く出ます',
       },
       average_precision: {
         label: 'PR-AUC',
-        note: '度合いの順に並べた適合率と再現率の曲線の下の面積. 異常の行を上位に並べられているほど 1 に近く, ランダムな順では異常の割合',
+        note: '異常スコアの順に並べた適合率と再現率の曲線の下の面積. 異常の行を上位に並べられているほど 1 に近く, ランダムな順では異常の割合',
       },
     },
   ],

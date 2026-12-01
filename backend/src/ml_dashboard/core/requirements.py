@@ -636,7 +636,7 @@ def describe_missing(status: RequiresStatus) -> str:
     parts = []
     if absent:
         names = ", ".join(item.name for item in absent)
-        parts.append(f"{names} が入っていません")
+        parts.append(f"{names} がインストールされていません")
     if old:
         names = ", ".join(item.name for item in old)
         details = "; ".join(describe_old_version(item) for item in old)

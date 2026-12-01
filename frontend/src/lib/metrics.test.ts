@@ -359,7 +359,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('average_precision', 'anomaly_test')?.label).toBe('PR-AUC')
     // 度合いの分布と上位の行の要約の score は異常の度合い
     expect(metricLabel('quantile', 'anomaly_scores_test')?.label).toBe('分位')
-    expect(metricLabel('score', 'anomaly_scores_test')?.label).toBe('異常の度合い')
+    expect(metricLabel('score', 'anomaly_scores_test')?.label).toBe('異常スコア')
     expect(metricLabel('column', 'anomaly_top_unlabeled')?.label).toBe('最も外れた列')
     expect(metricLabel('column_share', 'anomaly_top_test')?.label).toBe('その列が占める割合')
     // anomaly_scores_test を anomaly_<分割> と取り違えない
@@ -371,7 +371,7 @@ describe('指標の良い向き', () => {
     // 学習曲線の指標は評価の名前なしでも引く
     expect(metricLabel('valid/precision_at_k')?.label).toBe('上位 K 件の適合率')
     expect(evaluationTitle('anomaly_test')).toBe('上位 K 件の適合率と PR-AUC')
-    expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('度合いの分布')
+    expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('異常スコアの分布')
     expect(evaluationTitle('anomaly_top_valid')).toBe('上位の行の要約')
     expect(evaluationTitle('group_stability')).toBeNull()
     expect(isAnomalyEvaluation('anomaly_valid')).toBe(true)

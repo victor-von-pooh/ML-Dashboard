@@ -278,7 +278,7 @@ describe('EvaluationsTab', () => {
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '順位rank',
       'sensor_id',
-      '異常の度合いscore',
+      '異常スコアscore',
       '最も外れた列column',
       'その列が占める割合column_share',
     ])

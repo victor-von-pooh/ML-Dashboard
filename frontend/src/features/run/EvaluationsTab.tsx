@@ -213,7 +213,7 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
 
 // 異常の検知の度合いの決め方 (config の anomaly.score) の日本語の名前
 const ANOMALY_SCORES: Record<string, string> = {
-  autoencoder: '自己符号化器の再構成の誤差',
+  autoencoder: 'オートエンコーダーの再構成誤差',
   distance: '学習用の正常の行の中心からの距離',
 }
 
@@ -245,7 +245,7 @@ function anomalySettings(config: Record<string, unknown> | null | undefined): {
 function AnomalyNote({ config }: { config: Record<string, unknown> | null | undefined }) {
   const { score, k, capacity } = anomalySettings(config)
   const items: [string, string][] = [
-    ...(score ? [['度合いの決め方', score] as [string, string]] : []),
+    ...(score ? [['異常スコアの決め方', score] as [string, string]] : []),
     ...(k != null ? [['上位の件数 K', `${k} 件`] as [string, string]] : []),
     ...(capacity != null
       ? [['人が 1 回に確認する件数の上限', `${capacity} 件`] as [string, string]]
@@ -272,21 +272,21 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          度合い (異常の度合い) は行ごとの異常らしさで, 大きいほど学習用の正常の行から外れています.
+          異常スコアは行ごとの異常らしさで, 大きいほど学習用の正常の行から外れています.
           確率ではありません.
         </li>
         <li>
-          異常の行のある分割 (anomaly_&lt;分割&gt;) は, 度合いの高い K 行のうち異常の行の割合 (上位
-          K 件の適合率) と, 度合いの順の並びの良さ (PR-AUC) を出します. どちらも大きいほど良く,
-          異常の割合が小さいと上位 K 件の適合率は低く出ます.
+          異常の行のある分割 (anomaly_&lt;分割&gt;) は, 異常スコアの高い K 行のうち異常の行の割合
+          (上位 K 件の適合率) と, 異常スコアの順の並びの良さ (PR-AUC) を出します.
+          どちらも大きいほど良く, 異常の割合が小さいと上位 K 件の適合率は低く出ます.
         </li>
         <li>
-          異常の正解の無い分割は度合いの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
-          度合いの高い順の上位 K 行の要約 (anomaly_top_&lt;分割&gt;. 最も外れた列とその割合)
+          異常の正解の無い分割は異常スコアの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
+          異常スコアの高い順の上位 K 行の要約 (anomaly_top_&lt;分割&gt;. 最も外れた列とその割合)
           を出します. 一覧と比較の列にはならないので, ここで見ます.
         </li>
         <li>
-          推論の段階では, 度合いの高い順に人が 1 回に確認する件数の上限まで人の確認に回します.
+          推論の段階では, 異常スコアの高い順に人が 1 回に確認する件数の上限まで人の確認に回します.
         </li>
       </ul>
     </section>

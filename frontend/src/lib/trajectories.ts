@@ -61,9 +61,9 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
     },
     {
       key: 'per_decision',
-      label: '歩ごとの重点サンプリング',
+      label: 'ステップごとの重点サンプリング',
       value: estimate.per_decision,
-      note: '各歩の報酬に, その歩までの重みを掛けます',
+      note: '各ステップの報酬に, そのステップまでの重みを掛けます',
     },
     {
       key: 'behavior_value',

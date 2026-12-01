@@ -298,7 +298,7 @@ export function PolicyTab({
       <DeploymentNote />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="方策の推論パッケージ">
+        <Card title="方策パッケージ">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-ink-3">場所</dt>
             <dd className="font-mono text-xs">{policy.path}/</dd>

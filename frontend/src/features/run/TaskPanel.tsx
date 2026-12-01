@@ -128,7 +128,7 @@ export function TaskPanel({ task }: { task: RunTask }) {
   return (
     <Card title="何の実験か">
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Item label="受け持ち">{labelOf(ROLE_LABELS, task.role)}</Item>
+        <Item label="役割">{labelOf(ROLE_LABELS, task.role)}</Item>
         <Item label="出力">{labelOf(OUTPUT_LABELS, task.output)}</Item>
         <Item label="正解の種類">{task.target_kind}</Item>
         <Item label="作り方">{labelOf(METHOD_LABELS, task.method)}</Item>

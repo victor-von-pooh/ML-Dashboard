@@ -212,7 +212,7 @@ def test_problem_trainings_without_quest(
     monkeypatch.setitem(sys.modules, "ml_quest", None)
     response = client.get("/api/problems/training")
     assert response.status_code == 501
-    assert "ML-Quest が入っていません" in response.json()["detail"]
+    assert "ML-Quest がインストールされていません" in response.json()["detail"]
     assert "uv sync --extra problem" in response.json()["detail"]
     assert client.get("/api/problems/projects").status_code == 200
 

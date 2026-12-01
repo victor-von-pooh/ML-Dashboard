@@ -61,7 +61,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'missing',
-      text: 'ML-Found が入っていません',
+      text: 'ML-Found がインストールされていません',
       hint: '「足りないものを入れる」で入れます',
       detail,
     }
