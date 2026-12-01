@@ -3071,6 +3071,13 @@ export interface operations {
                     "application/json": components["schemas"]["ProjectInfo"];
                 };
             };
+            /** @description 記録した場所を登録できない (Python が無いなど) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description プロジェクトか実験が見つからない */
             404: {
                 headers: {

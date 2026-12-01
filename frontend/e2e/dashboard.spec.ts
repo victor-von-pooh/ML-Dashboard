@@ -4,7 +4,7 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
-// .venv を持たないデモの写し (環境を作る前の確かめ用)
+// .venv を持たないデモのコピー (環境を作る前の確かめ用)
 const BARE_DIR = path.resolve(import.meta.dirname, '.work', 'bare')
 
 /** デモのプロジェクトを登録し (登録済みならそのまま), id を返す */
@@ -131,7 +131,7 @@ test('画面ごとに h1 が 1 つで, 知らない経路は段階の名前の�
 })
 
 test('学習の準備のカードで, 環境を作る前に動かすコマンドを確かめる', async ({ page, request }) => {
-  // .venv を持たないデモの写しを登録し, 終わったら外す
+  // .venv を持たないデモのコピーを登録し, 終わったら外す
   const created = await request.post('/api/projects', { data: { path: BARE_DIR } })
   expect(created.status()).toBe(201)
   const bareId = ((await created.json()) as { id: string }).id

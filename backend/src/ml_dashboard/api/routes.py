@@ -525,6 +525,7 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     "/problems/{problem_id}/project",
     responses={
         **NOT_FOUND,
+        400: {"description": "記録した場所を登録できない (Python が無いなど)"},
         409: {"description": "記録したプロジェクトを開けない"},
     },
 )

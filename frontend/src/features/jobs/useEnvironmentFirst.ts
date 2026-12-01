@@ -13,6 +13,8 @@ import { environmentAction } from '../../lib/readiness'
 export type EnvironmentFirstState = {
   /** 開始の前に環境を作るか */
   needed: boolean
+  /** 入れるものが無く, 学習に使う Python の付け替えだけか */
+  switchOnly: boolean
   /** この画面の「学習を開始」から環境を作っているか */
   ours: boolean
   /** 環境のジョブ (無ければ null) */
@@ -110,6 +112,7 @@ export function useEnvironmentFirst(projectId: string) {
   const running = current?.status === 'running' || (startedAt === '' && error === null)
   const state: EnvironmentFirstState = {
     needed,
+    switchOnly: needed && data !== undefined && data.commands.length === 0,
     ours: startedAt !== null && failure === null,
     job: current,
     failure,
