@@ -587,7 +587,7 @@ function EvaluationCompare({
 
   return (
     <Card
-      title="テスト用の評価 (群分けは全ての行で数えた値)"
+      title="テスト用の評価 (グループ分けは全ての行で求めた値)"
       padded={false}
       actions={
         columns.length > 0 ? (
@@ -610,7 +610,7 @@ function EvaluationCompare({
           <thead className="text-left text-xs text-ink-3">
             <tr className="border-b border-line">
               <th className="px-4 py-2 font-medium">実験</th>
-              {hasGuard && <th className="px-4 py-2 font-medium">守る指標</th>}
+              {hasGuard && <th className="px-4 py-2 font-medium">ガードレール指標</th>}
               {shown.map((column) => {
                 const sorted = active?.key === column.key
                 const Icon = active?.desc ? ArrowDown : ArrowUp

@@ -134,7 +134,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
 
       <div>
         <h4 className="mb-1 text-xs font-medium text-ink-3">
-          要るもの ({requirement.match === 'any' ? 'どれか 1 つ' : '全て'})
+          必要なもの ({requirement.match === 'any' ? 'どれか 1 つ' : '全て'})
         </h4>
         <ul className="space-y-0.5 text-xs">
           {requirement.checks.map((check) => (

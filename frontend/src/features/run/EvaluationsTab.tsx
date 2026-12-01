@@ -344,20 +344,21 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          効果 (uplift) は顧客ごとの, 処置したとき (クーポンを配ったときなど) の結果から,
-          しないときの結果を引いた値の見積もりです. 処置の群は処置した行,
-          対照の群は処置しなかった行です.
+          効果 (uplift) は, 顧客ごとに, 処置したとき (クーポンを配ったときなど) の結果から
+          処置しないときの結果を引いた値の見積もりです. 処置群は処置した行,
+          対照群は処置しなかった行です.
         </li>
         <li>
-          1 人の顧客には処置したかしないかの片方の結果しか無いので,
-          正解の効果は顧客ごとには見えません. 評価では,
-          効果の見積もりの高い順に並べた上位の行の中で,
-          処置の群と対照の群の結果の平均の差を数えた値です.
+          1 人の顧客には, 処置した場合か処置しなかった場合の片方の結果しかありません. そのため,
+          正解の効果は顧客ごとには分かりません. 評価の値は,
+          効果の見積もりが高い順に並べた上位の行の中で,
+          処置群と対照群の結果の平均の差を求めたものです.
         </li>
         <li>
-          Qini の曲線 (qini_curve_&lt;分割&gt;) は, 横軸が効果の見積もりの高い順の上位の行の割合,
-          縦軸が上位の行で処置によって増えた結果です. 破線のでたらめに配る線より上にあるほど,
-          効果の高い顧客を上に並べられています.
+          Qini 曲線 (qini_curve_&lt;分割&gt;) の横軸は,
+          効果の見積もりが高い順に並べた上位の行の割合, 縦軸は,
+          上位の行で処置によって増えた結果です. 破線 (ランダムに割り当てた場合) より上にあるほど,
+          効果の高い顧客を上位に並べられています.
         </li>
         <li>
           Qini の係数 (qini) は, 曲線とでたらめに配る線の間の面積を理想の並びの面積で割った値で,
@@ -412,7 +413,8 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
       candidates.map((value) => formatPercent(value, { signed: true })).join(', '),
     ])
   }
-  if (maxChange != null) items.push(['値段を変える幅の上限 (守る指標)', formatPercent(maxChange)])
+  if (maxChange != null)
+    items.push(['値段を変える幅の上限 (ガードレール指標)', formatPercent(maxChange)])
   return (
     <section
       aria-label="値段を変える判断の評価の読み方"
@@ -449,7 +451,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
         </li>
         <li>
           変える割合の候補は今の値段に対する割合で, +5 % は今の値段の 5 % 上げた値段です.
-          値段を変える幅の上限 (守る指標) を超える候補は選びません. 今の値段 (0 %)
+          値段を変える幅の上限 (ガードレール指標) を超える候補は選びません. 今の値段 (0 %)
           はいつも選べるので, 選んだ値段の見込みの利益は今の値段より小さくなりません.
           値段を変える商品の数 (changed) は, 0 % でない割合を選んだ商品の数です.
         </li>
@@ -528,7 +530,7 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
   }
   if (shortage != null) items.push(['品切れの損 (1 つ足りないとき)', String(shortage)])
   if (holding != null) items.push(['売れ残りの損 (1 つ余ったとき)', String(holding)])
-  if (maxOrder != null) items.push(['発注の数の上限 (守る指標)', String(maxOrder)])
+  if (maxOrder != null) items.push(['発注の数の上限 (ガードレール指標)', String(maxOrder)])
   return (
     <section
       aria-label="時間をまたぐ量の判断の評価の読み方"
@@ -565,8 +567,9 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
           は変わらない) は小さいほど良い値です.
         </li>
         <li>
-          発注の数は 0 から発注の数の上限 (守る指標) の間の整数で, 上限を超える数は上限で切ります.
-          上限に当たった行の数 (capped) が多ければ, 上限が需要に対して小さい見込みです.
+          発注の数は, 0 から発注の数の上限 (ガードレール指標) までの整数です.
+          上限を超える数は上限で切ります. 上限に当たった行の数 (capped) が多ければ,
+          上限が需要に対して小さい見込みです.
         </li>
         <li>
           商品ごとの発注の数の表 (demand_orders.csv) は, 分割ごとの発注を決める日の行の在庫の数, τ
@@ -661,7 +664,7 @@ export function EvaluationsTab({
             evaluation.guard ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-text">
                 <ShieldCheck className="size-3.5" aria-hidden />
-                守る指標
+                ガードレール指標
               </span>
             ) : undefined
           }

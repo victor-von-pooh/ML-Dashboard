@@ -256,9 +256,12 @@ export function directionLabel(direction: Direction): string {
 
 // 指標の名前 (最後の / の後) の日本語の名前と, 添える説明
 const METRIC_LABELS: Record<string, MetricLabel> = {
-  ari: { label: '調整ランド指数の平均', note: '作り直した群との一致. 1 は同じ群, 0 は偶然と同じ' },
-  ari_min: { label: '調整ランド指数の最小', note: '作り直した群との一致の最も低い値' },
-  silhouette: { label: 'シルエット係数', note: '群のまとまり. -1 から 1' },
+  ari: {
+    label: '調整ランド指数の平均',
+    note: '作り直したグループとの一致度. 1 は同じグループ, 0 は偶然と同じ',
+  },
+  ari_min: { label: '調整ランド指数の最小', note: '作り直したグループとの一致度の最小値' },
+  silhouette: { label: 'シルエット係数', note: 'グループのまとまりの良さ. -1 から 1' },
   precision_at_k: {
     label: '上位 K 件の適合率',
     note: '値の高い順の上位 K 件のうち, 当たり (異常の行など) の割合',
@@ -273,7 +276,7 @@ const METRIC_LABELS: Record<string, MetricLabel> = {
   },
   uplift_at_k: {
     label: '上位 K 割の効果の差',
-    note: '効果の見積もりの高い順の上位 K 割の行での, 処置の群と対照の群の結果の平均の差',
+    note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差',
   },
 }
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉
@@ -284,17 +287,17 @@ const COMPARE_SUFFIXES: [string, string][] = [
 // 評価ごとの列の日本語の名前 (群の数や行の数のように, 同じ名前が評価で別の意味になる列)
 const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
   group_stability: {
-    k: { label: '群の数', note: null },
+    k: { label: 'グループの数', note: null },
     method: { label: '作り直し方', note: 'seed は種を変え, sample は標本を変えます' },
     repeats: { label: '作り直した回数', note: null },
   },
   group_summary: {
-    group: { label: '群', note: '群の番号. 全体は全ての行' },
+    group: { label: 'グループ', note: 'グループの番号. 「全体」は全ての行' },
     rows: { label: '行の数', note: null },
     share: { label: '割合', note: '全ての行に対する行の割合' },
     stability: {
       label: '安定性',
-      note: '作り直した群のうち最も重なる群との Jaccard 係数の平均',
+      note: '作り直したグループのうち, 最も重なるグループとの Jaccard 係数の平均',
     },
   },
 }
@@ -357,7 +360,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       fraction: { label: '上位の行の割合', note: '0 から 1. 0.3 は上位 30 %' },
       qini: {
         label: 'Qini の値',
-        note: '上位の行で処置によって増えた結果 (対照の群の数を処置の群に合わせた結果の和の差)',
+        note: '上位の行で処置によって増えた結果 (対照群の行の数を処置群に合わせたうえでの, 結果の和の差)',
       },
       random: {
         label: 'でたらめに配る線',
@@ -370,8 +373,8 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     'Qini の係数と上位 K 割の効果の差',
     {
       rows: { label: '行の数', note: null },
-      treated: { label: '処置の群の行の数', note: '処置した (クーポンを配った) 行' },
-      control: { label: '対照の群の行の数', note: '処置しなかった行' },
+      treated: { label: '処置群の行の数', note: '処置した (クーポンを配った) 行' },
+      control: { label: '対照群の行の数', note: '処置しなかった行' },
       k: { label: '上位の割合 K', note: '0 から 1. 0.3 は上位 30 %' },
       qini: {
         label: 'Qini の係数',
@@ -379,11 +382,11 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       uplift_at_k: {
         label: '上位 K 割の効果の差',
-        note: '効果の見積もりの高い順の上位 K 割の行での, 処置の群と対照の群の結果の平均の差. 上位に片方の群が無ければ「-」',
+        note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差. 上位に片方のグループが無ければ「-」',
       },
       effect: {
         label: '全体の効果の差',
-        note: '分割の全ての行での, 処置の群と対照の群の結果の平均の差 (無作為に配った場合の効果)',
+        note: '分割の全ての行での, 処置群と対照群の結果の平均の差 (ランダムに割り当てた場合の効果)',
       },
       estimated: { label: '効果の見積もりの平均', note: '分割の全ての行の効果の見積もりの平均' },
     },
@@ -434,7 +437,7 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       changed: { label: '値段を変える商品の数', note: '選んだ変える割合が 0 % でない商品の数' },
       max_change: {
         label: '値段を変える幅の上限',
-        note: '変える割合の絶対値の上限 (守る指標). 超える候補は選びません',
+        note: '値段を変える割合の絶対値の上限 (ガードレール指標). 超える候補は選びません',
       },
     },
   ],
@@ -489,13 +492,13 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       capped: {
         label: '上限に当たった行の数',
-        note: '発注の数の上限 (守る指標) を超える数を上限で切った行の数',
+        note: '発注の数の上限 (ガードレール指標) を超えたため, 上限で切った行の数',
       },
       level: {
         label: '発注に使う水準 τ',
         note: '品切れの損 / (品切れの損 + 売れ残りの損)',
       },
-      max_order: { label: '発注の数の上限', note: '1 回の発注の数の上限 (守る指標)' },
+      max_order: { label: '発注の数の上限', note: '1 回の発注の数の上限 (ガードレール指標)' },
     },
   ],
 ]

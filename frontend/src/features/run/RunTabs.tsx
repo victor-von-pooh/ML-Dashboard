@@ -532,10 +532,10 @@ export function FilesTab({ run, projectId }: { run: RunDetail; projectId: string
                   ) : (
                     <span
                       className="inline-flex rounded p-1 text-ink-3"
-                      title="方策の重みは配りません"
+                      title="方策の重みは配布しません"
                     >
                       <Ban className="size-3.5" aria-hidden />
-                      <span className="sr-only">{file.path} は配りません</span>
+                      <span className="sr-only">{file.path} は配布しません</span>
                     </span>
                   )}
                 </td>

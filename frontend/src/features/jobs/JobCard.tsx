@@ -254,7 +254,7 @@ export function JobCard({
                 if (
                   window.confirm(
                     finishing
-                      ? 'プロセスに割り込んで学習の後の処理を止めますか (Ctrl-C と同じ. 推論の一式は残りません)'
+                      ? 'プロセスに割り込んで, 学習後の処理を止めますか (Ctrl-C と同じ. 推論パッケージは残りません)'
                       : 'プロセスに割り込んで学習を止めますか (Ctrl-C と同じ. 今のエポックの結果は記録されません)',
                   )
                 ) {
@@ -299,7 +299,7 @@ export function JobCard({
       )}
       {finishing && (
         <p className="mt-3 text-xs text-ink-2">
-          学習を終えました. スクリプトが学習の後の処理 (評価や推論の一式の書き出しなど)
+          学習を終えました. スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど)
           をしています. プロセスが終わると「完了」になります.
           {detached ? (
             <span id={forceNoteId}>
@@ -308,7 +308,7 @@ export function JobCard({
               後の処理中のプロセスには割り込めません. 終わるのを待つか, 端末で止めてください.
             </span>
           ) : (
-            ' 止める場合は「すぐに止める」で, 推論の一式は残りません.'
+            ' 止める場合は「すぐに止める」を使います. 推論パッケージは残りません.'
           )}
         </p>
       )}
@@ -319,7 +319,7 @@ export function JobCard({
       )}
       {running && !finishing && !job.progress && (
         <p className="mt-3 text-xs text-ink-3">
-          学習の準備中です (データの読み込みなど). 進み具合は ML-Found が progress.json
+          学習の準備中です (データの読み込みなど). 進捗は ML-Found が progress.json
           を書き始めると表示されます.
         </p>
       )}

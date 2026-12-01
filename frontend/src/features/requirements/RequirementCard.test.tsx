@@ -76,7 +76,7 @@ describe('RequirementCard', () => {
     expect(screen.getByText(/pip では入りません/)).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('要るもの (どれか 1 つ)')).toBeInTheDocument()
+    expect(screen.getByText('必要なもの (どれか 1 つ)')).toBeInTheDocument()
     expect(screen.getByText('補足: pip では入らない')).toBeInTheDocument()
   })
 

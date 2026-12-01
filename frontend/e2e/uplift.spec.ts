@@ -44,8 +44,8 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(note.getByText('上位 30 %', { exact: true })).toBeVisible()
   await expect(note.getByText('配る数の上限', { exact: true })).toBeVisible()
   await expect(note.getByText('500 件')).toBeVisible()
-  await expect(note.getByText(/処置の群は処置した行, 対照の群は処置しなかった行/)).toBeVisible()
-  await expect(note.getByText(/正解の効果は顧客ごとには見えません/)).toBeVisible()
+  await expect(note.getByText(/処置群は処置した行, 対照群は処置しなかった行/)).toBeVisible()
+  await expect(note.getByText(/正解の効果は顧客ごとには分かりません/)).toBeVisible()
 
   // Qini の係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
   const table = page.locator('section').filter({ hasText: 'uplift_test' })
@@ -59,10 +59,10 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
     }),
   ).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^処置の群の行の数\s*treated$/ }),
+    table.getByRole('columnheader', { name: /^処置群の行の数\s*treated$/ }),
   ).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^対照の群の行の数\s*control$/ }),
+    table.getByRole('columnheader', { name: /^対照群の行の数\s*control$/ }),
   ).toBeVisible()
   await expect(table.getByRole('cell', { name: '上位 30 %' })).toBeVisible()
 

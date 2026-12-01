@@ -123,7 +123,7 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     if version > PROBLEM_VERSION:
         raise ProblemBrokenError(
             f"新しい版 (format_version {version}) の問題なので読みません. "
-            "学習・評価の段階のアプリを新しくしてください"
+            "学習・評価の段階のアプリを更新してください"
         )
 
     return dict(problem)
@@ -404,13 +404,13 @@ def stale_progress(
     if same.get("data") is False:
         return StageProgress(
             state="stale", back="data",
-            summary="完了した最も新しい実験の後にデータセットが変わりました "
+            summary="最新の完了した実験より後に, データセットが変わりました "
             "(学習し直してください)"
         )
     if same.get("model") is False:
         return StageProgress(
             state="stale", back="model",
-            summary="完了した最も新しい実験の後にモデルの定義が変わりました "
+            summary="最新の完了した実験より後に, モデルの定義が変わりました "
             "(学習し直してください)"
         )
 
@@ -419,7 +419,7 @@ def stale_progress(
     unknown = [names[key] for key, value in same.items() if value is None]
     summary = "完了した実験があります"
     if unknown:
-        summary += f" ({'と'.join(unknown)}の新しさは分かりません)"
+        summary += f" ({'と'.join(unknown)}が最新かどうかは分かりません)"
 
     return StageProgress(state="done", summary=summary)
 
@@ -598,16 +598,16 @@ def failure_step(
         if False in same.values():
             return None
         return NextStep(
-            label="失敗した学習を確かめる",
-            detail=lead + "実験の記録の誤りを確かめてから学習し直します",
+            label="失敗した学習を確認する",
+            detail=lead + "実験の記録で誤りを確認してから, 学習し直します",
             path=f"/projects/{latest.project_id}/runs/"
             f"{quote(latest.run_id, safe='/')}"
         )
     if touched_after(latest, place, cfg, needs):
         return None
     step = NextStep(
-        label="失敗した学習を確かめる",
-        detail=lead + "ジョブの出力の誤りを確かめてから学習し直します",
+        label="失敗した学習を確認する",
+        detail=lead + "ジョブの出力で誤りを確認してから, 学習し直します",
         path=f"/jobs/{latest.id}"
     )
 
@@ -670,7 +670,9 @@ def next_step(
     if progress.state == "none":
         return NextStep(
             label="学習を開始",
-            detail="前提がそろい, 完了した実験がまだありません", path=path
+            detail="学習の前提はそろっていますが, "
+            "完了した実験がまだありません",
+            path=path,
         )
     changed = "データセット" if progress.back == "data" else "モデルの定義"
 
@@ -714,7 +716,7 @@ def red_step(
         return None
     detail = (
         "最新の学習が比べる相手を明らかに下回りました. "
-        "直し方を確かめてから進みます"
+        "直し方を確認してから進みます"
     )
     if project is None:
         return NextStep(
@@ -785,7 +787,7 @@ def progress_of(
     found = jobs(place)
     if found.running:
         return StageProgress(
-            state="running", summary="学習が実行中か, 学習の後の処理中です"
+            state="running", summary="学習中か, 学習後の処理中です"
         )
 
     progress = stale_progress(place, cfg, needs)

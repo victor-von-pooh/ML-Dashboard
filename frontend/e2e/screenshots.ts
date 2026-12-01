@@ -119,13 +119,13 @@ try {
   const listWidth = 1680
   await page.setViewportSize({ width: listWidth, height: 900 })
   await page.goto(`/projects/${projectId}`)
-  await page.getByRole('columnheader', { name: '守る指標' }).waitFor()
+  await page.getByRole('columnheader', { name: 'ガードレール指標' }).waitFor()
   await page.getByText('学習の準備を確認しています').waitFor({ state: 'hidden' })
   await assertNoNotice(page)
   await hidePaths(page)
   await fitHeight(page, listWidth)
   // 窓の大きさを変えると説明は閉じるので, 合わせた後に開く
-  const dropped = page.getByRole('button', { name: '守る指標: 低下' })
+  const dropped = page.getByRole('button', { name: 'ガードレール指標: 低下' })
   if ((await dropped.count()) === 0) throw new Error('「低下」の目印のある実験がありません')
   await dropped.first().click()
   await page.getByText(/^低下: /).waitFor()
@@ -149,7 +149,9 @@ try {
     throw new Error('spiral, spiral_sgd, spiral_small の実験がありません')
   const query = new URLSearchParams(picked.map((id): [string, string] => ['run', id!]))
   await page.goto(`/projects/${projectId}/compare?${query.toString()}`)
-  await page.getByRole('heading', { name: 'テスト用の評価 (群分けは全ての行で数えた値)' }).waitFor()
+  await page
+    .getByRole('heading', { name: 'テスト用の評価 (グループ分けは全ての行で求めた値)' })
+    .waitFor()
   await page
     .getByRole('img', { name: /boundary/ })
     .first()

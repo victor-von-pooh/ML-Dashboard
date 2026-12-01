@@ -32,8 +32,9 @@ function DeploymentNote() {
     >
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-text" aria-hidden />
       <p>
-        実機での実行は道具の外です. この段階は方策を動かさず, 重みも配りません. 方策を使ってよいか
-        (配備) と守りの範囲は, この画面で中身を確認したうえで人が承認します.
+        実機での実行はこのアプリの範囲外です. この段階では方策を動かさず, 重みも配布しません.
+        方策を使ってよいか (配備) と安全上の制約の範囲は,
+        この画面で中身を確認したうえで人が承認します.
       </p>
     </div>
   )
@@ -280,7 +281,7 @@ export function PolicyTab({
         <DeploymentNote />
         <ErrorBox error={policy.error ?? 'policy.json を読めません'} live={false}>
           <p className="mt-1 text-xs text-ink-2">
-            守りを読み違えないように, 読めない方策の一式の中身は出しません.
+            安全上の制約を読み違えないように, 読めない推論パッケージの中身は表示しません.
           </p>
         </ErrorBox>
       </div>
@@ -297,7 +298,7 @@ export function PolicyTab({
       <DeploymentNote />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="方策の一式">
+        <Card title="方策の推論パッケージ">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-ink-3">場所</dt>
             <dd className="font-mono text-xs">{policy.path}/</dd>

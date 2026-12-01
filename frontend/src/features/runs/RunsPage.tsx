@@ -491,8 +491,12 @@ function RunsPage({ projectId }: { projectId: string }) {
       {(hasGuard || guardFilter || evaluationColumns.length > 0) && (
         <div className="mb-3 flex flex-wrap items-center gap-3">
           {(hasGuard || guardFilter) && (
-            <div className="flex flex-wrap gap-1" role="group" aria-label="守る指標で絞り込む">
-              <span className="self-center text-xs text-ink-3">守る指標:</span>
+            <div
+              className="flex flex-wrap gap-1"
+              role="group"
+              aria-label="ガードレール指標で絞り込む"
+            >
+              <span className="self-center text-xs text-ink-3">ガードレール指標:</span>
               {GUARD_FILTERS.filter((item) => guardCounts[item] || item === guardFilter).map(
                 (item) => (
                   <button
@@ -660,7 +664,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                   onSort={onSort}
                   className="text-right"
                 />
-                {hasGuard && <th className="px-3 py-2 font-medium">守る指標</th>}
+                {hasGuard && <th className="px-3 py-2 font-medium">ガードレール指標</th>}
                 {shownColumns.map((column) => (
                   <SortHeader
                     key={column.key}

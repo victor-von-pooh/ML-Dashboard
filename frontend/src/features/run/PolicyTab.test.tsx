@@ -31,7 +31,7 @@ const policy: RunPolicy = {
 describe('PolicyTab', () => {
   it('守りの表, 外れたときの動き, 重みの確かめ, 人が承認する旨を出し, 重みのリンクを置かない', () => {
     render(<PolicyTab policy={policy} />)
-    expect(screen.getByRole('note')).toHaveTextContent('実機での実行は道具の外')
+    expect(screen.getByRole('note')).toHaveTextContent('実機での実行はこのアプリの範囲外')
     expect(screen.getByRole('note')).toHaveTextContent('人が承認')
     expect(screen.getByText('元の制御に戻す (行動を返さない)')).toBeInTheDocument()
     expect(screen.getByText('不一致 (読む側は読まない)')).toBeInTheDocument()

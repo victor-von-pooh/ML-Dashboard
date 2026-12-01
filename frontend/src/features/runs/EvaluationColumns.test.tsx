@@ -31,7 +31,7 @@ describe('GuardBadge', () => {
         <p>外</p>
       </div>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 低下' })
+    const badge = screen.getByRole('button', { name: 'ガードレール指標: 低下' })
     // 開くまでは説明を出さず, title も付けない (読み上げを二重にしない)
     expect(badge).toHaveAttribute('aria-expanded', 'false')
     expect(badge).not.toHaveAttribute('title')
@@ -56,8 +56,8 @@ describe('GuardBadge', () => {
         <button type="button">次</button>
       </>,
     )
-    const first = screen.getByRole('button', { name: '守る指標: 低下' })
-    const second = screen.getByRole('button', { name: '守る指標: 判断不可' })
+    const first = screen.getByRole('button', { name: 'ガードレール指標: 低下' })
+    const second = screen.getByRole('button', { name: 'ガードレール指標: 判断不可' })
     fireEvent.click(first)
     expect(first).toHaveAttribute('aria-expanded', 'true')
     fireEvent.click(second)
@@ -78,7 +78,7 @@ describe('GuardBadge', () => {
         <GuardBadge guard={{ state: 'kept', dropped: [], unknown: [] }} />
       </main>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 維持' })
+    const badge = screen.getByRole('button', { name: 'ガードレール指標: 維持' })
     fireEvent.click(badge)
     fireEvent.blur(badge, { relatedTarget: null })
     expect(badge).toHaveAttribute('aria-expanded', 'true')
@@ -94,7 +94,7 @@ describe('GuardBadge', () => {
         <button type="button">次</button>
       </main>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 維持' })
+    const badge = screen.getByRole('button', { name: 'ガードレール指標: 維持' })
     fireEvent.click(badge)
     // 説明の文を押してフォーカスが main に移った後, Tab で次のボタンへ
     fireEvent.blur(badge, { relatedTarget: screen.getByRole('main') })

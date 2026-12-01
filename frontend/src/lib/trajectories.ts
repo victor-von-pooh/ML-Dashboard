@@ -5,7 +5,7 @@ import { formatShare } from './policy'
 /** 軌跡を記録した評価 (ML-Found の trajectories/<名前>.json の source) */
 export function describeSource(source: string | null | undefined): string {
   if (source === 'evaluation_loader') return '学習中の検証'
-  if (source === 'evaluate_policy') return '方策の一式の守り付きの評価'
+  if (source === 'evaluate_policy') return '安全上の制約を付けた方策の評価'
   return source ?? '不明'
 }
 

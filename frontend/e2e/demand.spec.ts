@@ -33,7 +33,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(note.getByText('0.1, 0.5, 0.8, 0.9', { exact: true })).toBeVisible()
   await expect(note.getByText('発注に使う水準 τ', { exact: true })).toBeVisible()
   await expect(note.getByText('0.8', { exact: true })).toBeVisible()
-  await expect(note.getByText('発注の数の上限 (守る指標)', { exact: true })).toBeVisible()
+  await expect(note.getByText('発注の数の上限 (ガードレール指標)', { exact: true })).toBeVisible()
   await expect(note.getByText('60', { exact: true })).toBeVisible()
   await expect(note.getByText(/売れる数を在庫の数 \+ 発注の数として/)).toBeVisible()
 

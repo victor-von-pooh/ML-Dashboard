@@ -46,7 +46,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
           label,
           state: 'missing',
           text: 'プロジェクトの .venv がまだありません',
-          hint: '「環境を作る」で .venv を作り, ML-Found と要る機能を入れます',
+          hint: '「環境を作る」で .venv を作り, ML-Found と必要な機能を入れます',
           detail,
         }
       : {
@@ -105,13 +105,13 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'missing',
-      text: '学習に使う Python がまだプロジェクトの .venv ではありません',
+      text: '学習に使う Python が, まだプロジェクトの .venv のものではありません',
       hint: '「.venv を使う」で付け替えます',
       detail,
     }
   }
   const names =
-    readiness.requires.length > 0 ? ` と要る機能 (${readiness.requires.join(', ')})` : ''
+    readiness.requires.length > 0 ? ` と必要な機能 (${readiness.requires.join(', ')})` : ''
   return { label, state: 'ok', text: `ML-Found${names}が入っています`, detail }
 }
 
@@ -139,7 +139,7 @@ export function readinessItems(readiness: ProjectReadiness): ReadinessItem[] {
         ? {
             ...item,
             state: 'notice',
-            text: 'まだありません. 置くまでは学習のスクリプトの仮のモデルで学習します',
+            text: 'まだありません. 定義を置くまでは, 学習のスクリプトにある仮のモデルで学習します',
             hint: `問題に合うモデルにするには, ${hint}`,
           }
         : item,

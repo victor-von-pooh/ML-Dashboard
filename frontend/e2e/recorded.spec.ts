@@ -35,7 +35,9 @@ test('問題の設定の段階で書き出したプロジェクトを, 場所を
   // 登録すると知らせ, 一覧から外れる
   await list.getByRole('button', { name: 'exported を登録' }).click()
   await expect(dialog.getByRole('status')).toHaveText('exported を登録しました')
-  await expect(dialog).toContainText('登録していない書き出したプロジェクトはありません')
+  await expect(dialog).toContainText(
+    '書き出したプロジェクトのうち, まだ登録していないものはありません',
+  )
 
   // 閉じるとプロジェクトの一覧にある
   await dialog.getByRole('button', { name: '閉じる' }).click()

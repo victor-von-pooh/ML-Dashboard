@@ -565,7 +565,7 @@ def test_next_red_verdict(
     assert body["next"] == {
         "label": "直し方を見る",
         "detail": "最新の学習が比べる相手を明らかに下回りました. "
-        "直し方を確かめてから進みます",
+        "直し方を確認してから進みます",
         "path": f"/projects/{project_id}/runs/{run_id}"
     }
 
@@ -640,8 +640,8 @@ def test_next_failed_job(
     body = get(client)
     assert body["state"] == "none"
     assert body["next"] == {
-        "label": "失敗した学習を確かめる",
-        "detail": lead + "ジョブの出力の誤りを確かめてから学習し直します",
+        "label": "失敗した学習を確認する",
+        "detail": lead + "ジョブの出力で誤りを確認してから, 学習し直します",
         "path": f"/jobs/{failed}",
     }
 
@@ -657,7 +657,7 @@ def test_next_failed_job(
         f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
     )
     assert step["detail"] == (
-        lead + "実験の記録の誤りを確かめてから学習し直します"
+        lead + "実験の記録で誤りを確認してから, 学習し直します"
     )
 
     # 失敗の後にモデルの定義かデータセットが変わっていれば (直した),
@@ -669,7 +669,7 @@ def test_next_failed_job(
     make_dataset(project, "b")
     assert get(client)["next"]["path"] == launch
     make_dataset(project, "a")
-    assert get(client)["next"]["label"] == "失敗した学習を確かめる"
+    assert get(client)["next"]["label"] == "失敗した学習を確認する"
 
     # 利用者が中断した物は失敗に数えない
     add("2026-11-08T12:00:00+09:00", -2, stop_requested=True)

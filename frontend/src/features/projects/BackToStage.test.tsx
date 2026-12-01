@@ -209,7 +209,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
   })
 
   describe('開いているプロジェクトと選んだ問題の食い違い', () => {
-    const MISMATCH = '開いている学習のプロジェクトは選んだ問題の物ではありません'
+    const MISMATCH = '開いているプロジェクトは, 選んだ問題のものではありません'
 
     it('違う問題のプロジェクトの URL で文とボタンを出し, 押すとプロジェクトの画面へ移る', async () => {
       stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })

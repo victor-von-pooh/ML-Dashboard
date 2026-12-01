@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 // e2e/serve.sh が写し, ML-Quest の群分けの骨組みと同じ形の評価を
-// e2e/make_groups.py で書いた確かめ用のプロジェクト (群の数 3 と 4 の実験)
+// e2e/make_groups.py で書いた確かめ用のプロジェクト (グループの数 3 と 4 の実験)
 const GROUPS_DIR = path.resolve(import.meta.dirname, '.work', 'groups')
 const THREE = 'group_3/2026-11-24/10-00-00'
 const FOUR = 'group_4/2026-11-24/10-10-00'
@@ -28,7 +28,7 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
   const chart = page.getByRole('img', { name: 'silhouette のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
-  await expect(card.getByText('シルエット係数 (群のまとまり. -1 から 1)')).toBeVisible()
+  await expect(card.getByText('シルエット係数 (グループのまとまりの良さ. -1 から 1)')).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
@@ -41,7 +41,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの印を付け, �
   // シルエット係数だけがそのままより悪い
   const stability = page.locator('section').filter({ hasText: 'group_stability' })
   await expect(stability.getByText('列の特徴をそのまま k-means で分けた群')).toBeVisible()
-  await expect(stability.getByRole('columnheader', { name: /^群の数\s*k$/ })).toBeVisible()
+  await expect(stability.getByRole('columnheader', { name: /^グループの数\s*k$/ })).toBeVisible()
   await expect(
     stability.getByRole('columnheader', {
       name: /調整ランド指数の平均 \(比べる相手との差\)\s*ari_diff/,
@@ -54,7 +54,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの印を付け, �
   // 群の要約: 群ごとの行と最後の全体の行
   const summary = page.locator('section').filter({ hasText: 'group_summary' })
   await expect(summary.getByRole('columnheader', { name: /^行の数\s*rows$/ })).toBeVisible()
-  await expect(summary.getByRole('columnheader', { name: /^群\s*group$/ })).toBeVisible()
+  await expect(summary.getByRole('columnheader', { name: /^グループ\s*group$/ })).toBeVisible()
   await expect(summary.getByRole('columnheader', { name: /^割合\s*share$/ })).toBeVisible()
   await expect(
     summary.getByRole('columnheader', { name: /^安定性\s*stability \(大きいほど良い\)$/ }),
@@ -68,8 +68,8 @@ test('群の数を変えた実験を一覧と比較で並べ, 群の安定性の
   page,
 }) => {
   await page.goto(`/projects/${projectId}`)
-  // 全ての行で数えた群の安定性が一覧の列に出る (群の数 3 は調整ランド指数が
-  // そのままと同じで, 群の数 4 は悪い)
+  // 全ての行で数えた群の安定性が一覧の列に出る (グループの数 3 は調整ランド指数が
+  // そのままと同じで, グループの数 4 は悪い)
   await expect(page.getByRole('columnheader', { name: /group_stability/ }).first()).toBeVisible()
   const four = page.getByRole('row', { name: FOUR })
   await expect(four).toContainText('group.k')
@@ -88,7 +88,7 @@ test('群の数を変えた実験を一覧と比較で並べ, 群の安定性の
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   await expect(page.getByText('group.k').first()).toBeVisible()
   const evaluations = page.getByRole('region', {
-    name: 'テスト用の評価 (群分けは全ての行で数えた値)',
+    name: 'テスト用の評価 (グループ分けは全ての行で求めた値)',
   })
   await expect(
     evaluations.getByRole('columnheader', { name: /調整ランド指数の平均 \(比べる相手との差\)/ }),
@@ -97,7 +97,7 @@ test('群の数を変えた実験を一覧と比較で並べ, 群の安定性の
   await expect(evaluations.getByRole('row').filter({ hasText: '悪い' })).toHaveCount(2)
 })
 
-// 同じ名前 (group_k) で群の数だけが違う 2 つの実験のプロジェクト (e2e/serve.sh が写す)
+// 同じ名前 (group_k) でグループの数だけが違う 2 つの実験のプロジェクト (e2e/serve.sh が写す)
 const GROUPS_K_DIR = path.resolve(import.meta.dirname, '.work', 'groups_k')
 
 test('群の数を変えた実験の分析で, 群の安定性の評価の値を結果に選ぶと, 散布図と値ごとの表と順位が出る', async ({
@@ -118,7 +118,7 @@ test('群の数を変えた実験の分析で, 群の安定性の評価の値を
   await page
     .getByLabel('縦軸: 結果')
     .selectOption({ label: '評価 group_stability:ari (調整ランド指数の平均)' })
-  // 評価の向き (大きいほど良い) を推測し, 群の数ごとの値を良い順に並べる
+  // 評価の向き (大きいほど良い) を推測し, グループの数ごとの値を良い順に並べる
   await expect(page.getByLabel('良い向き')).toHaveValue('max')
   await expect(page.getByRole('img', { name: /group\.k と .* の散布図/ })).toBeVisible()
   const table = page.getByRole('region', { name: '値ごとの結果' }).getByRole('table')

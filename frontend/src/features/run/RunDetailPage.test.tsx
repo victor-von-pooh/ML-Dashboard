@@ -192,7 +192,7 @@ describe('実験の詳細の次の段階への案内', () => {
       renderAt(`/projects/p1/runs/${RUN_ID}`, basename, apiBase, embedded)
 
       // run.json は完了でもジョブが動いている間は, 後の処理の途中であることとジョブへのリンク
-      expect(await screen.findByText(/スクリプトが学習の後の処理/, {}, SLOW)).toBeInTheDocument()
+      expect(await screen.findByText(/スクリプトが学習後の処理/, {}, SLOW)).toBeInTheDocument()
       expect(screen.getByText('後の処理中')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'ジョブを開く' })).toHaveAttribute(
         'href',
@@ -210,7 +210,7 @@ describe('実験の詳細の次の段階への案内', () => {
       state.bundle = true
       state.jobs = [jobOf('finished')]
       await waitFor(
-        () => expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument(),
+        () => expect(screen.queryByText(/スクリプトが学習後の処理/)).not.toBeInTheDocument(),
         SLOW,
       )
       expect(screen.queryByText('この実験を推論の段階で使うには')).not.toBeInTheDocument()
@@ -221,7 +221,7 @@ describe('実験の詳細の次の段階への案内', () => {
       release()
       expect(await screen.findByText(/実験の一覧から登録/, {}, SLOW)).toBeInTheDocument()
       expect(screen.getByText('この実験を推論の段階で使うには')).toBeInTheDocument()
-      expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/スクリプトが学習後の処理/)).not.toBeInTheDocument()
       await waitFor(() =>
         expect(
           fetchMock.mock.calls.every(([input]) => String(input).startsWith(`${apiBase}/`)),
@@ -235,7 +235,7 @@ describe('実験の詳細の次の段階への案内', () => {
     stubApi('/api', { jobs: [], bundle: false, runGate: null })
     renderAt(`/projects/p1/runs/${RUN_ID}`)
     expect(await screen.findByText(/学習の結果から作る/, {}, SLOW)).toBeInTheDocument()
-    expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/スクリプトが学習後の処理/)).not.toBeInTheDocument()
   })
 
   it.each([
@@ -269,13 +269,13 @@ describe('実験の詳細の次の段階への案内', () => {
     stubApi('/api', { jobs: 'error', bundle: false, runGate: null })
     renderAt(`/projects/p1/runs/${RUN_ID}`)
     expect(await screen.findByText(/学習の結果から作る/, {}, SLOW)).toBeInTheDocument()
-    expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/スクリプトが学習後の処理/)).not.toBeInTheDocument()
   })
 
   it('別の実験に移ったら, 前の実験のジョブの様子を持ち越さずに見直す', async () => {
     stubApi('/api', { jobs: [jobOf('running')], bundle: false, runGate: null })
     renderAt(`/projects/p1/runs/${RUN_ID}`)
-    expect(await screen.findByText(/スクリプトが学習の後の処理/, {}, SLOW)).toBeInTheDocument()
+    expect(await screen.findByText(/スクリプトが学習後の処理/, {}, SLOW)).toBeInTheDocument()
 
     // 同じ画面の部品のまま, ジョブの無い実験 (一式あり) に移る
     act(() => {
@@ -283,7 +283,7 @@ describe('実験の詳細の次の段階への案内', () => {
       window.dispatchEvent(new PopStateEvent('popstate'))
     })
     expect(await screen.findByText(/実験の一覧から登録/, {}, SLOW)).toBeInTheDocument()
-    expect(screen.queryByText(/スクリプトが学習の後の処理/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/スクリプトが学習後の処理/)).not.toBeInTheDocument()
   })
 
   describe('次の段階へのボタン', () => {
@@ -310,7 +310,7 @@ describe('実験の詳細の次の段階への案内', () => {
         onStageChange: vi.fn(),
         nextStage: null,
       })
-      expect(await screen.findByText(/後ろに要る段階はありません/, {}, SLOW)).toBeInTheDocument()
+      expect(await screen.findByText(/後続に必要な段階はありません/, {}, SLOW)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
       expect(screen.getByText(/実験の一覧から登録/)).toBeInTheDocument()
     })
@@ -318,7 +318,7 @@ describe('実験の詳細の次の段階への案内', () => {
     it('nextStage が undefined か単独ならボタンを出さず, 今の文だけを出す', async () => {
       await openShell({ onStageChange: vi.fn() })
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
-      expect(screen.queryByText(/後ろに要る段階はありません/)).toBeNull()
+      expect(screen.queryByText(/後続に必要な段階はありません/)).toBeNull()
       expect(screen.queryByText(/次にすること/)).toBeNull()
       cleanup()
       await openShell({ nextStage: 'infer' })

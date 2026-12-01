@@ -30,7 +30,7 @@ export function nextStepText(
 ): string {
   // 殻が nextStage を渡していない (undefined) 状態は, 後ろに要る段階が無い (null) と分ける
   if (stage.onStageChange === undefined || stage.nextStage === undefined) return usage
-  if (stage.nextStage === null) return `次にすること: 後ろに要る段階はありません. ${usage}`
+  if (stage.nextStage === null) return `次にすること: 後続に必要な段階はありません. ${usage}`
   return `次にすること: ${STAGE_NAMES[stage.nextStage]}の段階へ進みます. ${usage}`
 }
 

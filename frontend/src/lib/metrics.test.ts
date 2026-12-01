@@ -324,18 +324,22 @@ describe('指標の良い向き', () => {
   })
 
   it('群分けの指標と列に日本語の説明を添える', () => {
-    expect(metricNote('valid/silhouette')).toBe('シルエット係数 (群のまとまり. -1 から 1)')
-    expect(metricNote('ari_min')).toBe('調整ランド指数の最小 (作り直した群との一致の最も低い値)')
+    expect(metricNote('valid/silhouette')).toBe(
+      'シルエット係数 (グループのまとまりの良さ. -1 から 1)',
+    )
+    expect(metricNote('ari_min')).toBe(
+      '調整ランド指数の最小 (作り直したグループとの一致度の最小値)',
+    )
     expect(metricNote('ari_diff')).toBe('調整ランド指数の平均 (比べる相手との差)')
     expect(metricNote('silhouette_baseline')).toBe('シルエット係数 (比べる相手の値)')
     // 評価に固有の列は, その評価の名前を渡したときだけ
-    expect(metricNote('k', 'group_stability')).toBe('群の数')
+    expect(metricNote('k', 'group_stability')).toBe('グループの数')
     expect(metricNote('stability', 'group_summary')).toMatch(/^安定性 \(/)
     // 表の見出しは日本語の名前を主にし, 説明は別に持つ
     expect(metricLabel('rows', 'group_summary')).toEqual({ label: '行の数', note: null })
     expect(metricLabel('group', 'group_summary')).toEqual({
-      label: '群',
-      note: '群の番号. 全体は全ての行',
+      label: 'グループ',
+      note: 'グループの番号. 「全体」は全ての行',
     })
     expect(metricLabel('ari_diff')).toEqual({
       label: '調整ランド指数の平均 (比べる相手との差)',
@@ -380,8 +384,8 @@ describe('指標の良い向き', () => {
   })
 
   it('効果を見積もるの評価は, 名前の形 (uplift_<分割>, qini_curve_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置の群の行の数')
-    expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照の群の行の数')
+    expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置群の行の数')
+    expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照群の行の数')
     expect(metricLabel('k', 'uplift_test')?.label).toBe('上位の割合 K')
     expect(metricNote('qini', 'uplift_test')).toMatch(/^Qini の係数 \(.*0 はでたらめに配るのと同じ/)
     expect(metricLabel('uplift_at_k', 'uplift_test')?.label).toBe('上位 K 割の効果の差')

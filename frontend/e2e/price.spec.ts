@@ -43,7 +43,9 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
   const note = page.getByRole('region', { name: '値段を変える判断の評価の読み方' })
   await expect(note.getByText('変える割合の候補', { exact: true })).toBeVisible()
   await expect(note.getByText('-10 %, -5 %, 0 %, +5 %, +10 %', { exact: true })).toBeVisible()
-  await expect(note.getByText('値段を変える幅の上限 (守る指標)', { exact: true })).toBeVisible()
+  await expect(
+    note.getByText('値段を変える幅の上限 (ガードレール指標)', { exact: true }),
+  ).toBeVisible()
   await expect(note.getByText('10 %', { exact: true })).toBeVisible()
   await expect(note.getByText(/今の値段を 1 % 上げたときに予測した売れた数が何 %/)).toBeVisible()
   await expect(note.getByText(/利益は \(値段 − 原価\) × 売れた数/)).toBeVisible()

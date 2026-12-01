@@ -68,7 +68,7 @@ export function RequirementsPage() {
               <RequirementCard key={requirement.name} requirement={requirement} />
             ))}
           </div>
-          <Card title="学習に要る機能の書き方">
+          <Card title="学習に必要な機能の書き方">
             <div className="space-y-2 text-sm text-ink-2">
               <p>
                 default の config の一番上に <code className="font-mono">requires</code> を書くと,
