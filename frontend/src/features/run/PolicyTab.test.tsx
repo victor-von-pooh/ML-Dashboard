@@ -68,7 +68,7 @@ describe('PolicyTab', () => {
     const outcome: PolicyOutcome = {
       name: 'guarded_episodes',
       split: 'simulator',
-      description: '守りを当てて動かしたエピソード',
+      description: '安全上の制約を当てて動かしたエピソード',
       epoch: 7,
       episodes: 8,
       ends: [
@@ -105,12 +105,14 @@ describe('PolicyTab', () => {
     expect(rows).toHaveLength(6)
     expect(rows[2]).toHaveTextContent('環境の時間切れ')
     expect(rows[2]).toHaveTextContent('50.0%')
-    expect(rows[5]).toHaveTextContent('守りで引き継ぎ')
-    expect(screen.getByText(/守りが止めたか元の制御に戻した: 25.0%/)).toHaveTextContent('(2 / 8)')
+    expect(rows[5]).toHaveTextContent('安全上の制約で引き継ぎ')
+    expect(
+      screen.getByText(/安全上の制約によって止めたか元の制御に戻した: 25.0%/),
+    ).toHaveTextContent('(2 / 8)')
     // 件数と説明の間にも区切りを入れ, 評価の名前はカードの見出しの次の段
     expect(
       screen.getByText(
-        '分割 simulator · エポック 7 · 8 エピソード · 守りを当てて動かしたエピソード',
+        '分割 simulator · エポック 7 · 8 エピソード · 安全上の制約を当てて動かしたエピソード',
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('heading', { level: 3, name: 'guarded_episodes' })).toBeInTheDocument()
@@ -165,7 +167,7 @@ describe('PolicyTab', () => {
         best={null}
       />,
     )
-    expect(screen.getByText(/守り付きの評価がありません/)).toBeInTheDocument()
+    expect(screen.getByText(/安全上の制約を付けた評価がありません/)).toBeInTheDocument()
     expect(screen.getByText(/valid\/success がありません/)).toBeInTheDocument()
   })
 
