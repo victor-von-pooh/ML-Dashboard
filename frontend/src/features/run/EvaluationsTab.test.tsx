@@ -198,7 +198,7 @@ describe('EvaluationsTab', () => {
         },
       ],
       description: null,
-      baseline: '列の特徴をそのまま k-means で分けた群',
+      baseline: '列の特徴をそのまま k-means で分けたグループ',
       guard: false,
       better: { ari: better, ari_baseline: better, ari_diff: better, silhouette_diff: better },
       epoch: 3,
@@ -348,7 +348,7 @@ describe('EvaluationsTab', () => {
     render(<EvaluationsTab evaluations={[uplift]} config={{ uplift: { k: 0, budget: null } }} />)
     const note = screen.getByRole('region', { name: '効果の見積もりの評価の読み方' })
     expect(within(note).queryByText('上位の割合 K')).toBeNull()
-    expect(within(note).queryByText(/配る数の上限 \(守る指標\)/)).toBeNull()
+    expect(within(note).queryByText(/配る数の上限 \(ガードレール指標\)/)).toBeNull()
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
   })
 
@@ -404,13 +404,13 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('値段を変える幅の上限 (ガードレール指標)')).toBeInTheDocument()
     expect(within(note).getByText('10 %')).toBeInTheDocument()
     expect(within(note).getByText(/値段の弾力性 \(elasticity\)/)).toBeInTheDocument()
-    expect(within(note).getByText(/利益は \(値段 − 原価\) × 売れた数/)).toBeInTheDocument()
-    expect(screen.getByText('売れた数の予測の誤差と見込みの利益')).toBeInTheDocument()
+    expect(within(note).getByText(/利益は \(値段 − 原価\) × 販売数/)).toBeInTheDocument()
+    expect(screen.getByText('販売数の予測の誤差と見込みの利益')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',
       '商品の数products',
-      '売れた数の平均絶対誤差mae (小さいほど良い)',
-      '売れた数の二乗平均平方根誤差rmse (小さいほど良い)',
+      '販売数の平均絶対誤差mae (小さいほど良い)',
+      '販売数の二乗平均平方根誤差rmse (小さいほど良い)',
       '値段の弾力性の平均elasticity',
       '弾力性を数えた商品の数elasticity_counted',
       '選んだ値段での見込みの利益profit',

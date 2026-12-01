@@ -972,7 +972,7 @@ def test_old_version_readiness(
 
     report = to_report(sys.executable, "now", {"requirements": [
         item("rl", {"kind": "module", "name": "gymnasium", "ok": False,
-                    "error": "版 0.29.1 は古い. 1.0 以上が要る",
+                    "error": "版 0.29.1 は古い. 1.0 以上が必要",
                     "version": "0.29.1", "min_version": "1.0"}),
         item("eda", {"kind": "module", "name": "ml_eda", "ok": False,
                      "error": None})

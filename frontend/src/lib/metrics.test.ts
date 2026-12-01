@@ -412,8 +412,8 @@ describe('指標の良い向き', () => {
   })
 
   it('値段を変える判断の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('mae', 'price_test')?.label).toBe('売れた数の平均絶対誤差')
-    expect(metricLabel('rmse', 'price_valid')?.label).toBe('売れた数の二乗平均平方根誤差')
+    expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の平均絶対誤差')
+    expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の二乗平均平方根誤差')
     expect(metricNote('elasticity', 'price_test')).toMatch(
       /1 % 上げたとき.*良し悪しの向きはありません/,
     )
@@ -425,7 +425,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('profit', 'price_items_test')).toBeNull()
     expect(metricLabel('valid/mae')).toBeNull()
     expect(metricLabel('mae', 'uplift_test')).toBeNull()
-    expect(evaluationTitle('price_test')).toBe('売れた数の予測の誤差と見込みの利益')
+    expect(evaluationTitle('price_test')).toBe('販売数の予測の誤差と見込みの利益')
     expect(isPriceEvaluation('price_valid')).toBe(true)
     expect(isPriceEvaluation('uplift_test')).toBe(false)
     expect(isUpliftEvaluation('price_test')).toBe(false)

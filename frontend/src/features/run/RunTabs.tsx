@@ -184,11 +184,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
   // Scheduler の引数を出す場合は, 入れ子の表が狭くならないように横幅いっぱいに
   const wide = optimizers.some((item) => item.scheduler && item.scheduler_params)
   return (
-    <Card
-      title="Optimizer ごとの受け持つ部分"
-      padded={false}
-      className={clsx(wide && 'lg:col-span-2')}
-    >
+    <Card title="Optimizer ごとの担う部分" padded={false} className={clsx(wide && 'lg:col-span-2')}>
       <div className="overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-xs text-ink-3">
@@ -200,7 +196,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
                 Optimizer
               </th>
               <th scope="col" className="px-4 py-2 font-medium">
-                受け持つ部分
+                担う部分
               </th>
               <th scope="col" className="px-4 py-2 font-medium">
                 Scheduler

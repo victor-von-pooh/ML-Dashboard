@@ -382,7 +382,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       uplift_at_k: {
         label: '上位 K 割の効果の差',
-        note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差. 上位に片方のグループが無ければ「-」',
+        note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差. 上位に処置群か対照群の行が無ければ「-」',
       },
       effect: {
         label: '全体の効果の差',
@@ -401,17 +401,17 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
 const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
     /^price_[^_]+$/,
-    '売れた数の予測の誤差と見込みの利益',
+    '販売数の予測の誤差と見込みの利益',
     {
       rows: { label: '行の数', note: null },
       products: { label: '商品の数', note: '値段を選ぶ商品の数. 商品の id の列が無ければ行の数' },
       mae: {
-        label: '売れた数の平均絶対誤差',
-        note: '記録の値段で予測した売れた数と, 記録の売れた数の差の絶対値の平均 (単位は売れた数)',
+        label: '販売数の平均絶対誤差',
+        note: '記録の値段で予測した販売数と, 記録の販売数の差の絶対値の平均 (単位は販売数)',
       },
       rmse: {
-        label: '売れた数の二乗平均平方根誤差',
-        note: '記録の値段で予測した売れた数と, 記録の売れた数の差の二乗平均の平方根. 大きく外れた予測を重く数えます',
+        label: '販売数の二乗平均平方根誤差',
+        note: '記録の値段で予測した販売数と, 記録の販売数の差の二乗平均の平方根. 大きく外れた予測を重く数えます',
       },
       elasticity: {
         label: '値段の弾力性の平均',
@@ -459,7 +459,7 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       loss: {
         label: '分位点の損失',
-        note: 'この水準の分位点の予測と先の期間の需要から求めた分位点損失 (pinball loss) の, 行の平均',
+        note: 'この水準の分位点の予測と予測期間の需要から求めた分位点損失 (pinball loss) の, 行の平均',
       },
     },
   ],
@@ -471,7 +471,7 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       products: { label: '商品の数', note: null },
       mae: {
         label: '需要の平均絶対誤差',
-        note: '0.5 の分位点の予測と, 先の期間の需要の差の絶対値の平均 (単位は需要の単位)',
+        note: '0.5 の分位点の予測と, 予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
       },
       pinball_loss: {
         label: '分位点の損失の平均',

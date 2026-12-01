@@ -1631,7 +1631,7 @@ def trajectory_refusal(info: dict[str, Any]) -> Optional[str]:
     if not probed:
         reason = (
             "記録した方策が行動を選んだ確率の列が無いので見積もれません. "
-            "確率で行動を選ぶ方策で記録した軌跡が要ります"
+            "確率で行動を選ぶ方策で記録した軌跡が必要です"
         )
     elif not (
         isinstance(space, dict) and space.get("type") == "discrete"

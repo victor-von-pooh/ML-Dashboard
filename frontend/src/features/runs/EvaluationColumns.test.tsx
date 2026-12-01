@@ -137,7 +137,7 @@ describe('ColumnLabel', () => {
       guard: false,
       diff: true,
       better: 'higher' as const,
-      baseline: '列の特徴をそのまま k-means で分けた群',
+      baseline: '列の特徴をそのまま k-means で分けたグループ',
     }
     const { container, rerender } = render(<ColumnLabel column={column} />)
     expect(container.textContent).toBe(
@@ -161,7 +161,7 @@ describe('ColumnLabel', () => {
         }}
       />,
     )
-    expect(container.textContent).toBe('売れた数の平均絶対誤差mae(小さいほど良い) (price_test)')
+    expect(container.textContent).toBe('販売数の平均絶対誤差mae(小さいほど良い) (price_test)')
   })
 })
 

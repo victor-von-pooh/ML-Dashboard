@@ -281,7 +281,7 @@ export function PolicyTab({
         <DeploymentNote />
         <ErrorBox error={policy.error ?? 'policy.json を読めません'} live={false}>
           <p className="mt-1 text-xs text-ink-2">
-            安全上の制約を読み違えないように, 読めない推論パッケージの中身は表示しません.
+            安全上の制約を読み違えないように, 読めない方策パッケージの中身は表示しません.
           </p>
         </ErrorBox>
       </div>

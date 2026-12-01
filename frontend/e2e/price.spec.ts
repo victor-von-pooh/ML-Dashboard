@@ -47,15 +47,15 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
     note.getByText('値段を変える幅の上限 (ガードレール指標)', { exact: true }),
   ).toBeVisible()
   await expect(note.getByText('10 %', { exact: true })).toBeVisible()
-  await expect(note.getByText(/今の値段を 1 % 上げたときに, 予測した売れた数が何 %/)).toBeVisible()
-  await expect(note.getByText(/利益は \(値段 − 原価\) × 売れた数/)).toBeVisible()
-  await expect(note.getByText(/予測した売れた数から求めた値/)).toBeVisible()
+  await expect(note.getByText(/今の値段を 1 % 上げたときに, 予測した販売数が何 %/)).toBeVisible()
+  await expect(note.getByText(/利益は \(値段 − 原価\) × 販売数/)).toBeVisible()
+  await expect(note.getByText(/予測した販売数から求めた値/)).toBeVisible()
 
   // 売れた数の予測の誤差と見込みの利益の表 (比と上限は % で書く)
   const table = page.locator('section').filter({ hasText: 'price_test' })
-  await expect(table.getByText('売れた数の予測の誤差と見込みの利益')).toBeVisible()
+  await expect(table.getByText('販売数の予測の誤差と見込みの利益')).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^売れた数の平均絶対誤差\s*mae \(小さいほど良い\)$/ }),
+    table.getByRole('columnheader', { name: /^販売数の平均絶対誤差\s*mae \(小さいほど良い\)$/ }),
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
@@ -80,8 +80,8 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   // 向きの分かる列 (売れた数の誤差と見込みの利益の差) を, 行の数より先に並べる
   const headers = page.getByRole('columnheader', { name: /price_test/ })
   await expect(headers).toHaveCount(3)
-  await expect(headers.nth(0)).toContainText('売れた数の平均絶対誤差')
-  await expect(headers.nth(1)).toContainText('売れた数の二乗平均平方根誤差')
+  await expect(headers.nth(0)).toContainText('販売数の平均絶対誤差')
+  await expect(headers.nth(1)).toContainText('販売数の二乗平均平方根誤差')
   await expect(headers.nth(2)).toContainText('見込みの利益の差')
   // 見出しに良い向きを添える
   await expect(headers.nth(0)).toContainText('(小さいほど良い)')
@@ -109,7 +109,7 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   await expect(ratio).toBeVisible()
   await expect(ratio).toContainText('(大きいほど良い)')
   await expect(
-    evaluations.getByRole('columnheader', { name: /売れた数の平均絶対誤差/ }),
+    evaluations.getByRole('columnheader', { name: /販売数の平均絶対誤差/ }),
   ).toContainText('(小さいほど良い)')
   await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
   // 比較では見込みの利益の比の見出しで良い順 (大きい順) に並べる

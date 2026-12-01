@@ -455,7 +455,7 @@ def test_old_version() -> None:
     None
     """
     old = {"kind": "module", "name": "gymnasium", "ok": False,
-           "error": "版 0.29.1 は古い. 1.0 以上が要る",
+           "error": "版 0.29.1 は古い. 1.0 以上が必要",
            "version": "0.29.1", "min_version": "1.0"}
     absent = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None, "version": None, "min_version": "1.0"}

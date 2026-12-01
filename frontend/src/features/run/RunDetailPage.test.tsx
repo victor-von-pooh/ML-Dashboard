@@ -185,7 +185,7 @@ describe('実験の詳細の次の段階への案内', () => {
     { label: '単独', basename: '', apiBase: '/api', embedded: false },
     { label: '殻の下', basename: '/train', apiBase: '/api/train', embedded: true },
   ])(
-    '$label: 学習の後の処理の間は案内を出さず, ジョブが終わると開き直さずに一式の案内に変わる',
+    '$label: 学習の後の処理の間は案内を出さず, ジョブが終わると開き直さずに推論パッケージの案内に変わる',
     async ({ basename, apiBase, embedded }) => {
       const state: ApiState = { jobs: [jobOf('running')], bundle: false, runGate: null }
       const fetchMock = stubApi(apiBase, state)
@@ -310,7 +310,9 @@ describe('実験の詳細の次の段階への案内', () => {
         onStageChange: vi.fn(),
         nextStage: null,
       })
-      expect(await screen.findByText(/後続に必要な段階はありません/, {}, SLOW)).toBeInTheDocument()
+      expect(
+        await screen.findByText(/この後に必要な段階はありません/, {}, SLOW),
+      ).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
       expect(screen.getByText(/実験の一覧から登録/)).toBeInTheDocument()
     })
@@ -318,7 +320,7 @@ describe('実験の詳細の次の段階への案内', () => {
     it('nextStage が undefined か単独ならボタンを出さず, 今の文だけを出す', async () => {
       await openShell({ onStageChange: vi.fn() })
       expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
-      expect(screen.queryByText(/後続に必要な段階はありません/)).toBeNull()
+      expect(screen.queryByText(/この後に必要な段階はありません/)).toBeNull()
       expect(screen.queryByText(/次にすること/)).toBeNull()
       cleanup()
       await openShell({ nextStage: 'infer' })

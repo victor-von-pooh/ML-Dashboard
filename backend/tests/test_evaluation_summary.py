@@ -296,7 +296,7 @@ def test_group_values(client: TestClient, project_dir: Path) -> None:
         row[f"{name}_diff"] = value - base
     write_evaluation(
         run_dir, "group_stability", [row], split="all",
-        baseline="列の特徴をそのまま k-means で分けた群",
+        baseline="列の特徴をそのまま k-means で分けたグループ",
         better={"ari": "higher", "ari_min": "higher", "silhouette": "higher"}
     )
     # 群の要約 (群ごとの行と全体の行) と, 検証用の評価
@@ -1304,7 +1304,7 @@ def test_surrogate_file_in_list(
             "{}", encoding="utf-8"
         )
     except (OSError, UnicodeEncodeError):
-        pytest.skip("UTF-8 でない名前のファイルを作れない置き場")
+        pytest.skip("UTF-8 でない名前のファイルを作れない保存場所")
     project_id = register(client, project_dir)
     response = client.get(f"/api/projects/{project_id}/runs")
     assert response.status_code == 200

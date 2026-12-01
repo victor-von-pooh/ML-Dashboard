@@ -5,7 +5,7 @@ import { formatShare } from './policy'
 /** 軌跡を記録した評価 (ML-Found の trajectories/<名前>.json の source) */
 export function describeSource(source: string | null | undefined): string {
   if (source === 'evaluation_loader') return '学習中の検証'
-  if (source === 'evaluate_policy') return '安全上の制約を付けた方策の評価'
+  if (source === 'evaluate_policy') return '方策パッケージの, 安全上の制約を付けた評価'
   return source ?? '不明'
 }
 
@@ -79,7 +79,7 @@ export function estimateWarnings(estimate: PolicyEstimate): string[] {
   const warnings: string[] = []
   if (estimate.value == null) {
     warnings.push(
-      '全てのエピソードの重みが 0 なので, 重み付きの重点サンプリングの値は決まりません. 見積もる方策に近い方策で記録した軌跡が要ります.',
+      '全てのエピソードの重みが 0 なので, 重み付きの重点サンプリングの値は決まりません. 見積もる方策に近い方策で記録した軌跡が必要です.',
     )
   } else if (estimate.low_ess) {
     warnings.push(

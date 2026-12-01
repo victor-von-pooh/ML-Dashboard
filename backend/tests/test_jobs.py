@@ -1510,7 +1510,7 @@ def wait_resend_checked(
                 return
         time.sleep(0.05)
 
-    raise AssertionError("送り直しの確かめが終わりませんでした")
+    raise AssertionError("送り直しの確認が終わりませんでした")
 
 
 def test_no_resend_while_stopping(
