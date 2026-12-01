@@ -1,9 +1,9 @@
 import { ClipboardList, FlaskConical, ListFilter, Play, Plus, TriangleAlert } from 'lucide-react'
-import { useId } from 'react'
+import { useCallback, useEffect, useId, useRef } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { ApiError } from '../../api/client'
-import { useAddProject, useBlockedBack, useProblemProject } from '../../api/hooks'
+import { useBlockedBack, useProblemProject, useRegisterProblemProject } from '../../api/hooks'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 
@@ -12,8 +12,10 @@ const linkClass =
   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2'
 
 /**
- * 殻で選んだ問題の欄. 記録したプロジェクトを登録していれば開く先を, していなければ
- * 登録して開くボタンを, 開けなければ理由を出す. 一覧の絞りを切り替えるボタンも置く
+ * ML-Studio で選んだ問題の欄. 記録したプロジェクトを登録していれば開く先を出す. 登録して
+ * いなければ, 開いたときに自動で登録し, 次にすることの画面 (起動の画面など) へ移る. 登録できな
+ * ければ理由と「登録して開く」(やり直し) を, 開けなければ理由を出す. 一覧の絞りを切り替える
+ * ボタンも置く
  */
 export function SelectedProblem({
   problemId,
@@ -28,7 +30,9 @@ export function SelectedProblem({
   onNarrow: (narrow: boolean) => void
 }) {
   const problem = useProblemProject(problemId)
-  const add = useAddProject()
+  const add = useRegisterProblemProject()
+  // 自動の登録は問題ごとに 1 度だけ (失敗したら利用者がボタンでやり直す)
+  const tried = useRef<string | null>(null)
   const { onStageChange } = useStage()
   const back = useBlockedBack(problemId)
   const navigate = useNavigate()
@@ -37,8 +41,30 @@ export function SelectedProblem({
   // 置き場に無い識別子 (殻の選びが古いなど) は, 誤りの箱でなく文で出す
   const missing = problem.error instanceof ApiError && problem.error.status === 404
 
-  const register = (path: string) =>
-    add.mutate({ path }, { onSuccess: (created) => navigate(`/projects/${created.id}`) })
+  // 登録したら, 進捗の次にすること (起動の画面など) へ移る. 読めなければ実験の一覧へ
+  const { mutate } = add
+  // 今の問題 (応答の前に ML-Studio が選び直したら, 前の問題の行き先へ移らないため)
+  const latest = useRef(problemId)
+  useEffect(() => {
+    latest.current = problemId
+  }, [problemId])
+  const register = useCallback(
+    () =>
+      mutate(problemId, {
+        onSuccess: ({ project, next }) => {
+          if (latest.current === problemId) void navigate(next ?? `/projects/${project.id}`)
+        },
+      }),
+    [mutate, problemId, navigate],
+  )
+  // 記録したプロジェクトを開けて, まだ登録していなければ, 押さずに登録する (登録は利用者の
+  // 判断ではないため). 登録済みの場所なら API は同じプロジェクトを返すので二重にならない
+  const pending = data?.project_path != null && data.project_id == null
+  useEffect(() => {
+    if (!pending || tried.current === problemId) return
+    tried.current = problemId
+    register()
+  }, [pending, problemId, register])
 
   return (
     <Card
@@ -106,15 +132,15 @@ export function SelectedProblem({
                 </Link>
               </div>
             )}
-            {data.project_path && !data.project_id && (
+            {pending && add.isPending && <Spinner label="学習のプロジェクトを登録しています" />}
+            {pending && !add.isPending && (
               <div className="space-y-2">
-                <p className="text-ink-2">このプロジェクトはまだ登録していません.</p>
-                <Button
-                  variant="primary"
-                  icon={Plus}
-                  onClick={() => register(data.project_path ?? '')}
-                  disabled={add.isPending}
-                >
+                <p className="text-ink-2">
+                  {add.isError
+                    ? 'このプロジェクトを登録できませんでした. 理由を確認して, もう一度登録します.'
+                    : 'このプロジェクトはまだ登録していません.'}
+                </p>
+                <Button variant="primary" icon={Plus} onClick={register} disabled={add.isPending}>
                   登録して開く
                 </Button>
               </div>

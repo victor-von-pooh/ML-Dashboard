@@ -39,6 +39,8 @@ import { useStage } from '../../lib/stage'
 import { FirstUseNotice, RequirementCard } from '../requirements/RequirementCard'
 import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidatePicker'
 import { ConfigForm } from './ConfigForm'
+import { EnvironmentPanel } from './EnvironmentFirst'
+import { useEnvironmentFirst } from './useEnvironmentFirst'
 
 // 実験の config の中身 (プロジェクトの experiment の config の一覧に無いもの) を
 // 選んでいることを表す, config の選択の値
@@ -248,9 +250,15 @@ function LaunchForm({
     !loadingConfig && !config.error,
   )
   const recheck = useRecheckRequirements(projectId)
+  // 学習に使う環境 (プロジェクトの .venv) が無いか足りなければ, 開始の前に作る
+  const environment = useEnvironmentFirst(projectId)
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
-  const blockedByRequires = missingRequirements.length > 0 || requiresError !== null
+  // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る)
+  const blockedByRequires =
+    !environment.state.needed && (missingRequirements.length > 0 || requiresError !== null)
+  // 環境のジョブの間と, 環境が必要かを読む前は始めない
+  const waitingEnvironment = environment.busy || environment.loading
   // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず知らせだけ出す.
   // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に確かめ直しが始まり, ボタンを止めると
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
@@ -410,18 +418,26 @@ function LaunchForm({
     )
   }
 
-  const launch = () =>
-    startWith(
-      () => create.mutateAsync(launchBody),
-      (job) => void navigate(`/jobs/${job.id}`),
+  const launch = () => {
+    if (formInvalid()) return
+    environment.withEnvironment(() =>
+      startWith(
+        () => create.mutateAsync(launchBody),
+        (job) => void navigate(`/jobs/${job.id}`),
+      ),
     )
+  }
 
   // 選んだ候補を, 同じスクリプトと config で順に学習する
-  const launchCandidates = () =>
-    startWith(
-      () => createBatch.mutateAsync({ ...launchBody, specs: chosenSpecs }),
-      () => void navigate('/jobs'),
+  const launchCandidates = () => {
+    if (formInvalid()) return
+    environment.withEnvironment(() =>
+      startWith(
+        () => createBatch.mutateAsync({ ...launchBody, specs: chosenSpecs }),
+        () => void navigate('/jobs'),
+      ),
     )
+  }
   const activeBatch = batches.data?.find(
     (batch) => batch.project_id === projectId && !batch.finished,
   )
@@ -692,7 +708,8 @@ function LaunchForm({
             id={requiresNoticeId}
             projectId={projectId}
             requires={requires.data?.requires ?? []}
-            missing={missingRequirements}
+            // 環境を作る場合は, 足りない機能もその中で入れるので止める知らせを出さない
+            missing={environment.state.needed ? [] : missingRequirements}
             error={requiresError}
             unknown={requires.data?.unknown ?? []}
             checkError={requires.data?.check_error ?? null}
@@ -724,6 +741,7 @@ function LaunchForm({
                 create.isPending ||
                 loadingConfig ||
                 blockedByRequires ||
+                waitingEnvironment ||
                 activeBatch !== undefined
               }
               onClick={launchCandidates}
@@ -754,7 +772,13 @@ function LaunchForm({
             variant={usingCandidates ? 'secondary' : 'primary'}
             icon={Play}
             className="h-10 w-full"
-            disabled={!selectedScript || create.isPending || loadingConfig || blockedByRequires}
+            disabled={
+              !selectedScript ||
+              create.isPending ||
+              loadingConfig ||
+              blockedByRequires ||
+              waitingEnvironment
+            }
             onClick={launch}
             aria-describedby={
               [
@@ -767,6 +791,7 @@ function LaunchForm({
           >
             {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
+          <EnvironmentPanel state={environment.state} />
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (
             <p aria-hidden className="text-xs text-ink-3">

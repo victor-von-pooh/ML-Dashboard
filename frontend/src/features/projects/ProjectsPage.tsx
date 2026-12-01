@@ -162,7 +162,7 @@ export function ProjectsPage() {
       )}
       {narrowed && projects.data && projects.data.length > 0 && shown?.length === 0 && (
         <p className="text-sm text-ink-3">
-          選んだ問題のプロジェクトは登録していません. 上の「登録して開く」で登録するか,
+          選んだ問題のプロジェクトはまだ登録していません. 上の「選んだ問題」の欄で登録します.
           「全てのプロジェクトを出す」で登録したプロジェクトを見られます.
         </p>
       )}

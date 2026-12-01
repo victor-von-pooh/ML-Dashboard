@@ -162,6 +162,35 @@ export function useAddProject() {
   })
 }
 
+/**
+ * ML-Studio で選んだ問題が記録したプロジェクトを登録する (登録済みなら同じプロジェクトを返す).
+ * 登録した後は, 進捗の次にすること (登録した後の行き先) を読み直して返す
+ */
+export function useRegisterProblemProject() {
+  const api = useApi()
+  const client = useQueryClient()
+  const { onProgressChange } = useStage()
+  return useMutation({
+    mutationFn: async (problemId: string) => {
+      const project = await api.registerProblemProject(problemId)
+      // 行き先は補助の情報なので, 読めなければ実験の一覧へ移る
+      const next = await api.getProgress(problemId).then(
+        (progress) => progress.next?.path ?? null,
+        () => null,
+      )
+      return { project, next }
+    },
+    onSuccess: () => {
+      onProgressChange()
+      return Promise.all([
+        client.invalidateQueries({ queryKey: keys.projects }),
+        client.invalidateQueries({ queryKey: keys.problemProjects }),
+        client.invalidateQueries({ queryKey: ['progress'] }),
+      ])
+    },
+  })
+}
+
 export function useRemoveProject() {
   const api = useApi()
   const client = useQueryClient()
@@ -595,6 +624,8 @@ export function useStartEnvironmentJob(projectId: string) {
   const { onProgressChange } = useStage()
   return useMutation({
     mutationFn: (commands: string[][]) => api.startEnvironmentJob(projectId, commands),
+    // 読み込み中の古いジョブの応答が, 始めたジョブを上書きしないように止める
+    onMutate: () => client.cancelQueries({ queryKey: keys.environment(projectId) }),
     onSuccess: (job) => {
       client.setQueryData(keys.environment(projectId), job)
       onProgressChange()

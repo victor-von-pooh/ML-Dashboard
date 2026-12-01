@@ -97,6 +97,13 @@ function stubApi(base = '/api/train', jobs?: () => Promise<Response>) {
       return Response.json(projectOf('p3', place.split('/').pop() ?? ''), { status: 201 })
     }
     if (path === '/projects') return Response.json(PROJECTS)
+    const owner = /^\/problems\/([^/]+)\/project$/.exec(path)
+    if (owner && method === 'POST') {
+      const place = PROBLEMS[decodeURIComponent(owner[1]!)]?.project_path
+      return place
+        ? Response.json(projectOf('p3', place.split('/').pop() ?? ''))
+        : Response.json({ detail: '開けません' }, { status: 409 })
+    }
     if (path === '/projects/p1') return Response.json(DETAIL)
     if (path === '/projects/p1/configs/configs/experiment/train.yaml')
       return Response.json({ path: 'configs/experiment/train.yaml', text: CONFIG_TEXT })
@@ -124,6 +131,16 @@ function stubApi(base = '/api/train', jobs?: () => Promise<Response>) {
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
+}
+
+/** 選んだ問題の自動の登録だけを失敗させる fetch (登録のダイアログの経路を確かめるため) */
+function stubApiWithoutAutoRegister() {
+  const inner = stubApi()
+  vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+    /^\/api\/train\/problems\/[^/]+\/project$/.test(String(input)) && init?.method === 'POST'
+      ? Response.json({ detail: '登録できません' }, { status: 500 })
+      : inner(input, init),
+  )
 }
 
 /** 殻の下の形 (経路の頭 `/train`, API の頭 `/api/train`) で, 経路 `path` を開いて描く */
@@ -355,7 +372,8 @@ describe('殻で選んだ問題', () => {
   })
 
   it('殻が選び直したら, 外した絞りをまた付ける', async () => {
-    stubApi()
+    // 選び直した先の問題は自動で登録せず, 欄に留める
+    stubApiWithoutAutoRegister()
     const view = renderStage('/train', { project: 'sales' })
     fireEvent.click(await screen.findByRole('button', { name: '全てのプロジェクトを出す' }))
     const main = screen.getByRole('main')
@@ -369,22 +387,23 @@ describe('殻で選んだ問題', () => {
     expect(within(main).queryByRole('link', { name: 'churn' })).toBeNull()
   })
 
-  it('登録していなければ「登録して開く」で登録して実験の一覧に移る (殻には知らせない)', async () => {
-    const fetchMock = stubApi()
-    const { onProjectChange } = renderStage('/train', { project: 'fresh' })
-    // 殻の通しの確かめと同じく, 欄を区域の名前で, 場所を「記録したプロジェクト」の名前で選ぶ
-    const card = await screen.findByRole('region', { name: '選んだ問題' })
-    expect(
-      await within(card).findByText('このプロジェクトはまだ登録していません.'),
-    ).toBeInTheDocument()
-    expect(within(card).getByRole('group', { name: '記録したプロジェクト' })).toHaveTextContent(
-      /^記録したプロジェクト: \/work\/fresh$/,
+  it('登録していなければ開いたときに 1 度だけ登録し, 進捗の次にすることの画面へ移る (ML-Studio には知らせない)', async () => {
+    const inner = stubApi()
+    const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith('/api/train/progress?')
+        ? Response.json({
+            state: 'none',
+            summary: '完了した実験がまだありません',
+            back: null,
+            next: { label: '学習を開始', detail: '', path: '/projects/p3/launch' },
+          })
+        : inner(input, init),
     )
-    fireEvent.click(within(card).getByRole('button', { name: '登録して開く' }))
-    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
-    const posted = fetchMock.mock.calls.find(([, init]) => init?.method === 'POST')
-    expect(String(posted?.[0])).toBe('/api/train/projects')
-    expect(JSON.parse(String(posted?.[1]?.body))).toEqual({ path: '/work/fresh' })
+    vi.stubGlobal('fetch', fetchMock)
+    const { onProjectChange } = renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3/launch'))
+    const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
+    expect(posted.map(([input]) => String(input))).toEqual(['/api/train/problems/fresh/project'])
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
@@ -409,7 +428,7 @@ describe('殻で選んだ問題', () => {
   })
 
   it('殻と同じ問題のプロジェクトを登録したときは知らせない', async () => {
-    stubApi()
+    stubApiWithoutAutoRegister()
     const { onProjectChange } = renderStage('/train', { project: 'fresh' })
     fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
     fireEvent.click(await screen.findByRole('button', { name: 'fresh を登録', hidden: true }))
@@ -420,7 +439,7 @@ describe('殻で選んだ問題', () => {
   })
 
   it('殻で選んだ問題も同じプロジェクトを記録していれば, 殻の選びを移さない', async () => {
-    stubApi()
+    stubApiWithoutAutoRegister()
     const { onProjectChange } = renderStage('/train', { project: 'older' })
     await screen.findByText('同じプロジェクトの古い課題')
     fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
@@ -437,9 +456,9 @@ describe('殻で選んだ問題', () => {
     await screen.findByRole('heading', { name: 'ジョブ' })
     // 最初に受け取った値では移さない
     expect(window.location.pathname).toBe('/train/jobs')
-    view.rerender({ project: 'fresh' })
+    view.rerender({ project: 'draft' })
     await waitFor(() => expect(window.location.pathname).toBe('/train'))
-    expect(await screen.findByText('新しい課題')).toBeInTheDocument()
+    expect(await screen.findByText('書きかけの課題')).toBeInTheDocument()
   })
 })
 
@@ -657,6 +676,119 @@ describe('外したときの下書き', () => {
   })
 })
 
+describe('学習を開始の前に環境を作る', () => {
+  /** .venv が無い準備の結果 (ready は作った後に真) */
+  const readinessOf = (ready: boolean) => ({
+    dataset: { key: 'data.dataset', value: null, path: null, exists: false },
+    model_spec: null,
+    model_placeholder: false,
+    python: '/usr/bin/python3',
+    target_python: '/work/sales/.venv/bin/python',
+    managed: true,
+    environment_exists: ready,
+    ml_found: ready ? true : null,
+    requires: [],
+    missing: [],
+    old_versions: {},
+    manual: [],
+    unknown: [],
+    outdated: [],
+    installer: 'uv',
+    commands: ready ? [] : [['uv', 'venv', '.venv']],
+    switch_python: !ready,
+    ready,
+    job: null,
+  })
+
+  /** 環境のジョブを `outcome` で終える API. 呼んだ順を `calls` に残す */
+  function stubEnvironment(outcome: () => 'succeeded' | 'failed') {
+    const calls: string[] = []
+    let made = false
+    let polls = 0
+    const inner = stubApi('/api/train', async () => {
+      calls.push('launch')
+      return Response.json({ id: 'j1', project_id: 'p1', status: 'running', run_id: null })
+    })
+    const job = (status: string) =>
+      Response.json({
+        project_id: 'p1',
+        status,
+        started_at: '2026-12-01T10:00:00',
+        return_code: status === 'failed' ? 1 : status === 'succeeded' ? 0 : null,
+        commands: [['uv', 'venv', '.venv']],
+        output: status === 'failed' ? 'error: 取得できません' : '',
+      })
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.startsWith('/api/train/projects/p1/readiness'))
+        return Response.json(readinessOf(made))
+      if (url === '/api/train/projects/p1/environment') {
+        if (init?.method === 'POST') {
+          calls.push('environment')
+          polls = 0
+          return job('running')
+        }
+        if (polls === 0 && calls.includes('environment')) {
+          polls += 1
+          const result = outcome()
+          if (result === 'succeeded') made = true
+          return job(result)
+        }
+        return Response.json(null)
+      }
+      return inner(input, init)
+    })
+    return calls
+  }
+
+  it('環境が無ければ作ってから学習を始める (押すのは「学習を開始」の 1 回)', async () => {
+    const calls = stubEnvironment(() => 'succeeded')
+    renderStage('/train/projects/p1/launch')
+    expect(
+      await screen.findByText(/「学習を開始」を押すと,\s*環境を作ってから/),
+    ).toBeInTheDocument()
+    const start = screen.getByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/jobs/j1'), {
+      timeout: 5000,
+    })
+    expect(calls).toEqual(['environment', 'launch'])
+  })
+
+  it('環境を作れなければ理由と出力を出して始めず, もう一度押すとやり直す', async () => {
+    let first = true
+    const calls = stubEnvironment(() => {
+      const result = first ? 'failed' : 'succeeded'
+      first = false
+      return result
+    })
+    renderStage('/train/projects/p1/launch')
+    const start = await screen.findByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    expect(
+      await screen.findByText(
+        '環境を作れませんでした. 下の出力で原因を確認してください',
+        undefined,
+        {
+          timeout: 5000,
+        },
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('log', { name: '環境のジョブの出力' })).toHaveTextContent(
+      '取得できません',
+    )
+    expect(calls).toEqual(['environment'])
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/jobs/j1'), {
+      timeout: 5000,
+    })
+    expect(calls).toEqual(['environment', 'environment', 'launch'])
+  })
+})
+
 describe('進みが変わったときの onProgressChange', () => {
   it('学習を起動できたら 1 度呼び, 起動できなかったら呼ばない', async () => {
     const onProgressChange = vi.fn()
@@ -679,23 +811,26 @@ describe('進みが変わったときの onProgressChange', () => {
     await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
   })
 
-  it('登録して開くで登録できたら呼び, 登録できなかったら呼ばない', async () => {
+  it('自動の登録に失敗したら理由と「登録して開く」を出し, やり直して登録できたら呼ぶ', async () => {
     const onProgressChange = vi.fn()
     const inner = stubApi()
     let fail = true
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
-      fail && String(input) === '/api/train/projects' && init?.method === 'POST'
+      fail && String(input) === '/api/train/problems/fresh/project' && init?.method === 'POST'
         ? Response.json({ detail: '登録できません' }, { status: 500 })
         : inner(input, init),
     )
     renderStage('/train', { project: 'fresh', onProgressChange })
+    // ML-Studio の通しのテストと同じく, 欄を区域の名前で, 場所を「記録したプロジェクト」の名前で選ぶ
     const card = await screen.findByRole('region', { name: '選んだ問題' })
-    const button = await within(card).findByRole('button', { name: '登録して開く' })
-    fireEvent.click(button)
     expect(await screen.findByText('登録できません')).toBeInTheDocument()
+    expect(within(card).getByRole('group', { name: '記録したプロジェクト' })).toHaveTextContent(
+      /^記録したプロジェクト: \/work\/fresh$/,
+    )
     expect(onProgressChange).not.toHaveBeenCalled()
     fail = false
-    fireEvent.click(button)
+    // 進捗を読めなければ実験の一覧へ移る
+    fireEvent.click(within(card).getByRole('button', { name: '登録して開く' }))
     await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
     expect(onProgressChange).toHaveBeenCalledTimes(1)
   })

@@ -469,23 +469,24 @@ def test_next(
     make_dataset(project, "a")
     (project / "m.yaml").write_text("m1")
 
-    # 登録していなければ, 段階の頭で登録する
+    # 登録していなければ, 段階を開いたときに登録して起動の画面へ移る
     body = get(client)
     assert body["state"] == "none"
     assert body["next"] == {
-        "label": "登録して開く",
-        "detail": "学習のプロジェクトをまだ登録していません", "path": None
+        "label": "学習を開始",
+        "detail": "開くと学習のプロジェクトを登録し, "
+        "学習を始める画面へ移ります",
+        "path": None
     }
 
-    # 登録したが入れる先の環境が無ければ, プロジェクトの画面で作る
+    # 登録したが入れる先の環境が無ければ, 起動の画面の「学習を開始」が作る
     project_id = register(client, project)
+    launch = f"/projects/{project_id}/launch"
     step = get(client)["next"]
-    assert (step["label"], step["path"]) == (
-        "環境を作る", f"/projects/{project_id}"
-    )
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert step["detail"] == (
         "学習に使う環境がまだありません. "
-        "「環境を作る」の後に「実行する」で始めます"
+        "「学習を開始」で環境を作ってから始めます"
     )
     assert ".venv" not in step["detail"]
 
@@ -493,7 +494,6 @@ def test_next(
     python = project / ".venv" / "bin" / "python"
     python.parent.mkdir(parents=True)
     python.write_text("")
-    launch = f"/projects/{project_id}/launch"
     step = get(client)["next"]
     assert (step["label"], step["path"]) == ("学習を開始", launch)
 
@@ -513,9 +513,11 @@ def test_next(
     assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert "データセット" in step["detail"]
 
-    # 環境が無くなれば, 学習し直す前に作る
+    # 環境が無くなれば, 学習し直すときに作る
     python.unlink()
-    assert get(client)["next"]["label"] == "環境を作る"
+    step = get(client)["next"]
+    assert (step["label"], step["path"]) == ("学習を開始", launch)
+    assert "環境を作って" in step["detail"]
 
 
 def test_next_red_verdict(
@@ -548,15 +550,16 @@ def test_next_red_verdict(
     body = get(client)
     assert body["state"] == "done" and body["next"] is None
 
-    # 赤で登録していなければ登録して開く
+    # 赤で登録していなければ, 開くと登録して実験の画面へ移る
     write_evaluation(
         run_dir, "trivial_test",
         [{"rows": 12, "correct": 5, "trivial_correct": 9}]
     )
     body = get(client)
     assert body["state"] == "done"
-    assert body["next"]["label"] == "登録して開く"
+    assert body["next"]["label"] == "直し方を見る"
     assert body["next"]["path"] is None
+    assert "開くと学習のプロジェクトを登録します" in body["next"]["detail"]
 
     # 登録していれば実験の画面で直し方を見る
     project_id = register(client, project)
