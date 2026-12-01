@@ -460,7 +460,7 @@ def test_old_version() -> None:
     absent = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None, "version": None, "min_version": "1.0"}
     unread = {"kind": "module", "name": "gymnasium", "ok": True,
-              "error": "版を読めないので 1.0 以上かを確かめていない",
+              "error": "版を読めないので 1.0 以上かを確認していない",
               "version": None, "min_version": "1.0"}
     legacy = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None}

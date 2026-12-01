@@ -102,10 +102,10 @@ def main(project: Path) -> None:
                  "estimated": estimated},
                 split,
                 description=(
-                    f"{title}の行 ({rows} 行. 処置の群 {treated} 行, 対照の"
-                    f"群 {rows - treated} 行) の効果の見積もり ({OUTCOME}) "
+                    f"{title}の行 ({rows} 行. 処置群 {treated} 行, 対照群 "
+                    f"{rows - treated} 行) の効果の見積もり ({OUTCOME}) "
                     f"の, Qini の係数 qini と上位 {K * 100:g} % (K = {K}) の"
-                    "処置の群と対照の群の結果の平均の差 uplift_at_k ("
+                    "処置群と対照群の結果の平均の差 uplift_at_k ("
                     f"{weights}). 大きいほど良い. effect は分割の全ての行の"
                     "結果の平均の差 (無作為に配った場合), estimated は見積もり"
                     f"の平均. 配る数の上限は {BUDGET}"
@@ -117,8 +117,8 @@ def main(project: Path) -> None:
                 curve_rows(rows, qini, end), split,
                 description=(
                     f"{title}の行の Qini の曲線 (fraction は効果の見積もりの"
-                    "高い順の上位の行の割合, qini は処置で増えた結果 (対照の"
-                    "群の数を処置の群に合わせた結果の和の差), random は無作為"
+                    "高い順の上位の行の割合, qini は処置で増えた結果 (対照群"
+                    "の数を処置群に合わせた結果の和の差), random は無作為"
                     f"に配った場合の直線. {weights})"
                 ),
                 kind="curve", x="fraction", epoch=epoch
