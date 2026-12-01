@@ -23,7 +23,7 @@ BETTER = {"precision_at_k": "higher", "average_precision": "higher"}
 
 # 分割の名前と, 骨組みの評価の説明に入る分割の日本語の名前
 SPLITS = {"valid": "検証用", "test": "テスト用"}
-UNLABELED = ("unlabeled", "正解が欠損した")
+UNLABELED = ("unlabeled", "正解なし")
 
 # 実験ごとの (度合いの決め方, 評価した重み, エポック, 分割ごとの (行の数,
 # 異常の行の数, 上位 K 件の適合率, PR-AUC), 正解の欠けた行の度合いの最も
