@@ -667,8 +667,8 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     warnings = []
     if status.unknown:
         warnings.append(
-            "requires の " + ", ".join(status.unknown) + " は ML-Found の"
-            "登録簿に無いので, 入っているかを確認していません"
+            "requires の " + ", ".join(status.unknown) + " は確認できる"
+            "機能の一覧に無いので, 入っているかを確認していません"
         )
     unchecked = [
         name for name in status.unchecked if name not in status.unknown

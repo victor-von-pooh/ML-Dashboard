@@ -104,7 +104,7 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await picker.selectOption({ label: 'e2e の解約 (valid/accuracy, max)' })
   await expect(monitor).toHaveValue('valid/accuracy')
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('max')
-  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
+  await page.getByRole('button', { name: 'config を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await expect(page.getByText('trainer.monitor: null → valid/accuracy')).toBeVisible()
   await expect(page.getByText('trainer.mode: min → max')).toBeVisible()

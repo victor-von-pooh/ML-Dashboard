@@ -155,7 +155,7 @@ export function EpochMetrics({
           </div>
           <p className="text-[11px] text-ink-3">
             「ベストのエポック」の目印, 「ベストはエポック N」の文と監視する指標の「ベスト」は,
-            ML-Found がモデルに選んだエポック (run.json のベスト) を指します.
+            学習がモデルに選んだエポック (run.json のベスト) を指します.
             {table.guessed &&
               ' 「最良 (推測)」は監視しない指標の, 記録した全てのエポックの中で最も良い値です (向きは指標の名前から推測).'}
             {table.skipped &&

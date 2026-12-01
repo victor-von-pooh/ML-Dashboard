@@ -7,6 +7,7 @@ import {
   formatLogTime,
   formatMetric,
   formatRelative,
+  shortPath,
 } from './format'
 
 describe('formatDuration', () => {
@@ -84,5 +85,31 @@ describe('compareLabeler', () => {
 
   it('形の違う ID はそのまま出す', () => {
     expect(compareLabeler(['odd'])('odd')).toBe('odd')
+  })
+})
+
+describe('shortPath', () => {
+  it('ホームの下を ~ にする', () => {
+    expect(shortPath('/Users/alice/ml/churn')).toBe('~/ml/churn')
+    expect(shortPath('/home/bob/project')).toBe('~/project')
+    expect(shortPath('/Users/alice')).toBe('~')
+  })
+
+  it('ホームの外と相対のパスはそのまま返す', () => {
+    expect(shortPath('/opt/data/x')).toBe('/opt/data/x')
+    expect(shortPath('outputs')).toBe('outputs')
+  })
+
+  it('macOS の共有フォルダ (/Users/Shared) は縮めない', () => {
+    expect(shortPath('/Users/Shared/data')).toBe('/Users/Shared/data')
+  })
+
+  it('空白を含む名前も 1 つの名前として縮める', () => {
+    expect(shortPath('/Users/John Doe/x')).toBe('~/x')
+    expect(shortPath('/home/runner/x')).toBe('~/x')
+  })
+
+  it('名前の形で決めるので, ホームでない /home/datasets も縮む (限界)', () => {
+    expect(shortPath('/home/datasets/x')).toBe('~/x')
   })
 })

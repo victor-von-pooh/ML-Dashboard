@@ -2682,7 +2682,7 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["warnings"] == []
-    assert "epochs は, 学習を始めるときに ML-Found が trainer.epochs" in (
+    assert "epochs は, 学習を始めるときに trainer.epochs" in (
         result["notes"][0]
     )
     assert "学習用データのバッチ数" in result["notes"][1]
@@ -2716,7 +2716,7 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["notes"] == [
-        "CosineAnnealingLR の T_max は, 学習を始めるときに ML-Found が"
+        "CosineAnnealingLR の T_max は, 学習を始めるときに"
         " trainer.epochs × 学習用データのバッチ数 (学習全体のステップ数) に"
         "します"
     ]

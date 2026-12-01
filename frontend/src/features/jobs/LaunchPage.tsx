@@ -29,7 +29,7 @@ import {
   useValidateConfig,
 } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatValue } from '../../lib/format'
+import { formatValue, shortPath } from '../../lib/format'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { chosenCandidates } from '../../lib/batches'
@@ -681,7 +681,10 @@ function LaunchForm({
                   </select>
                 </div>
                 <p className="text-xs text-ink-3">
-                  Python: <span className="font-mono break-all">{project.data.python}</span>
+                  Python:{' '}
+                  <span className="font-mono break-all" title={project.data.python}>
+                    {shortPath(project.data.python)}
+                  </span>
                 </p>
               </div>
             </Card>
@@ -710,7 +713,7 @@ function LaunchForm({
                   onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
                   disabled={validate.isPending || loadingConfig}
                 >
-                  ML-Found で config を確認する
+                  config を確認する
                 </Button>
                 {validate.data?.ok === false && (
                   <div className="space-y-1">
@@ -1038,7 +1041,7 @@ function RequiresNotice({
       {unknown.length > 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の {unknown.join(', ')} は ML-Found の登録簿に無いので, 確認していません
+          requires の {unknown.join(', ')} は確認できる機能の一覧に無いので, 確認していません
         </p>
       )}
       {checkError && (

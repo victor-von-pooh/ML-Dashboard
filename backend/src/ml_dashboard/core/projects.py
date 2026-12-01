@@ -357,7 +357,7 @@ class ProjectStore:
             raise ValueError(f"フォルダが見つかりません: {project_dir}")
         if not is_project_dir(project_dir):
             raise ValueError(
-                f"{DEFAULT_CONFIG} が無いので ML-Found のプロジェクトでは"
+                f"{DEFAULT_CONFIG} が無いので学習のプロジェクトでは"
                 f"ありません: {project_dir}"
             )
 
@@ -422,7 +422,7 @@ class ProjectStore:
             raise ValueError(f"フォルダが見つかりません: {project_dir}")
         if not is_project_dir(project_dir):
             raise ValueError(
-                f"{DEFAULT_CONFIG} が無いので ML-Found のプロジェクトでは"
+                f"{DEFAULT_CONFIG} が無いので学習のプロジェクトでは"
                 f"ありません: {project_dir}"
             )
 

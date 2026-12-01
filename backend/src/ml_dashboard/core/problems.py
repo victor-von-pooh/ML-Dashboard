@@ -284,8 +284,8 @@ def problem_project(
         result = ProblemProject(
             id=problem_id, problem=name, problem_path=str(path),
             reason=(
-                f"記録したプロジェクト {place} が無いか, ML-Found の"
-                "プロジェクト (configs/default/train.yaml を持つもの) では"
+                f"記録したプロジェクト {place} が無いか, 学習のプロジェクト "
+                "(configs/default/train.yaml を持つもの) では"
                 "ありません"
             )
         )

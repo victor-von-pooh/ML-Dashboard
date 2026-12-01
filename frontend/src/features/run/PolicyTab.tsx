@@ -224,8 +224,8 @@ function OutcomesCard({
       <div className="space-y-4">
         {outcomes.length === 0 ? (
           <p className="text-sm text-ink-2">
-            安全上の制約を付けた評価がありません. ML-Found の <code>evaluate_policy</code> の行を{' '}
-            <code>save_evaluation</code> で残すと, 終え方ごとの割合をここに出します.
+            安全上の制約を付けた評価がありません. 学習のスクリプトで <code>evaluate_policy</code>{' '}
+            の行を <code>save_evaluation</code> で残すと, 終え方ごとの割合をここに出します.
           </p>
         ) : (
           outcomes.map((outcome) => <OutcomeTable key={outcome.name} outcome={outcome} />)
@@ -345,7 +345,7 @@ export function PolicyTab({
         <p className="text-sm font-medium">{describeFallback(guards.fallback)}</p>
         <p className="mt-1 text-xs text-ink-3">
           観測が止める条件の範囲の外のとき, 観測やモデルの出力が数でないときや形が違うとき,
-          モデルの計算が失敗したときにこの動きにします (ML-Found の安全上の制約の決まり).
+          モデルの計算が失敗したときに, 安全上の制約の決まりでこの動きにします.
         </p>
       </Card>
 

@@ -6,6 +6,7 @@ import { ApiError } from '../../api/client'
 import { useBlockedBack, useProblemProject, useRegisterProblemProject } from '../../api/hooks'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
+import { shortPath } from '../../lib/format'
 
 // リンクをボタンと同じ見た目にする
 const linkClass =
@@ -104,7 +105,9 @@ export function SelectedProblem({
                 <div role="group" aria-labelledby={pathLabelId} className="mt-1 text-xs text-ink-2">
                   <span id={pathLabelId}>記録したプロジェクト</span>
                   <span aria-hidden>:</span>{' '}
-                  <span className="font-mono break-all">{data.project_path}</span>
+                  <span className="font-mono break-all" title={data.project_path}>
+                    {shortPath(data.project_path)}
+                  </span>
                 </div>
               )}
             </div>

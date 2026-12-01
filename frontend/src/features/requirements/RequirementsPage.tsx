@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router'
 
 import { useProject, useRecheckRequirements, useRequirements } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatDateTime } from '../../lib/format'
+import { formatDateTime, shortPath } from '../../lib/format'
 import { RequirementCard } from './RequirementCard'
 
 /** プロジェクトの Python で確かめた, ML-Found の追加の依存のカードの一覧 */
@@ -22,7 +22,7 @@ export function RequirementsPage() {
           />
         }
         title="追加の依存"
-        subtitle="ML-Found の本体に含めない機能 (強化学習の環境, MuJoCo, ROS 2, CUDA など) が入っているかと入れ方"
+        subtitle="標準では入らない機能 (強化学習の環境, MuJoCo, ROS 2, CUDA など) が入っているかと入れ方"
         actions={
           <>
             <Link
@@ -49,7 +49,10 @@ export function RequirementsPage() {
       ) : (
         <div className="space-y-4">
           <p className="text-xs text-ink-3">
-            確認した Python: <span className="font-mono break-all">{report.data.python}</span>
+            確認した Python:{' '}
+            <span className="font-mono break-all" title={report.data.python}>
+              {shortPath(report.data.python)}
+            </span>
             {' · '}
             {formatDateTime(report.data.checked_at)}. 入れるときは, この Python
             の環境でコマンドを実行します. 入れた後は「再確認」を押します.
@@ -80,8 +83,8 @@ export function RequirementsPage() {
               </pre>
               <p className="text-xs text-ink-3">
                 学習ごとに変える場合は, default に <code className="font-mono">requires: []</code>{' '}
-                を書き, experiment の config の値で替えます (ML-Found は default に無い項目を
-                experiment の config に書けません).
+                を書き, experiment の config の値で替えます (default に無い項目は experiment の
+                config に書けません).
               </p>
             </div>
           </Card>

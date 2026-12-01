@@ -6,6 +6,7 @@ import type { ProjectInfo } from '../../api/client'
 import { useMoveProject, useProblemProject, useProjects, useRemoveProject } from '../../api/hooks'
 import { Button, EmptyState, ErrorBox, PageHeader, Spinner } from '../../components/ui'
 import { STAGE_NAME, useStage } from '../../lib/stage'
+import { shortPath } from '../../lib/format'
 import { AddProjectDialog } from './AddProjectDialog'
 import { SelectedProblem } from './SelectedProblem'
 
@@ -50,7 +51,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
             className="truncate font-mono text-xs text-ink-3 [direction:rtl] text-left"
             title={project.path}
           >
-            <bdi>{project.path}</bdi>
+            <bdi>{shortPath(project.path)}</bdi>
           </p>
         </div>
         <button
@@ -132,7 +133,7 @@ export function ProjectsPage() {
     <>
       <PageHeader
         title={STAGE_NAME}
-        subtitle="ML-Found で学習したプロジェクトの実験を確認します"
+        subtitle="学習した実験を確認します"
         actions={
           <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>
             プロジェクトを登録
@@ -152,7 +153,7 @@ export function ProjectsPage() {
       {projects.data?.length === 0 && (
         <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
           <p>
-            ML-Found を使っているフォルダ (<code>configs/default/train.yaml</code> を持つもの)
+            学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> を持つもの)
             を登録すると, その実験の一覧と学習曲線を見られます.
           </p>
           <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>

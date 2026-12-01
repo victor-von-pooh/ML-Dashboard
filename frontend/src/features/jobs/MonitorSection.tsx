@@ -7,6 +7,7 @@ import { describedBy } from '../../components/common-utils'
 import { FieldError } from '../../components/ui'
 import { problemIdOf, useStage } from '../../lib/stage'
 import { deleteYamlValue, setYamlValue } from '../../lib/yamlEdit'
+import { shortPath } from '../../lib/format'
 
 type Config = Record<string, unknown>
 type Mode = 'min' | 'max'
@@ -188,7 +189,7 @@ export function MonitorSection({
           onChange={(event) => setDraft(event.target.value)}
           onBlur={commit}
           onKeyDown={(event) => event.key === 'Enter' && commit()}
-          placeholder="空にすると ML-Found の既定 (valid/loss など) に戻ります"
+          placeholder="空にすると既定 (valid/loss など) に戻ります"
           aria-invalid={invalid}
           aria-describedby={describedBy(
             invalid && errorId,
@@ -238,7 +239,10 @@ export function MonitorSection({
         <p id={sourceId} className="flex items-start gap-1.5 text-xs text-ink-3">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 break-all">
-            {note} <span className="font-mono">{source?.problem_path}</span>
+            {note}{' '}
+            <span className="font-mono" title={source?.problem_path}>
+              {source && shortPath(source.problem_path)}
+            </span>
           </span>
         </p>
       )}

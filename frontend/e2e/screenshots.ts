@@ -180,7 +180,7 @@ try {
     'trainer:\n  epochs: 3\nscheduler:\n  name: CosineAnnealingLR\n  interval: step\n' +
       '  params:\n    T_max: auto\n  warmup_ratio: 0.1\n',
   )
-  await page.getByRole('button', { name: 'ML-Found で config を確認する' }).click()
+  await page.getByRole('button', { name: 'config を確認する' }).click()
   await page.getByText(/読み込めました/).waitFor()
   await shoot(page, 'launch.png')
 
