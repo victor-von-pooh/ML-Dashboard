@@ -28,7 +28,9 @@ test('Qini の係数の学習曲線に, 日本語の説明と監視する指標�
   const chart = page.getByRole('img', { name: 'qini のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
-  await expect(card.getByText(/^Qini の係数 \(効果の見積もりの高い順の並びの良さ/)).toBeVisible()
+  await expect(
+    card.getByText(/^Qini の係数 \(効果の見積もりが高い順に並べたときの並びの良さ/),
+  ).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
