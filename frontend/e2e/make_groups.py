@@ -11,7 +11,7 @@ from pathlib import Path
 from ml_found import save_evaluation
 
 # 骨組みの比べる相手の名前と, 指標の列 (どれも大きいほど良い)
-BASELINE = "列の特徴をそのまま k-means で分けた群"
+BASELINE = "列の特徴をそのまま k-means で分けたグループ"
 METRICS = ("ari", "ari_min", "silhouette")
 
 # 実験ごとの群の数, 指標ごとの (モデルの値, そのままの値) と, 群ごとの
@@ -115,14 +115,14 @@ def main(project: Path) -> None:
         save_evaluation(
             project / run, "group_stability", [stability_row(k, values)],
             "all",
-            description="全ての行の群と, 学習用の行で作り直した群の一致と, "
+            description="全ての行のグループと, 学習用の行で作り直したグループの一致と, "
             "全ての行のシルエット係数",
             epoch=3, baseline=BASELINE, better=better
         )
         save_evaluation(
             project / run, "group_summary", summary_rows(groups), "all",
-            description="群ごとの行の数, 割合, 作り直したときの群の一致と, "
-            "群を作った列の要約 (最後の行は全ての行)",
+            description="グループごとの行の数, 割合, 作り直したときのグループの"
+            "一致と, グループを作った列の要約 (最後の行は全ての行)",
             epoch=3, better={"stability": "higher"}
         )
 

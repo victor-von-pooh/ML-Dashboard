@@ -110,7 +110,7 @@ describe('RequirementCard', () => {
           kind: 'module',
           name: 'gymnasium',
           ok: true,
-          error: '版を読めないので 1.0 以上かを確かめていない',
+          error: '版を読めないので 1.0 以上かを確認していない',
           version: null,
           min_version: '1.0',
         },
@@ -164,7 +164,7 @@ describe('初めて使うときの重みの取得', () => {
   const fid: Requirement = {
     ...rl,
     name: 'fid',
-    description: '生成の画像の FID (pytorch-fid の Inception の特徴)',
+    description: '生成した画像の FID (pytorch-fid の Inception の特徴量で求める)',
     checks: [{ kind: 'module', name: 'pytorch_fid', ok: true, error: null }],
     available: true,
   }

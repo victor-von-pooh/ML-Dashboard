@@ -637,7 +637,8 @@ def test_valid_interval_summary(
     (run_dir / "train.log").write_text(
         (run_dir / "train.log").read_text()
         + "2026-11-08 12:30:00,000 - ml_found - INFO - 検証の間隔: 2 "
-        "エポックごとと予定の最後のエポック (10). 判定もこのエポックだけ\n"
+        "エポックごと. 予定の最後のエポック (10) でも検証する. 改善の判定も"
+        "検証したエポックだけで行う\n"
     )
     detail = client.get(base).json()
     assert detail["final_metrics"]["valid/acc"] == 0.6

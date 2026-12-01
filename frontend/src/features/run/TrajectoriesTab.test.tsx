@@ -50,7 +50,9 @@ const estimate: PolicyEstimate = {
   zero_weight_episodes: 1,
   underflow_episodes: 0,
   low_ess: false,
-  notes: ['見積もる方策が選ばない行動 (確率 0) を記録した方策が 1 歩でとりました'],
+  notes: [
+    '見積もる方策が選ばない行動 (確率 0) を, 記録した方策が 1 ステップでとりました. それらの 1 エピソードの重みは 0 です',
+  ],
 }
 
 function renderTab(trajectories: TrajectoryInfo[]) {

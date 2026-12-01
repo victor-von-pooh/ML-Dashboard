@@ -40,7 +40,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの印を付け, �
   // 群の安定性: 列の特徴をそのまま分けた群との差. 調整ランド指数は同じで,
   // シルエット係数だけがそのままより悪い
   const stability = page.locator('section').filter({ hasText: 'group_stability' })
-  await expect(stability.getByText('列の特徴をそのまま k-means で分けた群')).toBeVisible()
+  await expect(stability.getByText('列の特徴をそのまま k-means で分けたグループ')).toBeVisible()
   await expect(stability.getByRole('columnheader', { name: /^グループの数\s*k$/ })).toBeVisible()
   await expect(
     stability.getByRole('columnheader', {
