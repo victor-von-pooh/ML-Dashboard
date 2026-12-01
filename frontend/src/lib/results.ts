@@ -5,7 +5,7 @@ export const ROLE_LABELS: Record<string, string> = {
   predict: '予測する',
   generate: '作る',
   rank: 'ランキング',
-  group: 'クラスタリングする',
+  group: 'クラスタリング',
   effect: '効果を見積もる',
 }
 
