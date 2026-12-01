@@ -639,24 +639,26 @@ def next_step(
     if progress.state not in ("none", "stale"):
         return None
 
-    # 登録していなければ, 段階の頭の選んだ問題の欄で登録する
+    # 登録していなければ, 段階を開いたときに選んだ問題の欄が自動で登録し,
+    # 登録した後の次にすることの画面 (起動の画面) へ移る
     if project is None:
         return NextStep(
-            label="登録して開く",
-            detail="学習のプロジェクトをまだ登録していません"
+            label="学習を開始",
+            detail="開くと学習のプロジェクトを登録し, "
+            "学習を始める画面へ移ります"
         )
 
-    # 作れる環境 (プロジェクトの .venv) が無ければ, 学習の準備の欄で作る.
-    # Python のファイルの有無だけを見る (殻が何度も読み直す GET を軽く
-    # 保つため). ボタンの後にコマンドを確かめる「実行する」があるため,
-    # detail でその 2 段目を伝える
+    # 作れる環境 (プロジェクトの .venv) が無ければ, 起動の画面の「学習を
+    # 開始」が環境を作ってから始める. Python のファイルの有無だけを見る
+    # (ML-Studio が何度も読み直す GET を軽く保つため)
+    path = f"/projects/{project.id}/launch"
     python, managed = target_python(project)
     if managed and not Path(python).is_file():
         return NextStep(
-            label="環境を作る",
+            label="学習を開始",
             detail="学習に使う環境がまだありません. "
-            "「環境を作る」の後に「実行する」で始めます",
-            path=f"/projects/{project.id}"
+            "「学習を開始」で環境を作ってから始めます",
+            path=path
         )
 
     # 最も新しいジョブが失敗していれば, 誤りを確かめられる画面へ. 起動
@@ -666,7 +668,6 @@ def next_step(
 
     # 起動の画面 (今の config. 実験の設定の写しで起動し直さない). label
     # は起動の画面のボタンの文と同じ (学習し直すときも同じボタンを押す)
-    path = f"/projects/{project.id}/launch"
     if progress.state == "none":
         return NextStep(
             label="学習を開始",
@@ -700,7 +701,8 @@ def red_step(
     ----------
     step: Optional[NextStep]
         実験の画面 (判定のカードに「直し方を見る」がある) への次の 1 手.
-        登録していなければ「登録して開く」. 赤でなければ None
+        登録していなければ path は None (選んだ問題の欄が登録して移る).
+        赤でなければ None
     """
     # 判定の数の評価だけの読み込み (殻が何度も読み直す GET を軽く保つため).
     # 判定は補助の情報なので, 読めなければ進みの応答を止めずに無いものとする
@@ -720,8 +722,8 @@ def red_step(
     )
     if project is None:
         return NextStep(
-            label="登録して開く",
-            detail=detail + ". 学習のプロジェクトをまだ登録していません"
+            label="直し方を見る",
+            detail=detail + ". 開くと学習のプロジェクトを登録します"
         )
     step = NextStep(
         label="直し方を見る", detail=detail,

@@ -304,3 +304,52 @@ def test_problem_project(
     assert client.get("/api/problems/missing/project").json()["detail"] == (
         "問題 missing が見つかりません"
     )
+
+
+def test_register_problem_project(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    問題の設定が記録したプロジェクトを登録し, 何度呼んでも登録を 1 つに
+    すること, 開けない問題を 409, 無い識別子を 404 にすることを確かめる
+    関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "pathfinder"
+    write_problem(home, "sales", {
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+
+    # 登録していなければ登録し, 選んだ問題の対応にも ID が入る
+    url = "/api/problems/sales/project"
+    response = client.post(url)
+    assert response.status_code == 200, response.text
+    created = response.json()
+    assert created["path"] == str(project_dir.resolve())
+    assert client.get(url).json()["project_id"] == created["id"]
+
+    # 既に登録していれば, 登録し直さずに同じプロジェクトを返す
+    again = client.post(url).json()
+    assert again["id"] == created["id"]
+    assert len(client.get("/api/projects").json()) == 1
+
+    # 記録の無い問題は 409 で理由を, 無い識別子は 404 を返す
+    write_problem(home, "draft", {"format_version": 2, "name": "下書き"}, 0)
+    response = client.post("/api/problems/draft/project")
+    assert response.status_code == 409
+    assert "記録がありません" in response.json()["detail"]
+    assert client.post("/api/problems/missing/project").status_code == 404

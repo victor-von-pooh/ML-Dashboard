@@ -185,7 +185,32 @@ export interface paths {
          */
         get: operations["read_problem_project"];
         put?: never;
-        post?: never;
+        /**
+         * Register Problem Project
+         * @description 識別子の問題の設定が記録した学習のプロジェクトを登録して返す関数
+         *
+         *     既に登録していれば, 登録し直さずにそのプロジェクトを返す (ML-Studio
+         *     で選んだ問題を開いたときに自動で登録するため, 何度呼んでも 1 つにする)
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     problem_id: str
+         *         問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+         *
+         *     Returns
+         *     ----------
+         *     info: ProjectInfo
+         *         登録したか, 既に登録していたプロジェクト
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         保存場所に無い識別子は 404. 開けない問題 (記録が無いなど) は 409,
+         *         登録できない場所は 400
+         */
+        post: operations["register_problem_project"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3010,6 +3035,58 @@ export interface operations {
             };
             /** @description プロジェクトか実験が見つからない */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    register_problem_project: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectInfo"];
+                };
+            };
+            /** @description 記録した場所を登録できない (Python が無いなど) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 記録したプロジェクトを開けない */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

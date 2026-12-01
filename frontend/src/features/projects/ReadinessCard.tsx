@@ -268,7 +268,7 @@ function ReadinessBody({
   )
 }
 
-function JobLog({ job }: { job: EnvironmentJob }) {
+export function JobLog({ job }: { job: EnvironmentJob }) {
   const running = job.status === 'running'
   const failed = job.status === 'failed' || job.status === 'interrupted'
   const Icon = running ? Loader2 : failed ? XCircle : CheckCircle2

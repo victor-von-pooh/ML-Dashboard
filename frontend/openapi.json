@@ -204,6 +204,53 @@
             }
           }
         }
+      },
+      "post": {
+        "summary": "Register Problem Project",
+        "description": "識別子の問題の設定が記録した学習のプロジェクトを登録して返す関数\n\n既に登録していれば, 登録し直さずにそのプロジェクトを返す (ML-Studio\nで選んだ問題を開いたときに自動で登録するため, 何度呼んでも 1 つにする)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)\n\nReturns\n----------\ninfo: ProjectInfo\n    登録したか, 既に登録していたプロジェクト\n\nRaises\n----------\nHTTPException\n    保存場所に無い識別子は 404. 開けない問題 (記録が無いなど) は 409,\n    登録できない場所は 400",
+        "operationId": "register_problem_project",
+        "parameters": [
+          {
+            "name": "problem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Problem Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectInfo"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "400": {
+            "description": "記録した場所を登録できない (Python が無いなど)"
+          },
+          "409": {
+            "description": "記録したプロジェクトを開けない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/problems/training": {

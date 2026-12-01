@@ -4,6 +4,8 @@ import { expect, test, type APIRequestContext } from '@playwright/test'
 
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
+// .venv を持たないデモのコピー (環境を作る前の確かめ用)
+const BARE_DIR = path.resolve(import.meta.dirname, '.work', 'bare')
 
 /** デモのプロジェクトを登録し (登録済みならそのまま), id を返す */
 async function registerDemo(request: APIRequestContext): Promise<string> {
@@ -128,10 +130,14 @@ test('画面ごとに h1 が 1 つで, 知らない経路は段階の名前の�
   await expect(page.getByText('実験 demo/2026-01-01/00-00-00 が見つかりません')).toBeVisible()
 })
 
-test('学習の準備のカードで, 環境を作る前に動かすコマンドを確かめる', async ({ page }) => {
-  await page.goto(`/projects/${projectId}`)
+test('学習の準備のカードで, 環境を作る前に動かすコマンドを確かめる', async ({ page, request }) => {
+  // .venv を持たないデモのコピーを登録し, 終わったら外す
+  const created = await request.post('/api/projects', { data: { path: BARE_DIR } })
+  expect(created.status()).toBe(201)
+  const bareId = ((await created.json()) as { id: string }).id
+  await page.goto(`/projects/${bareId}`)
   const card = page.getByRole('region', { name: '学習の準備' })
-  // デモは .venv を持たないので, 作るボタンが出る (入れるのはネットワークを使うので確かめだけ)
+  // .venv が無いので, 作るボタンが出る (入れるのはネットワークを使うので確かめだけ)
   const items = page.getByRole('list', { name: '学習の準備の項目' })
   await expect(items.getByText('プロジェクトの .venv がまだありません')).toBeVisible()
   await expect(items.getByText(/default の config に data.dataset がありません/)).toBeVisible()
@@ -142,6 +148,14 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
   await confirm.getByRole('button', { name: 'やめる' }).click()
   await expect(confirm).toBeHidden()
   await expect(card.getByRole('button', { name: '環境を作る' })).toBeVisible()
+
+  // 起動の画面では, 「学習を開始」が環境を作ってから始めることを知らせる (押すと取得するので押さない)
+  await page.goto(`/projects/${bareId}/launch`)
+  await expect(
+    page.getByText(/「学習を開始」を押すと,\s*環境を作ってから学習を始めます/),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
+  expect((await request.delete(`/api/projects/${bareId}`)).ok()).toBe(true)
 })
 
 test('何の実験か, データ全体の評価, 見本を見る', async ({ page, request }) => {

@@ -175,6 +175,11 @@ export function createApi(base: string) {
     /** 識別子の問題の設定と, 記録したプロジェクトとの対応 (置き場に無ければ 404) */
     problemProject: (problemId: string) =>
       request<ProblemProject>(`${base}/problems/${encodeURIComponent(problemId)}/project`),
+    /** 問題の設定が記録したプロジェクトを登録する (登録済みならそれを返す. 開けなければ 409) */
+    registerProblemProject: (problemId: string) =>
+      request<ProjectInfo>(`${base}/problems/${encodeURIComponent(problemId)}/project`, {
+        method: 'POST',
+      }),
     /** 学習・評価の段階の進みを問題の単位で読む (問題が無ければ 404, 壊れていれば 422) */
     getProgress: (problemId: string) =>
       request<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),

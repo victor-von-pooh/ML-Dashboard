@@ -521,6 +521,63 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     return result
 
 
+@router.post(
+    "/problems/{problem_id}/project",
+    responses={
+        **NOT_FOUND,
+        400: {"description": "記録した場所を登録できない (Python が無いなど)"},
+        409: {"description": "記録したプロジェクトを開けない"},
+    },
+)
+def register_problem_project(
+    request: Request, problem_id: str
+) -> ProjectInfo:
+    """
+    識別子の問題の設定が記録した学習のプロジェクトを登録して返す関数
+
+    既に登録していれば, 登録し直さずにそのプロジェクトを返す (ML-Studio
+    で選んだ問題を開いたときに自動で登録するため, 何度呼んでも 1 つにする)
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem_id: str
+        問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+
+    Returns
+    ----------
+    info: ProjectInfo
+        登録したか, 既に登録していたプロジェクト
+
+    Raises
+    ----------
+    HTTPException
+        保存場所に無い識別子は 404. 開けない問題 (記録が無いなど) は 409,
+        登録できない場所は 400
+    """
+    # 対応は GET と同じ関数で決める (開く先を同じにするため)
+    store = get_store(request)
+    registered = {project.path: project.id for project in store.load()}
+    problems_dir: Path = request.app.state.problems_dir
+    result = problem_project(problems_dir, problem_id, registered)
+    if result is None:
+        raise HTTPException(
+            404, f"問題 {problem_id} が見つかりません"
+        )
+    if result.project_path is None:
+        raise HTTPException(
+            409, result.reason or "学習のプロジェクトの記録がありません"
+        )
+    try:
+        project = store.add(result.project_path, reuse=True)
+    except ValueError as error:
+        raise HTTPException(400, str(error)) from error
+    info = to_info(project)
+
+    return info
+
+
 def load_library(name: str, attribute: str) -> ModuleType:
     """
     任意の依存のライブラリを読み込む関数

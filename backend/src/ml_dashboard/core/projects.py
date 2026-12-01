@@ -329,7 +329,7 @@ class ProjectStore:
 
     def add(
         self, path: str, name: Optional[str] = None,
-        python: Optional[str] = None
+        python: Optional[str] = None, reuse: bool = False
     ) -> Project:
         """
         プロジェクトを登録する関数
@@ -342,6 +342,9 @@ class ProjectStore:
             表示する名前, None の場合はディレクトリ名
         python: Optional[str] = None
             学習に使う Python, None の場合は自動で探す
+        reuse: bool = False
+            同じディレクトリを登録済みなら, 誤りにせずそのプロジェクトを
+            返すか (ML-Studio で選んだ問題から自動で登録するとき)
 
         Returns
         ----------
@@ -369,6 +372,8 @@ class ProjectStore:
             # 同じディレクトリは 2 回登録しない
             for project in projects:
                 if project.path == str(project_dir):
+                    if reuse:
+                        return project
                     raise ValueError(
                         f"登録済みのプロジェクトです: {project.name}"
                     )

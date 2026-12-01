@@ -110,6 +110,18 @@ uv run python "$WORK/../make_demand.py" "$WORK/demand"
 uv run python "$WORK/../make_problems.py" "$WORK/pathfinder/problems" \
   "$WORK/exported"
 
+# 学習を起動する確かめのプロジェクト (デモと強化学習) の環境 (プロジェクトの
+# .venv) は, ダッシュボードの環境の Python を呼ぶだけのものにする (「学習を開始」は
+# .venv が無ければ作ってから始めるので, 確かめのたびにネットワークから取得しない
+# ため). .venv の無いプロジェクトの確かめには, .venv を持たないコピー bare を使う
+PYTHON="$(uv run python -c 'import sys; print(sys.executable)')"
+for name in demo rl; do
+  mkdir -p "$WORK/$name/.venv/bin"
+  printf '#!/bin/sh\nexec "%s" "$@"\n' "$PYTHON" > "$WORK/$name/.venv/bin/python"
+  chmod +x "$WORK/$name/.venv/bin/python"
+done
+rsync -a --exclude outputs --exclude .venv "$WORK/demo/" "$WORK/bare/"
+
 # データの置き場と ML-Pathfinder の置き場も作業用のディレクトリにし,
 # 決まったトークンで起動
 ML_DASHBOARD_HOME="$WORK/home" ML_DASHBOARD_TOKEN=e2e-token \
