@@ -436,7 +436,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          試しに値段を変えた売れ行きの記録から, 値段を入力に入れて販売数 (1 行の記録で販売数)
+          試しに値段を変えた売れ行きの記録から, 値段を入力に入れて販売数 (1 行の記録での販売数)
           を予測し, 商品ごとに見込みの利益が最も大きい値段を選びます. 今の値段は
           商品ごとの記録の値段の中央値 (商品の id の列が無ければ行の値段) です.
         </li>
