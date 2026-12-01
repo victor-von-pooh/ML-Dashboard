@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
+import { openLaunchDetails } from './details.ts'
+
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
 // .venv を持たないデモのコピー (環境を作る前の確かめ用)
@@ -151,6 +153,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
 
   // 起動の画面では, 「学習を開始」が環境を作ってから始めることを知らせる (押すと取得するので押さない)
   await page.goto(`/projects/${bareId}/launch`)
+  await openLaunchDetails(page)
   await expect(
     page.getByText(/「学習を開始」を押すと,\s*環境を作ってから学習を始めます/),
   ).toBeVisible()
@@ -247,6 +250,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   // 学習のプロセスの起動 (PyTorch の読み込み) を含むので長めに待機
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
+  await openLaunchDetails(page)
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')
@@ -303,6 +307,7 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   // 学習のプロセスの起動 (PyTorch の読み込み) を含むので長めに待機
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
+  await openLaunchDetails(page)
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')
@@ -359,6 +364,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   // 学習のプロセスの起動 (PyTorch の読み込み) を含むので長めに待機
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
+  await openLaunchDetails(page)
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')
@@ -443,6 +449,8 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
   const before = await countJobs()
 
   await page.goto(`/projects/${projectId}/launch`)
+
+  await openLaunchDetails(page)
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')
@@ -485,6 +493,7 @@ test('エポック数を書き換えた直後に「候補を順に学習する�
     return route.fulfill({ status: 422, json: { detail: 'テスト' } })
   })
   await page.goto(`/projects/${projectId}/launch`)
+  await openLaunchDetails(page)
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')

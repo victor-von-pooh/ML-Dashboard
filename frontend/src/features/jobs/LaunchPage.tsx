@@ -177,6 +177,10 @@ function LaunchForm({
   // 戻さなかった下書き. 捨てるまで残す (書き換えた間だけ新しい下書きで置き換え, 元に戻すと
   // 書き戻す)
   const [stale, setStale] = useState(missing ? saved : null)
+  // 慣れた人向けの欄 (スクリプト, config, フォームなど) を入れた「詳しく」を開いているか.
+  // 実験から開いた場合と下書きがある場合は, 入れた中身を確かめられるように初めから開く
+  const [detailsOpen, setDetailsOpen] = useState(runId !== null || saved !== null)
+  const detailsRef = useRef<HTMLDetailsElement>(null)
   const [script, setScript] = useState<string | null>(
     restored ? restored.value.script : (fromRun?.script ?? null),
   )
@@ -384,6 +388,9 @@ function LaunchForm({
     )
     if (invalid) {
       setFormError('フォームに誤りのある欄があります. 直してから開始してください')
+      // 閉じた「詳しく」の中の欄には移れないので, 先に開く
+      if (detailsRef.current) detailsRef.current.open = true
+      setDetailsOpen(true)
       invalid.focus()
       return true
     }
@@ -566,278 +573,342 @@ function LaunchForm({
         />
       )}
 
-      <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
-        <div className="space-y-4">
-          <Card title="設定">
-            <div className="space-y-4 text-sm">
-              <div>
-                <label htmlFor={scriptId} className="mb-1 block text-xs font-medium text-ink-2">
-                  学習のスクリプト
-                </label>
-                {scripts.length === 0 && (
-                  <p className="mb-1 text-xs text-critical-text">
-                    train で始まる Python のファイル (train.py など) が見つかりません.
-                  </p>
-                )}
-                <select
-                  id={scriptId}
-                  value={selectedScript}
-                  onChange={(event) => selectScript(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-sm"
-                >
-                  {scripts.map((item) => (
-                    <option key={item} value={item}>
-                      {item}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor={configId} className="mb-1 block text-xs font-medium text-ink-2">
-                  experiment の config
-                </label>
-                {configs.length === 0 && (
-                  <p className="mb-1 text-xs text-ink-3">
-                    configs/experiment に yaml がありません. 右の欄に書くか, 空のまま default
-                    で起動します.
-                  </p>
-                )}
-                <select
-                  id={configId}
-                  value={configPath ?? ''}
-                  onChange={(event) => selectConfig(event.target.value)}
-                  className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-xs"
-                >
-                  {fromRun && !fromRun.config_path && (
-                    <option value={RUN_CONFIG}>実験 {runId} の config</option>
-                  )}
-                  {/* 一覧を読んだ後に作られた config も選べるように追加 */}
-                  {[
-                    ...configs,
-                    ...(fromRun?.config_path && !configs.includes(fromRun.config_path)
-                      ? [fromRun.config_path]
-                      : []),
-                  ].map((item) => (
-                    <option key={item} value={item}>
-                      {item.replace('configs/experiment/', '')}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <p className="text-xs text-ink-3">
-                Python: <span className="font-mono break-all">{project.data.python}</span>
-              </p>
-            </div>
-          </Card>
+      <LaunchSummary
+        script={selectedScript}
+        configPath={usingRunConfig ? null : configPath}
+        runId={usingRunConfig ? runId : null}
+        spec={getYamlValue(text, 'model.spec')}
+        edited={edited}
+      />
 
-          <div ref={formRef}>
-            <ConfigForm
-              // config かスクリプトを選び直したら, フォームの状態 (選び直した名前など) も作り直す
-              key={`${selectedScript}:${configPath ?? 'none'}`}
+      <div className="mb-4 space-y-4">
+        <RequiresNotice
+          id={requiresNoticeId}
+          projectId={projectId}
+          requires={requires.data?.requires ?? []}
+          // 環境を作る場合は, 足りない機能もその中で入れるので止める知らせを出さない
+          missing={environment.state.needed ? [] : missingRequirements}
+          error={requiresError}
+          unknown={requires.data?.unknown ?? []}
+          checkError={requires.data?.check_error ?? null}
+          onRecheck={() => recheck.mutate()}
+          rechecking={recheck.isPending || requires.isFetching}
+          pending={requiresPending}
+          requestError={requires.error ?? recheck.error ?? null}
+        />
+      </div>
+
+      <details
+        ref={detailsRef}
+        open={detailsOpen}
+        onToggle={(event) => setDetailsOpen(event.currentTarget.open)}
+        className="mb-4 rounded-xl border border-line bg-surface"
+      >
+        <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2">
+          詳しく (スクリプト, config, エポック数, 計算の精度, モデルの定義の候補)
+        </summary>
+        <div className="grid grid-cols-1 items-start gap-4 border-t border-line p-4 lg:grid-cols-2">
+          <div className="space-y-4">
+            <Card title="設定">
+              <div className="space-y-4 text-sm">
+                <div>
+                  <label htmlFor={scriptId} className="mb-1 block text-xs font-medium text-ink-2">
+                    学習のスクリプト
+                  </label>
+                  {scripts.length === 0 && (
+                    <p className="mb-1 text-xs text-critical-text">
+                      train で始まる Python のファイル (train.py など) が見つかりません.
+                    </p>
+                  )}
+                  <select
+                    id={scriptId}
+                    value={selectedScript}
+                    onChange={(event) => selectScript(event.target.value)}
+                    className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-sm"
+                  >
+                    {scripts.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={configId} className="mb-1 block text-xs font-medium text-ink-2">
+                    experiment の config
+                  </label>
+                  {configs.length === 0 && (
+                    <p className="mb-1 text-xs text-ink-3">
+                      configs/experiment に yaml がありません. 右の欄に書くか, 空のまま default
+                      で起動します.
+                    </p>
+                  )}
+                  <select
+                    id={configId}
+                    value={configPath ?? ''}
+                    onChange={(event) => selectConfig(event.target.value)}
+                    className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-xs"
+                  >
+                    {fromRun && !fromRun.config_path && (
+                      <option value={RUN_CONFIG}>実験 {runId} の config</option>
+                    )}
+                    {/* 一覧を読んだ後に作られた config も選べるように追加 */}
+                    {[
+                      ...configs,
+                      ...(fromRun?.config_path && !configs.includes(fromRun.config_path)
+                        ? [fromRun.config_path]
+                        : []),
+                    ].map((item) => (
+                      <option key={item} value={item}>
+                        {item.replace('configs/experiment/', '')}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <p className="text-xs text-ink-3">
+                  Python: <span className="font-mono break-all">{project.data.python}</span>
+                </p>
+              </div>
+            </Card>
+
+            <div ref={formRef}>
+              <ConfigForm
+                // config かスクリプトを選び直したら, フォームの状態 (選び直した名前など) も作り直す
+                key={`${selectedScript}:${configPath ?? 'none'}`}
+                projectId={projectId}
+                projectPath={project.data.path}
+                script={selectedScript}
+                text={text}
+                // 実験の設定でもう一度起動する場合は, その実験と同じ値で学習するために入れない.
+                // 利用者が指標を空にした後は, config を選び直しても入れ直さない
+                autoFillMonitor={fromRun === null && !monitorCleared}
+                onMonitorCleared={() => setMonitorCleared(true)}
+                onChange={editText}
+              />
+            </div>
+
+            <Card title="起動の前の確認">
+              <div className="space-y-3 text-sm">
+                <Button
+                  icon={ShieldCheck}
+                  onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
+                  disabled={validate.isPending || loadingConfig}
+                >
+                  ML-Found で config を確認する
+                </Button>
+                {validate.data?.ok === false && (
+                  <div className="space-y-1">
+                    <ErrorBox error={validate.data.error} />
+                    {validate.data.default_config && (
+                      <p className="text-xs text-ink-3">
+                        default: <span className="font-mono">{validate.data.default_config}</span>
+                      </p>
+                    )}
+                  </div>
+                )}
+                {validate.data?.ok && (
+                  <div>
+                    <p className="mb-2 flex items-center gap-1.5 text-good-text">
+                      <CheckCircle2 className="size-4" aria-hidden />
+                      読み込めました. default との差分 {Object.keys(validate.data.diff).length} 項目
+                    </p>
+                    {validate.data.default_config && (
+                      <p className="mb-2 text-xs text-ink-3">
+                        default: <span className="font-mono">{validate.data.default_config}</span>
+                      </p>
+                    )}
+                    <ul className="space-y-0.5 font-mono text-xs text-ink-2">
+                      {Object.entries(validate.data.diff).map(([key, value]) => (
+                        <li key={key} className="break-all">
+                          {key}: {formatValue(value.default)} → {formatValue(value.experiment)}
+                        </li>
+                      ))}
+                    </ul>
+                    {(validate.data.notes ?? []).map((note) => (
+                      <p key={note} className="mt-2 flex items-start gap-1.5 text-xs text-ink-3">
+                        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                        {note}
+                      </p>
+                    ))}
+                    {(validate.data.warnings ?? []).map((warning) => (
+                      <p
+                        key={warning}
+                        className="mt-2 flex items-start gap-1.5 text-xs text-warning-text"
+                      >
+                        <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+                        {warning}
+                      </p>
+                    ))}
+                  </div>
+                )}
+                {validate.error && <ErrorBox error={validate.error} />}
+              </div>
+            </Card>
+
+            <CandidatePicker
+              key={candidateKey}
               projectId={projectId}
-              projectPath={project.data.path}
               script={selectedScript}
-              text={text}
-              // 実験の設定でもう一度起動する場合は, その実験と同じ値で学習するために入れない.
-              // 利用者が指標を空にした後は, config を選び直しても入れ直さない
-              autoFillMonitor={fromRun === null && !monitorCleared}
-              onMonitorCleared={() => setMonitorCleared(true)}
-              onChange={editText}
+              defaultConfig={defaultConfig}
+              currentSpec={getYamlValue(text, 'model.spec')}
+              chosen={chosenSpecs}
+              onChange={setChosenSpecs}
             />
           </div>
 
-          <Card title="起動の前の確認">
-            <div className="space-y-3 text-sm">
-              <Button
-                icon={ShieldCheck}
-                onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
-                disabled={validate.isPending || loadingConfig}
-              >
-                ML-Found で config を確認する
-              </Button>
-              {validate.data?.ok === false && (
-                <div className="space-y-1">
-                  <ErrorBox error={validate.data.error} />
-                  {validate.data.default_config && (
-                    <p className="text-xs text-ink-3">
-                      default: <span className="font-mono">{validate.data.default_config}</span>
-                    </p>
-                  )}
-                </div>
+          <Card
+            title={<label htmlFor={editorId}>config の中身</label>}
+            actions={
+              edited && (usingRunConfig || config.data) ? (
+                <Button
+                  variant="ghost"
+                  icon={RotateCcw}
+                  onClick={() => {
+                    setDraft(null)
+                    validate.reset()
+                  }}
+                >
+                  元に戻す
+                </Button>
+              ) : undefined
+            }
+            padded={false}
+          >
+            {config.error && <ErrorBox error={config.error} live={false} />}
+            <textarea
+              id={editorId}
+              value={text}
+              spellCheck={false}
+              onChange={(event) => editText(event.target.value)}
+              className={clsx(
+                'block min-h-[520px] w-full resize-y rounded-b-xl bg-bg p-4 font-mono text-xs leading-relaxed outline-none',
+                'focus-visible:ring-2 focus-visible:ring-accent',
               )}
-              {validate.data?.ok && (
-                <div>
-                  <p className="mb-2 flex items-center gap-1.5 text-good-text">
-                    <CheckCircle2 className="size-4" aria-hidden />
-                    読み込めました. default との差分 {Object.keys(validate.data.diff).length} 項目
-                  </p>
-                  {validate.data.default_config && (
-                    <p className="mb-2 text-xs text-ink-3">
-                      default: <span className="font-mono">{validate.data.default_config}</span>
-                    </p>
-                  )}
-                  <ul className="space-y-0.5 font-mono text-xs text-ink-2">
-                    {Object.entries(validate.data.diff).map(([key, value]) => (
-                      <li key={key} className="break-all">
-                        {key}: {formatValue(value.default)} → {formatValue(value.experiment)}
-                      </li>
-                    ))}
-                  </ul>
-                  {(validate.data.notes ?? []).map((note) => (
-                    <p key={note} className="mt-2 flex items-start gap-1.5 text-xs text-ink-3">
-                      <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                      {note}
-                    </p>
-                  ))}
-                  {(validate.data.warnings ?? []).map((warning) => (
-                    <p
-                      key={warning}
-                      className="mt-2 flex items-start gap-1.5 text-xs text-warning-text"
-                    >
-                      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-                      {warning}
-                    </p>
-                  ))}
-                </div>
-              )}
-              {validate.error && <ErrorBox error={validate.error} />}
-            </div>
+            />
           </Card>
+        </div>
+      </details>
 
-          <RequiresNotice
-            id={requiresNoticeId}
-            projectId={projectId}
-            requires={requires.data?.requires ?? []}
-            // 環境を作る場合は, 足りない機能もその中で入れるので止める知らせを出さない
-            missing={environment.state.needed ? [] : missingRequirements}
-            error={requiresError}
-            unknown={requires.data?.unknown ?? []}
-            checkError={requires.data?.check_error ?? null}
-            onRecheck={() => recheck.mutate()}
-            rechecking={recheck.isPending || requires.isFetching}
-            pending={requiresPending}
-            requestError={requires.error ?? recheck.error ?? null}
-          />
-          <CandidatePicker
-            key={candidateKey}
-            projectId={projectId}
-            script={selectedScript}
-            defaultConfig={defaultConfig}
-            currentSpec={getYamlValue(text, 'model.spec')}
-            chosen={chosenSpecs}
-            onChange={setChosenSpecs}
-          />
-          {formError && <ErrorBox error={formError} />}
-          {create.error && <ErrorBox error={create.error} />}
-          {createBatch.error && <ErrorBox error={createBatch.error} />}
-          {usingCandidates && (
-            <Button
-              variant="primary"
-              icon={Layers}
-              className="h-10 w-full"
-              disabled={
-                !selectedScript ||
-                createBatch.isPending ||
-                create.isPending ||
-                loadingConfig ||
-                blockedByRequires ||
-                waitingEnvironment ||
-                activeBatch !== undefined
-              }
-              onClick={launchCandidates}
-              aria-describedby={
-                [
-                  activeBatch ? activeBatchId : null,
-                  blockedByRequires || requiresPending ? requiresNoticeId : null,
-                ]
-                  .filter(Boolean)
-                  .join(' ') || undefined
-              }
-            >
-              {createBatch.isPending
-                ? '候補のまとまりを作っています (候補の config を確認しています)'
-                : `${chosenSpecs.length} 個の候補を順に学習する`}
-            </Button>
-          )}
-          {/* まとまりを作っている間の文を読み上げにも出す */}
-          <p className="sr-only" aria-live="polite">
-            {createBatch.isPending ? '候補のまとまりを作っています' : ''}
-          </p>
-          {usingCandidates && (
-            <p id={singleNoteId} className="text-xs text-ink-3">
-              「学習を開始」は選んだ候補を使わず, 今の config で 1 つだけ学習します.
-            </p>
-          )}
+      <div className="space-y-4 lg:max-w-[calc(50%-0.5rem)]">
+        {formError && <ErrorBox error={formError} />}
+        {create.error && <ErrorBox error={create.error} />}
+        {createBatch.error && <ErrorBox error={createBatch.error} />}
+        {usingCandidates && (
           <Button
-            variant={usingCandidates ? 'secondary' : 'primary'}
-            icon={Play}
+            variant="primary"
+            icon={Layers}
             className="h-10 w-full"
             disabled={
               !selectedScript ||
+              createBatch.isPending ||
               create.isPending ||
               loadingConfig ||
               blockedByRequires ||
-              waitingEnvironment
+              waitingEnvironment ||
+              activeBatch !== undefined
             }
-            onClick={launch}
+            onClick={launchCandidates}
             aria-describedby={
               [
+                activeBatch ? activeBatchId : null,
                 blockedByRequires || requiresPending ? requiresNoticeId : null,
-                usingCandidates ? singleNoteId : null,
               ]
                 .filter(Boolean)
                 .join(' ') || undefined
             }
           >
-            {create.isPending ? '起動しています' : '学習を開始'}
+            {createBatch.isPending
+              ? '候補のまとまりを作っています (候補の config を確認しています)'
+              : `${chosenSpecs.length} 個の候補を順に学習する`}
           </Button>
-          <EnvironmentPanel state={environment.state} />
-          {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
-          {requiresPending && (
-            <p aria-hidden className="text-xs text-ink-3">
-              config の requires を確認しています
-            </p>
-          )}
-          {edited && (
-            <p className="text-xs text-ink-3">
-              書き換えた config はこの段階の保存先に保存して渡します.
-              プロジェクトのファイルは変えません.
-            </p>
-          )}
-        </div>
-
-        <Card
-          title={<label htmlFor={editorId}>config の中身</label>}
-          actions={
-            edited && (usingRunConfig || config.data) ? (
-              <Button
-                variant="ghost"
-                icon={RotateCcw}
-                onClick={() => {
-                  setDraft(null)
-                  validate.reset()
-                }}
-              >
-                元に戻す
-              </Button>
-            ) : undefined
+        )}
+        {/* まとまりを作っている間の文を読み上げにも出す */}
+        <p className="sr-only" aria-live="polite">
+          {createBatch.isPending ? '候補のまとまりを作っています' : ''}
+        </p>
+        {usingCandidates && (
+          <p id={singleNoteId} className="text-xs text-ink-3">
+            「学習を開始」は選んだ候補を使わず, 今の config で 1 つだけ学習します.
+          </p>
+        )}
+        <Button
+          variant={usingCandidates ? 'secondary' : 'primary'}
+          icon={Play}
+          className="h-10 w-full"
+          disabled={
+            !selectedScript ||
+            create.isPending ||
+            loadingConfig ||
+            blockedByRequires ||
+            waitingEnvironment
           }
-          padded={false}
+          onClick={launch}
+          aria-describedby={
+            [
+              blockedByRequires || requiresPending ? requiresNoticeId : null,
+              usingCandidates ? singleNoteId : null,
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined
+          }
         >
-          {config.error && <ErrorBox error={config.error} live={false} />}
-          <textarea
-            id={editorId}
-            value={text}
-            spellCheck={false}
-            onChange={(event) => editText(event.target.value)}
-            className={clsx(
-              'block min-h-[520px] w-full resize-y rounded-b-xl bg-bg p-4 font-mono text-xs leading-relaxed outline-none',
-              'focus-visible:ring-2 focus-visible:ring-accent',
-            )}
-          />
-        </Card>
+          {create.isPending ? '起動しています' : '学習を開始'}
+        </Button>
+        <EnvironmentPanel state={environment.state} />
+        {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
+        {requiresPending && (
+          <p aria-hidden className="text-xs text-ink-3">
+            config の requires を確認しています
+          </p>
+        )}
+        {edited && (
+          <p className="text-xs text-ink-3">
+            書き換えた config はこの段階の保存先に保存して渡します.
+            プロジェクトのファイルは変えません.
+          </p>
+        )}
       </div>
     </>
+  )
+}
+
+/** 何を学習するかの 1 行の要約 (「詳しく」を開かなくても, 既定で選んだものが分かるように) */
+function LaunchSummary({
+  script,
+  configPath,
+  runId,
+  spec,
+  edited,
+}: {
+  script: string
+  configPath: string | null
+  /** 実験の config の中身を選んでいるときの実験の ID */
+  runId: string | null
+  spec: unknown
+  edited: boolean
+}) {
+  const config =
+    runId !== null
+      ? `実験 ${runId} の config`
+      : configPath
+        ? configPath.replace('configs/experiment/', '')
+        : 'default のまま'
+  return (
+    <Card title="学習するもの" className="mb-4">
+      <p className="text-sm text-ink-2">
+        <span className="font-mono">{script || '(スクリプトがありません)'}</span>
+        {' を '}
+        <span className="font-mono break-all">{config}</span>
+        {' の設定で学習します'}
+        {typeof spec === 'string' && spec !== '' && (
+          <>
+            {' (モデルの定義: '}
+            <span className="font-mono break-all">{spec}</span>)
+          </>
+        )}
+        {edited && ' (画面で書き換えた設定)'}. 変える場合は「詳しく」を開きます.
+      </p>
+    </Card>
   )
 }
 

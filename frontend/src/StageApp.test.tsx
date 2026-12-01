@@ -1021,3 +1021,68 @@ describe('狭い画面の移動のメニュー', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 })
+
+describe('慣れた人向けの欄を「詳しく」に入れる', () => {
+  it('学習の起動の画面は, 学習するものの要約と「学習を開始」を出し, 欄は閉じた「詳しく」に入れる', async () => {
+    stubApi()
+    renderStage('/train/projects/p1/launch')
+    const summary = await screen.findByRole('region', { name: '学習するもの' })
+    await waitFor(() =>
+      expect(summary).toHaveTextContent('train.py を train.yaml の設定で学習します'),
+    )
+    expect(screen.getByRole('button', { name: '学習を開始' })).toBeInTheDocument()
+    const details = screen.getByText(/^詳しく/).closest('details')!
+    expect(details.open).toBe(false)
+    expect(within(details).getByLabelText('学習のスクリプト')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/^詳しく/))
+    expect(details.open).toBe(true)
+  })
+
+  it('失敗したジョブは「失敗の理由」に標準出力の最後の行を出し, 標準出力の「詳しく」を開く', async () => {
+    const inner = stubApi()
+    const failed = {
+      id: 'j1',
+      project_id: 'p1',
+      project_name: 'sales',
+      script: 'train.py',
+      config: 'configs/experiment/train.yaml',
+      created_at: '2026-11-28T10:00:00+09:00',
+      pid: 1,
+      status: 'finished',
+      state: 'failed',
+      return_code: 1,
+      run_id: null,
+      run: null,
+      finished_at: '2026-11-28T10:01:00+09:00',
+      stop_requested: false,
+      force_count: 0,
+      attached: false,
+      hostname: 'host',
+      default_config: null,
+      remaining_sec: null,
+      problem_id: null,
+      progress: null,
+      config_text: null,
+    }
+    const output = [
+      ...Array.from({ length: 12 }, (_, i) => `line ${i}`),
+      'ValueError: 壊れた値',
+    ].join('\n')
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/train/jobs/j1') return Response.json(failed)
+      if (url === '/api/train/jobs/j1/output') return Response.json({ text: output })
+      return inner(input, init)
+    })
+    renderStage('/train/jobs/j1')
+    const reason = await screen.findByRole('region', { name: '失敗の理由' })
+    await waitFor(() =>
+      expect(within(reason).getByLabelText('標準出力の最後の行')).toHaveTextContent(
+        'ValueError: 壊れた値',
+      ),
+    )
+    expect(within(reason).getByLabelText('標準出力の最後の行')).not.toHaveTextContent('line 2')
+    const details = screen.getByText(/^詳しく \(標準出力/).closest('details')!
+    expect(details.open).toBe(true)
+  })
+})
