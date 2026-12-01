@@ -42,6 +42,13 @@ function writeMonitor(text: string, monitor: string | null, mode: Mode | null): 
   return next
 }
 
+/** 問題の設定から自動で入れた監視する指標 */
+export interface AutoFilledMonitor {
+  monitor: string
+  /** 値を入れた問題の名前 */
+  problem: string
+}
+
 /**
  * 学習で監視する指標 (trainer.monitor) と向き (trainer.mode) の欄. default の config
  * が監視する指標を書いていない (骨組みの外の) プロジェクトでは, ML-Pathfinder の問題の
@@ -58,6 +65,7 @@ export function MonitorSection({
   onCleared,
   disabled,
   onEdit,
+  onAutoFilled,
 }: {
   /** プロジェクトの ID (前の実験の記録の指標の名前と照らすため) */
   projectId: string
@@ -74,6 +82,8 @@ export function MonitorSection({
   onCleared: () => void
   disabled: boolean
   onEdit: (change: (current: string) => string) => void
+  /** 問題の設定の値を自動で入れたとき (入れた指標と問題の名前) */
+  onAutoFilled?: (fill: AutoFilledMonitor) => void
 }) {
   const monitorId = useId()
   const modeId = useId()
@@ -114,11 +124,12 @@ export function MonitorSection({
     if (filled.current || !autoFill || !offer || !recorded || monitor !== null) return
     filled.current = true
     setSourcePath(recorded.problem_path)
+    if (recorded.monitor) onAutoFilled?.({ monitor: recorded.monitor, problem: recorded.problem })
     // 書いてある向きは利用者か default が決めたものなので, 書き換えない
     onEdit((text) =>
       writeMonitor(text, recorded.monitor ?? null, modeWritten ? null : (recorded.mode ?? null)),
     )
-  }, [autoFill, offer, recorded, monitor, modeWritten, onEdit])
+  }, [autoFill, offer, recorded, monitor, modeWritten, onEdit, onAutoFilled])
 
   // 欄の文字 (確定したときに書き込む). 空白や改行を含む名前は書き込まない
   const [draft, setDraft] = useState(monitor ?? '')

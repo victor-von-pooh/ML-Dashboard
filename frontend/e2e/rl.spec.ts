@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openLaunchDetails } from './details.ts'
+
 // e2e/serve.sh が写した強化学習の確かめ用のプロジェクト (学習せずに置いた実験を持つ)
 // CI には Gymnasium を入れないので, config の requires: [rl] は足りない
 const RL_DIR = path.resolve(import.meta.dirname, '.work', 'rl')
@@ -170,6 +172,7 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
 
   // experiment の config で requires を空にすれば開始できる
+  await openLaunchDetails(page)
   await page.getByRole('textbox', { name: 'config の中身' }).fill('requires: []\n')
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   await expect(rl).toHaveCount(0)

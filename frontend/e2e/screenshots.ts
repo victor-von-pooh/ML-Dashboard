@@ -170,6 +170,8 @@ try {
 
   // 学習の起動 (T_max: auto と warmup を書いて確かめ, 補う値のお知らせを出す)
   await page.goto(`/projects/${projectId}/launch`)
+  // 慣れた人向けの欄を入れた「詳しく」を開いて撮る
+  await page.locator('summary', { hasText: /^詳しく \(スクリプト/ }).click()
   await page
     .getByLabel('experiment の config')
     .selectOption('configs/experiment/examples/quick.yaml')

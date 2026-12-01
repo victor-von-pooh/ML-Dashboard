@@ -14,7 +14,7 @@ import {
   parseInput,
   setYamlValue,
 } from '../../lib/yamlEdit'
-import { MonitorSection } from './MonitorSection'
+import { type AutoFilledMonitor, MonitorSection } from './MonitorSection'
 
 type Config = Record<string, unknown>
 
@@ -443,6 +443,7 @@ export function ConfigForm({
   text,
   autoFillMonitor,
   onMonitorCleared,
+  onMonitorAutoFilled,
   onChange,
 }: {
   projectId: string
@@ -455,6 +456,8 @@ export function ConfigForm({
   autoFillMonitor: boolean
   /** 利用者が監視する指標を空にしたとき */
   onMonitorCleared: () => void
+  /** 問題の設定の監視する指標を自動で入れたとき */
+  onMonitorAutoFilled?: (fill: AutoFilledMonitor) => void
   onChange: (text: string) => void
 }) {
   const api = useApi()
@@ -593,6 +596,7 @@ export function ConfigForm({
             projectPath={projectPath}
             autoFill={autoFillMonitor}
             onCleared={onMonitorCleared}
+            onAutoFilled={onMonitorAutoFilled}
             disabled={stale}
             onEdit={onEdit}
           />
