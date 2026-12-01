@@ -323,7 +323,10 @@ export function JobCard({
           を書き始めると表示されます.
         </p>
       )}
-      {!running && run?.error && <p className="mt-3 text-xs text-critical-text">{run.error}</p>}
+      {/* ジョブの詳細で失敗したときは, 「失敗の理由」の欄に出す */}
+      {!running && run?.error && !(detail && status === 'failed') && (
+        <p className="mt-3 text-xs text-critical-text">{run.error}</p>
+      )}
       {job.config_text != null && (
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer text-ink-2">書き換えた config の中身</summary>

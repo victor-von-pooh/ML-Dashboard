@@ -1021,3 +1021,135 @@ describe('狭い画面の移動のメニュー', () => {
     expect(button).toHaveAttribute('aria-expanded', 'false')
   })
 })
+
+describe('慣れた人向けの欄を「詳しく」に入れる', () => {
+  it('学習の起動の画面は, 学習するものの要約と「学習を開始」を出し, 欄は閉じた「詳しく」に入れる', async () => {
+    stubApi()
+    renderStage('/train/projects/p1/launch')
+    const summary = await screen.findByRole('region', { name: '学習するもの' })
+    await waitFor(() =>
+      expect(summary).toHaveTextContent('train.py を train.yaml の設定で学習します'),
+    )
+    expect(screen.getByRole('button', { name: '学習を開始' })).toBeInTheDocument()
+    const details = screen.getByText(/^詳しく/).closest('details')!
+    expect(details.open).toBe(false)
+    expect(within(details).getByLabelText('学習のスクリプト')).toBeInTheDocument()
+    fireEvent.click(screen.getByText(/^詳しく/))
+    expect(details.open).toBe(true)
+  })
+
+  /** 学習の起動の画面の「詳しく」 */
+  const launchDetails = () => screen.getByText(/^詳しく \(スクリプト/).closest('details')!
+
+  it('実験から開いたときは「詳しく」を初めから開く', async () => {
+    stubApi()
+    renderStage('/train/projects/p1/launch?run=r1')
+    await screen.findByRole('region', { name: '学習するもの' })
+    expect(launchDetails().open).toBe(true)
+  })
+
+  it('下書きを戻したときは「詳しく」を初めから開く', async () => {
+    stubApi()
+    const saved = {
+      script: 'train.py',
+      configPath: 'configs/experiment/train.yaml',
+      text: 'trainer:\n  epochs: 9\n',
+    }
+    window.localStorage.setItem(
+      'ml-dashboard:drafts',
+      JSON.stringify({ 'launch:p1:': { value: saved, time: new Date().toISOString() } }),
+    )
+    renderStage('/train/projects/p1/launch')
+    expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
+    expect(launchDetails().open).toBe(true)
+  })
+
+  it('フォームに誤りのある欄があるまま開始を押すと, 「詳しく」を開いてその欄に移る', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).startsWith('/api/train/projects/p1/validate')
+        ? Response.json({
+            ok: true,
+            error: null,
+            diff: {},
+            monitor_in_default: true,
+            config: { trainer: { epochs: 3 } },
+          })
+        : inner(input, init),
+    )
+    renderStage('/train/projects/p1/launch')
+    const epochs = await screen.findByLabelText('エポック数')
+    expect(launchDetails().open).toBe(false)
+    fireEvent.change(epochs, { target: { value: '0' } })
+    fireEvent.blur(epochs)
+    await waitFor(() => expect(epochs).toHaveAttribute('aria-invalid', 'true'))
+    const start = screen.getByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    fireEvent.click(start)
+    expect(
+      await screen.findByText('フォームに誤りのある欄があります. 直してから開始してください'),
+    ).toBeInTheDocument()
+    expect(launchDetails().open).toBe(true)
+    expect(epochs).toHaveFocus()
+  })
+
+  it('スクリプトが無いときは, 要約にも理由を出す', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input).split('?')[0] === '/api/train/projects/p1'
+        ? Response.json({ ...DETAIL, scripts: [] })
+        : inner(input, init),
+    )
+    renderStage('/train/projects/p1/launch')
+    const summary = await screen.findByRole('region', { name: '学習するもの' })
+    expect(summary).toHaveTextContent('学習のスクリプトがありません')
+  })
+
+  it('失敗したジョブは「失敗の理由」に標準出力の最後の行を出し, 標準出力の「詳しく」を開く', async () => {
+    const inner = stubApi()
+    const failed = {
+      id: 'j1',
+      project_id: 'p1',
+      project_name: 'sales',
+      script: 'train.py',
+      config: 'configs/experiment/train.yaml',
+      created_at: '2026-11-28T10:00:00+09:00',
+      pid: 1,
+      status: 'finished',
+      state: 'failed',
+      return_code: 1,
+      run_id: null,
+      run: null,
+      finished_at: '2026-11-28T10:01:00+09:00',
+      stop_requested: false,
+      force_count: 0,
+      attached: false,
+      hostname: 'host',
+      default_config: null,
+      remaining_sec: null,
+      problem_id: null,
+      progress: null,
+      config_text: null,
+    }
+    const output = [
+      ...Array.from({ length: 12 }, (_, i) => `line ${i}`),
+      'ValueError: 壊れた値',
+    ].join('\n')
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/train/jobs/j1') return Response.json(failed)
+      if (url === '/api/train/jobs/j1/output') return Response.json({ text: output })
+      return inner(input, init)
+    })
+    renderStage('/train/jobs/j1')
+    const reason = await screen.findByRole('region', { name: '失敗の理由' })
+    await waitFor(() =>
+      expect(within(reason).getByLabelText('標準出力の最後の行')).toHaveTextContent(
+        'ValueError: 壊れた値',
+      ),
+    )
+    expect(within(reason).getByLabelText('標準出力の最後の行')).not.toHaveTextContent('line 2')
+    const details = screen.getByText(/^詳しく \(標準出力/).closest('details')!
+    expect(details.open).toBe(true)
+  })
+})

@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openLaunchDetails } from './details.ts'
+
 // e2e/serve.sh が ML-Pathfinder の置き場に記録した, まだ登録していないプロジェクト
 const EXPORTED_DIR = path.resolve(import.meta.dirname, '.work', 'exported')
 // 問題の設定に記録の無い, 監視する指標を書かない default の config を持つプロジェクト
@@ -56,6 +58,7 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   const exported = projects.find((item) => item.path === EXPORTED_DIR)
   expect(exported).toBeDefined()
   await page.goto(`/projects/${exported!.id}/launch`)
+  await openLaunchDetails(page)
 
   // ML-Quest の受け渡しの値 (総菜を作る量の見本は平均絶対誤差) と出どころ
   const monitor = page.getByLabel('監視する指標', { exact: true })
@@ -66,6 +69,10 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   )
   const editor = page.getByRole('textbox', { name: 'config の中身' })
   await expect(editor).toHaveValue(/monitor: valid\/mae/)
+  // 自動で入れただけなら, 要約は書き換えたとは言わず, 入れた指標を出す
+  const summary = page.getByRole('region', { name: '学習するもの' })
+  await expect(summary).toContainText('問題「e2e の売上」の設定から valid/mae を入れました')
+  await expect(summary).not.toContainText('画面で書き換えています')
 
   // 変えると, 問題の設定の値から変えたことが出る
   await page.getByLabel('向き', { exact: true }).selectOption('max')
@@ -83,6 +90,7 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   expect(created.ok()).toBeTruthy()
   const { id } = (await created.json()) as { id: string }
   await page.goto(`/projects/${id}/launch`)
+  await openLaunchDetails(page)
 
   // 記録が無いので初めは入れず, 学習しない問題の設定は選べない
   const monitor = page.getByLabel('監視する指標', { exact: true })
