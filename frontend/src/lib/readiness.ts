@@ -112,7 +112,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
   }
   const names =
     readiness.requires.length > 0 ? `と必要な機能 (${readiness.requires.join(', ')}) ` : ''
-  return { label, state: 'ok', text: `学習のライブラリ${names}が入っています`, detail }
+  return { label, state: 'ok', text: `ML-Found${names}が入っています`, detail }
 }
 
 /** 学習の準備の項目 (データセット, モデルの定義, 環境の順) */

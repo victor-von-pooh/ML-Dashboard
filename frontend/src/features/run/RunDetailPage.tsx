@@ -560,7 +560,7 @@ function NextStageNote({
       {path && (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span>実験のフォルダ:</span>
-          <code className="font-mono break-all text-ink-2 select-all" title={path}>
+          <code className="font-mono break-all text-ink-2" title={path}>
             {shortPath(path)}
           </code>
           <CopyButton text={path} label="実験のフォルダの場所" />

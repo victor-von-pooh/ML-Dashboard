@@ -99,4 +99,17 @@ describe('shortPath', () => {
     expect(shortPath('/opt/data/x')).toBe('/opt/data/x')
     expect(shortPath('outputs')).toBe('outputs')
   })
+
+  it('macOS の共有フォルダ (/Users/Shared) は縮めない', () => {
+    expect(shortPath('/Users/Shared/data')).toBe('/Users/Shared/data')
+  })
+
+  it('空白を含む名前も 1 つの名前として縮める', () => {
+    expect(shortPath('/Users/John Doe/x')).toBe('~/x')
+    expect(shortPath('/home/runner/x')).toBe('~/x')
+  })
+
+  it('名前の形で決めるので, ホームでない /home/datasets も縮む (限界)', () => {
+    expect(shortPath('/home/datasets/x')).toBe('~/x')
+  })
 })

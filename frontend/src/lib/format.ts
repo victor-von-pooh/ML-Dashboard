@@ -90,7 +90,9 @@ export function formatLogTime(
   return time.slice(0, 10) === firstDate ? clock : `${time.slice(5, 10)} ${clock}`
 }
 
-/** ホームの下の絶対パスを「~/…」の形にする (ホームの外はそのまま) */
+/** ホームの下 (/Users/名前, /home/名前. /Users/Shared は除く) を ~ にした短いパス */
 export function shortPath(path: string): string {
-  return path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~')
+  const match = /^\/(?:Users|home)\/([^/]+)(?=\/|$)/.exec(path)
+  if (match === null || match[1] === 'Shared') return path
+  return `~${path.slice(match[0].length)}`
 }
