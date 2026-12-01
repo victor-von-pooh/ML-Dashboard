@@ -12,7 +12,7 @@ import {
   Trash2,
   TriangleAlert,
 } from 'lucide-react'
-import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 
 import { encodeRunId, isCopyRefused, type RelaunchPlan, type Requirement } from '../../api/client'
@@ -39,6 +39,7 @@ import { useStage } from '../../lib/stage'
 import { FirstUseNotice, RequirementCard } from '../requirements/RequirementCard'
 import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidatePicker'
 import { ConfigForm } from './ConfigForm'
+import type { AutoFilledMonitor } from './MonitorSection'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
 
@@ -319,6 +320,13 @@ function LaunchForm({
     return () => window.removeEventListener('beforeunload', warn)
   }, [edited])
 
+  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身
+  const [autoFilled, setAutoFilled] = useState<(AutoFilledMonitor & { text: string }) | null>(null)
+  const autoFillPending = useRef<AutoFilledMonitor | null>(null)
+  const onMonitorAutoFilled = useCallback((fill: AutoFilledMonitor) => {
+    autoFillPending.current = fill
+  }, [])
+
   // フォームに誤りのある欄 (読めない値, 範囲の外) があれば開始しない. その欄の
   // 値は YAML に書き込んでいないので, 開始すると前の値で学習してしまうため
   const formRef = useRef<HTMLDivElement>(null)
@@ -360,6 +368,11 @@ function LaunchForm({
   }
 
   const editText = (value: string) => {
+    // 問題の設定の監視する指標を自動で入れた直後の書き換えなら, その中身を覚える
+    // (それ以外を書き換えていない間は, 要約に「書き換えた」でなく入れた指標を出すため)
+    const fill = autoFillPending.current
+    autoFillPending.current = null
+    setAutoFilled(fill ? { ...fill, text: value } : (current) => current)
     setFormError(null)
     setDraft({ path: configPath, text: value })
     validate.reset()
@@ -578,7 +591,9 @@ function LaunchForm({
         configPath={usingRunConfig ? null : configPath}
         runId={usingRunConfig ? runId : null}
         spec={getYamlValue(text, 'model.spec')}
+        defaultSpec={specs.data?.default_spec ?? null}
         edited={edited}
+        autoFilled={edited && autoFilled?.text === text ? autoFilled : null}
       />
 
       <div className="mb-4 space-y-4">
@@ -683,6 +698,7 @@ function LaunchForm({
                 // 利用者が指標を空にした後は, config を選び直しても入れ直さない
                 autoFillMonitor={fromRun === null && !monitorCleared}
                 onMonitorCleared={() => setMonitorCleared(true)}
+                onMonitorAutoFilled={onMonitorAutoFilled}
                 onChange={editText}
               />
             </div>
@@ -878,36 +894,62 @@ function LaunchSummary({
   configPath,
   runId,
   spec,
+  defaultSpec,
   edited,
+  autoFilled,
 }: {
   script: string
   configPath: string | null
   /** 実験の config の中身を選んでいるときの実験の ID */
   runId: string | null
+  /** experiment の config の model.spec (書いていなければ undefined) */
   spec: unknown
+  /** default の config の model.spec (分からなければ null) */
+  defaultSpec: string | null
   edited: boolean
+  /** 監視する指標を問題の設定から入れただけで, 他を書き換えていなければ, その値 */
+  autoFilled: AutoFilledMonitor | null
 }) {
   const config =
     runId !== null
       ? `実験 ${runId} の config`
       : configPath
         ? configPath.replace('configs/experiment/', '')
-        : 'default のまま'
+        : 'default の config'
+  const model = typeof spec === 'string' && spec !== '' ? spec : defaultSpec
   return (
     <Card title="学習するもの" className="mb-4">
-      <p className="text-sm text-ink-2">
-        <span className="font-mono">{script || '(スクリプトがありません)'}</span>
-        {' を '}
-        <span className="font-mono break-all">{config}</span>
-        {' の設定で学習します'}
-        {typeof spec === 'string' && spec !== '' && (
-          <>
-            {' (モデルの定義: '}
-            <span className="font-mono break-all">{spec}</span>)
-          </>
+      <div className="space-y-1 text-sm text-ink-2">
+        {script ? (
+          <p>
+            <span className="font-mono">{script}</span>
+            {' を '}
+            <span className="font-mono break-all">{config}</span>
+            {' の設定で学習します.'}
+            {model && (
+              <>
+                {' モデルの定義は '}
+                <span className="font-mono break-all">{model}</span>
+                {' です.'}
+              </>
+            )}
+          </p>
+        ) : (
+          <p className="text-critical-text">
+            学習のスクリプトがありません. train で始まる Python のファイル (train.py など)
+            をプロジェクトに置いてください.
+          </p>
         )}
-        {edited && ' (画面で書き換えた設定)'}. 変える場合は「詳しく」を開きます.
-      </p>
+        {autoFilled ? (
+          <p className="text-xs text-ink-3">
+            監視する指標は, 問題「{autoFilled.problem}」の設定から{' '}
+            <span className="font-mono">{autoFilled.monitor}</span> を入れました.
+          </p>
+        ) : (
+          edited && <p className="text-xs text-ink-3">config は画面で書き換えています.</p>
+        )}
+        <p className="text-xs text-ink-3">変えるときは「詳しく」を開いてください.</p>
+      </div>
     </Card>
   )
 }

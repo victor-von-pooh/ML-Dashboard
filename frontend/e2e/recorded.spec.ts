@@ -69,6 +69,10 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   )
   const editor = page.getByRole('textbox', { name: 'config の中身' })
   await expect(editor).toHaveValue(/monitor: valid\/mae/)
+  // 自動で入れただけなら, 要約は書き換えたとは言わず, 入れた指標を出す
+  const summary = page.getByRole('region', { name: '学習するもの' })
+  await expect(summary).toContainText('問題「e2e の売上」の設定から valid/mae を入れました')
+  await expect(summary).not.toContainText('画面で書き換えています')
 
   // 変えると, 問題の設定の値から変えたことが出る
   await page.getByLabel('向き', { exact: true }).selectOption('max')
