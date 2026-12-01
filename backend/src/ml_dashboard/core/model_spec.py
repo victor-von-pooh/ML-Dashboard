@@ -251,8 +251,7 @@ def find_model_spec_copy(
         return None, (
             f"コピーの場所 ({path}) からは外部の重みのファイル "
             f"(weights.path: {weights[0]}) を辿れないため, コピーした定義を"
-            "使えません (ML-ModelControl は weights.path を定義のファイルの"
-            "フォルダから辿る)"
+            "使えません (weights.path は定義のファイルのフォルダから辿るため)"
         )
 
     return path, None

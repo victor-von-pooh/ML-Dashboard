@@ -482,7 +482,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
                 else f"{total} (学習全体のステップ数)"
             )
     notes = [
-        f"{cfg.scheduler.name} の {name} は, 学習を始めるときに ML-Found が"
+        f"{cfg.scheduler.name} の {name} は, 学習を始めるときに"
         f" {sources.get(name, name)} にします"
         for name in missing
     ]
@@ -490,7 +490,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
     # 割合で書いた warmup は, 学習を始めるときに回数に直すことをお知らせ
     if ratio is not None and warmup is None:
         notes.append(
-            f"warmup の回数は学習を始めるときに ML-Found が {total} の "
+            f"warmup の回数は学習を始めるときに {total} の "
             f"{ratio} 倍 (四捨五入) にします"
         )
 
@@ -1872,8 +1872,8 @@ def plan_relaunch(
     if source.experiment is None or source.default is None:
         return RelaunchPlan(
             script=source.script,
-            reason="config の読み込み方が記録されていません (ML-Found の "
-            "load_config などを使わずに作った config の実験)"
+            reason="config の読み込み方が記録されていません (load_config "
+            "などを使わずに作った config の実験)"
         )
 
     # experiment の config の今の中身に, 上書きを重ねた中身

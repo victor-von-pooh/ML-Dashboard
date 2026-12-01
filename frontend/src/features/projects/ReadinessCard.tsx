@@ -30,6 +30,7 @@ import {
 } from '../../lib/readiness'
 import { safeUrl } from '../../lib/requirements'
 import { STAGE_NAMES, useStage, type StageKey } from '../../lib/stage'
+import { shortPath } from '../../lib/format'
 
 const STATE: Record<ReadinessState, { icon: LucideIcon; label: string; className: string }> = {
   ok: { icon: CheckCircle2, label: '準備済み', className: 'text-good-text' },
@@ -158,7 +159,9 @@ function ReadinessBody({
                   <span className="sr-only"> ({state.label})</span>: {item.text}
                 </p>
                 {item.detail && (
-                  <p className="font-mono text-xs break-all text-ink-3">{item.detail}</p>
+                  <p className="font-mono text-xs break-all text-ink-3" title={item.detail}>
+                    {shortPath(item.detail)}
+                  </p>
                 )}
                 {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
                 {/* 進みの戻る段階 (back) と同じ項目にだけ. 項目の文との食い違いは back を正とする */}
@@ -199,7 +202,7 @@ function ReadinessBody({
       )}
       {readiness.unknown.length > 0 && (
         <p className="text-xs text-ink-2">
-          requires の {readiness.unknown.join(', ')} は ML-Found の登録簿に無いため,
+          requires の {readiness.unknown.join(', ')} は入れ方の分かる機能の一覧に無いため,
           ここでは入れられません (プロジェクト固有の機能は, 学習のスクリプトが確認します).
         </p>
       )}
@@ -249,7 +252,10 @@ function ReadinessBody({
           {readiness.switch_python && (
             <p className="text-xs text-ink-2">
               終わったら, 学習に使う Python を{' '}
-              <code className="font-mono break-all">{readiness.target_python}</code> にします.
+              <code className="font-mono break-all" title={readiness.target_python}>
+                {shortPath(readiness.target_python)}
+              </code>{' '}
+              にします.
             </p>
           )}
           <div className="flex gap-2">

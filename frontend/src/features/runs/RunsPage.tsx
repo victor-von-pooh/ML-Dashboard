@@ -44,7 +44,13 @@ import {
   parseValueFilters,
   type EvaluationColumn,
 } from '../../lib/evaluations'
-import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
+import {
+  formatDateTime,
+  formatDuration,
+  formatMetric,
+  formatRelative,
+  shortPath,
+} from '../../lib/format'
 import { MAX_COMPARE, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
 import { ReadinessCard } from '../projects/ReadinessCard'
@@ -389,7 +395,13 @@ function RunsPage({ projectId }: { projectId: string }) {
       <PageHeader
         breadcrumb={<StageCrumbs />}
         title={project.data?.name ?? projectId}
-        subtitle={<span className="font-mono text-xs">{project.data?.path}</span>}
+        subtitle={
+          project.data && (
+            <span className="font-mono text-xs" title={project.data.path}>
+              {shortPath(project.data.path)}
+            </span>
+          )
+        }
         actions={
           <>
             <Link
@@ -617,8 +629,7 @@ function RunsPage({ projectId }: { projectId: string }) {
       {runs.error && <ErrorBox error={runs.error} live={false} />}
       {runs.data?.length === 0 && (
         <EmptyState icon={FlaskConical} title="実験がありません">
-          ML-Found で学習すると, 出力先 ({project.data?.output_dirs.join(', ')})
-          の実験がここに表示されます.
+          学習すると, 出力先 ({project.data?.output_dirs.join(', ')}) の実験がここに表示されます.
         </EmptyState>
       )}
 

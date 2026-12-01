@@ -772,8 +772,8 @@ def progress_of(
         if not is_project_dir(place):
             return StageProgress(
                 state="blocked", back="problem",
-                summary="記録した学習のプロジェクトが無いか, ML-Found の"
-                "プロジェクトではありません (問題の設定の段階で書き出して"
+                summary="記録した学習のプロジェクトが無いか, configs/default/"
+                "train.yaml がありません (問題の設定の段階で書き出して"
                 "ください)"
             )
         try:

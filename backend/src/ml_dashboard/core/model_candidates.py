@@ -159,7 +159,7 @@ def spec_problem(project_dir: Path, path: Path) -> Optional[str]:
     if not stat.S_ISREG(found.st_mode):
         return "普通のファイルではありません"
     if found.st_size > MAX_SPEC_BYTES:
-        return "16 MiB を超えるので, ML-Found が実験にコピーできません"
+        return "16 MiB を超えるので, 実験にコピーできません"
     problem = None
 
     return problem

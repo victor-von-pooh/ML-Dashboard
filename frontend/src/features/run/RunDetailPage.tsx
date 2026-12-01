@@ -24,7 +24,7 @@ import {
 } from '../../components/ui'
 import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
-import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
+import { formatDateTime, formatDuration, formatMetric, shortPath } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
 import { validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
@@ -560,7 +560,9 @@ function NextStageNote({
       {path && (
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span>実験のフォルダ:</span>
-          <code className="font-mono break-all text-ink-2 select-all">{path}</code>
+          <code className="font-mono break-all text-ink-2 select-all" title={path}>
+            {shortPath(path)}
+          </code>
           <CopyButton text={path} label="実験のフォルダの場所" />
         </p>
       )}

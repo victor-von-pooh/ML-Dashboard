@@ -89,3 +89,8 @@ export function formatLogTime(
   const clock = time.slice(11, 19)
   return time.slice(0, 10) === firstDate ? clock : `${time.slice(5, 10)} ${clock}`
 }
+
+/** ホームの下の絶対パスを「~/…」の形にする (ホームの外はそのまま) */
+export function shortPath(path: string): string {
+  return path.replace(/^\/(?:Users|home)\/[^/]+(?=\/|$)/, '~')
+}

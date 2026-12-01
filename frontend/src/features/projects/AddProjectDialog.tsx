@@ -196,10 +196,9 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
         <RecordedProjects busy={busy} onBusy={setRegistering} />
         <hr className="border-line" />
         <p className="text-sm text-ink-2">
-          ML-Found のプロジェクト (
-          <code className="font-mono text-xs">configs/default/train.yaml</code> を持つフォルダ) か,
-          それを含むフォルダのパスを入力してください. 3 階層下までをまとめて探します (隠しフォルダ,
-          outputs, data などは除きます).
+          学習のプロジェクト (<code className="font-mono text-xs">configs/default/train.yaml</code>{' '}
+          を持つフォルダ) か, それを含むフォルダのパスを入力してください. 3
+          階層下までをまとめて探します (隠しフォルダ, outputs, data などは除きます).
         </p>
         <form onSubmit={onScan} className="flex gap-2">
           <input
@@ -223,7 +222,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
 
         {scan.error && <ErrorBox id={scanErrorId} error={scan.error} live={false} />}
         {scan.isSuccess && candidates.length === 0 && (
-          <p className="text-sm text-ink-3">ML-Found のプロジェクトは見つかりませんでした.</p>
+          <p className="text-sm text-ink-3">学習のプロジェクトは見つかりませんでした.</p>
         )}
 
         {candidates.length > 0 && (

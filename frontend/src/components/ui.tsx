@@ -125,7 +125,7 @@ export function DirectionBadge({ value }: { value: ColumnDirection }) {
       title={
         value.guessed
           ? '指標の名前から推測した向き'
-          : 'ML-Found の監視する指標の向き (trainer.mode)'
+          : '学習の設定の, 監視する指標の向き (trainer.mode)'
       }
     >
       <Icon className="size-3" aria-hidden />

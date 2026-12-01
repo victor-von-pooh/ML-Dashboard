@@ -7,6 +7,7 @@ import {
   formatLogTime,
   formatMetric,
   formatRelative,
+  shortPath,
 } from './format'
 
 describe('formatDuration', () => {
@@ -84,5 +85,18 @@ describe('compareLabeler', () => {
 
   it('形の違う ID はそのまま出す', () => {
     expect(compareLabeler(['odd'])('odd')).toBe('odd')
+  })
+})
+
+describe('shortPath', () => {
+  it('ホームの下を ~ にする', () => {
+    expect(shortPath('/Users/alice/ml/churn')).toBe('~/ml/churn')
+    expect(shortPath('/home/bob/project')).toBe('~/project')
+    expect(shortPath('/Users/alice')).toBe('~')
+  })
+
+  it('ホームの外と相対のパスはそのまま返す', () => {
+    expect(shortPath('/opt/data/x')).toBe('/opt/data/x')
+    expect(shortPath('outputs')).toBe('outputs')
   })
 })
