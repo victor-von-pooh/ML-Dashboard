@@ -186,7 +186,7 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     for item in problems[1:]:
         assert item["monitor"] is None and item["mode"] is None
     assert "既製のモデル" in problems[1]["reason"]
-    assert "後ろの段階に渡せません" in problems[2]["reason"]
+    assert "後続の段階に渡せません" in problems[2]["reason"]
     assert "読めません" in problems[3]["reason"]
 
 
@@ -212,7 +212,7 @@ def test_problem_trainings_without_quest(
     monkeypatch.setitem(sys.modules, "ml_quest", None)
     response = client.get("/api/problems/training")
     assert response.status_code == 501
-    assert "ML-Quest が入っていません" in response.json()["detail"]
+    assert "ML-Quest がインストールされていません" in response.json()["detail"]
     assert "uv sync --extra problem" in response.json()["detail"]
     assert client.get("/api/problems/projects").status_code == 200
 

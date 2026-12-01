@@ -462,7 +462,7 @@ describe('部品の範囲の外のキー', () => {
         </div>
       </>,
     )
-    const badge = screen.getByRole('button', { name: '守る指標: 低下' })
+    const badge = screen.getByRole('button', { name: 'ガードレール指標: 低下' })
     fireEvent.click(badge)
     fireEvent.keyDown(screen.getByRole('button', { name: '殻の欄' }), { key: 'Escape' })
     expect(badge).toHaveAttribute('aria-expanded', 'true')

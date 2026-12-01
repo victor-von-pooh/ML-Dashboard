@@ -66,7 +66,7 @@ describe('JobCard', () => {
     const { rerender } = render(wrap(<JobCard job={job()} />))
     expect(screen.getByText('後の処理中')).toBeInTheDocument()
     expect(screen.queryByText('完了')).not.toBeInTheDocument()
-    expect(screen.getByText(/スクリプトが学習の後の処理/)).toBeInTheDocument()
+    expect(screen.getByText(/スクリプトが学習後の処理/)).toBeInTheDocument()
     // 学習を終えたので, エポックの進捗バーは出さない
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     // エポックで止める要求を読む学習は終えたので, すぐに止めるだけを出す
@@ -75,7 +75,7 @@ describe('JobCard', () => {
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
     fireEvent.click(screen.getByRole('button', { name: /すぐに止める/ }))
-    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('推論の一式は残りません'))
+    expect(confirm).toHaveBeenCalledWith(expect.stringContaining('推論パッケージは残りません'))
 
     // プロセスが終わる (一式を書き終える) と完了
     rerender(

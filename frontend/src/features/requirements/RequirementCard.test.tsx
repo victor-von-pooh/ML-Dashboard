@@ -76,7 +76,7 @@ describe('RequirementCard', () => {
     expect(screen.getByText(/pip では入りません/)).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
     expect(screen.queryByRole('button')).toBeNull()
-    expect(screen.getByText('要るもの (どれか 1 つ)')).toBeInTheDocument()
+    expect(screen.getByText('必要なもの (どれか 1 つ)')).toBeInTheDocument()
     expect(screen.getByText('補足: pip では入らない')).toBeInTheDocument()
   })
 
@@ -88,7 +88,7 @@ describe('RequirementCard', () => {
           kind: 'module',
           name: 'gymnasium',
           ok: false,
-          error: '版 0.29.1 は古い. 1.0 以上が要る',
+          error: '版 0.29.1 は古い. 1.0 以上が必要',
           version: '0.29.1',
           min_version: '1.0',
         },

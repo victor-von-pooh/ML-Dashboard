@@ -59,7 +59,8 @@ function TrajectoryDetails({ trajectory }: { trajectory: TrajectoryInfo }) {
       {trajectory.description && <p className="text-xs text-ink-2">{trajectory.description}</p>}
       {trajectory.complete === false && (
         <Warning>
-          評価で走らせたエピソードの一部が表に入っていません. 表にあるエピソードだけで見積もります.
+          評価で走らせたエピソードの一部が表に含まれていません.
+          表にあるエピソードだけで見積もります.
         </Warning>
       )}
       {trajectory.notice && <Warning>{trajectory.notice}</Warning>}
@@ -77,7 +78,7 @@ function EstimateResult({ estimate }: { estimate: PolicyEstimate }) {
         {describeTarget(estimate.policy, estimate.epsilon, estimate.best_action)} · γ ={' '}
         {estimate.gamma} · 行動 {estimate.action_start} から{' '}
         {estimate.action_start + estimate.action_count - 1} の {estimate.action_count} 個 ·{' '}
-        {estimate.episodes} エピソード {estimate.steps} 歩
+        {estimate.episodes} エピソード {estimate.steps} ステップ
       </p>
       {warnings.map((warning) => (
         <Warning key={warning}>{warning}</Warning>

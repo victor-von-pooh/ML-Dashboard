@@ -41,7 +41,7 @@ const table: Evaluation = {
 describe('EvaluationsTab', () => {
   it('守る指標の表を印付きで, 列の順と添える情報と一緒に出す', () => {
     render(<EvaluationsTab evaluations={[table]} />)
-    expect(screen.getByText('守る指標')).toBeInTheDocument()
+    expect(screen.getByText('ガードレール指標')).toBeInTheDocument()
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader')
     expect(headers.map((header) => header.textContent)).toEqual(['metric', 'value', 'diff'])
     expect(screen.getByText('見逃し')).toBeInTheDocument()
@@ -198,7 +198,7 @@ describe('EvaluationsTab', () => {
         },
       ],
       description: null,
-      baseline: '列の特徴をそのまま k-means で分けた群',
+      baseline: '列の特徴をそのまま k-means で分けたグループ',
       guard: false,
       better: { ari: better, ari_baseline: better, ari_diff: better, silhouette_diff: better },
       epoch: 3,
@@ -207,13 +207,13 @@ describe('EvaluationsTab', () => {
     }
     render(<EvaluationsTab evaluations={[stability]} />)
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
-    expect(headers[0]).toBe('群の数k')
+    expect(headers[0]).toBe('グループの数k')
     // 日本語の名前を主にし, 英字の名前と向きを小さく添える
     expect(headers[3]).toBe('調整ランド指数の平均ari (大きいほど良い)')
     expect(headers[5]).toBe('調整ランド指数の平均 (比べる相手との差)ari_diff (大きいほど良い)')
     expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute(
       'title',
-      '作り直した群との一致. 1 は同じ群, 0 は偶然と同じ',
+      '作り直したグループとの一致度. 1 は同じグループ, 0 は偶然と同じ',
     )
     // silhouette の列が表に無い差の列は数だけ
     const cells = within(screen.getAllByRole('row')[1]!).getAllByRole('cell')
@@ -278,7 +278,7 @@ describe('EvaluationsTab', () => {
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '順位rank',
       'sensor_id',
-      '異常の度合いscore',
+      '異常スコアscore',
       '最も外れた列column',
       'その列が占める割合column_share',
     ])
@@ -318,8 +318,8 @@ describe('EvaluationsTab', () => {
     expect(screen.getByText('Qini の係数と上位 K 割の効果の差')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',
-      '処置の群の行の数treated',
-      '対照の群の行の数control',
+      '処置群の行の数treated',
+      '対照群の行の数control',
       '上位の割合 Kk',
       'Qini の係数qini (大きいほど良い)',
       '上位 K 割の効果の差uplift_at_k (大きいほど良い)',
@@ -348,7 +348,7 @@ describe('EvaluationsTab', () => {
     render(<EvaluationsTab evaluations={[uplift]} config={{ uplift: { k: 0, budget: null } }} />)
     const note = screen.getByRole('region', { name: '効果の見積もりの評価の読み方' })
     expect(within(note).queryByText('上位の割合 K')).toBeNull()
-    expect(within(note).queryByText(/配る数の上限 \(守る指標\)/)).toBeNull()
+    expect(within(note).queryByText(/配る数の上限 \(ガードレール指標\)/)).toBeNull()
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
   })
 
@@ -401,16 +401,16 @@ describe('EvaluationsTab', () => {
     )
     const note = screen.getByRole('region', { name: '値段を変える判断の評価の読み方' })
     expect(within(note).getByText('-10 %, -5 %, 0 %, +5 %, +10 %')).toBeInTheDocument()
-    expect(within(note).getByText('値段を変える幅の上限 (守る指標)')).toBeInTheDocument()
+    expect(within(note).getByText('値段を変える幅の上限 (ガードレール指標)')).toBeInTheDocument()
     expect(within(note).getByText('10 %')).toBeInTheDocument()
     expect(within(note).getByText(/値段の弾力性 \(elasticity\)/)).toBeInTheDocument()
-    expect(within(note).getByText(/利益は \(値段 − 原価\) × 売れた数/)).toBeInTheDocument()
-    expect(screen.getByText('売れた数の予測の誤差と見込みの利益')).toBeInTheDocument()
+    expect(within(note).getByText(/利益は \(値段 − 原価\) × 販売数/)).toBeInTheDocument()
+    expect(screen.getByText('販売数の予測の誤差と見込みの利益')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',
       '商品の数products',
-      '売れた数の平均絶対誤差mae (小さいほど良い)',
-      '売れた数の二乗平均平方根誤差rmse (小さいほど良い)',
+      '販売数の平均絶対誤差mae (小さいほど良い)',
+      '販売数の二乗平均平方根誤差rmse (小さいほど良い)',
       '値段の弾力性の平均elasticity',
       '弾力性を数えた商品の数elasticity_counted',
       '選んだ値段での見込みの利益profit',
@@ -454,7 +454,7 @@ describe('EvaluationsTab', () => {
     const { rerender } = render(<EvaluationsTab evaluations={[price]} config={{}} />)
     const note = screen.getByRole('region', { name: '値段を変える判断の評価の読み方' })
     expect(within(note).queryByText('変える割合の候補')).toBeNull()
-    expect(within(note).queryByText('値段を変える幅の上限 (守る指標)')).toBeNull()
+    expect(within(note).queryByText('値段を変える幅の上限 (ガードレール指標)')).toBeNull()
     // 今の利益が 0 以下で比の無い欄は「-」
     expect(cellAt(screen.getByRole('table'), 0, /profit_ratio/)).toHaveTextContent(/^-$/)
     // 候補に数でない値があるものと負の上限は出さない
@@ -465,7 +465,7 @@ describe('EvaluationsTab', () => {
       />,
     )
     expect(within(note).queryByText('変える割合の候補')).toBeNull()
-    expect(within(note).queryByText('値段を変える幅の上限 (守る指標)')).toBeNull()
+    expect(within(note).queryByText('値段を変える幅の上限 (ガードレール指標)')).toBeNull()
     // 今の値段の 0 を含まない候補は出さない
     rerender(
       <EvaluationsTab
@@ -474,7 +474,7 @@ describe('EvaluationsTab', () => {
       />,
     )
     expect(within(note).queryByText('変える割合の候補')).toBeNull()
-    expect(within(note).getByText('値段を変える幅の上限 (守る指標)')).toBeInTheDocument()
+    expect(within(note).getByText('値段を変える幅の上限 (ガードレール指標)')).toBeInTheDocument()
     // 名前の形の違う評価 (price_items_test) には読み方を出さない
     rerender(<EvaluationsTab evaluations={[{ ...price, name: 'price_items_test' }]} config={{}} />)
     expect(screen.queryByRole('region', { name: '値段を変える判断の評価の読み方' })).toBeNull()
@@ -559,10 +559,10 @@ describe('EvaluationsTab', () => {
       expect(within(note).getByText('売れ残りの損 (1 つ余ったとき)').nextSibling).toHaveTextContent(
         '1',
       )
-      expect(within(note).getByText('発注の数の上限 (守る指標)').nextSibling).toHaveTextContent(
-        '60',
-      )
-      expect(within(note).getByText(/売れる数を在庫の数 \+ 発注の数として/)).toBeInTheDocument()
+      expect(
+        within(note).getByText('発注の数の上限 (ガードレール指標)').nextSibling,
+      ).toHaveTextContent('60')
+      expect(within(note).getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeInTheDocument()
       expect(screen.getByText('需要の予測の誤差と発注の数の損')).toBeInTheDocument()
       expect(screen.getByText('水準ごとの分位点の損失')).toBeInTheDocument()
       const [summary, perLevel] = screen.getAllByRole('table')
@@ -652,7 +652,7 @@ describe('EvaluationsTab', () => {
       const note = screen.getByRole('region', { name: '時間をまたぐ量の判断の評価の読み方' })
       expect(within(note).queryByText('学んだ水準')).toBeNull()
       expect(within(note).queryByText('発注に使う水準 τ')).toBeNull()
-      expect(within(note).queryByText('発注の数の上限 (守る指標)')).toBeNull()
+      expect(within(note).queryByText('発注の数の上限 (ガードレール指標)')).toBeNull()
       expect(screen.queryByText('商品ごとの発注の数')).toBeNull()
       // 前の期間の損が 0 で比の無い欄は「-」
       rerender(

@@ -71,7 +71,7 @@ def write_trajectory(
         trajectory.end_episode()
     path = save_trajectory(
         project_dir / "outputs" / RUN, name, trajectory, epoch=3,
-        description="確かめ用の軌跡"
+        description="確認用の軌跡"
     )
 
     return path

@@ -323,7 +323,8 @@ def test_policy_outcomes(client: TestClient, project_dir: Path) -> None:
     run_dir = project_dir / "outputs" / RUN
     save_evaluation(
         run_dir, "guarded_episodes", rows, "simulator",
-        description="守りを当てて動かしたエピソード", guard=True, epoch=7
+        description="安全上の制約を当てて動かしたエピソード",
+        guard=True, epoch=7
     )
     # 守りの結果の列の無い表と曲線は数えない
     save_evaluation(run_dir, "plain", [{"end": "stop", "ok": 1}], "test")
@@ -365,7 +366,7 @@ def test_policy_outcomes(client: TestClient, project_dir: Path) -> None:
     total = len(ends)
     assert outcome["episodes"] == total
     assert outcome["split"] == "simulator"
-    assert outcome["description"] == "守りを当てて動かしたエピソード"
+    assert outcome["description"] == "安全上の制約を当てて動かしたエピソード"
     assert outcome["epoch"] == 7
     assert {item["end"]: item["count"] for item in outcome["ends"]} == {
         "terminated": 400, "truncated": 1500, "max_steps": 300,

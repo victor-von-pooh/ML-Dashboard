@@ -387,7 +387,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     except Exception as error:
         training = ProblemTraining(
             problem=title, problem_path=str(path),
-            reason=f"後ろの段階に渡せません: {error}", updated_at=updated_at
+            reason=f"後続の段階に渡せません: {error}", updated_at=updated_at
         )
         return training
 

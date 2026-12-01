@@ -36,7 +36,7 @@ test('強化学習の指標を学習曲線で見て, 方策の守りを確かめ
   // 方策のタブ: 人が承認する旨, 外れたときの動き, 止める条件, 重みの sha256
   await page.getByRole('tab', { name: '方策' }).click()
   await expect(page).toHaveURL(/tab=policy/)
-  await expect(page.getByRole('note')).toContainText('実機での実行は道具の外')
+  await expect(page.getByRole('note')).toContainText('実機での実行はこのアプリの範囲外')
   await expect(page.getByRole('note')).toContainText('人が承認')
   await expect(page.getByText('元の制御に戻す (行動を返さない)')).toBeVisible()
   const observation = page.getByRole('table', { name: '観測の要素ごとの範囲と止める条件' })
@@ -47,11 +47,11 @@ test('強化学習の指標を学習曲線で見て, 方策の守りを確かめ
 
   // 守り付きの評価の割合 (evaluations/guarded_episodes.json の 20 エピソード) と,
   // 学習の成功の割合 (valid/success) のベストと最後のエポック
-  const outcome = page.getByRole('region', { name: '守り付きの評価 guarded_episodes' })
+  const outcome = page.getByRole('region', { name: '安全上の制約を付けた評価 guarded_episodes' })
   await expect(outcome).toContainText('分割 simulator · エポック 3 · 20 エピソード')
-  await expect(outcome.getByText(/守りが止めたか元の制御に戻した: 20\.0%/)).toContainText(
-    '(4 / 20)',
-  )
+  await expect(
+    outcome.getByText(/安全上の制約によって止めたか元の制御に戻した: 20\.0%/),
+  ).toContainText('(4 / 20)')
   const ends = outcome.getByRole('table', { name: 'guarded_episodes の終え方ごとの割合' })
   await expect(ends.getByRole('row')).toHaveCount(6)
   await expect(ends.getByRole('row').nth(1)).toContainText('20.0%')
@@ -64,7 +64,7 @@ test('強化学習の指標を学習曲線で見て, 方策の守りを確かめ
 
   // 重みは配らない: ファイルの一覧にダウンロードのリンクが無く, API も返さない
   await page.getByRole('tab', { name: /ファイル/ }).click()
-  await expect(page.getByText('policy/policy.pt は配りません')).toBeAttached()
+  await expect(page.getByText('policy/policy.pt は配布しません')).toBeAttached()
   await expect(page.getByRole('link', { name: 'policy/policy.pt をダウンロード' })).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'policy/policy.json をダウンロード' })).toBeVisible()
   const weights = await request.get(

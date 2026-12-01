@@ -4,8 +4,8 @@ import type { Evaluation, Sample } from '../api/client'
 export const ROLE_LABELS: Record<string, string> = {
   predict: '予測する',
   generate: '作る',
-  rank: '並べる',
-  group: 'まとめる',
+  rank: 'ランキング',
+  group: 'クラスタリング',
   effect: '効果を見積もる',
 }
 
@@ -19,7 +19,7 @@ export const OUTPUT_LABELS: Record<string, string> = {
   image: '画像',
   table: '表',
   ranking: '順位',
-  cluster: '群',
+  cluster: 'グループ',
   effect: '効果',
   action: '行動',
 }

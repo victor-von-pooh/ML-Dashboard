@@ -324,18 +324,22 @@ describe('指標の良い向き', () => {
   })
 
   it('群分けの指標と列に日本語の説明を添える', () => {
-    expect(metricNote('valid/silhouette')).toBe('シルエット係数 (群のまとまり. -1 から 1)')
-    expect(metricNote('ari_min')).toBe('調整ランド指数の最小 (作り直した群との一致の最も低い値)')
+    expect(metricNote('valid/silhouette')).toBe(
+      'シルエット係数 (グループのまとまりの良さ. -1 から 1)',
+    )
+    expect(metricNote('ari_min')).toBe(
+      '調整ランド指数の最小 (作り直したグループとの一致度の最小値)',
+    )
     expect(metricNote('ari_diff')).toBe('調整ランド指数の平均 (比べる相手との差)')
     expect(metricNote('silhouette_baseline')).toBe('シルエット係数 (比べる相手の値)')
     // 評価に固有の列は, その評価の名前を渡したときだけ
-    expect(metricNote('k', 'group_stability')).toBe('群の数')
+    expect(metricNote('k', 'group_stability')).toBe('グループの数')
     expect(metricNote('stability', 'group_summary')).toMatch(/^安定性 \(/)
     // 表の見出しは日本語の名前を主にし, 説明は別に持つ
     expect(metricLabel('rows', 'group_summary')).toEqual({ label: '行の数', note: null })
     expect(metricLabel('group', 'group_summary')).toEqual({
-      label: '群',
-      note: '群の番号. 全体は全ての行',
+      label: 'グループ',
+      note: 'グループの番号. 「全体」は全ての行',
     })
     expect(metricLabel('ari_diff')).toEqual({
       label: '調整ランド指数の平均 (比べる相手との差)',
@@ -355,7 +359,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('average_precision', 'anomaly_test')?.label).toBe('PR-AUC')
     // 度合いの分布と上位の行の要約の score は異常の度合い
     expect(metricLabel('quantile', 'anomaly_scores_test')?.label).toBe('分位')
-    expect(metricLabel('score', 'anomaly_scores_test')?.label).toBe('異常の度合い')
+    expect(metricLabel('score', 'anomaly_scores_test')?.label).toBe('異常スコア')
     expect(metricLabel('column', 'anomaly_top_unlabeled')?.label).toBe('最も外れた列')
     expect(metricLabel('column_share', 'anomaly_top_test')?.label).toBe('その列が占める割合')
     // anomaly_scores_test を anomaly_<分割> と取り違えない
@@ -367,7 +371,7 @@ describe('指標の良い向き', () => {
     // 学習曲線の指標は評価の名前なしでも引く
     expect(metricLabel('valid/precision_at_k')?.label).toBe('上位 K 件の適合率')
     expect(evaluationTitle('anomaly_test')).toBe('上位 K 件の適合率と PR-AUC')
-    expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('度合いの分布')
+    expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('異常スコアの分布')
     expect(evaluationTitle('anomaly_top_valid')).toBe('上位の行の要約')
     expect(evaluationTitle('group_stability')).toBeNull()
     expect(isAnomalyEvaluation('anomaly_valid')).toBe(true)
@@ -380,15 +384,17 @@ describe('指標の良い向き', () => {
   })
 
   it('効果を見積もるの評価は, 名前の形 (uplift_<分割>, qini_curve_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置の群の行の数')
-    expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照の群の行の数')
+    expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置群の行の数')
+    expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照群の行の数')
     expect(metricLabel('k', 'uplift_test')?.label).toBe('上位の割合 K')
-    expect(metricNote('qini', 'uplift_test')).toMatch(/^Qini の係数 \(.*0 はでたらめに配るのと同じ/)
+    expect(metricNote('qini', 'uplift_test')).toMatch(
+      /^Qini の係数 \(.*0 はランダムに割り当てた場合と同じ/,
+    )
     expect(metricLabel('uplift_at_k', 'uplift_test')?.label).toBe('上位 K 割の効果の差')
     expect(metricLabel('effect', 'uplift_test')?.label).toBe('全体の効果の差')
     // Qini の曲線の qini は係数でなく曲線の値
     expect(metricLabel('qini', 'qini_curve_test')?.label).toBe('Qini の値')
-    expect(metricLabel('random', 'qini_curve_test')?.label).toBe('でたらめに配る線')
+    expect(metricLabel('random', 'qini_curve_test')?.label).toBe('ランダムに割り当てた場合の線')
     expect(metricLabel('fraction', 'qini_curve_valid')?.label).toBe('上位の行の割合')
     // qini_curve_test を uplift_<分割> と, uplift_test_extra を uplift_<分割> と取り違えない
     expect(metricLabel('treated', 'qini_curve_test')).toBeNull()
@@ -406,8 +412,8 @@ describe('指標の良い向き', () => {
   })
 
   it('値段を変える判断の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('mae', 'price_test')?.label).toBe('売れた数の平均絶対誤差')
-    expect(metricLabel('rmse', 'price_valid')?.label).toBe('売れた数の二乗平均平方根誤差')
+    expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の平均絶対誤差')
+    expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の二乗平均平方根誤差')
     expect(metricNote('elasticity', 'price_test')).toMatch(
       /1 % 上げたとき.*良し悪しの向きはありません/,
     )
@@ -419,7 +425,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('profit', 'price_items_test')).toBeNull()
     expect(metricLabel('valid/mae')).toBeNull()
     expect(metricLabel('mae', 'uplift_test')).toBeNull()
-    expect(evaluationTitle('price_test')).toBe('売れた数の予測の誤差と見込みの利益')
+    expect(evaluationTitle('price_test')).toBe('販売数の予測の誤差と見込みの利益')
     expect(isPriceEvaluation('price_valid')).toBe(true)
     expect(isPriceEvaluation('uplift_test')).toBe(false)
     expect(isUpliftEvaluation('price_test')).toBe(false)
@@ -436,7 +442,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('分位点の損失の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')
     expect(metricLabel('order_cost_saving', 'demand_test')?.label).toBe('発注の数の損の差')
-    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変わりません/)
+    expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変化なし/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
     expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('分位点の損失')
     // demand_levels_test は demand_<分割> の列の名前を引かない

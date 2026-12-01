@@ -65,7 +65,7 @@ export function describeMissing(missing: Requirement[]): {
     return {
       summary: `${absent.join(', ')} が足りないので開始できません`,
       title: '足りない追加の依存があるので開始できません',
-      text: 'config の requires に書いた機能がプロジェクトの Python に入っていません.',
+      text: 'config の requires に書いた機能がプロジェクトの Python にインストールされていません.',
     }
   }
   if (absent.length === 0) {

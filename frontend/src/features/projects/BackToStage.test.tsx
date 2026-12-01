@@ -178,7 +178,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
 
   it.each([
     ['blocked でない', { state: 'done', summary: 'ok', back: null } as StageProgress],
-    ['知らない鍵', { state: 'blocked', summary: 'x', back: 'other' } as unknown as StageProgress],
+    ['知らないキー', { state: 'blocked', summary: 'x', back: 'other' } as unknown as StageProgress],
   ])('進みが %s ときはボタンを出さない', async (_name, progress) => {
     const fetchMock = stubApi(progress)
     renderAt('/', { onStageChange: vi.fn() })
@@ -209,7 +209,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
   })
 
   describe('開いているプロジェクトと選んだ問題の食い違い', () => {
-    const MISMATCH = '開いている学習のプロジェクトは選んだ問題の物ではありません'
+    const MISMATCH = '開いている学習のプロジェクトは, 選んだ問題のものではありません'
 
     it('違う問題のプロジェクトの URL で文とボタンを出し, 押すとプロジェクトの画面へ移る', async () => {
       stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })

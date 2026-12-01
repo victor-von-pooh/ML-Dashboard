@@ -155,7 +155,7 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
       <button
         ref={button}
         type="button"
-        aria-label={`守る指標: ${GUARD_LABELS[guard.state]}`}
+        aria-label={`ガードレール指標: ${GUARD_LABELS[guard.state]}`}
         aria-expanded={open}
         aria-controls={detailId}
         onClick={toggle}
@@ -316,8 +316,8 @@ export function EvaluationColumnPicker({
           className="mb-2 h-8 w-full rounded-md border border-line bg-surface px-2 text-xs outline-none focus:border-accent"
         />
         <p className="mb-1 text-[11px] text-ink-3">
-          テスト用の評価の値 (群分けのようにテスト用に分けない課題の型は, 全ての行で数えた値).{' '}
-          {limit} 列まで並べられます
+          テストデータでの評価値 (グループ分けのようにテストデータを分けない課題では,
+          全ての行で求めた値). {limit} 列まで並べられます
         </p>
         <ul className="max-h-64 overflow-auto" aria-label="評価の列">
           {shown.map((column) => {
@@ -345,7 +345,7 @@ export function EvaluationColumnPicker({
                   {column.guard && (
                     <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-[10px] text-accent-text">
                       <ShieldCheck className="size-3" aria-hidden />
-                      守る指標
+                      ガードレール指標
                     </span>
                   )}
                 </label>

@@ -53,7 +53,7 @@ function stubTrainings(problems: ProblemTraining[] | null, runs: RunStub[] = [])
   const fetchMock = vi.fn(async (url: string) => {
     if (String(url).includes('/runs')) return json(runs)
     return problems === null
-      ? json({ detail: 'ML-Quest が入っていません' }, 501)
+      ? json({ detail: 'ML-Quest がインストールされていません' }, 501)
       : json({ root: '/home/problems', problems, error: null })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -207,7 +207,9 @@ describe('MonitorSection (監視する指標)', () => {
   it('ML-Quest が無ければ理由を出し, 欄はそのまま使える', async () => {
     stubTrainings(null)
     const state = setup({})
-    expect(await screen.findByText(/問題の値は使えません: ML-Quest が入っていません/)).toBeVisible()
+    expect(
+      await screen.findByText(/問題の値は使えません: ML-Quest がインストールされていません/),
+    ).toBeVisible()
     const input = screen.getByLabelText('監視する指標')
     fireEvent.change(input, { target: { value: 'valid/acc' } })
     fireEvent.blur(input)

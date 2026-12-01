@@ -59,7 +59,7 @@ test('評価のタブで, K と人が確かめる件数の上限と, 度合い�
 
   // 異常の正解の無い分割: 度合いの分布の曲線と, 上位 K 行の要約
   const scores = page.locator('section').filter({ hasText: 'anomaly_scores_unlabeled' })
-  await expect(scores.getByText('度合いの分布')).toBeVisible()
+  await expect(scores.getByText('異常スコアの分布')).toBeVisible()
   await expect(scores.getByRole('img', { name: /anomaly_scores_unlabeled の曲線/ })).toBeVisible()
   const top = page.locator('section').filter({ hasText: 'anomaly_top_unlabeled' })
   await expect(top.getByText('上位の行の要約')).toBeVisible()

@@ -71,8 +71,8 @@ function RecordedProjects({
       ))}
       {list && list.projects.length === 0 && !list.error && (
         <p className="text-xs text-ink-3">
-          登録していない書き出したプロジェクトはありません (保存先:{' '}
-          <span className="font-mono break-all">{list.root}</span>). 下の欄で場所を書いて探せます.
+          書き出したプロジェクトのうち, まだ登録していないものはありません (保存先:{' '}
+          <span className="font-mono break-all">{list.root}</span>). 下の欄に場所を入力して探せます.
         </p>
       )}
       {list && list.projects.length > 0 && (
@@ -198,7 +198,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
         <p className="text-sm text-ink-2">
           ML-Found のプロジェクト (
           <code className="font-mono text-xs">configs/default/train.yaml</code> を持つフォルダ) か,
-          それを含むフォルダのパスを入力してください. 3 階層下までまとめて探します (隠しフォルダ,
+          それを含むフォルダのパスを入力してください. 3 階層下までをまとめて探します (隠しフォルダ,
           outputs, data などは除きます).
         </p>
         <form onSubmit={onScan} className="flex gap-2">

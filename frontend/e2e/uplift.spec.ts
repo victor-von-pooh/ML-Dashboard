@@ -28,7 +28,9 @@ test('Qini の係数の学習曲線に, 日本語の説明と監視する指標�
   const chart = page.getByRole('img', { name: 'qini のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
-  await expect(card.getByText(/^Qini の係数 \(効果の見積もりの高い順の並びの良さ/)).toBeVisible()
+  await expect(
+    card.getByText(/^Qini の係数 \(効果の見積もりが高い順に並べたときの並びの良さ/),
+  ).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
@@ -44,8 +46,8 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(note.getByText('上位 30 %', { exact: true })).toBeVisible()
   await expect(note.getByText('配る数の上限', { exact: true })).toBeVisible()
   await expect(note.getByText('500 件')).toBeVisible()
-  await expect(note.getByText(/処置の群は処置した行, 対照の群は処置しなかった行/)).toBeVisible()
-  await expect(note.getByText(/正解の効果は顧客ごとには見えません/)).toBeVisible()
+  await expect(note.getByText(/処置群は処置した行, 対照群は処置しなかった行/)).toBeVisible()
+  await expect(note.getByText(/正解の効果は顧客ごとには分かりません/)).toBeVisible()
 
   // Qini の係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
   const table = page.locator('section').filter({ hasText: 'uplift_test' })
@@ -59,10 +61,10 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
     }),
   ).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^処置の群の行の数\s*treated$/ }),
+    table.getByRole('columnheader', { name: /^処置群の行の数\s*treated$/ }),
   ).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^対照の群の行の数\s*control$/ }),
+    table.getByRole('columnheader', { name: /^対照群の行の数\s*control$/ }),
   ).toBeVisible()
   await expect(table.getByRole('cell', { name: '上位 30 %' })).toBeVisible()
 
@@ -71,7 +73,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(curve.getByText('Qini の曲線', { exact: true })).toBeVisible()
   await expect(
     curve.getByRole('img', {
-      name: 'qini_curve_test の曲線 (横軸 fraction. 系列: Qini の値 (qini), でたらめに配る線 (random))',
+      name: 'qini_curve_test の曲線 (横軸 fraction. 系列: Qini の値 (qini), ランダムに割り当てた場合の線 (random))',
     }),
   ).toBeVisible()
 })

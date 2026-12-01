@@ -32,8 +32,9 @@ function DeploymentNote() {
     >
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-text" aria-hidden />
       <p>
-        実機での実行は道具の外です. この段階は方策を動かさず, 重みも配りません. 方策を使ってよいか
-        (配備) と守りの範囲は, この画面で中身を確認したうえで人が承認します.
+        実機での実行はこのアプリの範囲外です. この段階では方策を動かさず, 重みも配布しません.
+        方策を使ってよいか (配備) と安全上の制約の範囲は,
+        この画面で中身を確認したうえで人が承認します.
       </p>
     </div>
   )
@@ -154,7 +155,7 @@ function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
     `${outcome.episodes.toLocaleString()} エピソード`,
   ].filter(Boolean)
   return (
-    <section aria-label={`守り付きの評価 ${outcome.name}`} className="space-y-2">
+    <section aria-label={`安全上の制約を付けた評価 ${outcome.name}`} className="space-y-2">
       <div>
         <h3 className="font-mono text-sm font-medium">{outcome.name}</h3>
         <p className="text-xs text-ink-3">
@@ -170,7 +171,7 @@ function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
               className={clsx('size-4', outcome.guarded > 0 ? 'text-warning-text' : 'text-ink-3')}
               aria-hidden
             />
-            守りが止めたか元の制御に戻した: {formatShare(outcome.guarded_ratio)} (
+            安全上の制約によって止めたか元の制御に戻した: {formatShare(outcome.guarded_ratio)} (
             {outcome.guarded.toLocaleString()} / {outcome.episodes.toLocaleString()})
           </p>
           <div className="overflow-x-auto">
@@ -223,7 +224,7 @@ function OutcomesCard({
       <div className="space-y-4">
         {outcomes.length === 0 ? (
           <p className="text-sm text-ink-2">
-            守り付きの評価がありません. ML-Found の <code>evaluate_policy</code> の行を{' '}
+            安全上の制約を付けた評価がありません. ML-Found の <code>evaluate_policy</code> の行を{' '}
             <code>save_evaluation</code> で残すと, 終え方ごとの割合をここに出します.
           </p>
         ) : (
@@ -280,7 +281,7 @@ export function PolicyTab({
         <DeploymentNote />
         <ErrorBox error={policy.error ?? 'policy.json を読めません'} live={false}>
           <p className="mt-1 text-xs text-ink-2">
-            守りを読み違えないように, 読めない方策の一式の中身は出しません.
+            安全上の制約を読み違えないように, 読めない方策パッケージの中身は表示しません.
           </p>
         </ErrorBox>
       </div>
@@ -297,7 +298,7 @@ export function PolicyTab({
       <DeploymentNote />
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        <Card title="方策の一式">
+        <Card title="方策パッケージ">
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-ink-3">場所</dt>
             <dd className="font-mono text-xs">{policy.path}/</dd>
@@ -344,7 +345,7 @@ export function PolicyTab({
         <p className="text-sm font-medium">{describeFallback(guards.fallback)}</p>
         <p className="mt-1 text-xs text-ink-3">
           観測が止める条件の範囲の外のとき, 観測やモデルの出力が数でないときや形が違うとき,
-          モデルの計算が失敗したときにこの動きにします (ML-Found の守りの決まり).
+          モデルの計算が失敗したときにこの動きにします (ML-Found の安全上の制約の決まり).
         </p>
       </Card>
 
@@ -367,7 +368,7 @@ export function PolicyTab({
             low={guards.action_low}
             high={guards.action_high}
             guardLabel="行動の範囲"
-            caption="行動の要素ごとの範囲と守りの範囲"
+            caption="行動の要素ごとの範囲と安全上の制約の範囲"
           />
         )}
       </Card>

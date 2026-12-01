@@ -549,8 +549,8 @@ def load_library(name: str, attribute: str) -> ModuleType:
     except ImportError as error:
         raise HTTPException(
             501,
-            f"{label} が入っていません. {SETUP_HINT} で入れてから起動し直して"
-            "ください"
+            f"{label} がインストールされていません. {SETUP_HINT} で入れ"
+            "てから起動し直してください"
         ) from error
     if not hasattr(module, attribute):
         raise HTTPException(
@@ -1008,7 +1008,9 @@ def get_file(
     # 決めるため)
     if is_withheld_weights(run_dir, path):
         raise HTTPException(
-            403, "方策の一式を持つ実験の重みはこの段階から配りません"
+            403,
+            "方策パッケージを持つ実験の重みは, "
+            "この段階からは配布しません",
         )
 
     # 実験のファイルの中のスクリプトが API を呼べないように,

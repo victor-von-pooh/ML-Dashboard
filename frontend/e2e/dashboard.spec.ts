@@ -36,11 +36,11 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
 
   // テスト用の評価の列と守る指標の印. 3 エポックの実験は, どちらも比べる相手
   // (先頭 20 点の最近傍の規則) よりクラスの正解率が落ちる
-  await expect(page.getByRole('columnheader', { name: '守る指標' })).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: 'ガードレール指標' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: /accuracy_diff/ })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 印を押すと, 落ちた指標の説明が開く
-  const badge = page.getByRole('button', { name: '守る指標: 低下' }).first()
+  const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()
   await badge.click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
   await expect(page.getByText(/^低下: by_class_test/)).toBeVisible()
@@ -164,7 +164,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
 
   // 評価: 守る指標の表を先頭に, しきい値の曲線
   await page.getByRole('tab', { name: /評価/ }).click()
-  await expect(page.getByText('守る指標').first()).toBeVisible()
+  await expect(page.getByText('ガードレール指標').first()).toBeVisible()
   await expect(page.getByRole('columnheader', { name: 'acc', exact: true }).first()).toBeVisible()
   await expect(page.getByRole('img', { name: /threshold の曲線/ })).toBeVisible()
 
@@ -192,7 +192,7 @@ test('2 つの実験を比べ, config の違いと同じエポックの画像を
   await expect(page.getByText('optimizer.name')).toBeVisible()
   // テスト用の評価の値と守る指標の印も並ぶ
   const evaluations = page.getByRole('region', {
-    name: 'テスト用の評価 (群分けは全ての行で数えた値)',
+    name: 'テスト用の評価 (グループ分けは全ての行で求めた値)',
   })
   await expect(evaluations.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 評価の列の並べ替えは URL に残り, 読み直しても同じ

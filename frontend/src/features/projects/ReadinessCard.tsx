@@ -199,8 +199,8 @@ function ReadinessBody({
       )}
       {readiness.unknown.length > 0 && (
         <p className="text-xs text-ink-2">
-          requires の {readiness.unknown.join(', ')} は ML-Found の登録簿に無いので,
-          ここでは入れられません (プロジェクトの機能は学習のスクリプトが確認します).
+          requires の {readiness.unknown.join(', ')} は ML-Found の登録簿に無いため,
+          ここでは入れられません (プロジェクト固有の機能は, 学習のスクリプトが確認します).
         </p>
       )}
       {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}
@@ -234,7 +234,7 @@ function ReadinessBody({
           {readiness.commands.length > 0 ? (
             <>
               <p>
-                次のコマンドを順に動かします. パッケージはネットワークから取るので,
+                次のコマンドを順に実行します. パッケージをネットワークから取得するので,
                 数分かかることがあります.
               </p>
               <ol className="list-decimal space-y-1 pl-5">

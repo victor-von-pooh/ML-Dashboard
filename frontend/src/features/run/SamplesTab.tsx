@@ -144,7 +144,7 @@ function PointCloudSample({
     <div className="space-y-2">
       {drawable && cloud.isPending && <Spinner />}
       {cloud.error && (
-        <p className="text-xs text-ink-3">点群を図にしていません: {cloud.error.message}</p>
+        <p className="text-xs text-ink-3">点群を図にできませんでした: {cloud.error.message}</p>
       )}
       {data?.reason && (
         <p className="flex items-start gap-1 text-xs text-ink-2">

@@ -213,7 +213,7 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
 
 // 異常の検知の度合いの決め方 (config の anomaly.score) の日本語の名前
 const ANOMALY_SCORES: Record<string, string> = {
-  autoencoder: '自己符号化器の再構成の誤差',
+  autoencoder: 'オートエンコーダーの再構成誤差',
   distance: '学習用の正常の行の中心からの距離',
 }
 
@@ -245,7 +245,7 @@ function anomalySettings(config: Record<string, unknown> | null | undefined): {
 function AnomalyNote({ config }: { config: Record<string, unknown> | null | undefined }) {
   const { score, k, capacity } = anomalySettings(config)
   const items: [string, string][] = [
-    ...(score ? [['度合いの決め方', score] as [string, string]] : []),
+    ...(score ? [['異常スコアの決め方', score] as [string, string]] : []),
     ...(k != null ? [['上位の件数 K', `${k} 件`] as [string, string]] : []),
     ...(capacity != null
       ? [['人が 1 回に確認する件数の上限', `${capacity} 件`] as [string, string]]
@@ -272,21 +272,21 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          度合い (異常の度合い) は行ごとの異常らしさで, 大きいほど学習用の正常の行から外れています.
+          異常スコアは行ごとの異常らしさで, 大きいほど学習用の正常の行から外れています.
           確率ではありません.
         </li>
         <li>
-          異常の行のある分割 (anomaly_&lt;分割&gt;) は, 度合いの高い K 行のうち異常の行の割合 (上位
-          K 件の適合率) と, 度合いの順の並びの良さ (PR-AUC) を出します. どちらも大きいほど良く,
-          異常の割合が小さいと上位 K 件の適合率は低く出ます.
+          異常の行のある分割 (anomaly_&lt;分割&gt;) は, 異常スコアの高い K 行のうち異常の行の割合
+          (上位 K 件の適合率) と, 異常スコアの順の並びの良さ (PR-AUC) を出します.
+          どちらも大きいほど良く, 異常の割合が小さいと上位 K 件の適合率は低く出ます.
         </li>
         <li>
-          異常の正解の無い分割は度合いの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
-          度合いの高い順の上位 K 行の要約 (anomaly_top_&lt;分割&gt;. 最も外れた列とその割合)
+          異常の正解の無い分割は異常スコアの分布 (anomaly_scores_&lt;分割&gt;. 横軸は分位) と,
+          異常スコアの高い順の上位 K 行の要約 (anomaly_top_&lt;分割&gt;. 最も外れた列とその割合)
           を出します. 一覧と比較の列にはならないので, ここで見ます.
         </li>
         <li>
-          推論の段階では, 度合いの高い順に人が 1 回に確認する件数の上限まで人の確認に回します.
+          推論の段階では, 異常スコアの高い順に人が 1 回に確認する件数の上限まで人の確認に回します.
         </li>
       </ul>
     </section>
@@ -344,31 +344,32 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          効果 (uplift) は顧客ごとの, 処置したとき (クーポンを配ったときなど) の結果から,
-          しないときの結果を引いた値の見積もりです. 処置の群は処置した行,
-          対照の群は処置しなかった行です.
+          効果 (uplift) は, 顧客ごとに, 処置したとき (クーポンを配ったときなど) の結果から
+          処置しないときの結果を引いた値の見積もりです. 処置群は処置した行,
+          対照群は処置しなかった行です.
         </li>
         <li>
-          1 人の顧客には処置したかしないかの片方の結果しか無いので,
-          正解の効果は顧客ごとには見えません. 評価では,
-          効果の見積もりの高い順に並べた上位の行の中で,
-          処置の群と対照の群の結果の平均の差を数えた値です.
+          1 人の顧客には, 処置した場合か処置しなかった場合の片方の結果しかありません. そのため,
+          正解の効果は顧客ごとには分かりません. 評価の値は,
+          効果の見積もりが高い順に並べた上位の行の中で,
+          処置群と対照群の結果の平均の差を求めたものです.
         </li>
         <li>
-          Qini の曲線 (qini_curve_&lt;分割&gt;) は, 横軸が効果の見積もりの高い順の上位の行の割合,
-          縦軸が上位の行で処置によって増えた結果です. 破線のでたらめに配る線より上にあるほど,
-          効果の高い顧客を上に並べられています.
+          Qini 曲線 (qini_curve_&lt;分割&gt;) の横軸は,
+          効果の見積もりが高い順に並べた上位の行の割合, 縦軸は,
+          上位の行で処置によって増えた結果です. 破線 (ランダムに割り当てた場合) より上にあるほど,
+          効果の高い顧客を上位に並べられています.
         </li>
         <li>
-          Qini の係数 (qini) は, 曲線とでたらめに配る線の間の面積を理想の並びの面積で割った値で,
-          大きいほど良く, 1 は理想の並び, 0 はでたらめに配るのと同じです. {`${lift} (uplift_at_k)`}{' '}
-          も大きいほど良く, 全体の効果の差 (effect) より大きければ,
-          効果の高い順に選んで配る意味があります.
+          Qini 係数 (qini) は, 曲線とランダムに割り当てた場合の線の間の面積を,
+          理想の並びでの面積で割った値です. 大きいほど良く, 1 は理想の並び, 0
+          はランダムに割り当てた場合と同じです. {`${lift} (uplift_at_k)`} も大きいほど良く,
+          全体の効果の差 (effect) より大きければ, 効果の高い順に選んで配る意味があります.
         </li>
         <li>
-          推論の段階では, 効果の高い順に配る数の上限まで配ります.
-          効果は無作為に配った記録を前提にした見積もりなので, 配った後の効果は
-          配る相手と配らない相手を無作為に分けて比べると確認できます.
+          推論の段階では, 効果の高い順に配る数の上限まで配ります. 効果は,
+          ランダムに割り当てた記録を前提にした見積もりです. 配った後の効果は,
+          配る相手と配らない相手をランダムに分けて比べると確認できます.
         </li>
       </ul>
     </section>
@@ -412,7 +413,8 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
       candidates.map((value) => formatPercent(value, { signed: true })).join(', '),
     ])
   }
-  if (maxChange != null) items.push(['値段を変える幅の上限 (守る指標)', formatPercent(maxChange)])
+  if (maxChange != null)
+    items.push(['値段を変える幅の上限 (ガードレール指標)', formatPercent(maxChange)])
   return (
     <section
       aria-label="値段を変える判断の評価の読み方"
@@ -434,36 +436,36 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          試しに値段を変えた売れ行きの記録から, 値段を入力に入れて売れた数 (1 行の記録で売れた数)
+          試しに値段を変えた売れ行きの記録から, 値段を入力に入れて販売数 (1 行の記録での販売数)
           を予測し, 商品ごとに見込みの利益が最も大きい値段を選びます. 今の値段は
           商品ごとの記録の値段の中央値 (商品の id の列が無ければ行の値段) です.
         </li>
         <li>
-          売れた数の予測の誤差 (mae, rmse) は, 記録の値段での予測と記録の売れた数の差で,
-          売れた数の単位です. どちらも小さいほど良く, rmse は大きく外れた予測を重く数えます.
+          販売数の予測の誤差 (mae, rmse) は, 記録の値段で予測した販売数と, 記録の販売数の差です.
+          単位は販売数です. どちらも小さいほど良く, rmse は大きく外れた予測を重く数えます.
         </li>
         <li>
-          値段の弾力性 (elasticity) は, 今の値段を 1 % 上げたときに予測した売れた数が何 %
-          変わるかの商品の平均です. -2 なら 2 % 減ります. 売れ行きの性質を読む値で,
+          値段の弾力性 (elasticity) は, 今の値段を 1 % 上げたときに, 予測した販売数が何 %
+          変わるかを商品ごとに求めた平均です. -2 なら 2 % 減ります. 売れ行きの性質を読む値で,
           良し悪しの向きはありません.
         </li>
         <li>
-          変える割合の候補は今の値段に対する割合で, +5 % は今の値段の 5 % 上げた値段です.
-          値段を変える幅の上限 (守る指標) を超える候補は選びません. 今の値段 (0 %)
+          変える割合の候補は今の値段に対する割合で, +5 % は今の値段から 5 % 上げた値段です.
+          値段を変える幅の上限 (ガードレール指標) を超える候補は選びません. 今の値段 (0 %)
           はいつも選べるので, 選んだ値段の見込みの利益は今の値段より小さくなりません.
           値段を変える商品の数 (changed) は, 0 % でない割合を選んだ商品の数です.
         </li>
         <li>
-          利益は (値段 − 原価) × 売れた数で, 原価の列が無ければ売上です. 見込みの利益 (profit,
-          current_profit) は記録の売れた数でなく予測した売れた数から数えた見込みで, 商品ごとの 1
-          行あたりの利益の和です. 選んだ値段と今の値段の見込みの利益の差 (profit_gain) と比
-          (profit_ratio. 100 % は変わらない) は大きいほど良く, 予測が外れれば見込みも外れるので,
-          売れた数の予測の誤差と一緒に読みます.
+          利益は (値段 − 原価) × 販売数で, 原価の列が無ければ売上です. 見込みの利益 (profit,
+          current_profit) は, 記録の販売数ではなく予測した販売数から求めた値で, 商品ごとの 1
+          行あたりの利益の和です. 選んだ値段と今の値段での見込みの利益について, 差 (profit_gain)
+          と比 (profit_ratio. 100 % は変化なし) は大きいほど良い値です.
+          予測が外れれば見込みも外れるので, 販売数の予測の誤差と一緒に読みます.
         </li>
         <li>
           推論の段階では, 新しい行の値段を今の値段として, 同じ候補と上限で値段を選びます.
           見込みは試しに値段を変えた記録を前提にするので, 値段を変えた後の利益は
-          値段を変える商品と変えない商品を無作為に分けて比べると確認できます.
+          値段を変える商品と変えない商品をランダムに分けて比べると確認できます.
         </li>
       </ul>
     </section>
@@ -528,7 +530,7 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
   }
   if (shortage != null) items.push(['品切れの損 (1 つ足りないとき)', String(shortage)])
   if (holding != null) items.push(['売れ残りの損 (1 つ余ったとき)', String(holding)])
-  if (maxOrder != null) items.push(['発注の数の上限 (守る指標)', String(maxOrder)])
+  if (maxOrder != null) items.push(['発注の数の上限 (ガードレール指標)', String(maxOrder)])
   return (
     <section
       aria-label="時間をまたぐ量の判断の評価の読み方"
@@ -550,28 +552,29 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
       )}
       <ul className="list-disc space-y-1 pl-5 text-xs text-ink-2">
         <li>
-          商品と発注を決める日の行ごとに, 先の期間の需要 (売れる数の合計) の分位点を学んだ水準ごとに
+          商品と発注を決める日の行ごとに, 予測期間の需要 (売れる数の合計) の分位点を学んだ水準ごとに
           予測し, 水準 τ の分位点から在庫の数を引いた数を発注の数にします.
         </li>
         <li>
-          需要の平均絶対誤差 (mae) は 0.5 の分位点の予測と実際の需要の差で, 需要の単位です.
-          分位点の損失 (pinball_loss) は学んだ全ての水準の平均で,
+          需要の平均絶対誤差 (mae) は, 0.5 の分位点の予測と実際の需要の差です. 単位は需要の単位です.
+          分位点損失 (pinball_loss) は, 学習した全ての水準での平均です.
           水準ごとの値は「水準ごとの分位点の損失」 の表に並びます. どちらも小さいほど良い値です.
         </li>
         <li>
-          発注の数の損 (order_cost) は, 売れる数を在庫の数 + 発注の数として, 品切れの損 × 足りない数
-          + 売れ残りの損 × 余った数を実際の需要で数えた和です. 前の期間と同じ数の発注での損
-          (baseline_cost) と比べた差 (order_cost_saving) は大きいほど, 比 (order_cost_ratio. 100 %
-          は変わらない) は小さいほど良い値です.
+          発注の数の損 (order_cost) は, 売れる数を「在庫の数 + 発注の数」として,
+          実際の需要から求めた 「品切れの損 × 足りない数 + 売れ残りの損 × 余った数」の和です.
+          前の期間と同じ数を発注した場合の損 (baseline_cost) と比べて, 差 (order_cost_saving)
+          は大きいほど, 比 (order_cost_ratio. 100 % は変化なし) は小さいほど良い値です.
         </li>
         <li>
-          発注の数は 0 から発注の数の上限 (守る指標) の間の整数で, 上限を超える数は上限で切ります.
-          上限に当たった行の数 (capped) が多ければ, 上限が需要に対して小さい見込みです.
+          発注の数は, 0 から発注の数の上限 (ガードレール指標) までの整数です.
+          上限を超える数は上限で切ります. 上限に当たった行の数 (capped) が多ければ,
+          上限が需要に対して小さい見込みです.
         </li>
         <li>
-          商品ごとの発注の数の表 (demand_orders.csv) は, 分割ごとの発注を決める日の行の在庫の数, τ
-          の分位点, 発注の数, 前の期間と先の期間の需要の合計です.
-          推論の段階でも同じ決め方で発注の数を 決めます.
+          商品ごとの発注の数の表 (demand_orders.csv) には, 分割ごとに, 発注を決める日の行について,
+          在庫の数, τ の分位点, 発注の数, 前の期間と予測期間の需要の合計が並びます. 推論の段階でも,
+          同じ決め方で発注の数を決めます.
         </li>
       </ul>
     </section>
@@ -661,7 +664,7 @@ export function EvaluationsTab({
             evaluation.guard ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-accent-soft px-2 py-0.5 text-xs font-semibold text-accent-text">
                 <ShieldCheck className="size-3.5" aria-hidden />
-                守る指標
+                ガードレール指標
               </span>
             ) : undefined
           }

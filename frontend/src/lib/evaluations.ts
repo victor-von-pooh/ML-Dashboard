@@ -219,7 +219,7 @@ export function guardDetail(guard: GuardCheck): string {
   ]
   return lines.length > 0
     ? lines.join('\n')
-    : 'テスト用の守る指標は全て比べる相手より落ちていません'
+    : 'テストデータでのガードレール指標は, どれも比べる相手より悪化していません'
 }
 
 // 比べる相手との表の形の差の列の終わり (ML-Found の docs/FORMAT.md)

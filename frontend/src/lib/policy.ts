@@ -106,9 +106,9 @@ export function weightsStatus(status: RunPolicy['weights_status']): {
 const END_LABELS: Record<PolicyEndShare['end'], string> = {
   terminated: '環境が終了',
   truncated: '環境の時間切れ',
-  max_steps: '歩数の上限',
-  stop: '守りで停止',
-  handover: '守りで引き継ぎ',
+  max_steps: 'ステップ数の上限',
+  stop: '安全上の制約で停止',
+  handover: '安全上の制約で引き継ぎ',
   other: 'その他 (知らない値, 値なし)',
 }
 

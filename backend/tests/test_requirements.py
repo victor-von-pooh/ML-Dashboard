@@ -455,7 +455,7 @@ def test_old_version() -> None:
     None
     """
     old = {"kind": "module", "name": "gymnasium", "ok": False,
-           "error": "版 0.29.1 は古い. 1.0 以上が要る",
+           "error": "版 0.29.1 は古い. 1.0 以上が必要",
            "version": "0.29.1", "min_version": "1.0"}
     absent = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None, "version": None, "min_version": "1.0"}
@@ -480,7 +480,7 @@ def test_old_version() -> None:
     assert is_old_version(report.requirements[0])
     status = requires_status(["rl", "ros2"], report)
     message = describe_missing(status)
-    assert "ros2 が入っていません" in message
+    assert "ros2 がインストールされていません" in message
     assert (
         "rl は入っている版が古いです (gymnasium 0.29.1, 1.0 以上が必要です)"
         in message
@@ -499,7 +499,7 @@ def test_old_version() -> None:
     )
     assert legacy_report.requirements[0].checks[0].version is None
     message = describe_missing(requires_status(["rl"], legacy_report))
-    assert "rl が入っていません" in message
+    assert "rl がインストールされていません" in message
     assert "版が古い" not in message
 
     # 全てが要る機能は, 入っていない確かめ方が残れば「入っていない」.
