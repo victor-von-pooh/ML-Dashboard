@@ -3,7 +3,7 @@
  *
  * ML-Studio の parts/common.tsx が正で, 各アプリは frontend/src/components/common.tsx に
  * そのまま写す (1 字でも違うと ML-Studio の CI が差を出す). 部品でない関数は
- * common-utils.ts に置く. 直すときは ML-Studio の正を直してから写す. 段階に固有の部品は
+ * common-utils.ts に置く. 直すときは ML-Studio の parts/common.tsx を直してから写す. 段階に固有の部品は
  * 各アプリの components/ui.tsx に置き, そこから common を書き出す
  */
 import clsx from 'clsx'
