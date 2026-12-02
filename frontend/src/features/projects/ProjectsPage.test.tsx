@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -45,9 +46,11 @@ describe('ProjectsPage', () => {
       project('ok', null),
     ]
     render(
-      <MemoryRouter>
-        <ProjectsPage />
-      </MemoryRouter>,
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <ProjectsPage />
+        </MemoryRouter>
+      </QueryClientProvider>,
     )
     // 見つからない文のプロジェクトは, 文と場所を変えるボタンを出す
     const moved = screen.getByText('フォルダ /work/moved が見つかりません').closest('div')!

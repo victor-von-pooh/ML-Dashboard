@@ -30,7 +30,7 @@ import {
 } from '../../lib/readiness'
 import { safeUrl } from '../../lib/requirements'
 import { STAGE_NAMES, useStage, type StageKey } from '../../lib/stage'
-import { shortPath } from '../../lib/format'
+import { useShortPath } from '../../lib/useShortPath'
 
 const STATE: Record<ReadinessState, { icon: LucideIcon; label: string; className: string }> = {
   ok: { icon: CheckCircle2, label: '準備済み', className: 'text-good-text' },
@@ -132,6 +132,7 @@ function ReadinessBody({
   onBack: ((stage: StageKey) => void) | undefined
   recheckError: Error | null
 }) {
+  const short = useShortPath()
   const items = readinessItems(readiness)
   const action = environmentAction(readiness)
   const running = job?.status === 'running'
@@ -160,7 +161,7 @@ function ReadinessBody({
                 </p>
                 {item.detail && (
                   <p className="font-mono text-xs break-all text-ink-3" title={item.detail}>
-                    {shortPath(item.detail)}
+                    {short(item.detail)}
                   </p>
                 )}
                 {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
@@ -253,7 +254,7 @@ function ReadinessBody({
             <p className="text-xs text-ink-2">
               終わったら, 学習に使う Python を{' '}
               <code className="font-mono break-all" title={readiness.target_python}>
-                {shortPath(readiness.target_python)}
+                {short(readiness.target_python)}
               </code>{' '}
               にします.
             </p>

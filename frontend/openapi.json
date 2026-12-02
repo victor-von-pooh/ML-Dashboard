@@ -5,6 +5,25 @@
     "version": "0.1.0"
   },
   "paths": {
+    "/api/info": {
+      "get": {
+        "summary": "Get Info",
+        "description": "画面が場所を ~ から書くための, このアプリを動かしている利用者のホームを\n返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\ninfo: AppInfo\n    home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,\n    リンクを通るホームでも合うように解決する)",
+        "operationId": "get_info",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppInfo"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -2160,6 +2179,19 @@
   },
   "components": {
     "schemas": {
+      "AppInfo": {
+        "properties": {
+          "home": {
+            "type": "string",
+            "title": "Home"
+          }
+        },
+        "type": "object",
+        "required": [
+          "home"
+        ],
+        "title": "AppInfo"
+      },
       "BatchCandidate": {
         "properties": {
           "path": {

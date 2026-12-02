@@ -5,6 +5,7 @@ import type { components } from './schema'
 
 // API の型 (バックエンドの OpenAPI から生成)
 type Schemas = components['schemas']
+export type AppInfo = Schemas['AppInfo']
 export type ProjectInfo = Schemas['ProjectInfo']
 export type ProjectDetail = Schemas['ProjectDetail']
 export type ProjectCandidate = Schemas['ProjectCandidate']
@@ -153,6 +154,7 @@ export function createApi(base: string) {
       const file = path.split('/').map(encodeURIComponent).join('/')
       return `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/files/${file}`
     },
+    info: () => request<AppInfo>(`${base}/info`),
     listProjects: () => request<ProjectInfo[]>(`${base}/projects`),
     getProject: (id: string) =>
       request<ProjectDetail>(`${base}/projects/${encodeURIComponent(id)}`),
