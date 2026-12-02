@@ -185,7 +185,9 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     # 渡せないものは値が無く, 理由がある
     for item in problems[1:]:
         assert item["monitor"] is None and item["mode"] is None
-    assert all(item["reason"] for item in problems[1:])
+    assert "既製のモデル" in problems[1]["reason"]
+    assert "後続の段階に渡せません" in problems[2]["reason"]
+    assert "読めません" in problems[3]["reason"]
 
 
 def test_problem_trainings_without_quest(
