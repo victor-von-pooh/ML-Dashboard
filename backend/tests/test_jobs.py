@@ -3707,3 +3707,75 @@ def test_validate_monitor_in_default(
     written = client.post(url, json={"text": "{}\n"}).json()
     assert written["monitor_in_default"] is False
     assert written["mode_in_default"] is True
+
+
+# 1 つのプロセスで実験を 2 つ作るスクリプト. ML-Found と同じく, 最初の
+# 実験の source.yaml だけに環境変数のジョブの ID を書く. 受け取った値は
+# job_env.txt に残す
+TWO_RUNS_TRAIN = '''\
+import json, os
+from datetime import datetime
+from pathlib import Path
+
+job = os.environ.get("ML_FOUND_JOB_ID")
+Path("job_env.txt").write_text(repr(job))
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+first = Path("outputs/demo") / day / clock
+second = Path("outputs/demo") / day / (clock + "_1")
+status = {"status": "completed", "pid": os.getpid(), "planned_epochs": 1}
+first.mkdir(parents=True)
+(first / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(first / "source.yaml").write_text(f"format_version: 1\\njob: {job}\\n")
+second.mkdir(parents=True)
+(second / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(second / "source.yaml").write_text("format_version: 1\\njob: null\\n")
+(second / "run.json").write_text(json.dumps(status))
+(first / "run.json").write_text(json.dumps(status))
+'''
+
+
+def test_job_id_links_first_run(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    学習のプロセスにジョブの ID を環境変数で渡し, 1 つのプロセスが実験を
+    2 つ作っても, source.yaml の job が同じ実験と結び付けることを確かめる
+    関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ダッシュボード自身の環境変数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    # ダッシュボード自身の環境に残る値は, 学習のプロセスに渡さない
+    monkeypatch.setenv(core_jobs.JOB_ENV, "ffffffffffff")
+    assert core_jobs.JOB_ENV not in core_jobs.child_env()
+
+    (project_dir / "train.py").write_text(TWO_RUNS_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    assert created.status_code == 201
+    job_id = created.json()["id"]
+    job = wait_for(client, job_id, "status", "finished")
+
+    # 学習のプロセスは自分のジョブの ID を受け取る
+    received = (project_dir / "job_env.txt").read_text()
+    assert received == repr(job_id)
+
+    # pid が同じ新しい方の実験でなく, job が同じ最初の実験と結び付く
+    job = wait_for(client, job_id, "run_id", ...)
+    assert not job["run_id"].endswith("_1")
+    assert core_jobs.source_job_id(
+        project_dir / "outputs" / job["run_id"]
+    ) == job_id

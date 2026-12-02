@@ -25,6 +25,7 @@ from ml_dashboard.core.run_files import open_plain, replace_with_plain
 from ml_dashboard.core.runs import (
     RunNotFoundError,
     find_run_dirs,
+    load_yaml,
     make_run_id,
     parse_started_at,
     pid_alive,
@@ -42,8 +43,14 @@ OUTPUT_TAIL = 20000
 # ジョブの ID の形 (このクラスで作る 12 桁の 16 進数)
 JOB_ID = re.compile(r"^[0-9a-f]{12}$")
 
-# 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定)
-DROPPED_ENV = ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME")
+# 学習のプロセスに渡すジョブの ID の環境変数 (ML-Found が実験の
+# source.yaml の job に書く)
+JOB_ENV = "ML_FOUND_JOB_ID"
+
+# 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定と,
+# ダッシュボード自身の環境に残るジョブの ID. ジョブの ID は start だけが
+# 渡す)
+DROPPED_ENV = ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV)
 
 # 強制の中断を繰り返した回数ごとに送るシグナル
 FORCE_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGKILL)
@@ -173,6 +180,32 @@ def now_iso() -> str:
     now = datetime.now().astimezone().isoformat(timespec="seconds")
 
     return now
+
+
+def source_job_id(run_dir: Path) -> Optional[str]:
+    """
+    実験の source.yaml に ML-Found が書いたジョブの ID を返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    job_id: Optional[str]
+        ジョブの ID. ファイルが無い, 読めない, 項目が無い, ジョブの ID の
+        形でない場合は None
+    """
+    try:
+        source = load_yaml(run_dir / "source.yaml")
+    except Exception:
+        return None
+    value = source.get("job")
+    if not isinstance(value, str) or JOB_ID.fullmatch(value) is None:
+        return None
+
+    return value
 
 
 def is_job_id(job_id: str) -> bool:
@@ -464,8 +497,11 @@ class JobManager:
         # 実験との結び付けに使う開始時刻は, プロセスを作る前に記録
         created_at = now_iso()
 
-        # ダッシュボードの Python の設定は引き継がず, 出力はバッファしない設定
+        # ダッシュボードの Python の設定は引き継がず, 出力はバッファしない設定.
+        # 実験とジョブを結び付けるために, ジョブの ID は学習のプロセスにだけ
+        # 渡す (依存の確認とインストールには渡さない)
         env = child_env()
+        env[JOB_ENV] = job_id
 
         # 出力はファイルに残し, Ctrl-C を送れるように別のグループで起動
         with (self.job_dir(job_id) / "output.log").open("wb") as output:
@@ -543,13 +579,20 @@ class JobManager:
                 return None
             return run_dir
 
-        # ジョブより後に始まった実験から, 同じプロセスのものを選択
+        # ジョブより後に始まった実験から, source.yaml の job がジョブの ID
+        # と同じものを優先し, 無ければ同じプロセスのものを選択 (1 つの
+        # プロセスが実験を 2 つ以上作るとき, ML-Found は最初の実験にだけ
+        # ジョブの ID を書くため)
         started = job.created_at[:19]
         candidates = [
             (output_dir, run_dir)
             for output_dir, run_dir in find_run_dirs(output_dirs)[:20]
             if parse_started_at(run_dir) >= started
         ]
+        for output_dir, run_dir in candidates:
+            if source_job_id(run_dir) == job.id:
+                job.run_id = make_run_id(output_dir, run_dir)
+                return run_dir
         for output_dir, run_dir in candidates:
             status = read_json(run_dir / "run.json")
             if status.get("pid") == job.pid:
