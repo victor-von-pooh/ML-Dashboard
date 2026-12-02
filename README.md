@@ -59,7 +59,7 @@ ML-Found が実験ごとに残すフォルダ (`history.csv`, `config.yaml`, `tr
 
 ### 必要なもの
 
-- [uv](https://docs.astral.sh/uv/) 0.13.10 以上 (Python は uv が用意する. 3.10 以上で, 3.12 と 3.13 で動作を確認している). ML-Found が依存する PyTorch も入るため, 最初の `make setup` では数 GB をダウンロードし, 回線によっては数分かかる
+- [uv](https://docs.astral.sh/uv/) 0.13.10 以上 (Python 3.11 以上が必要. uv が用意する. 3.12 と 3.13 で動作を確認している). ML-Found が依存する PyTorch も入るため, 最初の `make setup` では数 GB をダウンロードし, 回線によっては数分かかる
 - Node.js 24 以上と [pnpm](https://pnpm.io/) 11 以上 (`corepack enable` で `package.json` の版が入る)
 - e2e テスト (`make e2e`) を走らせるときだけ, 手元の Google Chrome を使う (CI では Playwright の Chromium)
 
