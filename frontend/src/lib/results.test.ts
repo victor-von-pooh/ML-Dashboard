@@ -56,7 +56,7 @@ describe('labelOf', () => {
     expect(labelOf(ROLE_LABELS, 'future_role')).toBe('future_role')
     expect(labelOf(ROLE_LABELS, 'toString')).toBe('toString')
     expect(labelOf(ROLE_LABELS, null)).toBeNull()
-    expect(labelOf(ORIGIN_LABELS, 'self')).toBe('学習に使うデータ自身から作った正解 (self)')
+    expect(labelOf(ORIGIN_LABELS, 'self')).toBe('データ自身から作った正解 (self)')
     expect(labelOf(ORIGIN_LABELS, 'environment')).toBe('環境の報酬 (environment)')
     expect(labelOf(ORIGIN_LABELS, 'future_origin')).toBe('future_origin')
   })
