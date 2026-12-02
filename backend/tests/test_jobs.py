@@ -8,7 +8,7 @@ import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any, Optional
@@ -901,7 +901,7 @@ def test_post_heartbeat_without_start_time(
 
         # 学習のプロセスの時刻帯 (UTC) がダッシュボード (東京) と違っても,
         # 名前と ended_at を学習のプロセスの壁時計のまま比べて動いたまま
-        utc = datetime.now(timezone.utc).replace(microsecond=0)
+        utc = datetime.now(UTC).replace(microsecond=0)
         (ended_dir / "heartbeat.json").write_text(json.dumps({
             **heartbeat, "ended_at": utc.isoformat()
         }))
