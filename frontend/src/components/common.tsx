@@ -1,9 +1,9 @@
 /**
- * 5 つの段階の画面の共通の部品 (殻の docs/DESIGN.md の R12).
+ * 5 つの段階の画面の共通の部品 (ML-Studio の docs/DESIGN.md の R12).
  *
- * 殻の parts/common.tsx が正で, 各アプリは frontend/src/components/common.tsx に
- * そのまま写す (1 字でも違うと殻の CI が差を出す). 部品でない関数は
- * common-utils.ts に置く. 直すときは殻の正を直してから写す. 段階に固有の部品は
+ * ML-Studio の parts/common.tsx が正で, 各アプリは frontend/src/components/common.tsx に
+ * そのまま写す (1 字でも違うと ML-Studio の CI が差を出す). 部品でない関数は
+ * common-utils.ts に置く. 直すときは ML-Studio の parts/common.tsx を直してから写す. 段階に固有の部品は
  * 各アプリの components/ui.tsx に置き, そこから common を書き出す
  */
 import clsx from 'clsx'
