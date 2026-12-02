@@ -581,7 +581,7 @@ describe('外したときの下書き', () => {
     await waitFor(() => expect(launchDraft()?.value.text).toBe('trainer:\n  epochs: 9\n'), {
       timeout: 3000,
     })
-    // 元に戻すと, 戻さなかった下書きを書いた時刻のまま書き戻し, 知らせも出し直す
+    // 元に戻すと, 戻さなかった下書きを書いた時刻のまま保存し直し, 知らせも出し直す
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
     expect(await screen.findByRole('button', { name: '下書きを捨てる' })).toBeInTheDocument()
     await waitFor(() => expect(launchDraft()?.value.text).toBe('x: 1\n'))
@@ -664,7 +664,7 @@ describe('外したときの下書き', () => {
     expect(screen.queryByRole('button', { name: '学習を開始' })).not.toBeInTheDocument()
   })
 
-  it('起動できなかったら下書きを書き戻す', async () => {
+  it('起動できなかったら下書きを保存し直す', async () => {
     await editLaunch({}, async () => Response.json({ detail: '起動しません' }, { status: 400 }))
     const start = screen.getByRole('button', { name: '学習を開始' })
     await waitFor(() => expect(start).toBeEnabled())
