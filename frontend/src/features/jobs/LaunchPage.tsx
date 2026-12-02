@@ -178,7 +178,7 @@ function LaunchForm({
           !project.data.experiment_configs.includes(saved.value.configPath)
   const [restored, setRestored] = useState(missing ? null : saved)
   // 戻さなかった下書き. 捨てるまで残す (書き換えた間だけ新しい下書きで置き換え, 元に戻すと
-  // 書き戻す)
+  // 保存し直す)
   const [stale, setStale] = useState(missing ? saved : null)
   // 慣れた人向けの欄 (スクリプト, config, フォームなど) を入れた「詳しく」を開いているか.
   // 実験から開いた場合と下書きがある場合は, 入れた中身を確かめられるように初めから開く
@@ -298,7 +298,7 @@ function LaunchForm({
     if (stale === null) discardDraft()
   }
   // 戻さなかった下書きがあり利用者の書き換えが無ければ (開いたとき, 書き換えを元に戻したか
-  // 捨てたとき), まだ書いていない書き換えを捨て, 戻さなかった下書きを書いた時刻のまま書き戻す
+  // 捨てたとき), まだ書いていない書き換えを捨て, 戻さなかった下書きを書いた時刻のまま保存し直す
   const keepStale = stale !== null && !ownEdit
   const discardRef = useRef(discardDraft)
   useEffect(() => {
@@ -422,7 +422,7 @@ function LaunchForm({
     }
   }, [])
   // 起動を押した時点で下書きを除け (応答の前に外されても, 起動した中身を書きかけとして
-  // 戻さないため), 起動できなかったら書き戻す. 外された後の応答でも書き戻せるように,
+  // 戻さないため), 起動できなかったら保存し直す. 外された後の応答でも保存し直せるように,
   // 呼び出しごとの callback でなく promise で待つ
   const startWith = <T,>(run: () => Promise<T>, done: (result: T) => void) => {
     if (formInvalid()) return
