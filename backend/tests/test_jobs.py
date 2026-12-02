@@ -3798,8 +3798,8 @@ run = Path("outputs/demo") / day / clock
 run.mkdir(parents=True)
 (run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
 (run / "source.yaml").write_text(f"format_version: 1\\njob: '{job}'\\n")
-Path("ready.txt").write_text("ready")
 try:
+    Path("ready.txt").write_text("ready")
     for _ in range(600):
         time.sleep(0.05)
 except KeyboardInterrupt:
@@ -3838,6 +3838,7 @@ def test_stop_preparing_run_sends_signal(
         if (project_dir / "ready.txt").exists():
             break
         time.sleep(0.05)
+    assert (project_dir / "ready.txt").exists()
     stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
     assert stopped.json()["stop_requested"] is True
 
@@ -3845,6 +3846,78 @@ def test_stop_preparing_run_sends_signal(
     wait_for(client, job_id, "status", "finished")
     assert (project_dir / "interrupted.txt").exists()
     assert not (project_dir / "outputs" / job["run_id"] / "STOP").exists()
+
+
+# 学習中 (run.json が実行中) のまま STOP を待つスクリプト. 実験の
+# source.yaml には環境変数のジョブの ID を書く. STOP を読んだら stopped.txt
+# を, 割り込みを受けたら interrupted.txt を書いて終わる
+STARTED_TRAIN = '''\
+import json, os, time
+from datetime import datetime
+from pathlib import Path
+
+job = os.environ.get("ML_FOUND_JOB_ID")
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+run = Path("outputs/demo") / day / clock
+run.mkdir(parents=True)
+(run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(run / "source.yaml").write_text(f"format_version: 1\\njob: '{job}'\\n")
+status = {"status": "running", "pid": os.getpid(), "planned_epochs": 1}
+(run / "run.json").write_text(json.dumps(status))
+try:
+    Path("ready.txt").write_text("ready")
+    for _ in range(600):
+        if (run / "STOP").exists():
+            Path("stopped.txt").write_text("yes")
+            break
+        time.sleep(0.05)
+except KeyboardInterrupt:
+    Path("interrupted.txt").write_text("yes")
+status["status"] = "stopped"
+(run / "run.json").write_text(json.dumps(status))
+'''
+
+
+def test_stop_started_run_places_stop_only(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    source.yaml の job でジョブと結び付いた実験に run.json があるとき, 中断で
+    STOP だけを置き, プロセスにシグナルを送らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "train.py").write_text(STARTED_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    job_id = created.json()["id"]
+
+    # 学習中の実験と結び付いた後に中断する
+    wait_for(client, job_id, "run_id", ...)
+    for _ in range(200):
+        if (project_dir / "ready.txt").exists():
+            break
+        time.sleep(0.05)
+    assert (project_dir / "ready.txt").exists()
+    stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
+    assert stopped.json()["stop_requested"] is True
+
+    # STOP を読んで止まり, 割り込みは届かない
+    wait_for(client, job_id, "status", "finished")
+    assert (project_dir / "stopped.txt").exists()
+    assert not (project_dir / "interrupted.txt").exists()
 
 
 # pid で選ぶ場合を確かめるスクリプト. 新しい方の実験は, 環境変数で指定した
