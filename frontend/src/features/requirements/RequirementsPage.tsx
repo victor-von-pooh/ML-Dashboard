@@ -3,11 +3,13 @@ import { Link, useParams } from 'react-router'
 
 import { useProject, useRecheckRequirements, useRequirements } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatDateTime, shortPath } from '../../lib/format'
+import { formatDateTime } from '../../lib/format'
 import { RequirementCard } from './RequirementCard'
+import { useShortPath } from '../../lib/useShortPath'
 
 /** プロジェクトの Python で確かめた, ML-Found の追加の依存のカードの一覧 */
 export function RequirementsPage() {
+  const short = useShortPath()
   const { projectId = '' } = useParams()
   const project = useProject(projectId)
   const report = useRequirements(projectId)
@@ -51,7 +53,7 @@ export function RequirementsPage() {
           <p className="text-xs text-ink-3">
             確認した Python:{' '}
             <span className="font-mono break-all" title={report.data.python}>
-              {shortPath(report.data.python)}
+              {short(report.data.python)}
             </span>
             {' · '}
             {formatDateTime(report.data.checked_at)}. 入れるときは, この Python

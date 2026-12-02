@@ -29,7 +29,7 @@ import {
   useValidateConfig,
 } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatValue, shortPath } from '../../lib/format'
+import { formatValue } from '../../lib/format'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { chosenCandidates } from '../../lib/batches'
@@ -42,6 +42,7 @@ import { ConfigForm } from './ConfigForm'
 import type { AutoFilledMonitor } from './MonitorSection'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
+import { useShortPath } from '../../lib/useShortPath'
 
 // 実験の config の中身 (プロジェクトの experiment の config の一覧に無いもの) を
 // 選んでいることを表す, config の選択の値
@@ -147,6 +148,7 @@ function LaunchForm({
   plan: RelaunchPlan | null
   planError: Error | null
 }) {
+  const short = useShortPath()
   // 開いたときの結果に固定し, 後から読み直した結果で選んだものを変えない
   const [plan] = useState(initialPlan)
   const project = useProject(projectId)
@@ -683,7 +685,7 @@ function LaunchForm({
                 <p className="text-xs text-ink-3">
                   Python:{' '}
                   <span className="font-mono break-all" title={project.data.python}>
-                    {shortPath(project.data.python)}
+                    {short(project.data.python)}
                   </span>
                 </p>
               </div>

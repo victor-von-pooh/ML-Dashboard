@@ -44,17 +44,12 @@ import {
   parseValueFilters,
   type EvaluationColumn,
 } from '../../lib/evaluations'
-import {
-  formatDateTime,
-  formatDuration,
-  formatMetric,
-  formatRelative,
-  shortPath,
-} from '../../lib/format'
+import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
 import { MAX_COMPARE, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
+import { useShortPath } from '../../lib/useShortPath'
 import {
   ColumnLabel,
   EvaluationCell,
@@ -161,6 +156,7 @@ export function ProjectRunsPage() {
 }
 
 function RunsPage({ projectId }: { projectId: string }) {
+  const short = useShortPath()
   const project = useProject(projectId)
   const runs = useRuns(projectId)
   const notes = useNotes(projectId)
@@ -398,7 +394,7 @@ function RunsPage({ projectId }: { projectId: string }) {
         subtitle={
           project.data && (
             <span className="font-mono text-xs" title={project.data.path}>
-              {shortPath(project.data.path)}
+              {short(project.data.path)}
             </span>
           )
         }

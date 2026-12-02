@@ -238,6 +238,32 @@ def to_info(project: Project) -> ProjectInfo:
     return info
 
 
+class AppInfo(BaseModel):
+    # このアプリを動かしている利用者のホームの実パス
+    home: str
+
+
+@router.get("/info")
+def get_info() -> AppInfo:
+    """
+    画面が場所を ~ から書くための, このアプリを動かしている利用者のホームを
+    返す関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    info: AppInfo
+        home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,
+        リンクを通るホームでも合うように解決する)
+    """
+    info = AppInfo(home=str(Path.home().resolve()))
+
+    return info
+
+
 @router.get("/projects")
 def list_projects(request: Request) -> list[ProjectInfo]:
     """

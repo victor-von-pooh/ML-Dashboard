@@ -6,11 +6,12 @@ import type { ProjectInfo } from '../../api/client'
 import { useMoveProject, useProblemProject, useProjects, useRemoveProject } from '../../api/hooks'
 import { Button, EmptyState, ErrorBox, PageHeader, Spinner } from '../../components/ui'
 import { STAGE_NAME, useStage } from '../../lib/stage'
-import { shortPath } from '../../lib/format'
 import { AddProjectDialog } from './AddProjectDialog'
 import { SelectedProblem } from './SelectedProblem'
+import { useShortPath } from '../../lib/useShortPath'
 
 function ProjectCard({ project }: { project: ProjectInfo }) {
+  const short = useShortPath()
   const remove = useRemoveProject()
   const move = useMoveProject()
 
@@ -51,7 +52,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
             className="truncate font-mono text-xs text-ink-3 [direction:rtl] text-left"
             title={project.path}
           >
-            <bdi>{shortPath(project.path)}</bdi>
+            <bdi>{short(project.path)}</bdi>
           </p>
         </div>
         <button

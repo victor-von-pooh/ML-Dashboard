@@ -7,7 +7,7 @@ import { describedBy } from '../../components/common-utils'
 import { FieldError } from '../../components/ui'
 import { problemIdOf, useStage } from '../../lib/stage'
 import { deleteYamlValue, setYamlValue } from '../../lib/yamlEdit'
-import { shortPath } from '../../lib/format'
+import { useShortPath } from '../../lib/useShortPath'
 
 type Config = Record<string, unknown>
 type Mode = 'min' | 'max'
@@ -86,6 +86,7 @@ export function MonitorSection({
   /** 問題の設定の値を自動で入れたとき (入れた指標と問題の名前) */
   onAutoFilled?: (fill: AutoFilledMonitor) => void
 }) {
+  const short = useShortPath()
   const monitorId = useId()
   const modeId = useId()
   const problemId = useId()
@@ -241,7 +242,7 @@ export function MonitorSection({
           <span className="min-w-0 break-all">
             {note}{' '}
             <span className="font-mono" title={source?.problem_path}>
-              {source && shortPath(source.problem_path)}
+              {source && short(source.problem_path)}
             </span>
           </span>
         </p>

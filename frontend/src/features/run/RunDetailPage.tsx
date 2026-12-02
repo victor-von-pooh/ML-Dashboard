@@ -24,7 +24,7 @@ import {
 } from '../../components/ui'
 import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
-import { formatDateTime, formatDuration, formatMetric, shortPath } from '../../lib/format'
+import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
 import { validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
@@ -41,6 +41,7 @@ import { SamplesTab } from './SamplesTab'
 import { TrajectoriesTab } from './TrajectoriesTab'
 import { TaskPanel } from './TaskPanel'
 import { VerdictCard } from './VerdictCard'
+import { useShortPath } from '../../lib/useShortPath'
 
 // 同じファイルの一覧からは同じ並びを返し, 描画のたびに作り直さないようにする
 const seriesCache = new WeakMap<RunFile[], ReturnType<typeof groupImageSeries>>()
@@ -539,6 +540,7 @@ function NextStageNote({
   hasModel: boolean
   path: string | null
 }) {
+  const short = useShortPath()
   const stage = useStage()
   const { onStageChange, nextStage: next } = stage
   // 殻の下で次の段階があるときだけボタンを出す (null と単独では文だけ)
@@ -561,7 +563,7 @@ function NextStageNote({
         <p className="mt-1 flex flex-wrap items-center gap-2">
           <span>実験のフォルダ:</span>
           <code className="font-mono break-all text-ink-2" title={path}>
-            {shortPath(path)}
+            {short(path)}
           </code>
           <CopyButton text={path} label="実験のフォルダの場所" />
         </p>

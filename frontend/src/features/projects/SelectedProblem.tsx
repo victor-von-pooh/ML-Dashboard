@@ -6,7 +6,7 @@ import { ApiError } from '../../api/client'
 import { useBlockedBack, useProblemProject, useRegisterProblemProject } from '../../api/hooks'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
-import { shortPath } from '../../lib/format'
+import { useShortPath, useShortPathsIn } from '../../lib/useShortPath'
 
 // リンクをボタンと同じ見た目にする
 const linkClass =
@@ -30,6 +30,8 @@ export function SelectedProblem({
   /** 絞りを切り替える */
   onNarrow: (narrow: boolean) => void
 }) {
+  const short = useShortPath()
+  const shortIn = useShortPathsIn()
   const problem = useProblemProject(problemId)
   const add = useRegisterProblemProject()
   // 自動の登録は問題ごとに 1 度だけ (失敗したら利用者がボタンでやり直す)
@@ -106,7 +108,7 @@ export function SelectedProblem({
                   <span id={pathLabelId}>記録したプロジェクト</span>
                   <span aria-hidden>:</span>{' '}
                   <span className="font-mono break-all" title={data.project_path}>
-                    {shortPath(data.project_path)}
+                    {short(data.project_path)}
                   </span>
                 </div>
               )}
@@ -114,7 +116,9 @@ export function SelectedProblem({
             {data.reason && (
               <p className="flex items-start gap-1.5 text-warning-text">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span className="break-all">{data.reason}</span>
+                <span className="break-all" title={data.reason}>
+                  {shortIn(data.reason)}
+                </span>
               </p>
             )}
             {/* 記録が無いか記録の場所に無いとき (進みの back が problem) は問題の設定の段階へ戻す */}
