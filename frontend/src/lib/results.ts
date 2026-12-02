@@ -39,7 +39,7 @@ export const ORIGIN_LABELS: Record<string, string> = {
   measurement: '測定',
   synthetic: '作った正確な正解',
   environment: '環境の報酬',
-  self: '学習に使うデータ自身から作った正解',
+  self: 'データ自身から作った正解',
   unknown: '分からない',
 }
 
