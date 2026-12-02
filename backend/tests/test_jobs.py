@@ -3707,3 +3707,281 @@ def test_validate_monitor_in_default(
     written = client.post(url, json={"text": "{}\n"}).json()
     assert written["monitor_in_default"] is False
     assert written["mode_in_default"] is True
+
+
+# 1 つのプロセスで実験を 2 つ作るスクリプト. ML-Found と同じく, 最初の
+# 実験の source.yaml だけに環境変数のジョブの ID を書く. 受け取った値は
+# job_env.txt に残す. 全て数字の ID などを数として読まないように, 引用符で
+# 囲んで書く
+TWO_RUNS_TRAIN = '''\
+import json, os
+from datetime import datetime
+from pathlib import Path
+
+job = os.environ.get("ML_FOUND_JOB_ID")
+Path("job_env.txt").write_text(repr(job))
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+first = Path("outputs/demo") / day / clock
+second = Path("outputs/demo") / day / (clock + "_1")
+status = {"status": "completed", "pid": os.getpid(), "planned_epochs": 1}
+first.mkdir(parents=True)
+(first / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(first / "source.yaml").write_text(f"format_version: 1\\njob: '{job}'\\n")
+second.mkdir(parents=True)
+(second / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(second / "source.yaml").write_text("format_version: 1\\njob: null\\n")
+(second / "run.json").write_text(json.dumps(status))
+(first / "run.json").write_text(json.dumps(status))
+'''
+
+
+def test_job_id_links_first_run(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    学習のプロセスが環境変数でジョブの ID を受け取ること, ダッシュボード
+    自身の環境の値を渡さないこと, 1 つのプロセスが実験を 2 つ作っても,
+    ジョブを source.yaml の job が同じ実験と結び付けることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ダッシュボード自身の環境変数の差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    # ダッシュボード自身の環境に残る値は, 学習のプロセスに渡さない
+    monkeypatch.setenv(core_jobs.JOB_ENV, "ffffffffffff")
+    assert core_jobs.JOB_ENV not in core_jobs.child_env()
+
+    (project_dir / "train.py").write_text(TWO_RUNS_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    assert created.status_code == 201
+    job_id = created.json()["id"]
+    job = wait_for(client, job_id, "status", "finished")
+
+    # 学習のプロセスは自分のジョブの ID を受け取る
+    received = (project_dir / "job_env.txt").read_text()
+    assert received == repr(job_id)
+
+    # ジョブは, pid が同じ新しい方の実験でなく, job が同じ最初の実験と
+    # 結び付く
+    job = wait_for(client, job_id, "run_id", ...)
+    assert not job["run_id"].endswith("_1")
+    assert core_jobs.source_job_id(
+        project_dir / "outputs" / job["run_id"]
+    ) == job_id
+
+
+# 準備中のまま (run.json を書かずに) 割り込みを待つスクリプト. 実験の
+# source.yaml には環境変数のジョブの ID を書く. 割り込みを受けたら
+# interrupted.txt を書いて終わる
+PREPARING_TRAIN = '''\
+import os, time
+from datetime import datetime
+from pathlib import Path
+
+job = os.environ.get("ML_FOUND_JOB_ID")
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+run = Path("outputs/demo") / day / clock
+run.mkdir(parents=True)
+(run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(run / "source.yaml").write_text(f"format_version: 1\\njob: '{job}'\\n")
+try:
+    Path("ready.txt").write_text("ready")
+    for _ in range(600):
+        time.sleep(0.05)
+except KeyboardInterrupt:
+    Path("interrupted.txt").write_text("yes")
+'''
+
+
+def test_stop_preparing_run_sends_signal(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    source.yaml の job でジョブと結び付いた実験に run.json が無い (準備中)
+    とき, 中断でプロセスにシグナルを送ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "train.py").write_text(PREPARING_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    job_id = created.json()["id"]
+
+    # 準備中の実験と結び付いた後に中断する
+    job = wait_for(client, job_id, "run_id", ...)
+    for _ in range(200):
+        if (project_dir / "ready.txt").exists():
+            break
+        time.sleep(0.05)
+    assert (project_dir / "ready.txt").exists()
+    stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
+    assert stopped.json()["stop_requested"] is True
+
+    # STOP を置くだけでなく, 割り込みで止まる
+    wait_for(client, job_id, "status", "finished")
+    assert (project_dir / "interrupted.txt").exists()
+    assert not (project_dir / "outputs" / job["run_id"] / "STOP").exists()
+
+
+# 学習中 (run.json が実行中) のまま STOP を待つスクリプト. 実験の
+# source.yaml には環境変数のジョブの ID を書く. STOP を読んだら stopped.txt
+# を, 割り込みを受けたら interrupted.txt を書いて終わる
+STARTED_TRAIN = '''\
+import json, os, time
+from datetime import datetime
+from pathlib import Path
+
+job = os.environ.get("ML_FOUND_JOB_ID")
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+run = Path("outputs/demo") / day / clock
+run.mkdir(parents=True)
+(run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(run / "source.yaml").write_text(f"format_version: 1\\njob: '{job}'\\n")
+status = {"status": "running", "pid": os.getpid(), "planned_epochs": 1}
+(run / "run.json").write_text(json.dumps(status))
+try:
+    Path("ready.txt").write_text("ready")
+    for _ in range(600):
+        if (run / "STOP").exists():
+            Path("stopped.txt").write_text("yes")
+            break
+        time.sleep(0.05)
+except KeyboardInterrupt:
+    Path("interrupted.txt").write_text("yes")
+status["status"] = "stopped"
+(run / "run.json").write_text(json.dumps(status))
+'''
+
+
+def test_stop_started_run_places_stop_only(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    source.yaml の job でジョブと結び付いた実験に run.json があるとき, 中断で
+    STOP だけを置き, プロセスにシグナルを送らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "train.py").write_text(STARTED_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    job_id = created.json()["id"]
+
+    # 学習中の実験と結び付いた後に中断する
+    wait_for(client, job_id, "run_id", ...)
+    for _ in range(200):
+        if (project_dir / "ready.txt").exists():
+            break
+        time.sleep(0.05)
+    assert (project_dir / "ready.txt").exists()
+    stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
+    assert stopped.json()["stop_requested"] is True
+
+    # STOP を読んで止まり, 割り込みは届かない
+    wait_for(client, job_id, "status", "finished")
+    assert (project_dir / "stopped.txt").exists()
+    assert not (project_dir / "interrupted.txt").exists()
+
+
+# pid で選ぶ場合を確かめるスクリプト. 新しい方の実験は, 環境変数で指定した
+# 中身の source.yaml を持ち, pid が別の run.json を持つ. 古い方の実験は,
+# 自分の pid の run.json だけを持つ
+PID_RUNS_TRAIN = '''\
+import json, os
+from datetime import datetime
+from pathlib import Path
+
+now = datetime.now()
+day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
+mine = Path("outputs/demo") / day / clock
+other = Path("outputs/demo") / day / (clock + "_1")
+status = {"status": "completed", "pid": os.getpid(), "planned_epochs": 1}
+mine.mkdir(parents=True)
+(mine / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+other.mkdir(parents=True)
+(other / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(other / "source.yaml").write_text(Path("other_source.txt").read_text())
+(other / "run.json").write_text(json.dumps({**status, "pid": 1}))
+(mine / "run.json").write_text(json.dumps(status))
+'''
+
+
+@pytest.mark.parametrize(
+    "other_source",
+    [
+        # 別のジョブの ID が書かれた実験
+        "format_version: 1\njob: '000000000000'\n",
+        # 壊れた source.yaml
+        "{: not yaml",
+    ],
+)
+def test_pid_link_when_job_does_not_match(
+    client: TestClient, project_dir: Path, other_source: str
+) -> None:
+    """
+    source.yaml の job が合う実験が無いとき (別のジョブの ID, 壊れた
+    source.yaml), ジョブを run.json の pid が同じ実験と結び付けることを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    other_source: str
+        新しい方の実験の source.yaml の中身
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "train.py").write_text(PID_RUNS_TRAIN)
+    (project_dir / "other_source.txt").write_text(other_source)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    )
+    job_id = created.json()["id"]
+    wait_for(client, job_id, "status", "finished")
+
+    # 新しい方の実験でなく, pid が同じ古い方の実験と結び付く
+    job = wait_for(client, job_id, "run_id", ...)
+    assert not job["run_id"].endswith("_1")
