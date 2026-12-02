@@ -18,7 +18,7 @@ ML-Found が実験ごとに残すフォルダ (`history.csv`, `config.yaml`, `tr
     <td><b>見本</b>. 見本の名前ごとにエポックを選び, 画像, 文, 音, 点群, 領域, CSV の表を見る. 横には同じエポックの学習データと検証データでの指標が並ぶ</td>
   </tr>
   <tr>
-    <td><img src="docs/images/launch.png" alt="学習の起動: config のフォーム, YAML の欄, 学習を始めるときに補う値の通知"></td>
+    <td><img src="docs/images/launch.png" alt="学習の起動: 学習するものの要約, 「詳しく」の中のスクリプトと config の選択・フォーム・YAML の欄, 学習を始めるときに補う値の通知"></td>
     <td><img src="docs/images/jobs.png" alt="ジョブ: エポックとバッチの進捗バー, 残り時間の目安, 3 種類の止め方"></td>
   </tr>
   <tr>
