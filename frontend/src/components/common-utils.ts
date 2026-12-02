@@ -1,8 +1,8 @@
 /**
- * 5 つの段階の画面の共通の部品が使う, 部品でない関数 (殻の docs/DESIGN.md の R12).
+ * 5 つの段階の画面の共通の部品が使う, 部品でない関数 (ML-Studio の docs/DESIGN.md の R12).
  *
- * 殻の parts/common-utils.ts が正で, 各アプリは frontend/src/components/common-utils.ts
- * にそのまま写す (1 字でも違うと殻の CI が差を出す). 部品と分けるのは, 部品の
+ * ML-Studio の parts/common-utils.ts が正で, 各アプリは frontend/src/components/common-utils.ts
+ * にそのまま写す (1 字でも違うと ML-Studio の CI が差を出す). 部品と分けるのは, 部品の
  * ファイルが部品だけを書き出すようにするため (React の差し替えの決まり)
  */
 
