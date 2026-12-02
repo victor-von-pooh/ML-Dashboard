@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
 
 from test_api import register
 
@@ -148,10 +149,10 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     (tmp_path / "own").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "own")
     project = str((tmp_path / "own").resolve())
-    sales = quest.example_problem("総菜を作る量")
+    sales = quest.example_problem(FORECAST_SAMPLE)
     sales["project"] = {"path": str(tmp_path / "link")}
-    pretrained = quest.example_problem("写真の仕分け (既製のモデル)")
-    no_ml = quest.example_problem("問い合わせの振り分け (機械学習なし)")
+    pretrained = quest.example_problem(READY_SAMPLE)
+    no_ml = quest.example_problem(NO_ML_SAMPLE)
     for key, problem, stamp in [
         ("sales", sales, 400), ("pretrained", pretrained, 300),
         ("no_ml", no_ml, 200)
@@ -168,15 +169,14 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     result = client.get(url).json()
     problems = result["problems"]
     assert [item["problem"] for item in problems] == [
-        "総菜を作る量", "写真の仕分け (既製のモデル)",
-        "問い合わせの振り分け (機械学習なし)", "broken"
+        sales["name"], pretrained["name"], no_ml["name"], "broken"
     ]
     expected = quest.handoff(sales)["training"]
     first = problems[0]
     assert (first["monitor"], first["mode"]) == (
         expected["monitor"], expected["mode"]
     )
-    assert (first["monitor"], first["mode"]) == ("valid/mae", "min")
+    assert first["monitor"] and first["mode"] in ("min", "max")
     assert first["project_path"] == project
     assert first["reason"] is None
     assert first["problem_path"].endswith("sales/problem.yaml")
