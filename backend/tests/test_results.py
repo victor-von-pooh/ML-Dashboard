@@ -307,17 +307,15 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
     run_dir = project_dir / "outputs" / RESULTS_RUN
     project_id = register(client, project_dir)
 
-    # 環境の報酬と学習したデータそのものの正解は, その種類と ML-Found の文
-    for origin_type, note in (
-        ("environment", "環境の報酬"), ("self", "学習したデータそのもの")
-    ):
+    # 環境の報酬と学習したデータそのものの正解は, その種類と ML-Found の説明
+    for origin_type in ("environment", "self"):
         (run_dir / "task.yaml").write_text(
             TASK_TEXT.replace("type: process", f"type: {origin_type}"),
             encoding="utf-8"
         )
         task = client.get(results_url(project_id, RESULTS_RUN)).json()["task"]
         assert task["origin"]["type"] == origin_type
-        assert note in task["origin_note"]
+        assert task["origin_note"] == found_task.ORIGIN_NOTES[origin_type]
 
     # 新しい版は正解の出どころを分からないものに. 元の実験が無ければ文字
     (run_dir / "task.yaml").write_text(
@@ -327,7 +325,7 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
     task = client.get(results_url(project_id, RESULTS_RUN)).json()["task"]
     assert task["newer_version"] is True
     assert task["origin"]["type"] == "unknown"
-    assert "新しい版" in task["origin_note"]
+    assert found_task.NEWER_NOTE in task["origin_note"]
     assert task["base_run"] is None
     assert task["base_experiment"] == "outputs/demo/2026-11-08/09-00-00"
 
