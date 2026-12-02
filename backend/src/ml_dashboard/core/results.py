@@ -645,9 +645,9 @@ def skip_entry(name: str, reason: str) -> str:
     Returns
     ----------
     entry: str
-        <ファイルの名前> (<理由>)
+        <ファイルの名前>: <理由>
     """
-    entry = f"{shown_name(name)} ({reason})"
+    entry = f"{shown_name(name)}: {reason}"
 
     return entry
 
@@ -707,7 +707,7 @@ def skip_reason(path: Path) -> str:
     if stat.S_ISLNK(link_stat.st_mode):
         reason = "シンボリックリンクです"
     elif not stat.S_ISREG(link_stat.st_mode):
-        reason = "FIFO など普通のファイルではありません"
+        reason = "ファイルではありません (ディレクトリや FIFO など)"
     elif link_stat.st_size > MAX_EVALUATION_BYTES:
         reason = "大きすぎます"
     else:

@@ -163,7 +163,7 @@ def test_model_spec_list(project_dir: Path, tmp_path: Path) -> None:
         ("models/link.yaml", "シンボリックリンク"),
         ("models/${bad}.yaml", "${"),
         ("models/big.yaml", "16 MiB"),
-        ("models/pipe.yaml", "普通のファイル"),
+        ("models/pipe.yaml", "ファイルではありません"),
     ):
         reason = found[path].reason
         assert reason is not None and message in reason, path
