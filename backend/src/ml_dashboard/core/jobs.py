@@ -43,13 +43,13 @@ OUTPUT_TAIL = 20000
 # ジョブの ID の形 (このクラスで作る 12 桁の 16 進数)
 JOB_ID = re.compile(r"^[0-9a-f]{12}$")
 
-# 学習のプロセスに渡すジョブの ID の環境変数 (ML-Found が実験の
+# 学習のプロセスにジョブの ID を渡す環境変数 (ML-Found が値を実験の
 # source.yaml の job に書く)
 JOB_ENV = "ML_FOUND_JOB_ID"
 
 # 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定と,
-# ダッシュボード自身の環境に残るジョブの ID. ジョブの ID は start だけが
-# 渡す)
+# ダッシュボード自身の環境に残るジョブの ID. 依存の確認やインストールの
+# プロセスに, 関係のないジョブの ID を渡さないため)
 DROPPED_ENV = ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV)
 
 # 強制の中断を繰り返した回数ごとに送るシグナル
@@ -195,7 +195,7 @@ def source_job_id(run_dir: Path) -> Optional[str]:
     ----------
     job_id: Optional[str]
         ジョブの ID. ファイルが無い, 読めない, 項目が無い, ジョブの ID の
-        形でない場合は None
+        形に合わない場合は None
     """
     try:
         source = load_yaml(run_dir / "source.yaml")
@@ -564,7 +564,8 @@ class JobManager:
         Returns
         ----------
         run_dir: Optional[Path]
-            run.json の pid がジョブと同じ実験, 見つからない場合は None
+            source.yaml の job がジョブの ID と同じ実験. 無ければ run.json の
+            pid がジョブと同じ実験. 見つからない場合は None
         """
         try:
             output_dirs = self.output_dirs(job, project)
@@ -580,9 +581,9 @@ class JobManager:
             return run_dir
 
         # ジョブより後に始まった実験から, source.yaml の job がジョブの ID
-        # と同じものを優先し, 無ければ同じプロセスのものを選択 (1 つの
-        # プロセスが実験を 2 つ以上作るとき, ML-Found は最初の実験にだけ
-        # ジョブの ID を書くため)
+        # と同じ実験を選び, 無ければ同じプロセスのものを選択 (1 つの
+        # プロセスが実験を 2 つ以上作ると, pid では見分けられないため.
+        # ML-Found はジョブの ID を最初の実験にだけ書く)
         started = job.created_at[:19]
         candidates = [
             (output_dir, run_dir)
@@ -1038,17 +1039,22 @@ class JobManager:
 
             # まずは止める要求を実験のディレクトリに配置
             # (中身が無ければエポックの区切りで, now ならエポックの途中でも)
+            # STOP を置くのは, 実験が run.json を書いた (fit を始めた) 後だけ.
+            # source.yaml の job で準備中の実験とも結び付くが, 準備中は
+            # STOP を読まないので, シグナルを送る
             run_dir = self.find_run(job, project) if project else None
-            if run_dir is not None and not force:
+            started = run_dir is not None and (run_dir / "run.json").is_file()
+            if run_dir is not None and started and not force:
                 # 先にあるリンクや FIFO は開かずに消し, 新しい普通の
                 # ファイルとして作る (実験の外を書き換えないため)
                 replace_with_plain(
                     run_dir / STOP_FILE, b"now\n" if now else b""
                 )
 
-            # 実験が無い場合と強制の場合は, このサーバーが起動したものに限り
-            # シグナルを送信 (起動し直した後の pid は別のプロセスの可能性)
-            if (run_dir is None or force) and self.owns(job, run_dir):
+            # 実験の run.json が無い場合と強制の場合は, このサーバーが起動
+            # したものに限りシグナルを送信 (起動し直した後の pid は別の
+            # プロセスの可能性)
+            if (not started or force) and self.owns(job, run_dir):
                 number = min(job.force_count, len(FORCE_SIGNALS) - 1)
                 try:
                     os.killpg(job.pid or 0, FORCE_SIGNALS[number])
