@@ -6,7 +6,7 @@ const STATUS_REASONS: Record<string, string> = {
   missing: '定義のファイルがありません',
   outside: '定義がプロジェクトの外にあります',
   link: '定義の場所がシンボリックリンクです',
-  not_file: '定義が普通のファイルではありません',
+  not_file: '定義がファイルではありません (ディレクトリなどです)',
   unreadable: '定義を読めません',
   too_large: '定義が 16 MiB を超えています',
   invalid: '定義の場所を読めません',

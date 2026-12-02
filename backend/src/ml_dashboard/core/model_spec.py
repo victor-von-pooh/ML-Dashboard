@@ -41,7 +41,7 @@ MODEL_SPEC_REASONS = {
     "missing": "定義のファイルがありません",
     "outside": "定義がプロジェクトの外にあります",
     "link": "定義の場所がシンボリックリンクです",
-    "not_file": "定義が普通のファイルではありません",
+    "not_file": "定義がファイルではありません (ディレクトリなどです)",
     "unreadable": "定義を読めません",
     "too_large": "定義が 16 MiB を超えています",
     "invalid": "定義の場所を読めません",
@@ -164,7 +164,7 @@ def read_copy(copy: Path) -> tuple[Optional[bytes], Optional[str]]:
     if stat.S_ISLNK(found.st_mode):
         return None, f"{name} がシンボリックリンクです"
     if not stat.S_ISREG(found.st_mode):
-        return None, f"{name} が普通のファイルではありません"
+        return None, f"{name} がファイルではありません (ディレクトリなどです)"
     if found.st_size > MAX_MODEL_SPEC_BYTES:
         return None, f"{name} が 16 MiB を超えています"
 

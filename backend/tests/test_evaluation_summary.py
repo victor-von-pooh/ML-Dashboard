@@ -1145,7 +1145,8 @@ def test_skip_fifo_and_renamed(
     assert "3 個" in summary.notice
     assert "deep.json (JSON の辞書ではありません)" in summary.notice
     assert (
-        "pipe.json (FIFO など普通のファイルではありません)" in summary.notice
+        "pipe.json (ファイルではありません (ディレクトリや FIFO などです))"
+        in summary.notice
     )
     assert (
         "renamed.json (中の name がファイルの名前と違います)"

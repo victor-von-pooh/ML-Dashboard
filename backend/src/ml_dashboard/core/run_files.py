@@ -87,7 +87,7 @@ def open_plain(path: Path, limit: Optional[int]) -> Iterator[BinaryIO]:
     if not hasattr(os, "O_NOFOLLOW"):
         link_stat = path.lstat()
         if not stat.S_ISREG(link_stat.st_mode):
-            raise RunFileError(f"普通のファイルではありません: {path.name}")
+            raise RunFileError(f"ファイルではありません: {path.name}")
         expected = (link_stat.st_dev, link_stat.st_ino)
     try:
         fd = os.open(path, READ_FLAGS)
@@ -106,7 +106,7 @@ def open_plain(path: Path, limit: Optional[int]) -> Iterator[BinaryIO]:
             expected is not None
             and (opened.st_dev, opened.st_ino) != expected
         ):
-            raise RunFileError(f"普通のファイルではありません: {path.name}")
+            raise RunFileError(f"ファイルではありません: {path.name}")
         if limit is not None and opened.st_size > limit:
             raise RunFileError(
                 f"大きすぎるので読みません ({opened.st_size} バイト, 上限 "
