@@ -157,7 +157,7 @@ def spec_problem(project_dir: Path, path: Path) -> Optional[str]:
     except OSError:
         return "読めません"
     if not stat.S_ISREG(found.st_mode):
-        return "ファイルではありません (ディレクトリなどです)"
+        return "ファイルではありません (ディレクトリなど)"
     if found.st_size > MAX_SPEC_BYTES:
         return "16 MiB を超えるので, 実験にコピーできません"
     problem = None

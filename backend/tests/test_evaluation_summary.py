@@ -1042,7 +1042,7 @@ def test_load_plain_evaluations_dir(
     shutil.rmtree(run_dir / "evaluations")
     (run_dir / "evaluations").symlink_to(outside / "evaluations")
     assert load_plain_evaluations(run_dir, files) == (
-        [], ["metrics.json (読めません)"]
+        [], ["metrics.json: 読めません"]
     )
     monkeypatch.setattr(os, "supports_dir_fd", set())
     assert load_plain_evaluations(run_dir, files)[0] == []
@@ -1143,13 +1143,13 @@ def test_skip_fifo_and_renamed(
     # 出さないファイルごとの理由
     assert summary.notice is not None
     assert "3 個" in summary.notice
-    assert "deep.json (JSON の辞書ではありません)" in summary.notice
+    assert "deep.json: JSON の辞書ではありません" in summary.notice
     assert (
-        "pipe.json (ファイルではありません (ディレクトリや FIFO などです))"
+        "pipe.json: ファイルではありません (ディレクトリや FIFO など)"
         in summary.notice
     )
     assert (
-        "renamed.json (中の name がファイルの名前と違います)"
+        "renamed.json: 中の name がファイルの名前と違います"
         in summary.notice
     )
     assert "ファイルの名前と同じ" in summary.notice
