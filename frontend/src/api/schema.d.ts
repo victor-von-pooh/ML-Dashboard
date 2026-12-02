@@ -3889,6 +3889,13 @@ export interface operations {
                     "application/json": components["schemas"]["JobInfo"];
                 };
             };
+            /** @description 受け付けられないリクエスト */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description プロジェクトか実験が見つからない */
             404: {
                 headers: {
@@ -3896,7 +3903,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 学習の準備で環境に入れている */
+            /** @description 学習の準備で環境に入れているか, ジョブが動いている */
             409: {
                 headers: {
                     [name: string]: unknown;
