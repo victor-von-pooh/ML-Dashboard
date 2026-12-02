@@ -82,6 +82,16 @@ INSTALLING: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れている"}
 }
 
+# もう一度の起動を断る場合の応答 (環境の準備中か, ジョブが動いている)
+RERUN_REFUSED: dict[int | str, dict[str, str]] = {
+    409: {"description": "学習の準備で環境に入れているか, ジョブが動いている"}
+}
+
+# もう一度起動できるジョブの状態 (終わったジョブ)
+RERUNNABLE_STATES: frozenset[JobState] = frozenset(
+    {"completed", "stopped", "failed"}
+)
+
 # プロセスに割り込む権限が無い場合の応答
 SIGNAL_DENIED: dict[int | str, dict[str, str]] = {
     409: {"description": "プロセスに割り込む権限が無い"}
@@ -1554,7 +1564,7 @@ def get_job(request: Request, job_id: str) -> JobInfo:
 
 @router.post(
     "/jobs/{job_id}/rerun", status_code=201,
-    responses=NOT_FOUND | INSTALLING
+    responses=NOT_FOUND | BAD_REQUEST | RERUN_REFUSED
 )
 def rerun_job(request: Request, job_id: str) -> JobInfo:
     """
@@ -1578,6 +1588,15 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     if project is None:
         raise HTTPException(
             404, f"プロジェクト {job.project_id} が見つかりません"
+        )
+    # 終わったジョブだけを起動. 動いているジョブ (後の処理中と, 状態の
+    # 分からないものも含む) と同じ設定で, 学習を 2 つ動かさないため
+    state = to_job_info(get_jobs(request), job, project).state
+    if state not in RERUNNABLE_STATES:
+        raise HTTPException(
+            409,
+            "動いているジョブは, もう一度起動できません. 終わってから"
+            "試してください"
         )
     # 記録した default が無くなった場合は, スクリプトから選ぶ形に戻す設定
     default_config = job.default_config

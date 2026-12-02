@@ -1759,6 +1759,90 @@ def test_edited_config_text(client: TestClient, project_dir: Path) -> None:
     assert client.post("/api/jobs/missing/rerun").status_code == 404
 
 
+def test_rerun_only_finished_jobs(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    もう一度の起動が, 動いているジョブでは 409 で何も起動せず, 終わった
+    ジョブでは 201 で起動することを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    def count() -> int:
+        return len(client.get("/api/jobs").json())
+
+    # 学習の途中 (running) は断り, ジョブは増えない
+    (project_dir / "train.py").write_text(FAKE_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs",
+        json={"script": "train.py", "config_text": "trainer:\n  epochs: 5\n"}
+    ).json()
+    job = wait_for(client, created["id"], "run_id", ...)
+    assert job["state"] == "running"
+    refused = client.post(f"/api/jobs/{created['id']}/rerun")
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "動いているジョブは, もう一度起動できません. 終わってから"
+        "試してください"
+    )
+    assert count() == 1
+
+    # 中断したジョブ (stopped) は起動できる
+    client.post(f"/api/jobs/{created['id']}/stop", json={"force": False})
+    job = wait_for(client, created["id"], "status", "finished")
+    assert job["state"] == "stopped"
+    again = client.post(f"/api/jobs/{created['id']}/rerun")
+    assert again.status_code == 201
+    assert again.json()["id"] != created["id"]
+    assert count() == 2
+    # 次の実験とぶつからないよう, 起動したジョブは待たずに止める
+    client.post(f"/api/jobs/{again.json()['id']}/stop", json={"force": False})
+    wait_for(client, again.json()["id"], "status", "finished")
+
+    # 学習の後の処理中 (finishing) は断り, 完了 (completed) の後は起動できる
+    # 実験の場所は秒までの時刻なので, 前の実験とぶつからないよう秒を変える
+    time.sleep(1.1)
+    (project_dir / "train.py").write_text(BUNDLE_TRAIN)
+    bundle = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    ).json()
+    wait_for(client, bundle["id"], "state", "finishing")
+    assert client.post(f"/api/jobs/{bundle['id']}/rerun").status_code == 409
+    assert count() == 3
+    (project_dir / "GO").touch()
+    job = wait_for(client, bundle["id"], "status", "finished")
+    assert job["state"] == "completed"
+    again = client.post(f"/api/jobs/{bundle['id']}/rerun")
+    assert again.status_code == 201
+    assert count() == 4
+    wait_for(client, again.json()["id"], "status", "finished")
+
+    # 失敗したジョブ (failed) は起動できる
+    (project_dir / "train.py").write_text("raise SystemExit(1)\n")
+    failed = client.post(
+        f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+    ).json()
+    job = wait_for(client, failed["id"], "status", "finished")
+    assert job["state"] == "failed"
+    again = client.post(f"/api/jobs/{failed['id']}/rerun")
+    assert again.status_code == 201
+    assert count() == 6
+    wait_for(client, again.json()["id"], "status", "finished")
+
+    # 存在しないジョブは今まで通り 404
+    assert client.post("/api/jobs/missing/rerun").status_code == 404
+
+
 def test_registry_and_required_params(
     client: TestClient, project_dir: Path
 ) -> None:

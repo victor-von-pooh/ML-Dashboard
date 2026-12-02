@@ -1317,8 +1317,11 @@
           "404": {
             "description": "プロジェクトか実験が見つからない"
           },
+          "400": {
+            "description": "受け付けられないリクエスト"
+          },
           "409": {
-            "description": "学習の準備で環境に入れている"
+            "description": "学習の準備で環境に入れているか, ジョブが動いている"
           },
           "422": {
             "description": "Validation Error",
