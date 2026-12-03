@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Quest の群分けの骨組みと同じ形の評価を
+// e2e/serve.sh がコピーし, ML-Quest の群分けの骨組みと同じ形の評価を
 // e2e/make_groups.py で書いた確認用のプロジェクト (グループの数 3 と 4 の実験)
 const GROUPS_DIR = path.resolve(import.meta.dirname, '.work', 'groups')
 const THREE = 'group_3/2026-11-24/10-00-00'

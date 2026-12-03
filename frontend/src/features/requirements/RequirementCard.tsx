@@ -20,7 +20,7 @@ import {
   safeUrl,
 } from '../../lib/requirements'
 
-/** 確かめ方の種類の表示 */
+/** 確認の方法の種類の表示 */
 const CHECK_KINDS: Record<string, string> = {
   module: 'モジュール',
   command: 'コマンド',

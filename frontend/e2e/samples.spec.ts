@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Found の save_sample で見本を書いた確認用のプロジェクト
+// e2e/serve.sh がコピーし, ML-Found の save_sample で見本を書いた確認用のプロジェクト
 const SAMPLES_DIR = path.resolve(import.meta.dirname, '.work', 'samples')
 const CURRENT_RUN = 'shapes/2026-11-21/10-00-00'
 const NEWER_RUN = 'shapes/2026-11-21/11-00-00'

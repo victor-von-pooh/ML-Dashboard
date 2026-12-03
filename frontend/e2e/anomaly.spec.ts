@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Quest の異常の検知の骨組みと同じ形の評価を
+// e2e/serve.sh がコピーし, ML-Quest の異常の検知の骨組みと同じ形の評価を
 // e2e/make_anomaly.py で書いた確認用のプロジェクト (自己符号化器の実験と,
 // モデルの定義の記録が無く推論の一式を持つ, 学習するパラメータの無い距離に基づく
 // 度合いの 2 つの形の実験. ML-Found の fit で残した形と, run.json と history.csv

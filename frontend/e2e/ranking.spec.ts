@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Quest のランキングの骨組みと同じ形の評価を
+// e2e/serve.sh がコピーし, ML-Quest のランキングの骨組みと同じ形の評価を
 // e2e/make_ranking.py で書いた確認用のプロジェクト (監視は valid/loss)
 const RANKING_DIR = path.resolve(import.meta.dirname, '.work', 'ranking')
 const RUN = 'ranking/2026-11-24/10-00-00'

@@ -689,13 +689,13 @@ class RunResults(BaseModel):
 
 
 class RequirementCheck(BaseModel):
-    # 確かめ方ごとの結果 (ML-Found の describe_requirements の checks). kind
+    # 確認の方法ごとの結果 (ML-Found の describe_requirements の checks). kind
     # は module, command, function のどれか. 確かめていない場合 ok は None
     kind: str
     name: str
     ok: Optional[bool] = None
     error: Optional[str] = None
-    # 入っているバージョンとバージョンの下限 (module の確かめ方.
+    # 入っているバージョンとバージョンの下限 (module の確認の方法.
     # 書かないバージョンの ML-Found と無いか読めない場合は None). ok が False
     # で両方ある場合はバージョンが古い
     version: Optional[str] = None

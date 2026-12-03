@@ -20,7 +20,7 @@ export function availability(available: boolean | null | undefined, old = false)
 }
 
 /**
- * 入っているがバージョンが下限より古い確かめ方か (ok が false で, 入っているバージョンと下限がある).
+ * 入っているがバージョンが下限より古い確認の方法か (ok が false で, 入っているバージョンと下限がある).
  * バージョンを書かないバージョンの ML-Found の結果と, バージョンを読めない時 (ok が true) は false
  */
 export function isOldCheck(check: RequirementCheck): boolean {
@@ -29,7 +29,7 @@ export function isOldCheck(check: RequirementCheck): boolean {
 
 /**
  * 足りない機能が, 入っていないのではなくバージョンが古いだけか (バックエンドの is_old_version と同じ).
- * 全てが要る (all) 機能は満たしていない確かめ方が全てバージョンの古いもの, どれか 1 つ (any) の機能は
+ * 全てが要る (all) 機能は満たしていない確認の方法が全てバージョンの古いもの, どれか 1 つ (any) の機能は
  * バージョンの古いものが 1 つでもある場合
  */
 export function isOldVersion(requirement: Requirement): boolean {
@@ -39,7 +39,7 @@ export function isOldVersion(requirement: Requirement): boolean {
   return old.length > 0 && (requirement.match === 'any' || old.length === failed.length)
 }
 
-/** バージョンの古い確かめ方の, 入っているバージョンと下限 (「gymnasium 0.29.1, 1.0 以上が必要です」) */
+/** バージョンの古い確認の方法の, 入っているバージョンと下限 (「gymnasium 0.29.1, 1.0 以上が必要です」) */
 export function describeOldVersion(requirement: Requirement): string {
   return requirement.checks
     .filter(isOldCheck)

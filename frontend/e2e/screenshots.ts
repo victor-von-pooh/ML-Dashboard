@@ -10,7 +10,7 @@ const token = process.env.SHOTS_TOKEN ?? 'shots-token'
 const demoDir = process.env.SHOTS_DEMO ?? ''
 const rlDir = process.env.SHOTS_RL ?? ''
 const imagesDir = path.resolve(import.meta.dirname, '..', '..', 'docs', 'images')
-// 図に出すプロジェクトの場所 (作業用のディレクトリの場所を図に写さないため)
+// 図に出すプロジェクトの場所 (作業用のディレクトリの場所を図にコピーしないため)
 const shownDirs: [string, string][] = [
   [demoDir, '~/ML-Dashboard/demo'],
   [rlDir, '~/ML-Dashboard/rl'],

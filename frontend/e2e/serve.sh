@@ -26,16 +26,16 @@ rsync -a fixtures/ranking/ "$WORK/ranking/"
 # 群分け (まとめる課題) の確認用のプロジェクト (評価は下で ML-Found の
 # save_evaluation で書く)
 rsync -a fixtures/groups/ "$WORK/groups/"
-# 異常の検知 (予測するで, 異常) の確認用のプロジェクト (評価は下で ML-Found の
+# 異常の検知 (予測で, 異常) の確認用のプロジェクト (評価は下で ML-Found の
 # save_evaluation で書く)
 rsync -a fixtures/anomaly/ "$WORK/anomaly/"
 # 効果を見積もる (今ある記録から) の確認用のプロジェクト (評価は下で ML-Found
 # の save_evaluation で書く)
 rsync -a fixtures/uplift/ "$WORK/uplift/"
-# 価格の最適化 (効果を見積もるで, 今ある記録で値段を変えた) の確認用の
+# 価格の最適化 (効果の見積もりで, 今ある記録で値段を変えた) の確認用の
 # プロジェクト (評価は下で ML-Found の save_evaluation で書く)
 rsync -a fixtures/price/ "$WORK/price/"
-# 需要の予測と発注 (予測するで, 先の期間の需要) の確認用のプロジェクト
+# 需要の予測と発注 (予測で, 先の期間の需要) の確認用のプロジェクト
 # (評価と発注の数の表は下で ML-Found の save_evaluation などで書く)
 rsync -a fixtures/demand/ "$WORK/demand/"
 
