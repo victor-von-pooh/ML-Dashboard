@@ -202,6 +202,23 @@ try {
       .first()
       .waitFor({ timeout: 120_000 })
     await shoot(page, 'jobs.png')
+
+    // 操作ガイドの 9 章: エポックの区切りで止めたジョブ (状態は中断で, 同じ設定でやり直せる)
+    const stopped = await context.request.post(`/api/jobs/${job.id}/stop`, { data: {} })
+    if (!stopped.ok()) throw new Error(`学習を止められません: ${await stopped.text()}`)
+    await page.getByRole('button', { name: '同じ設定でやり直す' }).waitFor({ timeout: 120_000 })
+    // 前に撮った図と同じ幅にする
+    await page.setViewportSize({ width: 1440, height: HEIGHT })
+    await assertNoNotice(page)
+    await hidePaths(page)
+    await settle(page)
+    await page.screenshot({
+      path: path.join(imagesDir, 'guide', 'job_stopped.jpg'),
+      type: 'jpeg',
+      quality: 90,
+      clip: { x: 0, y: 0, width: 1440, height: 332 },
+    })
+    await page.setViewportSize({ width: WIDTH, height: HEIGHT })
   } finally {
     await context.request.post(`/api/jobs/${job.id}/stop`, {
       data: { force: true },
