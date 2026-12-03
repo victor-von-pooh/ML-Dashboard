@@ -947,14 +947,14 @@ def test_old_version_readiness(
 
     def item(name: str, check: dict[str, Any]) -> dict[str, Any]:
         """
-        確かめ方 1 つの機能の項目を作る関数
+        確認の方法 1 つの機能の項目を作る関数
 
         Parameters
         ----------
         name: str
             機能の名前
         check: dict[str, Any]
-            確かめ方の結果
+            確認の方法の結果
 
         Returns
         ----------

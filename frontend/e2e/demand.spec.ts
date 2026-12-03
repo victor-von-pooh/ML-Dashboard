@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Quest の需要の予測と発注の骨組みと同じ形の評価と発注の数の
+// e2e/serve.sh がコピーし, ML-Quest の需要の予測と発注の骨組みと同じ形の評価と発注の数の
 // 表を e2e/make_demand.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const DEMAND_DIR = path.resolve(import.meta.dirname, '.work', 'demand')
 const SLOW = 'weekly_demand/2026-11-26/09-00-00'

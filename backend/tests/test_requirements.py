@@ -419,7 +419,7 @@ def rl_item(
     Parameters
     ----------
     checks: list[dict[str, Any]]
-        確かめ方ごとの結果
+        確認の方法ごとの結果
     match: str = "all"
         all か any
     available: Optional[bool] = False
@@ -504,7 +504,7 @@ def test_old_version() -> None:
     assert "rl がインストールされていません" in message
     assert "バージョンが古い" not in message
 
-    # 全てが要る機能は, 入っていない確かめ方が残れば「入っていない」.
+    # 全てが要る機能は, 入っていない確認の方法が残れば「入っていない」.
     # どれか 1 つの機能は, バージョンの古いものを入れ替えれば満たせる
     mixed = [old, {**absent, "name": "other", "min_version": None}]
     assert not is_old_version(

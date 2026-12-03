@@ -20,7 +20,7 @@ from ml_dashboard.core.models import (
 )
 
 # プロジェクトの Python で ML-Found の登録簿を確かめるスクリプト
-# ML-Found の確かめ方は find_spec でモジュールを探すだけなので, Gymnasium
+# ML-Found の確認の方法は find_spec でモジュールを探すだけなので, Gymnasium
 # などは読み込まない. 学習のスクリプトの出力と混ざらないように目印を付けて出力
 REPORT_MARK = "ML_DASHBOARD_REQUIREMENTS "
 CHECK_SCRIPT = f"""\
@@ -542,7 +542,7 @@ def describe_next_step(requirement: Requirement) -> str:
 
 def old_checks(requirement: Requirement) -> list[RequirementCheck]:
     """
-    入っているがバージョンが下限より古い確かめ方を返す関数
+    入っているがバージョンが下限より古い確認の方法を返す関数
 
     Parameters
     ----------
@@ -553,7 +553,7 @@ def old_checks(requirement: Requirement) -> list[RequirementCheck]:
     ----------
     checks: list[RequirementCheck]
         満たしていない (ok が False) で, 入っているバージョンと
-        下限のある確かめ方. バージョンを書かないバージョンの ML-Found の
+        下限のある確認の方法. バージョンを書かないバージョンの ML-Found の
         結果では空
     """
     checks = [
@@ -577,8 +577,8 @@ def is_old_version(requirement: Requirement) -> bool:
     Returns
     ----------
     old: bool
-        足りない機能で, バージョンの古い確かめ方を入れ替えれば満たせる場合は
-        True. 全てが要る (all) 機能は満たしていない確かめ方が全てバージョンの
+        足りない機能で, バージョンの古い確認の方法を入れ替えれば満たせる場合は
+        True. 全てが要る (all) 機能は満たしていない確認の方法が全てバージョンの
         古いもの, どれか 1 つ (any) の機能はバージョンの古いものが 1
         つでもある場合
     """
@@ -595,7 +595,7 @@ def is_old_version(requirement: Requirement) -> bool:
 
 def describe_old_version(requirement: Requirement) -> str:
     """
-    バージョンの古い確かめ方の, 入っているバージョンと下限を文にする関数
+    バージョンの古い確認の方法の, 入っているバージョンと下限を文にする関数
 
     Parameters
     ----------
