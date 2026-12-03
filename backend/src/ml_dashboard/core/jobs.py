@@ -168,6 +168,10 @@ def now_iso() -> str:
     """
     今の日時をタイムゾーン付きの ISO 8601 の文字列で取得する関数
 
+    マイクロ秒まで付ける (同じ秒に終わったジョブを時刻で見分けられ,
+    ML-Studio の終わりの知らせが次の秒を待たずに済むため). 秒までの
+    古い記録もそのまま読める
+
     Parameters
     ----------
     None
@@ -175,9 +179,9 @@ def now_iso() -> str:
     Returns
     ----------
     now: str
-        秒までの日時
+        マイクロ秒までの日時 (例: 2026-12-03T10:00:00.123456+09:00)
     """
-    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    now = datetime.now().astimezone().isoformat(timespec="microseconds")
 
     return now
 

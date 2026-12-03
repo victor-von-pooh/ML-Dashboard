@@ -166,6 +166,22 @@ def test_validate_config(client: TestClient, project_dir: Path) -> None:
     assert outside.status_code == 404
 
 
+def test_now_iso_has_microseconds_and_timezone() -> None:
+    """
+    ジョブの時刻がタイムゾーン付きでマイクロ秒まで付き, 秒までの古い値と
+    並べて読めることを確かめる
+    """
+    stamp = core_jobs.now_iso()
+    moment = datetime.fromisoformat(stamp)
+    assert moment.utcoffset() is not None
+    fraction = stamp.split("T")[1].split("+")[0].split("-")[0].split(".")[1]
+    assert len(fraction) == 6
+
+    # 秒までの古い値も読め, 時刻として比べられる
+    old = datetime.fromisoformat("2026-11-28T10:01:00+09:00")
+    assert old < datetime.fromisoformat("2026-11-28T10:01:00.000001+09:00")
+
+
 def test_job_lifecycle(
     client: TestClient, project_dir: Path, pathfinder_home: Path
 ) -> None:
