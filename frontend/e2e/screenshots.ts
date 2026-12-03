@@ -16,6 +16,8 @@ const shownDirs: [string, string][] = [
   [rlDir, '~/ML-Dashboard/rl'],
   // 学習に使う Python (ダッシュボードの .venv) の場所
   [path.resolve(import.meta.dirname, '..', '..'), '~/ML-Dashboard'],
+  // 残りのホームの下の場所 (問題の設定の段階の保存場所など)
+  [os.homedir(), '~'],
 ]
 // README の図の窓の大きさ
 const WIDTH = 1600
@@ -106,6 +108,24 @@ try {
     extraHTTPHeaders: { 'x-dashboard-token': token },
   })
   const page = await context.newPage()
+
+  // 操作ガイドの「プロジェクトを登録」で探した場面 (登録する前に撮る). 前に撮った図と同じ 1440x900 の JPEG.
+  // 探すのはデモのプロジェクトで, 欄の値は図に出す場所 (~/ML-Dashboard) に置き換える
+  await page.setViewportSize({ width: 1440, height: HEIGHT })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'プロジェクトを登録' }).first().click()
+  const pathField = page.getByLabel('探すフォルダのパス')
+  await pathField.fill(demoDir)
+  await page.getByRole('button', { name: '探す', exact: true }).click()
+  await page.getByText('1 件中 1 件を選択').waitFor()
+  await pathField.evaluate((field, shown) => {
+    ;(field as unknown as { value: string }).value = shown
+  }, '~/ML-Dashboard')
+  await hidePaths(page)
+  await settle(page)
+  await page.screenshot({ path: path.join(imagesDir, 'guide', 'scan.jpg'), quality: 85 })
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
+
   const projectId = await register(context.request, demoDir)
   const rlId = await register(context.request, rlDir)
   const runs = (await (

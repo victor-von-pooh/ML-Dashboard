@@ -91,7 +91,7 @@ make dev-frontend   # 画面 (http://localhost:5173, API に転送. ポートを
 make check          # lint, 型検査, テスト
 make e2e            # e2e テスト (Playwright). デモの実験を作り, ダッシュボードを起動して画面を操作する
 make api            # バックエンドの API を変えたら, 画面の型を作り直す
-make screenshots    # README の画面の図 (7 枚) と, 操作ガイドにある実験の一覧, 実験の詳細, 止めたジョブの図を撮り直す. 手元の Chrome を使い, git に入っている docs/images の図を上書きする
+make screenshots    # README の画面の図 (7 枚) と, 操作ガイドにあるプロジェクトの登録, 実験の一覧, 実験の詳細, 止めたジョブの図を撮り直す. 手元の Chrome を使い, git に入っている docs/images の図を上書きする
 ```
 
 `make dev-frontend` で起動する画面のサーバーは, `/api` への要求を Host を変えずに転送する (`frontend/vite.config.ts` の `changeOrigin: false`). バックエンドは Origin と Host が一致しない書き込みを拒否する. そのため, Host を転送先に書き換えると, 画面からの書き込みが全て 403 になる.
