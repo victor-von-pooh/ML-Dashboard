@@ -325,7 +325,7 @@ def test_run_detail_history_log(
     optimizers = client.get(base).json()["optimizers"]
     assert [item["name"] for item in optimizers] == ["actor", "critic"]
     assert optimizers[0]["scheduler"] == "StepLR"
-    # 書かない版の ML-Found の実験は Scheduler の引数が None
+    # 書かないバージョンの ML-Found の実験は Scheduler の引数が None
     assert optimizers[0]["scheduler_params"] is None
 
     # Scheduler の主な引数 (ML-Found の scheduler_params の形). 入れ子の
@@ -635,7 +635,7 @@ def test_optimizers_from_config() -> None:
     ----------
     None
     """
-    # 名前ごとのクラス, 受け持つ部分, Scheduler (形の違う項目は除外)
+    # 名前ごとのクラス, 担当する部分, Scheduler (形の違う項目は除外)
     config = {"optimizers": {
         "generator": {
             "name": "Adam", "modules": ["generator"],
@@ -711,7 +711,7 @@ def test_run_without_parameters(
     # config で補わない空の optimizers
     assert client.get(base).json()["optimizers"] == []
 
-    # optimizers を書かない版の ML-Found の実験での, config からの補い
+    # optimizers を書かないバージョンの ML-Found の実験での, config からの補い
     (run_dir / "run.json").write_text('{"status": "completed"}')
     optimizers = client.get(base).json()["optimizers"]
     assert [(item["name"], item["optimizer"]) for item in optimizers] == [
@@ -814,7 +814,7 @@ def test_run_source(client: TestClient, project_dir: Path) -> None:
         for run in runs
     )
 
-    # データセットの印. 知らない status は値のまま, 形の違う sha256 は分から
+    # データセットの目印. 知らない status は値のまま, 形の違う sha256 は分から
     # ないもの
     (run_dir / "source.yaml").write_text(
         "script: train.py\ndataset:\n  path: data\n  status: hashed\n"
@@ -830,7 +830,7 @@ def test_run_source(client: TestClient, project_dir: Path) -> None:
     mark = client.get(base).json()["source"]["dataset"]
     assert mark == {"path": None, "status": "future", "sha256": None}
 
-    # モデルの定義の写しの記録. 知らない status は値のまま, 形の違う値は
+    # モデルの定義のコピーの記録. 知らない status は値のまま, 形の違う値は
     # 分からないもの
     sha = "0123456789abcdef" * 4
     (run_dir / "source.yaml").write_text(

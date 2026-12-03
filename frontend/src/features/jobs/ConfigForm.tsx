@@ -70,14 +70,14 @@ export function IntegerField({
   const id = useId()
   const value = getIn(config, path)
   const [invalid, setInvalid] = useState(false)
-  // YAML の欄などで値が変わったら, 前の誤りの表示を消す
+  // YAML の欄などで値が変わったら, 前のエラーの表示を消す
   const [seen, setSeen] = useState(value)
   if (seen !== value) {
     setSeen(value)
     setInvalid(false)
   }
   const commit = (raw: string) => {
-    // 書いたままの値の参照を変えずに離れた場合は, 誤りにせず書き換えない
+    // 書いたままの値の参照を変えずに離れた場合は, エラーにせず書き換えない
     if (typeof value === 'string' && raw === value) {
       setInvalid(false)
       return
@@ -200,7 +200,7 @@ export function ParamField({
   // 値が無いか null の場合は空にして, 既定値は薄い文字で表示
   const initial = value === null || value === undefined ? '' : formatInput(value)
   const [text, setText] = useState(initial)
-  // 入力の誤り (読めない値や範囲の外). 誤りがある間は YAML に書き込まない
+  // 入力のエラー (読めない値や範囲の外). エラーがある間は YAML に書き込まない
   // YAML の欄で直接書いた範囲の外の値も, 作り直した時点で示す
   const [error, setError] = useState<string | null>(() => checkParamValue(spec, value))
   const invalid = error !== null
@@ -225,7 +225,7 @@ export function ParamField({
   }
 
   const range = describeRange(spec)
-  // 誤りの間は, 同じ内容になりやすい範囲の説明を省略 (誤りは欄の下に別に出す)
+  // エラーの間は, 同じ内容になりやすい範囲の説明を省略 (エラーは欄の下に別に出す)
   // 既定が null の欄は, 薄い文字の「-」だけでなく, 空のままなら既定のままになることを文で出す
   const noDefault =
     spec.kind !== 'bool' && spec.default === null
@@ -476,7 +476,7 @@ export function ConfigForm({
   })
 
   // 一時的に読めない config になっても, 最後に読めた値でフォームを出し続ける
-  // 引数の値の誤り (範囲の外など) は読めた config も返るので, フォームで直せる
+  // 引数の値のエラー (範囲の外など) は読めた config も返るので, フォームで直せる
   const [lastGood, setLastGood] = useState<Config | null>(null)
   const loaded = resolved.data?.config
   const current =
@@ -554,7 +554,7 @@ export function ConfigForm({
               disabled={stale}
               onEdit={onEdit}
             />
-            {/* 検証の間隔を知らない版の ML-Found の config では出さない */}
+            {/* 検証の間隔を知らないバージョンの ML-Found の config では出さない */}
             {getIn(config, 'trainer.valid_every_n_epochs') !== undefined && (
               <IntegerField
                 label="検証の間隔"
@@ -565,7 +565,7 @@ export function ConfigForm({
                 hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し, その中からベストモデルを選びます (1 なら毎エポック). Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます"
               />
             )}
-            {/* 混合精度と勾配の蓄積を知らない版の ML-Found の config では出さない */}
+            {/* 混合精度と勾配の蓄積を知らないバージョンの ML-Found の config では出さない */}
             {getIn(config, 'trainer.precision') !== undefined && (
               <PrecisionField
                 config={config}

@@ -506,7 +506,7 @@ def test_outdated_ml_found(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:
     """
-    環境の ML-Found の登録簿に無い機能を, 古い版として足りないものに
+    環境の ML-Found の登録簿に無い機能を, 古いバージョンとして足りないものに
     数えることを確かめる関数
 
     Parameters
@@ -798,7 +798,7 @@ class RunningStub:
 
     def running(self, *args: Any) -> bool:
         """
-        最初の確かめの後に環境のジョブが始まった形で答える関数
+        最初の確認の後に環境のジョブが始まった形で答える関数
 
         Parameters
         ----------
@@ -821,7 +821,7 @@ def test_training_recheck(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    config の確かめの後に環境のジョブが始まった場合は, 学習を起動せず
+    config の確認の後に環境のジョブが始まった場合は, 学習を起動せず
     409 を返し, 作ったジョブのディレクトリを消すことを確かめる関数
 
     Parameters
@@ -839,7 +839,7 @@ def test_training_recheck(
     ----------
     None
     """
-    # 最初の確かめは通り, 起動の前の確かめ直しで動いていると答える
+    # 最初の確認は通り, 起動の前の確かめ直しで動いていると答える
     project_id = register(client, project_dir)
     stub = RunningStub()
     monkeypatch.setattr(EnvironmentJobs, "running", stub.running)
@@ -861,7 +861,7 @@ def test_launch_lock_shared(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    学習の起動と環境のジョブの開始が同じロックを使い, 学習の確かめを
+    学習の起動と環境のジョブの開始が同じロックを使い, 学習の確認を
     そのロックの中で行うことを確かめる関数
 
     Parameters
@@ -927,8 +927,8 @@ def test_old_version_readiness(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    準備の足りない機能のうち, 版が古いものに入っている版と下限を添え,
-    入っていない機能と分けて返すことを確かめる関数
+    準備の足りない機能のうち, バージョンが古いものに入っているバージョンと
+    下限を添え, 入っていない機能と分けて返すことを確かめる関数
 
     Parameters
     ----------
@@ -981,7 +981,7 @@ def test_old_version_readiness(
 
     def fake_check(*args: Any, **kwargs: Any) -> Any:
         """
-        差し込んだ確かめの結果を返す関数
+        差し込んだ確認の結果を返す関数
 
         Parameters
         ----------

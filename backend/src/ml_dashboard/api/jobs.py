@@ -82,7 +82,7 @@ INSTALLING: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れている"}
 }
 
-# もう一度の起動を断る場合の応答 (環境の準備中か, ジョブが動いている)
+# 再実行を断る場合の応答 (環境の準備中か, ジョブが動いている)
 RERUN_REFUSED: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れているか, ジョブが動いている"}
 }
@@ -151,7 +151,7 @@ class CheckedConfig(BaseModel):
     warnings: list[str]
     notes: list[str] = []
     default_config: str
-    # 引数の値の誤り (読み込めた config をフォームで直せるように分けて返却)
+    # 引数の値のエラー (読み込めた config をフォームで直せるように分けて返却)
     value_error: Optional[str] = None
 
 
@@ -186,7 +186,7 @@ class JobCreate(BaseModel):
     script: str
     config_path: Optional[str] = None
     config_text: Optional[str] = None
-    # 起動の前の確かめに使う default の config (configs/default の中の
+    # 起動の前の確認に使う default の config (configs/default の中の
     # 相対パス). 指定しない場合はスクリプトから選択
     default_config: Optional[str] = None
 
@@ -231,14 +231,14 @@ class JobInfo(BaseModel):
     return_code: Optional[int]
     stop_requested: bool
     # プロセスに割り込めるかどうか (JobManager.owns). 起動し直した後の
-    # 後の処理中のジョブは, 起動の時刻から同じプロセスと確かめられた場合
-    # だけ真 (後の処理中のプロセスに割り込めるかを画面が決めるため)
+    # 終了処理中のジョブは, 起動の時刻から同じプロセスと確かめられた場合
+    # だけ真 (終了処理中のプロセスに割り込めるかを画面が決めるため)
     attached: bool
     run_id: Optional[str]
     run: Optional[RunSummary]
     progress: Optional[Progress]
     config_text: Optional[str]
-    # 起動の前の確かめに使った default の config, None はスクリプトから選択
+    # 起動の前の確認に使った default の config, None はスクリプトから選択
     default_config: Optional[str] = None
     # ジョブの状態 (プロセスの生死と実験の状態を合わせたもの. 画面が表す
     # 状態と同じ)
@@ -258,17 +258,17 @@ class RelaunchPlan(BaseModel):
     # 起動できない理由, 起動できる場合は None
     reason: Optional[str] = None
     script: Optional[str] = None
-    # 起動の前の確かめに使う default の config (configs/default の中)
+    # 起動の前の確認に使う default の config (configs/default の中)
     default_config: Optional[str] = None
     # 選ぶプロジェクトの experiment の config, 一覧に無い場合は None
     config_path: Optional[str] = None
     # experiment の config の中身 (上書きを重ねたもの)
     config_text: Optional[str] = None
     # 起動に使う, 実験に写したモデルの定義 (プロジェクトからの相対パス).
-    # 写しを使わない場合は None
+    # コピーを使わない場合は None
     model_spec: Optional[str] = None
-    # 写しを使うことのお知らせ (config_text の model.spec が写しを指す間だけ
-    # 画面に出す)
+    # コピーを使うことのお知らせ (config_text の model.spec がコピーを
+    # 指す間だけ画面に出す)
     model_spec_note: Optional[str] = None
     # 今の定義に戻すときの experiment の config の model.spec. None は消して
     # default の値に戻す
@@ -411,7 +411,7 @@ def check_param_names(cfg: Any) -> list[str]:
         resolve_scheduler_class,
     )
 
-    # 名前の誤りはエラーのまま, 必須の引数の不足だけを注意として返却
+    # 名前のエラーはエラーのまま, 必須の引数の不足だけを注意として返却
     # 名前付きの Optimizer は, 1 つの不足で他の名前の確認が止まらないように
     # 名前ごとに確認
     warnings = []
@@ -523,7 +523,7 @@ def check_one_cycle_epochs(cfg: Any) -> tuple[Optional[str], Optional[str]]:
     Returns
     ----------
     error: Optional[str]
-        総ステップ数が足りない場合の誤り
+        総ステップ数が足りない場合のエラー
     warning: Optional[str]
         総ステップ数が多い場合の注意
     """
@@ -632,7 +632,7 @@ def describe_missing_path(
         return None
     if not isinstance(value, str) or not value.strip():
         return None
-    # ML-Found が作るもの, 確かめるもの, URL, 値の参照, 必須の印は対象外
+    # ML-Found が作るもの, 確かめるもの, URL, 値の参照, 必須の目印は対象外
     if name in SKIPPED_PATH_KEYS or value == "???":
         return None
     if "://" in value or "${" in value:
@@ -680,9 +680,10 @@ def check_config(
     ----------
     checked: CheckedConfig
         default との差分と, 学習に使う config 全体 (どちらも環境変数を引く
-        値は書いたまま. 警告, お知らせ, 誤りの文の値は参照の書き方に置換)
+        値は書いたまま. 警告, お知らせ, エラーメッセージの値は参照の書き方に
+        置換)
     """
-    # 確かめは解決した値で行い, 画面に返す文から環境変数の値を除去
+    # 確認は解決した値で行い, 画面に返す文から環境変数の値を除去
     default_path = default or default_config_for(Path(project.path), script)
     texts = read_texts([default_path, path])
     try:
@@ -810,7 +811,7 @@ def check_loaded(
     notes: list[str]
         お知らせ
     value_error: Optional[str]
-        引数の値の誤り, 無ければ None
+        引数の値のエラー, 無ければ None
     """
     import torch
     from ml_found.experiment import (
@@ -830,7 +831,7 @@ def check_loaded(
     # start_experiment が出力先を作る前に行う確認と同じものを実行
     check_experiment_name(cfg.experiment.name)
     check_optim_config(cfg)
-    # 引数の値の誤り (範囲の外など) は, 残りの確認を済ませてから返却
+    # 引数の値のエラー (範囲の外など) は, 残りの確認を済ませてから返却
     value_error = None
     try:
         warnings = check_param_names(cfg)
@@ -845,7 +846,7 @@ def check_loaded(
     # デバイスは start_experiment と同じく必ず確認
     # bf16 をデバイスで使えるかは, サーバーが GPU の文脈を持ち続けない
     # ように cpu の場合だけ確認 (cuda と mps は学習のプロセスで確認).
-    # フォームで fp32 に戻せるように値の誤り
+    # フォームで fp32 に戻せるように値のエラー
     try:
         device = get_device(cfg.experiment.device)
     except ValueError as error:
@@ -859,9 +860,9 @@ def check_loaded(
             if value_error is None:
                 value_error = str(error)
 
-    # 範囲を持たない引数の誤りも, 仮のパラメータで作ってみて確認
+    # 範囲を持たない引数のエラーも, 仮のパラメータで作ってみて確認
     # ダッシュボードのサーバーが GPU のメモリを持ち続けないように cpu で
-    # 作成. 必須の引数が足りない場合 (スクリプトが補う) と, 値の誤りが
+    # 作成. 必須の引数が足りない場合 (スクリプトが補う) と, 値のエラーが
     # 既にある場合は作れないので対象外
     if not warnings and value_error is None:
         try:
@@ -885,7 +886,7 @@ def check_loaded(
         if note is not None:
             warnings.append(f"{prefix}{note}")
 
-    # データなどのパスの書き誤りは, 起動を止めずに注意
+    # データなどのパスの書きエラーは, 起動を止めずに注意
     warnings += find_missing_paths(cfg, project_dir)
 
     return warnings, notes, value_error
@@ -919,7 +920,7 @@ def run_checks(
     """
     # ML-Found の読み込みは PyTorch も読むので, 使うときだけ読み込み
     # ダッシュボードの submodule の ML-Found で確かめるので, プロジェクトの
-    # ML-Found の版が違う場合は, 学習を始めてからのエラーの可能性あり
+    # ML-Found のバージョンが違う場合は, 学習を始めてからのエラーの可能性あり
     import_ml_found()
     from ml_found.config import load_config
 
@@ -936,7 +937,7 @@ def run_checks(
         warnings, notes, value_error = check_loaded(cfg, project_dir)
 
     # config の requires に書いた機能をプロジェクトの Python で確かめ,
-    # 足りなければ次の一手を添えた誤り (起動では覚えた結果を使わない確かめ)
+    # 足りなければ次の一手を添えたエラー (起動では覚えた結果を使わない確認)
     requires_error, requires_warnings = check_requires(
         cfg, project, refresh_requires
     )
@@ -1009,7 +1010,7 @@ def check_requires(
     Returns
     ----------
     error: Optional[str]
-        起動を止める誤り (書き方の誤りか足りない機能), 無ければ None
+        起動を止めるエラー (書き方のエラーか足りない機能), 無ければ None
     warnings: list[str]
         起動は止めない注意 (登録簿に無い名前, 確かめられない理由)
     """
@@ -1030,7 +1031,7 @@ def check_requires(
 
 def require_valid(checked: CheckedConfig) -> None:
     """
-    引数の値に誤りがあれば, 学習を始めないようにエラーにする関数
+    引数の値にエラーがあれば, 学習を始めないようにエラーにする関数
 
     Parameters
     ----------
@@ -1341,7 +1342,7 @@ def validate_config(
         )
         return result
 
-    # 値の誤りは, フォームで直せるように読み込めた config と一緒に返却
+    # 値のエラーは, フォームで直せるように読み込めた config と一緒に返却
     result = ValidateResult(
         ok=checked.value_error is None, error=checked.value_error,
         diff=checked.diff, config=checked.config, warnings=checked.warnings,
@@ -1390,7 +1391,7 @@ def create_job(
 
     default = resolve_default(project, body.default_config)
 
-    # 起動する前に ML-Found で config の誤りを確認
+    # 起動する前に ML-Found で config のエラーを確認
     # ジョブのディレクトリは確認が通ってから作り, 失敗した起動は残さない設定
     config_path = None
     try:
@@ -1417,8 +1418,8 @@ def create_job(
             400, f"config にエラーがあります: {describe(error)}"
         ) from error
 
-    # model.spec が実験に写した定義を指す場合は, 写しが今も記録の中身かを
-    # 確かめ直し (起動の画面を開いた後に書き換わった写しで学習しないため)
+    # model.spec が実験に写した定義を指す場合は, コピーが今も記録の中身かを
+    # 確かめ直し (起動の画面を開いた後に書き換わったコピーで学習しないため)
     launched = body.config_text or ""
     if body.config_text is None and config_path is not None:
         try:
@@ -1436,7 +1437,7 @@ def create_job(
         if config_path is None:
             config_path = jobs.job_dir(job_id) / "experiment.yaml"
             config_path.write_text(body.config_text or "", encoding="utf-8")
-        # 確かめの後に環境のジョブが始まった場合は起動しない. 確かめと
+        # 確認の後に環境のジョブが始まった場合は起動しない. 確認と
         # 起動は, 環境のジョブの開始と共有するロックの中で行う
         environments = request.app.state.environments
         with environments.launch_lock:
@@ -1589,7 +1590,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
         raise HTTPException(
             404, f"プロジェクト {job.project_id} が見つかりません"
         )
-    # 終わったジョブだけを起動. 動いているジョブ (後の処理中と, 状態の
+    # 終わったジョブだけを起動. 動いているジョブ (終了処理中と, 状態の
     # 分からないものも含む) と同じ設定で, 学習を 2 つ動かさないため
     state = to_job_info(get_jobs(request), job, project).state
     if state not in RERUNNABLE_STATES:
@@ -1659,7 +1660,7 @@ def find_run_experiment(
     project_dir: Path
         プロジェクトのディレクトリ
     jobs_dir: Path
-        ダッシュボードのジョブの置き場
+        ダッシュボードのジョブの保存場所
     experiment: str
         source.yaml の experiment (プロジェクトの中なら相対パス)
 
@@ -1674,7 +1675,7 @@ def find_run_experiment(
     if experiment in list_experiment_configs(project_dir):
         return experiment, project_dir / experiment
 
-    # 画面から起動した学習の config (ジョブの置き場) とプロジェクトの
+    # 画面から起動した学習の config (ジョブの保存場所) とプロジェクトの
     # configs の中の他の YAML は中身だけを使用. それ以外の場所のファイルと,
     # リンクの先が YAML でないものは読まない設定
     path = Path(experiment)
@@ -1789,16 +1790,16 @@ def plan_model_spec(
     Returns
     ----------
     plan: ModelSpecPlan
-        使う写しの場所 (path), 中身 (text), 写しを使うお知らせ (note),
-        写しを使わないお知らせ (fallback), 今の定義に戻す値 (original)
+        使うコピーの場所 (path), 中身 (text), コピーを使うお知らせ (note),
+        コピーを使わないお知らせ (fallback), 今の定義に戻す値 (original)
     """
     # model_spec の無い実験 (model.spec が無いか, 前の ML-Found) はそのまま
     spec = source.model_spec
     if spec is None:
         return ModelSpecPlan(text=text)
 
-    # experiment の config の今の model.spec. 前に写しから起動し直した
-    # 実験の config (写しの場所) は, 今の定義に戻すときに消す
+    # experiment の config の今の model.spec. 前にコピーから起動し直した
+    # 実験の config (コピーの場所) は, 今の定義に戻すときに消す
     try:
         written = raw_model_spec(load_mapping(text))
     except Exception as error:
@@ -1815,7 +1816,7 @@ def plan_model_spec(
         str(current) if current is not None else "config の model.spec"
     )
 
-    # 写しが使えれば model.spec をその場所に書き換え
+    # コピーが使えれば model.spec をその場所に書き換え
     path, reason = find_model_spec_copy(project_dir, run_dir, spec)
     if path is not None:
         try:
@@ -1832,7 +1833,7 @@ def plan_model_spec(
                 )
             )
 
-    # 使えなければ今の定義. 写しを指す model.spec は default の値に戻す
+    # 使えなければ今の定義. コピーを指す model.spec は default の値に戻す
     changed = text
     if stale:
         try:
@@ -1862,7 +1863,7 @@ def plan_relaunch(
     project: Project
         プロジェクト
     jobs_dir: Path
-        ダッシュボードのジョブの置き場
+        ダッシュボードのジョブの保存場所
     run_dir: Path
         実験のディレクトリ
 
@@ -1927,7 +1928,7 @@ def plan_relaunch(
             "書き換えられています. 今の中身を使います"
         )
 
-    # 起動の前の確かめは, 実験が元にした default (無ければスクリプトから)
+    # 起動の前の確認は, 実験が元にした default (無ければスクリプトから)
     default_config = None
     if source.default in list_default_configs(project_dir):
         default_config = source.default

@@ -343,7 +343,7 @@ class ProjectStore:
         python: Optional[str] = None
             学習に使う Python, None の場合は自動で探す
         reuse: bool = False
-            同じディレクトリを登録済みなら, 誤りにせずそのプロジェクトを
+            同じディレクトリを登録済みなら, エラーにせずそのプロジェクトを
             返すか (ML-Studio で選んだ問題から自動で登録するとき)
 
         Returns

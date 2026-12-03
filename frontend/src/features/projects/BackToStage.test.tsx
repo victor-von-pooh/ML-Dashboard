@@ -100,7 +100,7 @@ function progressCalls(fetchMock: ReturnType<typeof stubApi>): number {
   return fetchMock.mock.calls.filter(([url]) => String(url).includes('/progress')).length
 }
 
-/** 応答を処理し終わるまで待つ (否定の確かめの前に) */
+/** 応答を処理し終わるまで待つ (否定の確認の前に) */
 async function settle() {
   await act(async () => {
     await new Promise((resolve) => setTimeout(resolve, 100))
@@ -248,7 +248,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
       view.rerenderWith({ project: 'prob2' })
       await vi.waitFor(() => expect(screen.queryByText(MISMATCH)).toBeNull())
-      // 殻の選びに合わせて画面が移るので, 新しい問題を読み終えた後も出ない
+      // ML-Studio での選択に合わせて画面が移るので, 新しい問題を読み終えた後も出ない
       await vi.waitFor(() => expect(window.location.pathname).toBe('/'))
       await settle()
       expect(screen.queryByText(MISMATCH)).toBeNull()

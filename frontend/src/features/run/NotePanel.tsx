@@ -57,7 +57,7 @@ export function StarButton({
   )
 }
 
-/** 実験のメモ, タグ, 星を書く欄. この段階のデータの置き場に保存する */
+/** 実験のメモ, タグ, 星を書く欄. この段階のデータの保存場所に保存する */
 export function NotePanel({ projectId, runId }: { projectId: string; runId: string }) {
   const notes = useNotes(projectId)
   const save = useSaveNote(projectId)
@@ -109,7 +109,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
     [mutate, runId],
   )
 
-  // 書きかけを下書きに残す (殻の中で段階を移るなど, 確かめなしに外されても戻せるように).
+  // 書きかけを下書きに残す (ML-Studio の画面の中で段階を移るなど, 確認なしに外されても戻せるように).
   // 保存したメモを読む間は, 書きかけかが分からないので触らない
   const { project: chosenProblem } = useStage()
   const discardDraft = useDraftWriter(

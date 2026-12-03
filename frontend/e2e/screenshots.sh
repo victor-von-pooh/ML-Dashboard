@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # README と操作ガイドの画面の図 (docs/images の README の 7 枚と,
 # docs/images/guide/ の scan.jpg, runs.jpg, run_charts.jpg, run_images.jpg, run_config.jpg, job_stopped.jpg) を撮り直す. make demo と同じ 4 つの実験と,
-# 画面の通しのテストの強化学習の実験を作業用のディレクトリに置き,
+# 画面の E2E テストの強化学習の実験を作業用のディレクトリに置き,
 # ダッシュボードを起動して e2e/screenshots.ts で撮る. 画面は pnpm build で作っておく
 set -euo pipefail
 
 cd "$(dirname "$0")"
-# 画面の通しのテスト (e2e/.work) と同時に動かしても消し合わない場所
+# 画面の E2E テスト (e2e/.work) と同時に動かしても消し合わない場所
 WORK="$PWD/.work-shots"
 PORT="${SHOTS_PORT:-8792}"
 URL="http://127.0.0.1:$PORT"
@@ -35,7 +35,7 @@ for config in train.yaml examples/sgd.yaml examples/small.yaml examples/eval_tra
   fi
 done
 
-# データの置き場も作業用のディレクトリにして起動する. uv run を挟むと止めても
+# データの保存場所も作業用のディレクトリにして起動する. uv run を挟むと止めても
 # 中の Python が残りうるので, 環境の ml-dashboard を直に起動する
 ML_DASHBOARD_HOME="$WORK/home" ML_DASHBOARD_TOKEN=shots-token \
   .venv/bin/ml-dashboard --port "$PORT" > "$WORK/server.log" 2>&1 &

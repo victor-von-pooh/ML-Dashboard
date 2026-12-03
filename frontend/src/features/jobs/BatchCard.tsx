@@ -21,7 +21,7 @@ import { batchState, compareCandidates } from '../../lib/batches'
 import { MAX_COMPARE } from '../../lib/metrics'
 import { jobStatus } from '../../lib/progress'
 
-// 環境のジョブを待っていることを表す印 (バックエンドの ENVIRONMENT_MARK)
+// 環境のジョブを待っていることを表す目印 (バックエンドの ENVIRONMENT_MARK)
 const ENVIRONMENT_MARK = 'environment'
 
 // 候補の状態ごとのアイコンと言葉 (色だけに頼らない)

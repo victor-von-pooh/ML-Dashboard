@@ -79,7 +79,7 @@ router = APIRouter()
 
 LOGGER = logging.getLogger(__name__)
 
-# 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受けるパス
+# 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受け付けるパス
 RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
 
 # 任意の依存のライブラリの入れ方の案内
@@ -371,7 +371,7 @@ def list_recorded_projects(request: Request) -> RecordedProjects:
 
 def place_jobs(request: Request, place: Path) -> PlaceJobs:
     """
-    登録したプロジェクトのジョブを 1 度だけ走査し, 実行中か後の処理中の
+    登録したプロジェクトのジョブを 1 度だけ走査し, 実行中か終了処理中の
     ジョブがあるかと, 最も新しく起動したジョブとその実験を返す関数
 
     Parameters
@@ -456,14 +456,14 @@ def registered_project(request: Request, place: Path) -> Optional[Project]:
 )
 def get_progress(request: Request, problem: str) -> StageProgress:
     """
-    殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
+    ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
 
     Parameters
     ----------
     request: Request
         リクエスト
     problem: str
-        問題の識別子 (置き場の直下のディレクトリの名前)
+        問題の識別子 (保存場所の直下のディレクトリの名前)
 
     Returns
     ----------
@@ -478,7 +478,7 @@ def get_progress(request: Request, problem: str) -> StageProgress:
     HTTPException
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
-    # 読めない場所は 422 (例外の文は出さない), 形の誤りは 500 のまま
+    # 読めない場所は 422 (例外の文は出さない), 形のエラーは 500 のまま
     problems_dir: Path = request.app.state.problems_dir
     try:
         found = read_progress_problem(problems_dir, problem)
@@ -520,7 +520,7 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     request: Request
         リクエスト
     problem_id: str
-        問題の設定の識別子 (置き場の problems の直下のディレクトリの名前)
+        問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
 
     Returns
     ----------
@@ -531,9 +531,9 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     Raises
     ----------
     HTTPException
-        置き場に無い識別子は 404
+        保存場所に無い識別子は 404
     """
-    # 殻で選んだ問題を, 登録したプロジェクトと対応させる
+    # ML-Studio で選んだ問題を, 登録したプロジェクトと対応させる
     registered = {
         project.path: project.id for project in get_store(request).load()
     }
@@ -613,7 +613,7 @@ def load_library(name: str, attribute: str) -> ModuleType:
     name: str
         モジュールの名前 (ml_quest)
     attribute: str
-        使う関数の名前 (古い版で無い場合を見分けるため)
+        使う関数の名前 (古いバージョンで無い場合を見分けるため)
 
     Returns
     ----------
@@ -623,7 +623,7 @@ def load_library(name: str, attribute: str) -> ModuleType:
     Raises
     ----------
     HTTPException
-        入っていない場合と, 使う関数の無い古い版の場合は 501
+        入っていない場合と, 使う関数の無い古いバージョンの場合は 501
     """
     # 入っていなければ入れ方, 古ければ入れ直し方の案内
     label = LIBRARY_NAMES.get(name, name)
@@ -724,7 +724,7 @@ def move_project(
     info: ProjectInfo
         付け替えたプロジェクト
     """
-    # ディレクトリの誤りは 400, ID が無い場合は 404
+    # ディレクトリのエラーは 400, ID が無い場合は 404
     try:
         project = get_store(request).move(project_id, body.path)
     except ValueError as error:
@@ -836,7 +836,7 @@ def get_run(
     detail.path = str(data.run_dir)
 
     # モデルの定義の名前は, プロジェクトの全ての実験の source.yaml だけを
-    # 読んで決定 (写しから起動し直した実験の元を辿るため)
+    # 読んで決定 (コピーから起動し直した実験の元を辿るため)
     project = get_project(request, project_id)
     sources = {
         run_key(run_dir): read_source(run_dir)

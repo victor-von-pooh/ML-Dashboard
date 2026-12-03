@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 // e2e/serve.sh が写し, ML-Quest の表の生成の骨組みと同じ形の評価と見本を
-// e2e/make_tables.py で書いた確かめ用のプロジェクト
+// e2e/make_tables.py で書いた確認用のプロジェクト
 const TABLES_DIR = path.resolve(import.meta.dirname, '.work', 'tables')
 const RUN = 'table/2026-11-22/10-00-00'
 

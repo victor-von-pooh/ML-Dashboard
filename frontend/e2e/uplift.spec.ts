@@ -3,7 +3,7 @@ import path from 'node:path'
 import { expect, test } from '@playwright/test'
 
 // e2e/serve.sh が写し, ML-Quest の効果の見積もりの骨組みと同じ形の評価を
-// e2e/make_uplift.py で書いた確かめ用のプロジェクト (学習率を変えた 2 つの実験)
+// e2e/make_uplift.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const UPLIFT_DIR = path.resolve(import.meta.dirname, '.work', 'uplift')
 const SLOW = 'purchased_uplift/2026-11-25/11-00-00'
 const FAST = 'purchased_uplift/2026-11-25/11-10-00'

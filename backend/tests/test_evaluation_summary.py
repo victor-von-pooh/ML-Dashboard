@@ -218,7 +218,7 @@ def test_guard_kept_and_unknown(
 
 def test_ranking_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の並べるの骨組みの形の評価 (人気順との差) を, 一覧が値と差と
+    ML-Quest のランキングの骨組みの形の評価 (人気順との差) を, 一覧が値と差と
     大きいほど良い向きで返すことを確かめる関数
 
     Parameters
@@ -352,7 +352,7 @@ def test_anomaly_values(client: TestClient, project_dir: Path) -> None:
     None
     """
     # 骨組みの evaluations/anomaly_<分割>.json と同じ列. 向きを書かない古い形
-    # (better 無し) で名前から読む確かめ
+    # (better 無し) で名前から読む確認
     run_dir = project_dir / "outputs" / EVALUATED_RUN
     row = {"rows": 200, "anomalies": 9, "k": 10, "precision_at_k": 0.7,
            "average_precision": 0.741}
@@ -473,7 +473,7 @@ def test_uplift_values(client: TestClient, project_dir: Path) -> None:
 
 def test_price_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の値段を変える判断の骨組みの形の, テスト用の売れた数の誤差と
+    ML-Quest の価格の最適化の骨組みの形の, テスト用の売れた数の誤差と
     見込みの利益の比べを一覧が返し, 書いた向き (better) を使い, better が
     無くても売れた数の誤差を名前から小さいほど良いとし, 利益の差と比と弾力性
     には名前から向きを付けないことと, 検証用の評価を列にしないことを確かめる
@@ -532,7 +532,7 @@ def test_price_values(client: TestClient, project_dir: Path) -> None:
 
 def test_demand_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の時間をまたぐ量の判断の骨組みの形の, テスト用の需要の誤差と
+    ML-Quest の需要の予測と発注の骨組みの形の, テスト用の需要の誤差と
     発注の数の損の比べ (1 行の表) を一覧が返し, 書いた向き (better) を使い,
     水準ごとの分位点の損失 (水準の数の行の表) と検証用の評価を列にしない
     ことと, better が無くても損の差 (order_cost_saving) を名前から小さい
@@ -970,7 +970,7 @@ def test_read_plain_file_swapped(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        pytest が用意する差し替えの道具
+        pytest が用意する差し替えのツール
 
     Returns
     ----------
@@ -1019,7 +1019,7 @@ def test_load_plain_evaluations_dir(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        pytest が用意する差し替えの道具
+        pytest が用意する差し替えのツール
 
     Returns
     ----------
@@ -1109,7 +1109,7 @@ def test_skip_fifo_and_renamed(
     project_dir: Path
         プロジェクトのディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        pytest が用意する差し替えの道具
+        pytest が用意する差し替えのツール
 
     Returns
     ----------
@@ -1221,13 +1221,13 @@ def test_evaluation_problem_reasons(tmp_path: Path) -> None:
         "中の name がファイルの名前と違います"
     )
 
-    # 大文字と小文字を区別しない置き場で name="Metrics" で書き直した場合
-    # (区別する置き場では, 同じファイルを指すハードリンクで作る)
+    # 大文字と小文字を区別しない保存場所で name="Metrics" で書き直した場合
+    # (区別する保存場所では, 同じファイルを指すハードリンクで作る)
     upper = {**data, "name": "Metrics"}
     if not (folder / "Metrics.json").exists():
         os.link(folder / "metrics.json", folder / "Metrics.json")
     assert evaluation_problem(folder, "metrics", upper) is None
-    # 区別する置き場で, 大文字と小文字の違うハードリンクが 2 つ並ぶ場合は
+    # 区別する保存場所で, 大文字と小文字の違うハードリンクが 2 つ並ぶ場合は
     # 同じ名前を 2 回出さない
     if (folder / "Metrics.json").exists() and len(
         list(folder.glob("*.json"))
@@ -1241,7 +1241,7 @@ def test_evaluation_problem_reasons(tmp_path: Path) -> None:
         assert [stem for stem, _ in checked] == ["Metrics"]
 
     # 別のファイルなら, 大文字と小文字だけの違いでも出さない (2 つの
-    # ファイルを置ける, 大文字と小文字を区別する置き場だけ)
+    # ファイルを置ける, 大文字と小文字を区別する保存場所だけ)
     other = tmp_path / "other"
     write_evaluation(other, "metrics", [{"score": 0.1}])
     other_folder = other / "evaluations"

@@ -47,7 +47,7 @@ def test_standalone_checks(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        画面の置き場の差し替え
+        画面の保存場所の差し替え
 
     Returns
     ----------
@@ -66,7 +66,7 @@ def test_standalone_checks(
 
     # 違うトークンは 401, 合うトークンは Cookie を置いて画面へ
     assert client.get("/api/auth?token=x").status_code == 401
-    # GET でない /api/auth もトークンの確かめの対象
+    # GET でない /api/auth もトークンの確認の対象
     assert client.post("/api/auth?token=secret").status_code == 401
     assert client.get("/api/projects").status_code == 401
     moved = client.get("/api/auth?token=secret", follow_redirects=False)
@@ -98,7 +98,7 @@ def test_standalone_checks(
     default = TestClient(create_app(tmp_path / "home2", token="secret"))
     assert default.get("/api/auth?token=secret").status_code == 400
 
-    # 画面の配信と, 無い API と仕様の画面の 404 (根の仕様の画面も出さず,
+    # 画面の配信と, 無い API と仕様の画面の 404 (ルートの仕様の画面も出さず,
     # 画面の中の移動先として index.html)
     assert client.get("/").text == "画面"
     assert client.get("/projects/x").text == "画面"
@@ -161,8 +161,8 @@ def test_empty_token(
 
 def test_create_api_mounted(tmp_path: Path, project_dir: Path) -> None:
     """
-    API だけのアプリを別の頭の下に mount して, 確かめ無しでプロジェクトの
-    登録と実験の一覧が動き, 確かめを持たないことを確かめる関数
+    API だけのアプリを別の頭の下に mount して, 確認無しでプロジェクトの
+    登録と実験の一覧が動き, 確認を持たないことを確かめる関数
 
     Parameters
     ----------
@@ -175,12 +175,14 @@ def test_create_api_mounted(tmp_path: Path, project_dir: Path) -> None:
     ----------
     None
     """
-    # 殻の代わりのアプリ (確かめは殻が持つので, ここでは付けない)
+    # ML-Studio の代わりのアプリ (確認は ML-Studio が持つので, ここでは
+    # 付けない)
     shell = FastAPI()
     shell.mount("/api/train", create_api(tmp_path / "home"))
     client = TestClient(shell)
 
-    # トークン無しで, 別の Origin からの呼び出しも可能 (確かめは殻の役目)
+    # トークン無しで, 別の Origin からの呼び出しも可能 (確認は ML-Studio の
+    # 役目)
     created = client.post(
         "/api/train/projects", json={"path": str(project_dir)},
         headers={"origin": "http://other.example"}
@@ -200,7 +202,7 @@ def test_create_api_mounted(tmp_path: Path, project_dir: Path) -> None:
     for path in ["/auth", "/openapi.json", "/docs", "/redoc"]:
         assert client.get(f"/api/train{path}").status_code == 404, path
 
-    # 2 度目の呼び出しも誤りにならず, 別の置き場の別のアプリ
+    # 2 度目の呼び出しもエラーにならず, 別の保存場所の別のアプリ
     again = TestClient(create_api(tmp_path / "other"))
     assert again.get("/projects").json() == []
 
@@ -209,7 +211,7 @@ def test_create_api_problems_dir(
     tmp_path: Path, project_dir: Path, pathfinder_home: Path
 ) -> None:
     """
-    問題の設定の一覧が, create_api に渡した置き場か, 渡さなければ
+    問題の設定の一覧が, create_api に渡した保存場所か, 渡さなければ
     ML_PATHFINDER_HOME の下を読むことを確かめる関数
 
     Parameters
@@ -219,13 +221,13 @@ def test_create_api_problems_dir(
     project_dir: Path
         プロジェクトのディレクトリ
     pathfinder_home: Path
-        環境変数 ML_PATHFINDER_HOME の置き場
+        環境変数 ML_PATHFINDER_HOME の保存場所
 
     Returns
     ----------
     None
     """
-    # 渡した問題の設定の置き場 (環境変数の置き場とは別) に 1 つの記録
+    # 渡した問題の設定の保存場所 (環境変数の保存場所とは別) に 1 つの記録
     problems_dir = tmp_path / "shared" / "problems"
     path = problems_dir / "churn" / "problem.yaml"
     path.parent.mkdir(parents=True)
@@ -248,7 +250,7 @@ def test_create_api_problems_dir(
     expected = pathfinder_home.resolve() / "problems"
     assert default.get("/problems/projects").json()["root"] == str(expected)
 
-    # 監視する指標と向きも同じ置き場から (ML-Quest が無ければ飛ばす)
+    # 監視する指標と向きも同じ保存場所から (ML-Quest が無ければ飛ばす)
     pytest.importorskip("ml_quest")
     training = client.get("/api/train/problems/training").json()
     assert training["root"] == str(problems_dir)
@@ -256,7 +258,7 @@ def test_create_api_problems_dir(
 
 def test_jobs_mounted_apps(tmp_path: Path, project_dir: Path) -> None:
     """
-    mount の下で学習のジョブが起動して終わり, 同じプロセスの別の置き場の
+    mount の下で学習のジョブが起動して終わり, 同じプロセスの別の保存場所の
     2 つのアプリのジョブの管理がぶつからないことを確かめる関数
 
     Parameters
@@ -270,7 +272,7 @@ def test_jobs_mounted_apps(tmp_path: Path, project_dir: Path) -> None:
     ----------
     None
     """
-    # 同じプロセスに, 置き場の違う 2 つのアプリを別の頭で mount
+    # 同じプロセスに, 保存場所の違う 2 つのアプリを別の頭で mount
     first = create_api(tmp_path / "first")
     second = create_api(tmp_path / "second")
     assert first.state.jobs is not second.state.jobs

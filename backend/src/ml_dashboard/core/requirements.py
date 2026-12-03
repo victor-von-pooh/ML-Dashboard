@@ -21,7 +21,7 @@ from ml_dashboard.core.models import (
 
 # プロジェクトの Python で ML-Found の登録簿を確かめるスクリプト
 # ML-Found の確かめ方は find_spec でモジュールを探すだけなので, Gymnasium
-# などは読み込まない. 学習のスクリプトの出力と混ざらないように印を付けて出力
+# などは読み込まない. 学習のスクリプトの出力と混ざらないように目印を付けて出力
 REPORT_MARK = "ML_DASHBOARD_REQUIREMENTS "
 CHECK_SCRIPT = f"""\
 import json
@@ -37,7 +37,7 @@ print({REPORT_MARK!r} + json.dumps(payload))
 sys.stdout.flush()
 """
 
-# 確かめの待ち時間の上限 (秒. ML-Found と PyTorch の読み込みを含む)
+# 確認の待ち時間の上限 (秒. ML-Found と PyTorch の読み込みを含む)
 CHECK_TIMEOUT = 60
 
 # 確かめた結果を覚えておく時間 (秒)
@@ -59,9 +59,9 @@ class ReportCache:
         self.entries: dict[tuple[str, str], tuple[float, RequirementReport]]
         self.entries = {}
         self.lock = threading.Lock()
-        # 同じ鍵の確かめを 1 つずつにするロック
+        # 同じ鍵の確認を 1 つずつにするロック
         self.key_locks: dict[tuple[str, str], threading.Lock] = {}
-        # Python ごとの, 覚えた結果を捨てた時刻 (それより前に始めた確かめ
+        # Python ごとの, 覚えた結果を捨てた時刻 (それより前に始めた確認
         # の結果は覚えない)
         self.forgotten: dict[str, float] = {}
 
@@ -99,7 +99,7 @@ class ReportCache:
 
     def key_lock(self, key: tuple[str, str]) -> threading.Lock:
         """
-        鍵ごとの確かめのロックを取り出す関数
+        鍵ごとの確認のロックを取り出す関数
 
         Parameters
         ----------
@@ -109,7 +109,7 @@ class ReportCache:
         Returns
         ----------
         lock: threading.Lock
-            同じ鍵の確かめを 1 つずつにするロック
+            同じ鍵の確認を 1 つずつにするロック
         """
         with self.lock:
             lock = self.key_locks.setdefault(key, threading.Lock())
@@ -130,7 +130,7 @@ class ReportCache:
         report: RequirementReport
             確かめた結果
         started: Optional[float] = None
-            確かめを始めた時刻 (time.monotonic). 捨てた時刻より前なら
+            確認を始めた時刻 (time.monotonic). 捨てた時刻より前なら
             覚えない (環境に入れている途中の結果を残さないため)
 
         Returns
@@ -215,7 +215,7 @@ def to_requirement(item: Any) -> Optional[Requirement]:
 
 def parse_output(stdout: str) -> Optional[dict[str, Any]]:
     """
-    確かめのスクリプトの出力から, 目印を付けた行の JSON を取り出す関数
+    確認のスクリプトの出力から, 目印を付けた行の JSON を取り出す関数
 
     Parameters
     ----------
@@ -246,7 +246,7 @@ def to_report(
     python: str, checked_at: str, payload: dict[str, Any]
 ) -> RequirementReport:
     """
-    確かめのスクリプトの結果を, 画面に返す形にする関数
+    確認のスクリプトの結果を, 画面に返す形にする関数
 
     Parameters
     ----------
@@ -262,7 +262,7 @@ def to_report(
     report: RequirementReport
         機能ごとの説明と, 確かめられなかった理由
     """
-    # ML-Found が無いか, describe_requirements を持たない版の場合
+    # ML-Found が無いか, describe_requirements を持たないバージョンの場合
     if payload.get("error") is not None:
         report = RequirementReport(
             python=python, checked_at=checked_at, ml_found=False,
@@ -298,13 +298,13 @@ def to_report(
 
 def stop_group(process: subprocess.Popen[str]) -> None:
     """
-    確かめのプロセスを, 子のプロセスごと止める関数 (待ち切りと, 終わった
+    確認のプロセスを, 子のプロセスごと止める関数 (待ち切りと, 終わった
     後に残った子のプロセスの片付けに使用)
 
     Parameters
     ----------
     process: subprocess.Popen[str]
-        確かめのプロセス (別のグループで起動したもの)
+        確認のプロセス (別のグループで起動したもの)
 
     Returns
     ----------
@@ -365,7 +365,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         )
         return report
 
-    # 印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
+    # 目印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
     payload = parse_output(stdout)
     if payload is None:
         tail = stderr.strip()[-STDERR_CHARS:]
@@ -403,7 +403,7 @@ def check_requirements(
     report: RequirementReport
         機能ごとの説明, 確かめられない場合は理由
     """
-    # 同じプロジェクトの確かめは 1 つずつ. 待つ間に他の要求が確かめた
+    # 同じプロジェクトの確認は 1 つずつ. 待つ間に他の要求が確かめた
     # 結果は, 確かめ直しでもそのまま使用
     key = (python, str(project_dir))
     started = time.monotonic()
@@ -432,14 +432,14 @@ def read_requires(cfg: Any) -> tuple[list[str], Optional[str]]:
     names: list[str]
         機能の名前 (書いた順), 書いていない場合は空
     error: Optional[str]
-        書き方の誤り, 無ければ None
+        書き方のエラー, 無ければ None
     """
     names: list[str] = []
     error = None
     if not isinstance(cfg, (dict, DictConfig)):
         return names, error
 
-    # 値の参照 (${...}) も学習と同じく解決. 解決できない参照は書き方の誤り
+    # 値の参照 (${...}) も学習と同じく解決. 解決できない参照は書き方のエラー
     try:
         value = cfg.get(REQUIRES_KEY)
         if isinstance(value, (DictConfig, ListConfig)):
@@ -542,7 +542,7 @@ def describe_next_step(requirement: Requirement) -> str:
 
 def old_checks(requirement: Requirement) -> list[RequirementCheck]:
     """
-    入っているが版が下限より古い確かめ方を返す関数
+    入っているがバージョンが下限より古い確かめ方を返す関数
 
     Parameters
     ----------
@@ -552,8 +552,9 @@ def old_checks(requirement: Requirement) -> list[RequirementCheck]:
     Returns
     ----------
     checks: list[RequirementCheck]
-        満たしていない (ok が False) で, 入っている版と下限のある確かめ方.
-        版を書かない版の ML-Found の結果では空
+        満たしていない (ok が False) で, 入っているバージョンと
+        下限のある確かめ方. バージョンを書かないバージョンの ML-Found の
+        結果では空
     """
     checks = [
         check for check in requirement.checks
@@ -566,7 +567,7 @@ def old_checks(requirement: Requirement) -> list[RequirementCheck]:
 
 def is_old_version(requirement: Requirement) -> bool:
     """
-    足りない機能が, 入っていないのではなく版が古いだけかを判定する関数
+    足りない機能が, 入っていないのではなくバージョンが古いだけかを判定する関数
 
     Parameters
     ----------
@@ -576,9 +577,10 @@ def is_old_version(requirement: Requirement) -> bool:
     Returns
     ----------
     old: bool
-        足りない機能で, 版の古い確かめ方を入れ替えれば満たせる場合は True.
-        全てが要る (all) 機能は満たしていない確かめ方が全て版の古いもの,
-        どれか 1 つ (any) の機能は版の古いものが 1 つでもある場合
+        足りない機能で, バージョンの古い確かめ方を入れ替えれば満たせる場合は
+        True. 全てが要る (all) 機能は満たしていない確かめ方が全てバージョンの
+        古いもの, どれか 1 つ (any) の機能はバージョンの古いものが 1
+        つでもある場合
     """
     if requirement.available is not False:
         return False
@@ -593,12 +595,12 @@ def is_old_version(requirement: Requirement) -> bool:
 
 def describe_old_version(requirement: Requirement) -> str:
     """
-    版の古い確かめ方の, 入っている版と下限を文にする関数
+    バージョンの古い確かめ方の, 入っているバージョンと下限を文にする関数
 
     Parameters
     ----------
     requirement: Requirement
-        版が古い機能
+        バージョンが古い機能
 
     Returns
     ----------
@@ -616,10 +618,10 @@ def describe_old_version(requirement: Requirement) -> str:
 
 def describe_missing(status: RequiresStatus) -> str:
     """
-    足りない機能を, 起動を止める誤りの文にする関数
+    足りない機能を, 起動を止めるエラーメッセージにする関数
 
-    入っていない機能と版が古い機能は分けて書く (何を直すかを取り違えない
-    ため)
+    入っていない機能とバージョンが古い機能は分けて書く (何を直すかを
+    取り違えないため)
 
     Parameters
     ----------
@@ -629,7 +631,7 @@ def describe_missing(status: RequiresStatus) -> str:
     Returns
     ----------
     message: str
-        足りない機能の名前 (版が古いものは版と下限) と次の一手
+        足りない機能の名前 (バージョンが古いものはバージョンと下限) と次の一手
     """
     absent = [item for item in status.missing if not is_old_version(item)]
     old = [item for item in status.missing if is_old_version(item)]
@@ -696,7 +698,7 @@ def requires_from_text(
 
     ML-Found の config の合わせ方と同じく, experiment に書いた requires が
     default の requires を置き換える. YAML が読めない場合は, 起動の前の
-    確認が誤りを出すので, 何も要らないものとして扱う
+    確認がエラーを出すので, 何も要らないものとして扱う
 
     Parameters
     ----------
@@ -710,7 +712,7 @@ def requires_from_text(
     names: list[str]
         機能の名前
     error: Optional[str]
-        requires の書き方の誤り, 無ければ None
+        requires の書き方のエラー, 無ければ None
     """
     names: list[str] = []
     error = None
@@ -720,7 +722,7 @@ def requires_from_text(
     except Exception:
         return names, error
     # ML-Found と同じく default に重ねる (default の値の参照も解決できる)
-    # 重ねられない形の違いは, 起動の前の確認が誤りを出す
+    # 重ねられない形の違いは, 起動の前の確認がエラーを出す
     try:
         source = OmegaConf.merge(default_cfg, experiment)
     except Exception:

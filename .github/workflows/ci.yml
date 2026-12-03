@@ -82,7 +82,7 @@ jobs:
         working-directory: frontend
       - run: pnpm build
         working-directory: frontend
-      # Playwright のブラウザは版ごとにキャッシュし, 当たった場合は OS の依存だけを入れる
+      # Playwright のブラウザはバージョンごとにキャッシュし, 当たった場合は OS の依存だけを入れる
       - id: playwright-version
         run: echo "version=$(pnpm exec playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
         working-directory: frontend

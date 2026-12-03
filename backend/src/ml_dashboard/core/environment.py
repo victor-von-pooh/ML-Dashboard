@@ -118,7 +118,7 @@ def read_config_path(cfg: Any, key: str, project_dir: Path) -> ConfigPath:
     status: ConfigPath
         書いた値, 辿った先, あるか. 書いていない場合は値が None
     """
-    # 値の参照も学習と同じく解決. 必須の印 (???) は書いていない扱い
+    # 値の参照も学習と同じく解決. 必須の目印 (???) は書いていない扱い
     try:
         value = OmegaConf.select(
             cfg, key, throw_on_resolution_failure=True
@@ -175,7 +175,7 @@ def found_package(project_dir: Path) -> list[str]:
     """
     ML-Found 自身を入れる pip の引数を返す関数
 
-    プロジェクトが ML-Found を submodule で持つ場合は, 固定した版を
+    プロジェクトが ML-Found を submodule で持つ場合は, 固定したバージョンを
     そのまま使うようにそのディレクトリを -e で入れる (ML-Found の README
     の導入と同じ). 無ければ git の main
 
@@ -259,9 +259,9 @@ def install_command(
 
 def reinstall_arguments(project_dir: Path, uv: Optional[str]) -> list[str]:
     """
-    古い版の ML-Found を入れ直す pip の引数を返す関数
+    古いバージョンの ML-Found を入れ直す pip の引数を返す関数
 
-    git の main は版の番号が変わらないので, 入っていても入れ直す. 他の
+    git の main はバージョンの番号が変わらないので, 入っていても入れ直す. 他の
     パッケージは入れ直さない
 
     Parameters
@@ -347,7 +347,7 @@ def read_model_target(
     Returns
     ----------
     target: Optional[ConfigPath]
-        model.spec の場所の確かめ (書いていなければ None)
+        model.spec の場所の確認 (書いていなければ None)
     placeholder: bool
         model.placeholder が true か (model.spec を書いた場合だけ読む)
     """
@@ -373,7 +373,7 @@ def model_target_ready(
     Parameters
     ----------
     target: Optional[ConfigPath]
-        read_model_target が返した model.spec の場所の確かめ
+        read_model_target が返した model.spec の場所の確認
     placeholder: bool
         仮のモデルの目印があるか
 
@@ -402,7 +402,7 @@ def check_readiness(
     project: Project
         登録したプロジェクト
     refresh: bool = False
-        覚えた確かめの結果を使わずに確かめ直す場合は True
+        覚えた確認の結果を使わずに確かめ直す場合は True
 
     Returns
     ----------
@@ -463,7 +463,8 @@ def check_readiness(
         ]
         to_install = [name for name in missing if name in pip_names]
 
-        # 入れた ML-Found の登録簿に無い名前は, 古い版なので確かめられない
+        # 入れた ML-Found の登録簿に無い名前は, 古いバージョンなので
+        # 確かめられない
         outdated = [
             name for name in requires
             if name in kinds and name not in available
@@ -536,7 +537,7 @@ class EnvironmentJobs:
         self.lock = threading.Lock()
 
         # 学習の起動と環境のジョブの開始で共有するロック. 相手が動いて
-        # いないことの確かめと, 始める印か起動を 1 つにまとめ, 入れ違いで
+        # いないことの確認と, 開始の目印か起動を 1 つにまとめ, 入れ違いで
         # 両方が始まらないようにするため
         self.launch_lock = threading.Lock()
 
@@ -648,7 +649,7 @@ class EnvironmentJobs:
         project: Project
             登録したプロジェクト
         commands: list[list[str]]
-            利用者が確かめたコマンド (今の確かめの結果と同じものだけ)
+            利用者が確かめたコマンド (今の確認の結果と同じものだけ)
         training: Optional[Callable[[str], bool]] = None
             プロジェクトの ID から, 学習のジョブが動いているかを返す関数
 
@@ -662,8 +663,8 @@ class EnvironmentJobs:
         RuntimeError
             環境のジョブか学習のジョブが動いている場合
         """
-        # 確かめは時間がかかるので, 学習が動いていないことの確かめと始める
-        # 印だけを, 学習の起動と共有するロックの中で行う
+        # 確認は時間がかかるので, 学習が動いていないことの確認と開始の
+        # 目印だけを, 学習の起動と共有するロックの中で行う
         with self.launch_lock:
             if training is not None and training(project.id):
                 raise RuntimeError(
@@ -744,7 +745,7 @@ class EnvironmentJobs:
             with path.open("ab") as output:
                 output.write(f"{type(error).__name__}: {error}\n".encode())
         finally:
-            # 途中の確かめの結果を捨て, 終わりを記録
+            # 途中の確認の結果を捨て, 終わりを記録
             REPORT_CACHE.forget(python)
             job.status = "succeeded" if succeeded else "failed"
             job.return_code = return_code

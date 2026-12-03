@@ -24,9 +24,9 @@ import { CsvSample } from './CsvSample'
 const MAX_CURVE_SERIES = 8
 
 /**
- * % で書く評価の列の書き方. 効果を見積もるの上位の割合 K (0.3 は上位 30 %) と, 値段を
- * 変える判断の見込みの利益の比 (1.0342 は 103.42 %. 1 に近い値の違いが見えるように小数
- * 第 2 位まで) と変える幅の上限 (0.1 は 10 %), 時間をまたぐ量の判断の発注の数の損の比
+ * % で書く評価の列の書き方. 効果の見積もりの上位の割合 K (0.3 は上位 30 %) と, 価格の
+ * 最適化の見込みの利益の比 (1.0342 は 103.42 %. 1 に近い値の違いが見えるように小数
+ * 第 2 位まで) と変える幅の上限 (0.1 は 10 %), 需要の予測と発注の発注の数の損の比
  * (0.8215 は 82.15 %. 利益の比と同じ桁). 他の列は null
  */
 function percentFormat(evaluation: string, column: string): ((value: number) => string) | null {
@@ -312,7 +312,7 @@ function upliftSettings(config: Record<string, unknown> | null | undefined): {
 }
 
 /**
- * 効果を見積もるの評価の読み方と, 上位の割合 K と配る数の上限 (config の uplift.
+ * 効果の見積もりの評価の読み方と, 上位の割合 K と配る数の上限 (config の uplift.
  * 書いていない項目は出さない)
  */
 function UpliftNote({ config }: { config: Record<string, unknown> | null | undefined }) {
@@ -376,7 +376,7 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
   )
 }
 
-/** config の price の項目 (ML-Quest の値段を変える判断の骨組みの candidates, max_change) */
+/** config の price の項目 (ML-Quest の価格の最適化の骨組みの candidates, max_change) */
 function priceSettings(config: Record<string, unknown> | null | undefined): {
   candidates: number[] | null
   maxChange: number | null
@@ -401,7 +401,7 @@ function priceSettings(config: Record<string, unknown> | null | undefined): {
 }
 
 /**
- * 値段を変える判断の評価の読み方と, 変える割合の候補と値段を変える幅の上限 (config の
+ * 価格の最適化の評価の読み方と, 変える割合の候補と値段を変える幅の上限 (config の
  * price. 書いていない項目と読めない項目は出さない)
  */
 function PriceNote({ config }: { config: Record<string, unknown> | null | undefined }) {
@@ -478,7 +478,7 @@ function isPositive(value: unknown): value is number {
 }
 
 /**
- * config の demand と order の項目 (ML-Quest の時間をまたぐ量の判断の骨組みの
+ * config の demand と order の項目 (ML-Quest の需要の予測と発注の骨組みの
  * demand.levels, order.shortage_cost, order.holding_cost, order.max_order). 読めない
  * 項目は null
  */
@@ -515,7 +515,7 @@ function demandSettings(config: Record<string, unknown> | null | undefined): {
 }
 
 /**
- * 時間をまたぐ量の判断の評価の読み方と, 学んだ水準, 発注に使う水準 τ, 2 つの損と発注の
+ * 需要の予測と発注の評価の読み方と, 学んだ水準, 発注に使う水準 τ, 2 つの損と発注の
  * 数の上限 (config の demand と order. 書いていない項目と読めない項目は出さない)
  */
 function DemandNote({ config }: { config: Record<string, unknown> | null | undefined }) {
@@ -581,7 +581,7 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
   )
 }
 
-// 時間をまたぐ量の判断の骨組みが実験のディレクトリに書く, 商品ごとの発注の数の表
+// 需要の予測と発注の骨組みが実験のディレクトリに書く, 商品ごとの発注の数の表
 const DEMAND_ORDERS_FILE = 'demand_orders.csv'
 
 /** 商品ごとの発注の数の表 (実験の demand_orders.csv. 見本の CSV と同じく先頭の行を表にする) */
@@ -612,9 +612,9 @@ function DemandOrders({ url, file }: { url: string; file: RunFile }) {
 
 /**
  * データ全体の評価 (ML-Found の evaluations/). 守る指標を先頭に (並びはバックエンド).
- * 異常の検知, 効果を見積もる, 値段を変える判断, 時間をまたぐ量の判断の評価を持つ実験は,
+ * 異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注の評価を持つ実験は,
  * 先頭に読み方と, config の K, 件数の上限, 値段の候補と上限, 水準と損と発注の数の上限を
- * 出す. 時間をまたぐ量の判断の実験は, 最後に商品ごとの発注の数の表 (files に
+ * 出す. 需要の予測と発注の実験は, 最後に商品ごとの発注の数の表 (files に
  * demand_orders.csv があれば) を出す
  */
 export function EvaluationsTab({

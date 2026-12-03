@@ -1,9 +1,9 @@
 """
-殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で決める
+ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で決める
 
 登録したプロジェクトを介さず, 問題の設定の記録の場所から読む (登録は利用者が
 押したときだけ行うため). 要否は ML-Quest の `stage_needs` を読むだけで,
-受け持ちから組み立てない
+役割から組み立てない
 """
 
 import importlib
@@ -58,7 +58,7 @@ ID_PATTERN = re.compile(r"[0-9a-f]{12}")
 
 
 class ProblemMissingError(Exception):
-    # 識別子の問題が置き場に無いこと (応答は 404)
+    # 識別子の問題が保存場所に無いこと (応答は 404)
     pass
 
 
@@ -69,33 +69,33 @@ class ProblemBrokenError(Exception):
 
 def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     """
-    置き場の直下の識別子から, 問題の設定を読む関数
+    保存場所の直下の識別子から, 問題の設定を読む関数
 
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
     problem_id: str
         識別子 (12 桁の 16 進)
 
     Returns
     ----------
     problem: dict[str, Any]
-        問題の設定 (版を移さずに読んだ辞書)
+        問題の設定 (バージョンを移さずに読んだ辞書)
 
     Raises
     ----------
     ProblemMissingError
-        形の違う識別子, 置き場の外を指すものと problem.yaml がリンクの
+        形の違う識別子, 保存場所の外を指すものと problem.yaml がリンクの
         もの, 無いもの
     OSError
         読めない場所 (権限など)
     RuntimeError
         循環したリンク
     ProblemBrokenError
-        壊れた, 問題の設定でない, 新しい版の problem.yaml
+        壊れた, 問題の設定でない, 新しいバージョンの problem.yaml
     """
-    # 404 にするのは形の違う識別子, 置き場の外, 無いもの, リンクの
+    # 404 にするのは形の違う識別子, 保存場所の外, 無いもの, リンクの
     # problem.yaml だけ (読めない場所 (OSError, RuntimeError) は上へ)
     missing = ProblemMissingError("問題が見つかりません")
     if not ID_PATTERN.fullmatch(problem_id):
@@ -107,7 +107,7 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     ):
         raise missing
 
-    # 中身の誤りだけの理由化
+    # 中身のエラーだけの理由化
     try:
         text = path.read_text(encoding="utf-8")
         problem = yaml.safe_load(text)
@@ -147,7 +147,7 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
     Raises
     ----------
     ProblemBrokenError
-        版を読めない問題 (stage_needs の ValueError)
+        バージョンを読めない問題 (stage_needs の ValueError)
     """
     # 決められない場合は要る物 (進める物を隠さないため)
     needs = {"data": True, "model": True, "train": True}
@@ -398,7 +398,7 @@ def stale_progress(
             state="none", summary="完了した実験がまだありません"
         )
 
-    # 比べる物ごとの, 同じか違うか比べられないか (印が無い物は比べない)
+    # 比べるものごとの, 同じか違うか比べられないか (目印が無いものは比べない)
     same = compare_marks(read_source(run_dir), place, cfg, needs)
 
     # 変わった物のうち最も前の段階 (データセットが変われば data)
@@ -415,7 +415,7 @@ def stale_progress(
             "(学習し直してください)"
         )
 
-    # 印が無くて新しさが分からない物 (config に書いた物だけ)
+    # 目印が無くて新しさが分からないもの (config に書いたものだけ)
     names = {"data": "データセット", "model": "モデルの定義"}
     unknown = [names[key] for key, value in same.items() if value is None]
     summary = "完了した実験があります"
@@ -428,7 +428,7 @@ def stale_progress(
 @dataclass
 class PlaceJobs:
     # 学習のプロジェクトの場所を登録したプロジェクトのジョブの様子 (1 度の
-    # 走査で求める). 実行中か後の処理中のジョブがあるか, 最も新しく起動
+    # 走査で求める). 実行中か終了処理中のジョブがあるか, 最も新しく起動
     # したジョブ, その実験のディレクトリ (無いか辿れなければ None)
     running: bool = False
     latest: Optional[Job] = None
@@ -543,7 +543,7 @@ def touched_after(
     if ended is None:
         return False
 
-    # 実験の前に止まる誤りは config の書き方が多いので config も見る
+    # 実験の前に止まるエラーは config の書き方が多いので config も見る
     files = [place / DEFAULT_CONFIG]
     if needs["data"]:
         dataset = read_config_path(cfg, DATASET_KEY, place)
@@ -567,7 +567,7 @@ def failure_step(
     jobs: PlaceJobs, place: Path, cfg: Any, needs: dict[str, bool]
 ) -> Optional[NextStep]:
     """
-    最も新しいジョブが失敗し, その後に直していなければ, 誤りを確かめる
+    最も新しいジョブが失敗し, その後に直していなければ, エラーを確かめる
     次の 1 手を返す関数
 
     Parameters
@@ -593,7 +593,7 @@ def failure_step(
         return None
     lead = "前の学習が失敗しました. "
 
-    # 実験があれば stale と同じ印で比べ, 変わっていれば直した物とする
+    # 実験があれば stale と同じ目印で比べ, 変わっていれば直したものとする
     if jobs.run_dir is not None and latest.run_id:
         same = compare_marks(read_source(jobs.run_dir), place, cfg, needs)
         if False in same.values():
@@ -662,12 +662,12 @@ def next_step(
             path=path
         )
 
-    # 最も新しいジョブが失敗していれば, 誤りを確かめられる画面へ. 起動
-    # し直すだけでは同じ誤りで止まるため
+    # 最も新しいジョブが失敗していれば, エラーを確かめられる画面へ. 起動
+    # し直すだけでは同じエラーで止まるため
     if failure is not None:
         return failure
 
-    # 起動の画面 (今の config. 実験の設定の写しで起動し直さない). label
+    # 起動の画面 (今の config. 実験の設定のコピーで起動し直さない). label
     # は起動の画面のボタンの文と同じ (学習し直すときも同じボタンを押す)
     if progress.state == "none":
         return NextStep(
@@ -705,8 +705,9 @@ def red_step(
         登録していなければ path は None (選んだ問題の欄が登録して移る).
         赤でなければ None
     """
-    # 判定の数の評価だけの読み込み (殻が何度も読み直す GET を軽く保つため).
-    # 判定は補助の情報なので, 読めなければ進みの応答を止めずに無いものとする
+    # 判定の数の評価だけの読み込み (ML-Studio が何度も読み直す GET を
+    # 軽く保つため). 判定は補助の情報なので, 読めなければ進みの応答を止めずに
+    # 無いものとする
     found = latest_completed_run(place)
     if found is None:
         return None

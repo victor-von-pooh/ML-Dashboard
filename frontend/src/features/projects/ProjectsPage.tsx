@@ -114,10 +114,10 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
 export function ProjectsPage() {
   const projects = useProjects()
   const [open, setOpen] = useState(false)
-  // 殻で選んだ問題 (記録したプロジェクトを開けるなら, 一覧をそれに絞る)
+  // ML-Studio で選んだ問題 (記録したプロジェクトを開けるなら, 一覧をそれに絞る)
   const { project: problemId } = useStage()
   const problem = useProblemProject(problemId)
-  // 絞りを外したか (殻が選び直したら, また絞る)
+  // 絞りを外したか (ML-Studio が選び直したら, また絞る)
   const [showAll, setShowAll] = useState(false)
   const [seenProblem, setSeenProblem] = useState(problemId)
   if (seenProblem !== problemId) {

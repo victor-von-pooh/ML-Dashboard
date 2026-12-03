@@ -32,14 +32,14 @@ const GUARD_STYLE: Record<GuardCheck['state'], { icon: LucideIcon; className: st
   unknown: { icon: ShieldQuestionMark, className: 'text-ink-2 bg-surface-2' },
 }
 
-// 印の説明を開いたことを他の印に知らせる (開いている説明を 1 つにするため)
+// 状態の表示の説明を開いたことを他の状態の表示に知らせる (開いている説明を 1 つにするため)
 const GUARD_OPEN_EVENT = 'guard-badge-open'
 
 // 説明の幅 (px. 画面の端からはみ出さない位置にするため)
 const DETAIL_WIDTH = 288
 
 /**
- * フォーカスの行き先が印の外か. 行き先が無いか, 印を包む要素 (説明の文を押したとき)
+ * フォーカスの行き先が状態の表示の外か. 行き先が無いか, 状態の表示を包む要素 (説明の文を押したとき)
  * なら外としない
  */
 function leftBadge(wrapper: HTMLElement | null, next: Node | null): boolean {
@@ -48,8 +48,8 @@ function leftBadge(wrapper: HTMLElement | null, next: Node | null): boolean {
 }
 
 /**
- * 守る指標の印. 色だけに頼らずアイコンと文字も付ける. 押すと (キーボードとタッチでも)
- * 落ちた指標と判断できなかった理由の説明が印の下に浮いて開く (表の形を変えないため)
+ * 守る指標の状態の表示. 色だけに頼らずアイコンと文字も付ける. 押すと (キーボードとタッチでも)
+ * 落ちた指標と判断できなかった理由の説明が状態の表示の下に浮いて開く (表の形を変えないため)
  */
 export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) {
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null)
@@ -58,8 +58,8 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
   const button = useRef<HTMLButtonElement>(null)
   const detail = useRef<HTMLSpanElement>(null)
   const detailId = useStableId('guard-detail')
-  // 印の下 (窓の下端で足りなければ上) に, 画面の端からはみ出さないように置く.
-  // 印が横に流れる表や画面の見える範囲から外れたら閉じる (別の列の上に浮かないため)
+  // 状態の表示の下 (窓の下端で足りなければ上) に, 画面の端からはみ出さないように置く.
+  // 状態の表示が横に流れる表や画面の見える範囲から外れたら閉じる (別の列の上に浮かないため)
   const place = useCallback(() => {
     const element = button.current
     if (!element) return
@@ -100,13 +100,13 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
     observer.observe(main.firstElementChild ?? main)
     return () => observer.disconnect()
   }, [open, place])
-  // 開いている間は, 外を押す, Esc, 他の印を開く, 印の外へフォーカスが移ると閉じ,
+  // 開いている間は, 外を押す, Esc, 他の状態の表示を開く, 状態の表示の外へフォーカスが移ると閉じ,
   // 流すか窓の大きさを変えると置き直す
   useEffect(() => {
     if (!open) return
     const close = () => setPosition(null)
-    // 説明の文を押してフォーカスが印を包む要素に移った後に Tab で移る場合は,
-    // 印の blur が起きないので, 行き先で確かめる
+    // 説明の文を押してフォーカスが状態の表示を包む要素に移った後に Tab で移る場合は,
+    // 状態の表示の blur が起きないので, 行き先で確かめる
     const onFocusIn = (event: globalThis.FocusEvent) => {
       if (leftBadge(wrapper.current, event.target as Node | null)) close()
     }
@@ -114,7 +114,7 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
       if (!wrapper.current?.contains(event.target as Node)) close()
     }
     const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      // 殻の上の帯など, 部品の外で押した Esc では閉じない
+      // ML-Studio の上部のバーなど, 部品の外で押した Esc では閉じない
       if (event.key === 'Escape' && !outsideStage(event.target)) close()
     }
     const onOther = (event: Event) => {
@@ -145,8 +145,8 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
     place()
     document.dispatchEvent(new CustomEvent(GUARD_OPEN_EVENT, { detail: detailId }))
   }
-  // Tab などで印から離れたら閉じる (説明の文を選ぶために押して, 行き先が無いか
-  // 印を包む要素になる場合は閉じない)
+  // Tab などで状態の表示から離れたら閉じる (説明の文を選ぶために押して, 行き先が無いか
+  // 状態の表示を包む要素になる場合は閉じない)
   const onBlur = (event: FocusEvent<HTMLSpanElement>) => {
     if (leftBadge(wrapper.current, event.relatedTarget as Node | null)) setPosition(null)
   }

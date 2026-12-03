@@ -1,10 +1,10 @@
 import os
 from pathlib import Path
 
-# ダッシュボードのデータの置き場を変える環境変数
+# ダッシュボードのデータの保存場所を変える環境変数
 HOME_ENV = "ML_DASHBOARD_HOME"
 
-# ML-Pathfinder の置き場を変える環境変数 (ML-Pathfinder と同じ名前)
+# ML-Pathfinder の保存場所を変える環境変数 (ML-Pathfinder と同じ名前)
 PATHFINDER_HOME_ENV = "ML_PATHFINDER_HOME"
 
 
@@ -42,7 +42,7 @@ def get_problems_dir() -> Path:
     Returns
     ----------
     problems_dir: Path
-        ML-Pathfinder の置き場の problems (無いこともある)
+        ML-Pathfinder の保存場所の problems (無いこともある)
     """
     # ML-Pathfinder と同じ決め方 (環境変数か, ホームの下)
     value = os.environ.get(PATHFINDER_HOME_ENV)

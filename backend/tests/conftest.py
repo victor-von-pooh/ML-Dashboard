@@ -134,10 +134,10 @@ def project_dir(tmp_path: Path) -> Path:
 @pytest.fixture(autouse=True)
 def pathfinder_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
-    ML-Pathfinder の置き場を一時ディレクトリにする関数
+    ML-Pathfinder の保存場所を一時ディレクトリにする関数
 
-    アプリは作ったときに問題の設定の置き場を決めるので, アプリを作る
-    fixture より先に環境変数を置く (手元の置き場を読まないためにも)
+    アプリは作ったときに問題の設定の保存場所を決めるので, アプリを作る
+    fixture より先に環境変数を置く (手元の保存場所を読まないためにも)
 
     Parameters
     ----------
@@ -160,7 +160,7 @@ def pathfinder_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 @pytest.fixture
 def client(tmp_path: Path) -> TestClient:
     """
-    一時ディレクトリをデータの置き場にしたアプリのクライアントを作る関数
+    一時ディレクトリをデータの保存場所にしたアプリのクライアントを作る関数
 
     Parameters
     ----------

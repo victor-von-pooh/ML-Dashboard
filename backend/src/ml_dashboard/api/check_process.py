@@ -8,7 +8,7 @@ from typing import Any, Optional
 
 from ml_dashboard.core.requirements import stop_group
 
-# 確かめのプロセスを待つ秒数 (自作のクラスの読み込みが止まった場合の上限)
+# 確認のプロセスを待つ秒数 (自作のクラスの読み込みが止まった場合の上限)
 CHECK_TIMEOUT = 120
 
 # 結果を返さずに終わった場合に, 理由に添える標準エラー出力の文字数
@@ -53,7 +53,7 @@ def describe_exception(error: BaseException) -> dict[str, Any]:
     Parameters
     ----------
     error: BaseException
-        確かめのエラー
+        確認のエラー
 
     Returns
     ----------
@@ -100,7 +100,7 @@ def run_check_process(
     project_dir: Path, default_path: Path, path: Path
 ) -> tuple[list[str], list[str], Optional[str]]:
     """
-    自作のクラスを読む確かめを, プロジェクトのディレクトリで別のプロセスと
+    自作のクラスを読む確認を, プロジェクトのディレクトリで別のプロセスと
     して行う関数
 
     学習のスクリプトと同じく, プロジェクトのディレクトリを sys.path の
@@ -122,7 +122,7 @@ def run_check_process(
     notes: list[str]
         お知らせ
     value_error: Optional[str]
-        引数の値の誤り, 無ければ None
+        引数の値のエラー, 無ければ None
     """
     # 結果と標準エラー出力は一時ファイルで受け取り (自作のモジュールの print
     # と分け, 標準エラー出力を受け継いだ孫のプロセスの終わりを待たないため)
@@ -184,7 +184,7 @@ def run_check_process(
 
 def main() -> None:
     """
-    確かめのプロセスの本体の関数 (引数は default, experiment, 結果のパスと
+    確認のプロセスの本体の関数 (引数は default, experiment, 結果のパスと
     プロジェクトのディレクトリ)
 
     Parameters
@@ -195,7 +195,7 @@ def main() -> None:
     ----------
     None
     """
-    # ダッシュボードの確かめと同じ関数で, 読み込みから確かめまでを実行
+    # ダッシュボードの確認と同じ関数で, 読み込みから確かめまでを実行
     from ml_dashboard.api.jobs import check_loaded
     from ml_dashboard.core.loader import import_ml_found
 

@@ -71,7 +71,7 @@ describe('nextStage', () => {
       finishing: true,
       halted: false,
     })
-    // ジョブの一覧を読む前は, 案内も後の処理の途中も出さない
+    // ジョブの一覧を読む前は, 案内も終了処理の途中も出さない
     expect(nextStage({ ...run, job: null })).toEqual({
       show: false,
       hasBundle: false,
@@ -86,7 +86,7 @@ describe('nextStage', () => {
       finishing: false,
       halted: false,
     })
-    // 学習中の実験は, ジョブが動いていても後の処理の途中ではない
+    // 学習中の実験は, ジョブが動いていても終了処理の途中ではない
     expect(nextStage({ ...run, status: 'running', job: 'running' }).finishing).toBe(false)
   })
   it('終了処理で失敗したか止めたジョブの実験には出さず, 止まったこととする', () => {

@@ -67,8 +67,8 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     }
   }
   if (readiness.missing.length > 0) {
-    // 版が古い機能は入っている版と下限を添えて, 入っていない機能と分ける
-    // (古い版のダッシュボードの応答に old_versions が無くても読む)
+    // バージョンが古い機能は入っているバージョンと下限を添えて, 入っていない機能と分ける
+    // (古いバージョンのダッシュボードの応答に old_versions が無くても読む)
     const old = readiness.old_versions ?? {}
     const absent = readiness.missing.filter((name) => !(name in old))
     const stale = readiness.missing

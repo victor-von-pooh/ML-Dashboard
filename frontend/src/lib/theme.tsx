@@ -8,9 +8,9 @@ function currentTheme(): Theme {
 }
 
 /**
- * 明暗を html のクラス `dark` と localStorage の `theme` で持つ
+ * ライトモードとダークモードを html のクラス `dark` と localStorage の `theme` で持つ
  *
- * readOnly (殻の下) では書き換えず, html のクラスの変化を見て読み直す (殻の切り替えが,
+ * readOnly (ML-Studio に載せたとき) では書き換えず, html のクラスの変化を見て読み直す (ML-Studio の切り替えが,
  * 色の変数を読んで描くグラフなどにも効くように)
  */
 export function ThemeProvider({
@@ -28,7 +28,7 @@ export function ThemeProvider({
     document.documentElement.classList.toggle('dark', theme === 'dark')
   }, [theme, readOnly])
 
-  // 殻の下では, 殻が html のクラスを替えたら読み直す
+  // ML-Studio に載せたときは, ML-Studio が html のクラスを替えたら読み直す
   useEffect(() => {
     if (!readOnly) return
     const observer = new MutationObserver(() => setTheme(currentTheme()))

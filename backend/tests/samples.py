@@ -2,7 +2,7 @@
 テストが土台にする ML-Quest の見本の名前
 
 見本の名前は ML-Quest が決めるので, 名前を写さず, 問題の設定の答え
-(作り方と受け持ち, タスク) で選ぶ (ML-Quest の find_example).
+(作り方と役割, タスク) で選ぶ (ML-Quest の find_example).
 見本の名前を変えても, 取り込みのたびにテストが落ちないため
 """
 from ml_quest import find_example

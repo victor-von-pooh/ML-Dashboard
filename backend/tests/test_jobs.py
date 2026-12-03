@@ -180,7 +180,7 @@ def test_job_lifecycle(
     project_dir: Path
         プロジェクトのディレクトリ
     pathfinder_home: Path
-        ML-Pathfinder の置き場
+        ML-Pathfinder の保存場所
 
     Returns
     ----------
@@ -201,7 +201,7 @@ def test_job_lifecycle(
         )
         os.utime(folder / "problem.yaml", (stamp, stamp))
 
-    # 存在しないスクリプトと, 誤りのある config は起動前に拒否
+    # 存在しないスクリプトと, エラーのある config は起動前に拒否
     bad_script = client.post(
         f"/api/projects/{project_id}/jobs", json={"script": "other.py"}
     )
@@ -224,7 +224,8 @@ def test_job_lifecycle(
     job = wait_for(client, job_id, "run_id", ...)
     assert job["run"]["status"] == "running"
     assert job["progress"]["batch"] == 3
-    # 段階を書かない前の版の progress.json は, バッチを回している間と読む
+    # 段階を書かない前のバージョンの progress.json は, バッチを回している間と
+    # 読む
     assert job["progress"]["stage"] == "batches"
     assert job["project_name"] == "demo_task"
     assert job["state"] == "running"
@@ -260,7 +261,7 @@ def test_job_running_after_fit(
     fit の後の推論の一式の書き出しの間, ジョブが動いたままであることを
     確かめる関数
 
-    画面はジョブの status と実験の状態を合わせて, この間を「後の処理中」
+    画面はジョブの status と実験の状態を合わせて, この間を「終了処理中」
     とし, プロセスが終わるまで「完了」を出さない
 
     Parameters
@@ -305,7 +306,7 @@ def test_force_stop_after_fit_restarted(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    起動し直した後は, 後の処理の途中のジョブに, 同じプロセスと確かめられた
+    起動し直した後は, 終了処理の途中のジョブに, 同じプロセスと確かめられた
     場合だけ割り込むことを確かめる関数
 
     run.json が完了の後は run.json だけでは pid の使い回しと見分けられない
@@ -319,7 +320,7 @@ def test_force_stop_after_fit_restarted(
     project_dir: Path
         プロジェクトのディレクトリ
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (client のデータの置き場の親)
+        pytest が用意する一時ディレクトリ (client のデータの保存場所の親)
     monkeypatch: pytest.MonkeyPatch
         pytest の差し替え
 
@@ -338,7 +339,7 @@ def test_force_stop_after_fit_restarted(
     # 起動したアプリからは割り込める
     assert job["attached"] is True
 
-    # 同じ置き場の新しいアプリ (起動したプロセスを持たない)
+    # 同じ保存場所の新しいアプリ (起動したプロセスを持たない)
     restarted = TestClient(
         create_app(
             tmp_path / "home", token="test-token",
@@ -460,7 +461,7 @@ def test_reused_pid_after_restart(
                 assert core_jobs.same_process(job) is same
 
         # 確かめられない場合 (起動の時刻を読めない, 時刻の無い記録) は今の
-        # 振る舞い. 実行中の run.json なら割り込み, 後の処理中なら割り込まない
+        # 振る舞い. 実行中の run.json なら割り込み, 終了処理中なら割り込まない
         # (一度も使い回しと読んでいないジョブ)
         monkeypatch.setattr(core_jobs, "process_started", lambda pid: None)
         unknown = job_at(earlier.isoformat(timespec="seconds"))
@@ -673,7 +674,7 @@ def test_stalled_run_with_reused_pid(
         process.wait()
 
 
-# ML-Found の本物の心拍 (PostHeartbeat) を書く学習の後の処理の代わりの
+# ML-Found の本物の心拍 (PostHeartbeat) を書く学習の終了処理の代わりの
 # スクリプト. 引数は実験のディレクトリ, 書き直す間隔, 心拍の扱い (none は
 # 書かない, end は書いてすぐ終える, それ以外は書き続ける)
 POST_HEARTBEAT = '''\
@@ -727,7 +728,7 @@ def test_post_heartbeat_without_start_time(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    起動し直した後, 起動の時刻を読めない学習の後の処理中 (run.json が完了)
+    起動し直した後, 起動の時刻を読めない学習の終了処理中 (run.json が完了)
     のジョブを, ML-Found の心拍が止まるか終えたときに終わったものにし,
     心拍が続くジョブと心拍の無いジョブは動いたままにし, どの場合も
     シグナルを送らないことを確かめる関数
@@ -785,7 +786,7 @@ def test_post_heartbeat_without_start_time(
     def post(name: str, mode: str, state: str = "completed") -> tuple[
         core_jobs.Job, Path
     ]:
-        # 心拍を書く後の処理のプロセスと, その実験と, 起動し直した後の記録
+        # 心拍を書く終了処理のプロセスと, その実験と, 起動し直した後の記録
         run_dir = make_run()
         process = subprocess.Popen(
             [sys.executable, str(script), str(run_dir), "0.2", mode],
@@ -813,7 +814,7 @@ def test_post_heartbeat_without_start_time(
             assert manager.poll(legacy, legacy_dir, project) == (False, None)
         assert legacy.id not in manager.beats
 
-        # 終えた心拍 (ended) は, 後の処理を終えたので終わったものにする
+        # 終えた心拍 (ended) は, 終了処理を終えたので終わったものにする
         ended, ended_dir = post("ended", "end")
         read_beat(ended_dir, "ended")
         assert manager.poll(ended, ended_dir, project) == (True, None)
@@ -835,7 +836,7 @@ def test_post_heartbeat_without_start_time(
         assert manager.poll(ended, ended_dir) == (False, None)
 
         # 同じプロセスが次の実験を始めた (前の心拍が ended になる) 場合は,
-        # 新しい実験が学習中か後の処理中の間は動いたまま
+        # 新しい実験が学習中か終了処理中の間は動いたまま
         following = make_run()
         same_host = {"pid": ended.pid, "hostname": socket.gethostname()}
         (following / "run.json").write_text(
@@ -860,7 +861,7 @@ def test_post_heartbeat_without_start_time(
                 (following / name).write_text(
                     json.dumps({**data, **same_host})
                 )
-        # 新しい実験も後の処理を終えれば終わったものにする
+        # 新しい実験も終了処理を終えれば終わったものにする
         (following / "heartbeat.json").write_text(json.dumps({
             **heartbeat, **same_host, "state": "ended"
         }))
@@ -899,8 +900,9 @@ def test_post_heartbeat_without_start_time(
         assert core_jobs.post_end(stale) == datetime(2026, 11, 1, 0, 0, 30)
         shutil.rmtree(stale)
 
-        # 学習のプロセスの時刻帯 (UTC) がダッシュボード (東京) と違っても,
-        # 名前と ended_at を学習のプロセスの壁時計のまま比べて動いたまま
+        # 学習のプロセスのタイムゾーン (UTC) がダッシュボード (東京) と
+        # 違っても, 名前と ended_at を学習のプロセスの壁時計のまま比べて動いた
+        # まま
         utc = datetime.now(UTC).replace(microsecond=0)
         (ended_dir / "heartbeat.json").write_text(json.dumps({
             **heartbeat, "ended_at": utc.isoformat()
@@ -934,7 +936,7 @@ def test_post_heartbeat_without_start_time(
             )
             assert manager.poll(ended, ended_dir, project) == (False, None)
 
-        # 心拍が続く後の処理は, 単調な時計で何時間たっても動いたまま
+        # 心拍が続く終了処理は, 単調な時計で何時間たっても動いたまま
         # (読み直すたびに連番が変わる)
         live, live_dir = post("live", "run")
         read_beat(live_dir, "running")
@@ -951,7 +953,7 @@ def test_post_heartbeat_without_start_time(
         read_beat(stopped_dir, "ended")
         assert manager.poll(stopped, stopped_dir, project) == (True, None)
 
-        # 一覧の読み直しの形 (保存したジョブ) で, 心拍が止まった後の処理
+        # 一覧の読み直しの形 (保存したジョブ) で, 心拍が止まった終了処理
         stored, stored_dir = post("stored", "run")
         manager.job_dir(stored.id).mkdir(parents=True)
         manager.save(stored)
@@ -1015,7 +1017,7 @@ def test_force_stop_reused_pid(
     project_dir: Path
         プロジェクトのディレクトリ
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (client のデータの置き場の親)
+        pytest が用意する一時ディレクトリ (client のデータの保存場所の親)
     monkeypatch: pytest.MonkeyPatch
         pytest の差し替え
 
@@ -1032,7 +1034,7 @@ def test_force_stop_reused_pid(
     job = wait_for(client, job_id, "run_id", ...)
     assert job["run"]["status"] == "completed"
 
-    # 同じ置き場の新しいアプリで, pid のプロセスが 1 時間後に始まったと読む
+    # 同じ保存場所の新しいアプリで, pid のプロセスが 1 時間後に始まったと読む
     restarted = TestClient(
         create_app(
             tmp_path / "home", token="test-token",
@@ -1126,7 +1128,7 @@ def test_force_stop_once_reused_pid(
             manager.save(job)
 
         def restart() -> core_jobs.JobManager:
-            # 同じ置き場の新しい JobManager (メモリに覚えたものは無い)
+            # 同じ保存場所の新しい JobManager (メモリに覚えたものは無い)
             fresh = core_jobs.JobManager(tmp_path)
             monkeypatch.setattr(
                 fresh, "find_run", lambda job, project: run_dir
@@ -1150,8 +1152,8 @@ def test_force_stop_once_reused_pid(
         loaded = manager.load(reused_id)
         assert loaded is not None and loaded.pid_reused
 
-        # 画面の割り込めるか (attached) は, ロックの外で印を書き換えず,
-        # 保存した印と今の起動の時刻の読みから owns と同じ結論を出す
+        # 画面の割り込めるか (attached) は, ロックの外で目印を書き換えず,
+        # 保存した目印と今の起動の時刻の読みから owns と同じ結論を出す
         for name, value in (
             ("resolve_run_dir", lambda dirs, run_id: run_dir),
             ("summarize_run", lambda root, path: None),
@@ -1340,7 +1342,7 @@ def test_force_stop(client: TestClient, project_dir: Path) -> None:
     assert traversal.status_code == 404
 
 
-# 短い眠りを繰り返す学習の代わり (起動の印は作らない). 1 回の長い
+# 短い眠りを繰り返す学習の代わり (起動の目印は作らない). 1 回の長い
 # time.sleep は, 眠りに入る直前に届いた割り込みを眠りの終わりまで扱わない
 # ため
 SLEEP_LOOP = (
@@ -1349,7 +1351,7 @@ SLEEP_LOOP = (
 )
 
 # 1 回目の割り込みを消えたものとして飲み込み, 2 回目から Ctrl-C と同じく
-# 止まる学習の代わり (飲み込んだ印と起動の印を作る)
+# 止まる学習の代わり (飲み込んだ目印と起動の目印を作る)
 SWALLOW_FIRST = (
     "import signal, time\nfrom pathlib import Path\n"
     "def swallow(number, frame):\n"
@@ -1459,7 +1461,7 @@ def record_resends(
     manager: core_jobs.JobManager, monkeypatch: pytest.MonkeyPatch
 ) -> list[tuple[str, bool]]:
     """
-    送り直しの確かめの結果を記録するように差し替える関数
+    送り直しの確認の結果を記録するように差し替える関数
 
     Parameters
     ----------
@@ -1471,7 +1473,7 @@ def record_resends(
     Returns
     ----------
     results: list[tuple[str, bool]]
-        確かめを終えた順の (ジョブの ID, 送り直したか)
+        確認を終えた順の (ジョブの ID, 送り直したか)
     """
     results: list[tuple[str, bool]] = []
     original = manager.resend_interrupt
@@ -1490,14 +1492,14 @@ def wait_resend_checked(
     manager: core_jobs.JobManager, results: list[tuple[str, bool]]
 ) -> None:
     """
-    覚えた SIGINT が無くなり, 送り直しの確かめを終えるまで待つ関数
+    覚えた SIGINT が無くなり, 送り直しの確認を終えるまで待つ関数
 
     Parameters
     ----------
     manager: core_jobs.JobManager
         ジョブの管理
     results: list[tuple[str, bool]]
-        record_resends が記録する確かめの結果
+        record_resends が記録する確認の結果
 
     Returns
     ----------
@@ -1544,7 +1546,7 @@ def test_no_resend_while_stopping(
     job_id = created.json()["id"]
     wait_started(project_dir / "started")
 
-    # 送り直しの確かめを終えるまで待ち, 送らなかったことと受けた回数の確認
+    # 送り直しの確認を終えるまで待ち, 送らなかったことと受けた回数の確認
     # (実験の中断で止まり始めたと読む)
     client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
     assert job_id in manager.interrupts
@@ -1809,7 +1811,7 @@ def test_rerun_only_finished_jobs(
     client.post(f"/api/jobs/{again.json()['id']}/stop", json={"force": False})
     wait_for(client, again.json()["id"], "status", "finished")
 
-    # 学習の後の処理中 (finishing) は断り, 完了 (completed) の後は起動できる
+    # 学習の終了処理中 (finishing) は断り, 完了 (completed) の後は起動できる
     # 実験の場所は秒までの時刻なので, 前の実験とぶつからないよう秒を変える
     time.sleep(1.1)
     (project_dir / "train.py").write_text(BUNDLE_TRAIN)
@@ -1866,7 +1868,7 @@ def test_registry_and_required_params(
     )
     assert any(param["name"] == "lr" for param in adam["params"])
 
-    # スクリプトが補う可能性がある必須の引数の不足は注意, 名前の誤りはエラー
+    # スクリプトが補う可能性がある必須の引数の不足は注意, 名前のエラーはエラー
     project_id = register(client, project_dir)
     url = f"/api/projects/{project_id}/validate"
     missing = client.post(
@@ -1990,7 +1992,7 @@ def test_validate_same_module_names(
         if not ok:
             assert "lr は 0.5 以上" in result["error"]
 
-    # 見つからないクラスの誤りは, 書いた名前のまま表示
+    # 見つからないクラスのエラーは, 書いた名前のまま表示
     missing = client.post(
         f"/api/projects/{loose_id}/validate",
         json={"text": "optimizer:\n  name: same_optim.Missing\n"}
@@ -2003,7 +2005,7 @@ def test_validate_keeps_import_state(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    確かめの後に sys.path と sys.modules が元のままであることを確かめる関数
+    確認の後に sys.path と sys.modules が元のままであることを確かめる関数
 
     Parameters
     ----------
@@ -2021,7 +2023,7 @@ def test_validate_keeps_import_state(
     url = f"/api/projects/{project_id}/validate"
     text = "optimizer:\n  name: same_optim.Mine\n  params:\n    lr: 0.2\n"
 
-    # 初めの確かめで ML-Found と PyTorch を読んでから, 前後を比較
+    # 初めの確認で ML-Found と PyTorch を読んでから, 前後を比較
     assert client.post(url, json={"text": text}).json()["ok"] is True
     path, modules = list(sys.path), set(sys.modules)
     finders = list(sys.meta_path)
@@ -2038,7 +2040,7 @@ def test_validate_custom_scheduler_and_named(
 ) -> None:
     """
     自作の Scheduler と名前付きの Optimizer の自作のクラスも, プロジェクトの
-    モジュールで確かめ, 誤りに書いた名前と Optimizer の名前を付けることを
+    モジュールで確かめ, エラーに書いた名前と Optimizer の名前を付けることを
     確かめる関数
 
     Parameters
@@ -2056,7 +2058,7 @@ def test_validate_custom_scheduler_and_named(
     project_id = register(client, project_dir)
     url = f"/api/projects/{project_id}/validate"
 
-    # 自作の Scheduler の値の誤り (下限はプロジェクトのモジュールのもの)
+    # 自作の Scheduler の値のエラー (下限はプロジェクトのモジュールのもの)
     text = (
         "scheduler:\n  name: same_optim.Sched\n  params:\n"
         "    gamma: 0.1\n"
@@ -2067,7 +2069,7 @@ def test_validate_custom_scheduler_and_named(
     ok = text.replace("0.1", "0.9")
     assert client.post(url, json={"text": ok}).json()["ok"] is True
 
-    # 名前付きの Optimizer は, 名前を付けた誤り
+    # 名前付きの Optimizer は, 名前を付けたエラー
     with (project_dir / "configs" / "default" / "train.yaml").open("a") as f:
         f.write("optimizers:\n  main:\n    name: Adam\n    modules: [net]\n")
     text = (
@@ -2092,7 +2094,7 @@ def test_validate_resolves_like_training(
     自作のクラスのモジュールを, 学習と同じ探し方で読むことを確かめる関数
 
     名前空間のパッケージ, パッケージの中の相対 import, importlib で読む
-    モジュールは読め, 最上位のモジュールの相対 import は学習と同じく誤り
+    モジュールは読め, 最上位のモジュールの相対 import は学習と同じくエラー
 
     Parameters
     ----------
@@ -2177,7 +2179,7 @@ def test_validate_reports_import_error(
     assert "undefined_name" in result["error"]
     assert "broken_optim" not in sys.modules
 
-    # 結果を書かずに終わったプロセスは, 終了コードを添えた誤り
+    # 結果を書かずに終わったプロセスは, 終了コードを添えたエラー
     result = client.post(
         url, json={"text": "optimizer:\n  name: exit_optim.Mine\n"}
     ).json()
@@ -2201,7 +2203,7 @@ def validate_ok(client: TestClient, project_id: str, text: str) -> bool:
     Returns
     ----------
     ok: bool
-        誤りが無ければ True
+        エラーが無ければ True
     """
     result = client.post(
         f"/api/projects/{project_id}/validate", json={"text": text}
@@ -2249,7 +2251,7 @@ def test_validate_concurrently(
 
 def test_rebuilt_exception_keeps_message() -> None:
     """
-    確かめのプロセスから受け取ったエラーの表示が, 元のエラーと同じになる
+    確認のプロセスから受け取ったエラーの表示が, 元のエラーと同じになる
     ことを確かめる関数
 
     Parameters
@@ -2361,7 +2363,7 @@ def test_validate_timeout(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    終わらない確かめを待ち切りで誤りにし, 孫のプロセスごと止めることを
+    終わらない確認を待ち切りでエラーにし, 孫のプロセスごと止めることを
     確かめる関数
 
     Parameters
@@ -2397,7 +2399,7 @@ def test_validate_ignores_prints(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    自作のモジュールの print が確かめの結果を壊さないことを確かめる関数
+    自作のモジュールの print が確認の結果を壊さないことを確かめる関数
 
     Parameters
     ----------
@@ -2464,7 +2466,7 @@ def test_validate_torch_class_in_process(
     project_dir: Path
         プロジェクトのディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        別のプロセスの確かめの差し替えに使用
+        別のプロセスの確認の差し替えに使用
 
     Returns
     ----------
@@ -2481,12 +2483,12 @@ def test_validate_torch_class_in_process(
 
 def fail_check_process(*args: Any) -> None:
     """
-    別のプロセスの確かめが呼ばれたらテストを失敗させる関数
+    別のプロセスの確認が呼ばれたらテストを失敗させる関数
 
     Parameters
     ----------
     *args: Any
-        確かめの引数 (使わない)
+        確認の引数 (使わない)
 
     Returns
     ----------
@@ -2604,7 +2606,7 @@ def test_validate_param_ranges(client: TestClient, project_dir: Path) -> None:
     assert result["ok"] is False
     assert "gamma は 0.0 以上" in result["error"]
 
-    # 範囲を持たない引数の組み合わせの誤りも, 作ってみて確認のエラー
+    # 範囲を持たない引数の組み合わせのエラーも, 作ってみて確認のエラー
     text = (
         "optimizer:\n  name: SGD\n  params:\n    lr: 0.1\n"
         "    nesterov: true\n"
@@ -2615,7 +2617,7 @@ def test_validate_param_ranges(client: TestClient, project_dir: Path) -> None:
     assert result["error"].count("ValueError") == 1
     assert result["config"]["optimizer"]["params"]["nesterov"] is True
 
-    # 使えないデバイスは, 必須の引数の不足 (注意) があっても値の誤り
+    # 使えないデバイスは, 必須の引数の不足 (注意) があっても値のエラー
     text = (
         "experiment:\n  device: gpu\n"
         "scheduler:\n  name: StepLR\n  params:\n    gamma: 0.5\n"
@@ -2650,7 +2652,7 @@ def test_validate_precision_and_accumulation(
     project_dir: Path
         プロジェクトのディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        bf16 を使えないデバイスの代わりに確かめの関数を差し替えるのに使用
+        bf16 を使えないデバイスの代わりに確認の関数を差し替えるのに使用
 
     Returns
     ----------
@@ -2676,7 +2678,7 @@ def test_validate_precision_and_accumulation(
     assert result["diff"]["trainer.precision"]["experiment"] == "bf16"
     assert result["diff"]["trainer.accumulate_grad_batches"]["experiment"] == 4
 
-    # 値の誤りと組み合わせの誤りは check_trainer_config のエラー
+    # 値のエラーと組み合わせのエラーは check_trainer_config のエラー
     for text, expected in [
         ("trainer:\n  precision: fp16\n", "trainer.precision"),
         ("trainer:\n  accumulate_grad_batches: 0\n",
@@ -2689,7 +2691,8 @@ def test_validate_precision_and_accumulation(
         assert result["ok"] is False
         assert expected in result["error"]
 
-    # デバイスで bf16 を使えない場合は, config も返す値の誤り (フォームで直す)
+    # デバイスで bf16 を使えない場合は, config も返す値のエラー (フォームで
+    # 直す)
     devices: list[torch.device] = []
 
     def unsupported(cfg: object, device: torch.device) -> None:
@@ -2771,7 +2774,7 @@ def test_validate_notes_filled_scheduler(
     )
     assert "学習用データのバッチ数" in result["notes"][1]
 
-    # OneCycleLR の epochs が trainer.epochs より少なければ誤り, 多ければ注意
+    # OneCycleLR の epochs が trainer.epochs より少なければエラー, 多ければ注意
     for epochs, ok in ((1, False), (100_000, True)):
         result = client.post(
             f"/api/projects/{project_id}/validate",
@@ -2814,7 +2817,7 @@ def test_validate_notes_filled_scheduler(
     assert "warmup の後の残り" in result["notes"][0]
     assert "0.1 倍" in result["notes"][1]
 
-    # auto と書けない引数 (範囲を持たない eta_min) は値の誤り
+    # auto と書けない引数 (範囲を持たない eta_min) は値のエラー
     result = client.post(
         f"/api/projects/{project_id}/validate",
         json={"text": text + "    eta_min: auto\n"}
@@ -2827,7 +2830,7 @@ def test_validate_named_optimizers(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    名前付きの複数の Optimizer (optimizers) の config で, 引数の範囲の誤りと
+    名前付きの複数の Optimizer (optimizers) の config で, 引数の範囲のエラーと
     補う Scheduler の引数のお知らせを, 名前を付けて返すことを確かめる関数
 
     Parameters
@@ -2851,7 +2854,7 @@ def test_validate_named_optimizers(
     project_id = register(client, project_dir)
     url = f"/api/projects/{project_id}/validate"
 
-    # 範囲の外の値は, どの Optimizer かを付けた誤り
+    # 範囲の外の値は, どの Optimizer かを付けたエラー
     text = "optimizers:\n  generator:\n    params:\n      lr: -1\n"
     result = client.post(url, json={"text": text}).json()
     assert result["ok"] is False
@@ -2868,7 +2871,7 @@ def test_validate_named_optimizers(
     assert result["notes"][0].startswith("optimizers.generator: ")
     assert "T_max" in result["notes"][0]
 
-    # 1 つ目の必須の引数の不足 (注意) があっても, 2 つ目の名前の誤りはエラー
+    # 1 つ目の必須の引数の不足 (注意) があっても, 2 つ目の名前のエラーはエラー
     text = (
         "optimizers:\n  discriminator:\n    scheduler:\n      name: StepLR\n"
         "  generator:\n    params:\n      lrr: 0.1\n"
@@ -3015,7 +3018,7 @@ def test_relaunch_plan(
     old = client.get(url).json()
     assert old["script"] is None
     assert "source.yaml" in old["reason"]
-    # 理由は今の条件だけで, 版の経緯を書かない
+    # 理由は今の条件だけで, バージョンの経緯を書かない
     assert "古い" not in old["reason"]
     missing = client.get(
         f"/api/projects/{project_id}/runs/demo/2026-11-08/12-00-00/relaunch"
@@ -3052,7 +3055,7 @@ def test_relaunch_plan(
     assert result["config_text"] == "{}\n"
     assert result["config_path"] == "configs/experiment/train.yaml"
 
-    # 画面から起動した学習の config (ジョブの置き場) は中身だけ
+    # 画面から起動した学習の config (ジョブの保存場所) は中身だけ
     job_config = tmp_path / "home" / "jobs" / "0123456789ab" / "a.yaml"
     job_config.parent.mkdir(parents=True)
     job_config.write_text("trainer:\n  epochs: 2\n")
@@ -3064,7 +3067,7 @@ def test_relaunch_plan(
     assert result["config_path"] is None
     assert result["config_text"] == "trainer:\n  epochs: 2\n"
 
-    # プロジェクトとジョブの置き場の外, 無いファイル, 出力先の変更は理由
+    # プロジェクトとジョブの保存場所の外, 無いファイル, 出力先の変更は理由
     outside = tmp_path / "outside.yaml"
     outside.write_text("{}\n")
     for experiment, message in (
@@ -3109,7 +3112,7 @@ def test_relaunch_model_spec(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    実験に写したモデルの定義が記録と合えば, その写しで起動し直し, 使えない
+    実験に写したモデルの定義が記録と合えば, そのコピーで起動し直し, 使えない
     場合は今の定義に戻すことを確かめる関数
 
     Parameters
@@ -3147,7 +3150,7 @@ def test_relaunch_model_spec(
         assert result["reason"] is None
         return result
 
-    # 記録と合う写しは, model.spec をその場所に書き換えて使う. 戻す値は
+    # 記録と合うコピーは, model.spec をその場所に書き換えて使う. 戻す値は
     # experiment の config の今の値
     result = plan()
     assert result["model_spec"] == f"{relative}/model_spec.yaml"
@@ -3162,7 +3165,7 @@ def test_relaunch_model_spec(
     assert "models/model.yaml" in result["model_spec_note"]
     assert not any("モデルの定義" in note for note in result["notes"])
 
-    # 中身が記録と違う写し, 写していない実験, 知らない status は今の定義
+    # 中身が記録と違うコピー, コピーしていない実験, 知らない status は今の定義
     for status, digest, message in (
         ("copied", "0" * 64, "中身が"),
         ("missing", sha, "定義のファイルがありません"),
@@ -3177,7 +3180,7 @@ def test_relaunch_model_spec(
             and message in note for note in result["notes"]
         ), status
 
-    # 外部の重みのファイルを読む定義と, 16 MiB を超える写しは今の定義
+    # 外部の重みのファイルを読む定義と, 16 MiB を超えるコピーは今の定義
     for text, message in (
         (b"nodes:\n  a:\n    weights: {path: w.pt}\n", "weights.path"),
         (b"x" * (16 * 1024 * 1024 + 1), "16 MiB"),
@@ -3211,8 +3214,8 @@ def test_relaunch_model_spec(
     assert result["model_spec"] is None
     assert any("辞書ではありません" in note for note in result["notes"])
 
-    # 写しから起動し直した実験の config (model.spec が写しを指す) で写しが
-    # 使えなければ, model.spec を消して default の値に戻す
+    # コピーから起動し直した実験の config (model.spec がコピーを指す) で
+    # コピーが使えなければ, model.spec を消して default の値に戻す
     (project_dir / "configs" / "default" / "train.yaml").write_text(
         "experiment:\n  name: demo\n  output_dir: outputs\n"
         "model:\n  spec: models/base.yaml\n"
@@ -3233,7 +3236,7 @@ def test_relaunch_model_spec(
     assert result["model_spec_original"] is None
     assert "models/base.yaml" in result["model_spec_note"]
 
-    # 消えた実験の写しを指す config も, 出力先の下の model_spec.yaml なので
+    # 消えた実験のコピーを指す config も, 出力先の下の model_spec.yaml なので
     # default の値に戻す
     experiment.write_text(
         "model:\n  spec: outputs/demo/2026-11-08/09-00-00/model_spec.yaml\n"
@@ -3267,7 +3270,7 @@ def test_relaunch_model_spec(
 
 def test_model_spec_copy_place(project_dir: Path, tmp_path: Path) -> None:
     """
-    写しを使えない場所 (プロジェクトの外, 途中のリンク, 写しのリンク,
+    コピーを使えない場所 (プロジェクトの外, 途中のリンク, コピーのリンク,
     ${ と ~) を見分けることを確かめる関数
 
     Parameters
@@ -3307,7 +3310,7 @@ def test_model_spec_copy_place(project_dir: Path, tmp_path: Path) -> None:
     linked = place(project_dir / "linked")
     assert linked is not None and "途中にシンボリックリンク" in linked
 
-    # 写し自体のリンクと, 無い写し
+    # コピー自体のリンクと, 無いコピー
     run_dir = project_dir / "outputs" / "copy_link"
     run_dir.mkdir(parents=True)
     (run_dir / "model_spec.yaml").symlink_to(
@@ -3330,7 +3333,7 @@ def test_model_spec_copy_place(project_dir: Path, tmp_path: Path) -> None:
 def test_own_model_spec_name(client: TestClient, tmp_path: Path) -> None:
     """
     出力先が . のプロジェクトで, 自分の定義の models/model_spec.yaml を
-    消えた実験の写しとみなさないことを確かめる関数
+    消えた実験のコピーとみなさないことを確かめる関数
 
     Parameters
     ----------
@@ -3357,7 +3360,7 @@ def test_own_model_spec_name(client: TestClient, tmp_path: Path) -> None:
     (project_dir / "models" / "model_spec.yaml").write_text("layers: []\n")
     (project_dir / "train.py").write_text("print('train')\n")
     assert run_of_copy(project_dir, "models/model_spec.yaml") is None
-    # 実験の形 (<名前>/<日付>/<時刻>/) の深さなら, 消えた実験の写し
+    # 実験の形 (<名前>/<日付>/<時刻>/) の深さなら, 消えた実験のコピー
     assert run_of_copy(
         project_dir, "demo/2026-11-08/10-00-00/model_spec.yaml"
     ) == project_dir / "demo/2026-11-08/10-00-00"
@@ -3377,7 +3380,7 @@ def test_launch_rechecks_model_spec(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    model.spec が実験に写した定義を指す起動では, 写しを確かめ直し, 記録と
+    model.spec が実験に写した定義を指す起動では, コピーを確かめ直し, 記録と
     違えば起動しないことを確かめる関数
 
     Parameters
@@ -3410,7 +3413,7 @@ def test_launch_rechecks_model_spec(
         "config_text": f"model:\n  spec: {relative}/model_spec.yaml\n"
     }
 
-    # 起動の画面を開いた後に写しが書き換わった場合は起動しない
+    # 起動の画面を開いた後にコピーが書き換わった場合は起動しない
     (run_dir / "model_spec.yaml").write_bytes(b"layers: [changed]\n")
     response = client.post(f"/api/projects/{project_id}/jobs", json=body)
     assert response.status_code == 400
@@ -3419,7 +3422,7 @@ def test_launch_rechecks_model_spec(
 
     assert response.json()["code"] == "model_spec_copy_refused"
 
-    # 消えた実験の写しを指す config も起動しない
+    # 消えた実験のコピーを指す config も起動しない
     gone = {
         "script": "train.py",
         "config_text": (
@@ -3433,7 +3436,7 @@ def test_launch_rechecks_model_spec(
     assert "その実験がありません" in detail
     assert detail.count("09-00-00") == 1
 
-    # 別名を使う写しは, 500 にならず起動しない
+    # 別名を使うコピーは, 500 にならず起動しない
     (run_dir / "model_spec.yaml").write_bytes(b"nodes: &n {a: *n}\n")
     response = client.post(f"/api/projects/{project_id}/jobs", json=body)
     assert response.status_code == 400
@@ -3515,7 +3518,7 @@ def test_validate_hides_env_values(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    環境変数を参照する config の確かめの応答に, その値が含まれないことを
+    環境変数を参照する config の確認の応答に, その値が含まれないことを
     確かめる関数
 
     Parameters
@@ -3579,7 +3582,7 @@ def test_validate_hides_env_values(
         "experiment": "changed"
     }
 
-    # 値の誤り, 読み込めない誤り, 起動の誤りの文にも値を出さない
+    # 値のエラー, 読み込めないエラー, 起動のエラーメッセージにも値を出さない
     for text in (
         "optimizer:\n  name: SGD\n  params:\n"
         "    lr: ${oc.env:ML_DASHBOARD_TEST_SECRET}\n",
@@ -3606,7 +3609,7 @@ def test_validate_uses_env_values(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    値を使う確かめは, 環境変数を解決した値で今までどおり働くことを
+    値を使う確認は, 環境変数を解決した値で今までどおり働くことを
     確かめる関数
 
     Parameters
@@ -3631,7 +3634,7 @@ def test_validate_uses_env_values(
     project_id = register(client, project_dir)
     url = f"/api/projects/{project_id}/validate"
 
-    # 解決した値で範囲を確かめ, 食い違いの誤りの文は参照の書き方で出す
+    # 解決した値で範囲を確かめ, 食い違いのエラーメッセージは参照の書き方で出す
     text = (
         "trainer:\n  epochs: ${oc.env:ML_DASHBOARD_TEST_EPOCHS}\n"
         "scheduler:\n  name: OneCycleLR\n"
@@ -3646,7 +3649,7 @@ def test_validate_uses_env_values(
         "${oc.env:ML_DASHBOARD_TEST_EPOCHS}"
     )
 
-    # 解決した値のデバイスを確かめ, 他の項目の場所の確かめも今までどおり
+    # 解決した値のデバイスを確かめ, 他の項目の場所の確認も今までどおり
     text = "experiment:\n  device: ${oc.env:ML_DASHBOARD_TEST_DEVICE}\n"
     result = client.post(url, json={"text": text}).json()
     assert result["ok"] is False
@@ -3662,7 +3665,7 @@ def test_validate_monitor_in_default(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    default の config が監視する指標を書いているかを, 確かめの結果に返す
+    default の config が監視する指標を書いているかを, 確認の結果に返す
     ことを確かめる関数
 
     Parameters

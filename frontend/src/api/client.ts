@@ -143,7 +143,7 @@ export function encodeRunId(runId: string): string {
 }
 
 /**
- * API の頭の下に呼ぶ一式を作る (殻の下では `/api/train` など, 単独では `/api`)
+ * API の頭の下に呼ぶ一式を作る (ML-Studio に載せたときは `/api/train` など, 単独では `/api`)
  *
  * @param base - API の頭 (末尾の `/` は無し)
  */
@@ -174,7 +174,7 @@ export function createApi(base: string) {
       }),
     /** ML-Pathfinder の問題の設定に記録された, 登録していないプロジェクト */
     recordedProjects: () => request<RecordedProjects>(`${base}/problems/projects`),
-    /** 識別子の問題の設定と, 記録したプロジェクトとの対応 (置き場に無ければ 404) */
+    /** 識別子の問題の設定と, 記録したプロジェクトとの対応 (保存場所に無ければ 404) */
     problemProject: (problemId: string) =>
       request<ProblemProject>(`${base}/problems/${encodeURIComponent(problemId)}/project`),
     /** 問題の設定が記録したプロジェクトを登録する (登録済みならそれを返す. 開けなければ 409) */
@@ -325,13 +325,13 @@ export function createApi(base: string) {
 /** API の呼び出しの一式 */
 export type Api = ReturnType<typeof createApi>
 
-/** 単独の起動の API の頭 (`/api`) の一式. 根の部品の外 (テストなど) の既定 */
+/** 単独の起動の API の頭 (`/api`) の一式. ルートの部品の外 (テストなど) の既定 */
 export const api: Api = createApi('/api')
 
-/** 根の部品が決めた API の頭の一式 */
+/** ルートの部品が決めた API の頭の一式 */
 export const ApiContext = createContext<Api>(api)
 
-/** 根の部品が決めた API の頭の一式を使う */
+/** ルートの部品が決めた API の頭の一式を使う */
 export function useApi(): Api {
   return useContext(ApiContext)
 }

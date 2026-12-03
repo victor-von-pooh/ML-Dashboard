@@ -151,7 +151,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
               <span className="text-ink-3">{CHECK_KINDS[check.kind] ?? check.kind}</span>
               <span className="font-mono">{check.name}</span>
               {isOldCheck(check) ? (
-                // 版が古い時は, 入っている版と下限を出す (説明の文と重ねない)
+                // バージョンが古い時は, 入っているバージョンと下限を出す (説明の文と重ねない)
                 <span className="text-critical-text">
                   バージョンが古い ({check.name} {check.version}, {check.min_version}{' '}
                   以上が必要です)

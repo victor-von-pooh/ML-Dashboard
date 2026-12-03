@@ -23,7 +23,7 @@ const TONE = {
   warning: { icon: TriangleAlert, className: 'text-warning-text' },
 }
 
-/** 実機と配備は道具の外で, 人が承認することの知らせ */
+/** 実機と配備はツールの外で, 人が承認することの知らせ */
 function DeploymentNote() {
   return (
     <div
@@ -263,7 +263,7 @@ function OutcomesCard({
   )
 }
 
-/** 方策の一式 (ML-Found の policy/policy.json) の守り, 空間, 重みの確かめ */
+/** 方策の一式 (ML-Found の policy/policy.json) の守り, 空間, 重みの確認 */
 export function PolicyTab({
   policy,
   outcomes = [],

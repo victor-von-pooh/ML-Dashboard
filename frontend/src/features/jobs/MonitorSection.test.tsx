@@ -61,7 +61,7 @@ function stubTrainings(problems: ProblemTraining[] | null, runs: RunStub[] = [])
 }
 
 /**
- * 書き換えた YAML を config に読み直して欄に戻す (画面の確かめの代わり).
+ * 書き換えた YAML を config に読み直して欄に戻す (画面の確認の代わり).
  * 「選び直す」で, 起動の画面と同じく config を読み直してフォームを作り直す
  */
 function Harness({

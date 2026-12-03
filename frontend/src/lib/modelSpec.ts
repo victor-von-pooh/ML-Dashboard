@@ -13,7 +13,7 @@ const STATUS_REASONS: Record<string, string> = {
   write_failed: 'コピーを書けませんでした',
 }
 
-/** 写したかの言葉. 写した場合は写しのファイルと sha256 の先頭を添える */
+/** 写したかの言葉. 写した場合はコピーのファイルと sha256 の先頭を添える */
 export function modelSpecStatus(spec: RunModelSpec): string {
   const status = spec.status ?? null
   if (status === 'copied') {

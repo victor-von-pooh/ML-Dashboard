@@ -291,7 +291,7 @@ def test_results_legacy_and_missing(
 @pytest.mark.filterwarnings("ignore::UserWarning")
 def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
     """
-    新しい版と壊れた版の task.yaml の扱いを確かめる関数
+    新しいバージョンと壊れたバージョンの task.yaml の扱いを確かめる関数
 
     Parameters
     ----------
@@ -317,7 +317,8 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
         assert task["origin"]["type"] == origin_type
         assert task["origin_note"] == found_task.ORIGIN_NOTES[origin_type]
 
-    # 新しい版は正解の出どころを分からないものに. 元の実験が無ければ文字
+    # 新しいバージョンは正解の出どころを分からないものに. 元の実験が
+    # 無ければ文字
     (run_dir / "task.yaml").write_text(
         TASK_TEXT.replace("format_version: 1", "format_version: 99"),
         encoding="utf-8"
@@ -329,7 +330,7 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
     assert task["base_run"] is None
     assert task["base_experiment"] == "outputs/demo/2026-11-08/09-00-00"
 
-    # 版が整数でない task.yaml は無いものとして注意
+    # バージョンが整数でない task.yaml は無いものとして注意
     (run_dir / "task.yaml").write_text(
         TASK_TEXT.replace("format_version: 1", "format_version: '2'"),
         encoding="utf-8"
@@ -341,10 +342,10 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
 
 def test_origin_types_match_ml_found() -> None:
     """
-    正解の出どころの種類の写しが ML-Found の値と同じことを確かめる関数
+    正解の出どころの種類のコピーが ML-Found の値と同じことを確かめる関数
 
-    ML-Found は値の一覧を公開の名前で出さないので, 画面は写しを持つ.
-    ML-Found が値を足したときに, 写しに無い値を分からないものとして
+    ML-Found は値の一覧を公開の名前で出さないので, 画面はコピーを持つ.
+    ML-Found が値を足したときに, コピーに無い値を分からないものとして
     出さないよう, ここで中の名前と比べる (テストだけで読む)
 
     Parameters
@@ -375,7 +376,7 @@ def test_results_guards(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     monkeypatch: Any
-        pytest の書き換えの道具
+        pytest の書き換えのツール
 
     Returns
     ----------
@@ -506,7 +507,8 @@ def test_mask_and_cloud_samples(
                  "samples/../config.yaml"):
         assert client.get(url, params={"path": path}).status_code == 404
 
-    # 新しい版の一覧の項目は, 値の決まりを読まず元の座標に戻せないと出す
+    # 新しいバージョンの一覧の項目は, 値の決まりを読まず元の座標に戻せないと
+    # 出す
     index = run_dir / "samples" / "index.json"
     data = json.loads(index.read_text())
     data["format_version"] = 99

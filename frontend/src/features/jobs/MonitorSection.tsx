@@ -54,7 +54,7 @@ export interface AutoFilledMonitor {
  * 学習で監視する指標 (trainer.monitor) と向き (trainer.mode) の欄. default の config
  * が監視する指標を書いていない (骨組みの外の) プロジェクトでは, ML-Pathfinder の問題の
  * 設定の値 (ML-Quest の受け渡しの training) を選んで入れられる. このプロジェクトを記録した
- * 問題の設定があり, まだ指標を書いていなければ, その値 (殻で選んだものを先に) を初めに入れる
+ * 問題の設定があり, まだ指標を書いていなければ, その値 (ML-Studio で選んだものを先に) を初めに入れる
  */
 export function MonitorSection({
   projectId,
@@ -71,7 +71,7 @@ export function MonitorSection({
   /** プロジェクトの ID (前の実験の記録の指標の名前と照らすため) */
   projectId: string
   config: Config
-  /** default の config が trainer.monitor を書いているか (確かめの前は undefined) */
+  /** default の config が trainer.monitor を書いているか (確認の前は undefined) */
   monitorInDefault: boolean | undefined
   /** default か experiment の config が trainer.mode を書いているか (書いていれば初めに入れない) */
   modeWritten: boolean
@@ -113,7 +113,7 @@ export function MonitorSection({
   // このプロジェクトを記録した問題の設定の値を, 開いたときに 1 回だけ入れる
   // (利用者が元に戻した後や書き換えた後には入れ直さない)
   const filled = useRef(false)
-  // 同じプロジェクトを記録した問題の設定が複数あれば, 殻で選んだものを先にする
+  // 同じプロジェクトを記録した問題の設定が複数あれば, ML-Studio で選んだものを先にする
   const { project: chosenProblem } = useStage()
   const recordedBy = problems.filter(
     (item) => item.monitor && item.mode && samePath(item.project_path, projectPath),

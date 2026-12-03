@@ -2,8 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Quest の値段を変える判断の骨組みと同じ形の評価を
-// e2e/make_price.py で書いた確かめ用のプロジェクト (学習率を変えた 2 つの実験)
+// e2e/serve.sh が写し, ML-Quest の価格の最適化の骨組みと同じ形の評価を
+// e2e/make_price.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const PRICE_DIR = path.resolve(import.meta.dirname, '.work', 'price')
 const SLOW = 'units_price/2026-11-26/11-00-00'
 const FAST = 'units_price/2026-11-26/11-10-00'

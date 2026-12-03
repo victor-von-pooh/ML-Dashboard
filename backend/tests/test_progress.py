@@ -14,7 +14,7 @@ from test_api import register
 # 問題の識別子 (12 桁の 16 進)
 NAME = "0123456789ab"
 
-# 一覧の確かめに使う, 別の段階の置き場
+# 一覧の確認に使う, 別の段階の保存場所
 URL = "/api/progress"
 
 
@@ -42,12 +42,12 @@ def put_problem(
     extra: Optional[dict[str, Any]] = None
 ) -> Path:
     """
-    置き場に問題の設定を書く関数
+    保存場所に問題の設定を書く関数
 
     Parameters
     ----------
     home: Path
-        ML-Pathfinder の置き場
+        ML-Pathfinder の保存場所
     project: Optional[Path]
         記録する学習のプロジェクト (None なら記録しない)
     name: str = NAME
@@ -208,7 +208,7 @@ def test_skip(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
     monkeypatch: pytest.MonkeyPatch
         差し替え
 
@@ -255,7 +255,7 @@ def test_blocked(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
     tmp_path: Path
         一時ディレクトリ
     monkeypatch: pytest.MonkeyPatch
@@ -326,7 +326,7 @@ def test_running(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -388,7 +388,7 @@ def test_done_stale(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -402,13 +402,13 @@ def test_done_stale(
     (project / "m.yaml").write_text("m1")
     assert get(client)["state"] == "none"
 
-    # 完了していない新しい実験は数えず, 印の無い完了は新しさ不明
+    # 完了していない新しい実験は数えず, 目印の無い完了は新しさ不明
     old = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
     finish(old)
     body = get(client)
     assert body["state"] == "done" and "分かりません" in body["summary"]
 
-    # 印が同じなら done (新しさは分かる)
+    # 目印が同じなら done (新しさは分かる)
     finish(old, model=sha("m1"), dataset=sha("a"))
     body = get(client)
     assert body["state"] == "done" and "分かりません" not in body["summary"]
@@ -434,7 +434,7 @@ def test_done_stale(
     (project / "m.yaml").write_text("m2")
     assert get(client)["back"] == "model"
 
-    # hashed でない印は比べない
+    # hashed でない目印は比べない
     finish(old)
     source = yaml.safe_load((old / "source.yaml").read_text())
     source["dataset"] = {"path": "dataset", "status": "missing"}
@@ -456,7 +456,7 @@ def test_next(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -535,7 +535,7 @@ def test_next_red_verdict(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -595,7 +595,7 @@ def test_next_failed_job(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -723,7 +723,7 @@ def test_next_other_environment(
     project: Path
         プロジェクト
     pathfinder_home: Path
-        置き場
+        保存場所
     tmp_path: Path
         一時ディレクトリ
 
@@ -765,14 +765,14 @@ def test_not_found(
     client: TestClient, pathfinder_home: Path, project: Path, name: str
 ) -> None:
     """
-    置き場に無い, 形の違う識別子が 404 になることを確かめる関数
+    保存場所に無い, 形の違う識別子が 404 になることを確かめる関数
 
     Parameters
     ----------
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
     name: str
@@ -791,7 +791,7 @@ def test_not_found_kinds(
     client: TestClient, pathfinder_home: Path, project: Path, tmp_path: Path
 ) -> None:
     """
-    problem.yaml がリンクか, 置き場の外へのリンクのディレクトリは 404 に
+    problem.yaml がリンクか, 保存場所の外へのリンクのディレクトリは 404 に
     なることを確かめる関数
 
     Parameters
@@ -799,7 +799,7 @@ def test_not_found_kinds(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
     tmp_path: Path
@@ -835,7 +835,7 @@ def test_broken_problem(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     text: str
         problem.yaml の中身
 
@@ -853,14 +853,14 @@ def test_broken_problem(
 
 def test_new_version(client: TestClient, pathfinder_home: Path) -> None:
     """
-    知らない新しい版の問題が 422 になることを確かめる関数
+    知らない新しいバージョンの問題が 422 になることを確かめる関数
 
     Parameters
     ----------
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -883,7 +883,7 @@ def test_permission(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
 
@@ -918,14 +918,14 @@ def test_shape_error_is_not_swallowed(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    形の誤り (KeyError など) を 422 にせず 500 にすることを確かめる関数
+    形のエラー (KeyError など) を 422 にせず 500 にすることを確かめる関数
 
     Parameters
     ----------
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
     monkeypatch: pytest.MonkeyPatch
@@ -955,7 +955,7 @@ def test_get_does_not_write(
     client: TestClient, pathfinder_home: Path, project: Path
 ) -> None:
     """
-    進みを読んでも問題の置き場とプロジェクトのファイルを変えないことを
+    進みを読んでも問題の保存場所とプロジェクトのファイルを変えないことを
     確かめる関数
 
     Parameters
@@ -963,7 +963,7 @@ def test_get_does_not_write(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
 
@@ -993,7 +993,7 @@ def test_nul_record(client: TestClient, pathfinder_home: Path) -> None:
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
 
     Returns
     ----------
@@ -1020,7 +1020,7 @@ def test_broken_config(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
 
@@ -1047,7 +1047,7 @@ def test_found_not_importable(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
     monkeypatch: pytest.MonkeyPatch
@@ -1087,7 +1087,7 @@ def test_unreadable_place(
     client: TestClient
         クライアント
     pathfinder_home: Path
-        置き場
+        保存場所
     project: Path
         プロジェクト
 

@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-// e2e/serve.sh が写し, ML-Found の save_sample で見本を書いた確かめ用のプロジェクト
+// e2e/serve.sh が写し, ML-Found の save_sample で見本を書いた確認用のプロジェクト
 const SAMPLES_DIR = path.resolve(import.meta.dirname, '.work', 'samples')
 const CURRENT_RUN = 'shapes/2026-11-21/10-00-00'
 const NEWER_RUN = 'shapes/2026-11-21/11-00-00'
@@ -48,7 +48,7 @@ test('見本の横に同じエポックの学習用と検証用の指標を出�
   await page.goto(`/projects/${projectId}/runs/${CURRENT_RUN}`)
   await page.getByRole('tab', { name: /見本/ }).click()
 
-  // エポック 2 の見本は, history.csv のエポック 2 の行とベストの印を添える
+  // エポック 2 の見本は, history.csv のエポック 2 の行とベストの目印を添える
   const section = page.getByRole('region', { name: 'segment の見本と同じエポックの評価' })
   await expect(section.getByText('エポック 2 の評価')).toBeVisible()
   await expect(section.getByText('ベストのエポック', { exact: true })).toBeVisible()

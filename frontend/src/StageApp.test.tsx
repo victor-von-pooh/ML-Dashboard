@@ -69,7 +69,7 @@ const PROBLEMS: Record<string, ProblemProject> = {
   },
 }
 
-/** 置き場の問題の設定に記録された, 登録していないプロジェクト */
+/** 保存場所の問題の設定に記録された, 登録していないプロジェクト */
 const RECORDED: RecordedProjects = {
   root: '/home/user/.ml-pathfinder/problems',
   projects: [
@@ -143,7 +143,7 @@ function stubApiWithoutAutoRegister() {
   )
 }
 
-/** 殻の下の形 (経路の頭 `/train`, API の頭 `/api/train`) で, 経路 `path` を開いて描く */
+/** ML-Studio に載せたときの形 (経路の頭 `/train`, API の頭 `/api/train`) で, 経路 `path` を開いて描く */
 function renderStage(path = '/train', props: Partial<StageAppProps> = {}) {
   window.history.pushState({}, '', path)
   const onProjectChange = vi.fn()
@@ -168,7 +168,7 @@ function calledUrls(fetchMock: ReturnType<typeof stubApi>): string[] {
 }
 
 beforeEach(() => {
-  // jsdom は対話の枠を開けず, 大きさの変化も見られないので, 開いた印と空の見張りを置く
+  // jsdom はダイアログを開けず, 大きさの変化も見られないので, 開いた目印と空の見張りを置く
   HTMLDialogElement.prototype.showModal ??= function (this: HTMLDialogElement) {
     this.open = true
   }
@@ -247,7 +247,7 @@ describe('StageApp', () => {
     fireEvent.click(screen.getAllByRole('button', { name: 'ダークモードにする' })[0]!)
     expect(document.documentElement).toHaveClass('dark')
     expect(window.localStorage.getItem('theme')).toBe('dark')
-    // 殻の選びを持たないので, 選んだ問題の欄も出さない
+    // ML-Studio での選択を持たないので, 選んだ問題の欄も出さない
     expect(screen.queryByText('選んだ問題')).not.toBeInTheDocument()
   })
 
@@ -271,7 +271,7 @@ describe('StageApp', () => {
     fireEvent.click(probe)
     expect(probe).toHaveTextContent('light')
     expect(document.documentElement).not.toHaveClass('dark')
-    // 殻が切り替えると読み直す (グラフはこの値で描き直す)
+    // ML-Studio が切り替えると読み直す (グラフはこの値で描き直す)
     act(() => document.documentElement.classList.add('dark'))
     await waitFor(() => expect(probe).toHaveTextContent('dark'))
   })
@@ -286,7 +286,7 @@ function watchPopstate() {
   return { added: () => count(add), removed: () => count(remove) }
 }
 
-/** 殻の下の形の StageApp (StrictMode の中に置くかを選ぶ) */
+/** ML-Studio に載せたときの形の StageApp (StrictMode の中に置くかを選ぶ) */
 function renderRoot(strict: boolean) {
   window.history.pushState({}, '', '/train')
   const app = (
@@ -821,7 +821,7 @@ describe('進みが変わったときの onProgressChange', () => {
         : inner(input, init),
     )
     renderStage('/train', { project: 'fresh', onProgressChange })
-    // ML-Studio の通しのテストと同じく, 欄を区域の名前で, 場所を「記録したプロジェクト」の名前で選ぶ
+    // ML-Studio の E2E テストと同じく, 欄を区域の名前で, 場所を「記録したプロジェクト」の名前で選ぶ
     const card = await screen.findByRole('region', { name: '選んだ問題' })
     expect(await screen.findByText('登録できません')).toBeInTheDocument()
     expect(within(card).getByRole('group', { name: '記録したプロジェクト' })).toHaveTextContent(

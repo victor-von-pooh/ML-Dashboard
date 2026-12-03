@@ -1,9 +1,9 @@
 """
-画面の通しのテスト用に, 推薦の確かめ用のプロジェクトの実験へ, ML-Quest の
-並べるの骨組みと同じ形の評価 (人気順との差) を ML-Found の save_evaluation
+画面の E2E テスト用に, 推薦の確認用のプロジェクトの実験へ, ML-Quest の
+ランキングの骨組みと同じ形の評価 (人気順との差) を ML-Found の save_evaluation
 で書くスクリプト
 
-使い方: python make_ranking.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_ranking.py <確認用のプロジェクトのディレクトリ>
 """
 import sys
 from pathlib import Path
@@ -58,7 +58,7 @@ def main(project: Path) -> None:
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------

@@ -37,7 +37,7 @@ function job(extra: Partial<JobInfo> = {}): JobInfo {
     default_config: null,
     project_name: 'demo',
     run: { status: 'completed', epochs: 3, planned_epochs: 3, diff: {} },
-    // ジョブの状態はバックエンドが決める (既定は後の処理中)
+    // ジョブの状態はバックエンドが決める (既定は終了処理中)
     state: 'finishing',
     remaining_sec: null,
     problem_id: null,
@@ -71,7 +71,7 @@ describe('JobCard', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     // エポックで止める要求を読む学習は終えたので, すぐに止めるだけを出す
     expect(screen.queryByRole('button', { name: /エポック/ })).not.toBeInTheDocument()
-    // 止める前の確かめは, 一式が残らないことを伝える
+    // 止める前の確認は, 一式が残らないことを伝える
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
     fireEvent.click(screen.getByRole('button', { name: /すぐに止める/ }))
@@ -93,7 +93,7 @@ describe('JobCard', () => {
     )
     expect(screen.getByText('完了')).toBeInTheDocument()
     expect(screen.queryByText('終了処理中')).not.toBeInTheDocument()
-    // 殻の通しの確かめと同じく, 状態の印を役割と名前で選べる
+    // ML-Studio の E2E テストと同じく, 状態の表示を役割と名前で選べる
     expect(screen.getByRole('img', { name: '状態: 完了' })).toBeInTheDocument()
   })
 

@@ -232,7 +232,7 @@ def parse_packages(entries: list[LogEntry]) -> dict[str, str]:
     Returns
     ----------
     packages: dict[str, str]
-        パッケージ名と版
+        パッケージ名とバージョン
     """
     body = find_message(entries, "パッケージ一覧:")
     packages = parse_items(body, "==") if body else {}

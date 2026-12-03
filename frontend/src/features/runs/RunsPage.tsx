@@ -231,7 +231,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const setShownColumns = (keys: string[]) => {
     const next = new URLSearchParams(params)
     next.delete('ev')
-    // 全て外した場合は, 並べない印を残す (先頭の列に戻さないため)
+    // 全て外した場合は, 並べない目印を残す (先頭の列に戻さないため)
     for (const key of keys.length > 0 ? keys : [NO_COLUMNS]) next.append('ev', key)
     setParams(next, { replace: true })
   }
@@ -262,7 +262,7 @@ function RunsPage({ projectId }: { projectId: string }) {
     update({ sort: next.key === 'started' ? null : next.key, desc: next.desc ? null : '0' })
   }
   // 実験の元にした default のうち一番多いもの (違う default が 2 種類以上の
-  // 場合だけ. 違うものに印を付ける)
+  // 場合だけ. 違うものに目印を付ける)
   const commonDefault = useMemo(() => mostCommonDefault(all), [all])
   const latest = useMemo(
     () =>
@@ -739,7 +739,7 @@ function RunRow({
   columns,
 }: {
   run: RunSummary
-  /** 一覧で一番多い default (印を付けない場合は null) */
+  /** 一覧で一番多い default (目印を付けない場合は null) */
   commonDefault: string | null
   note: RunNote | undefined
   onSaveNote: (note: RunNote) => void

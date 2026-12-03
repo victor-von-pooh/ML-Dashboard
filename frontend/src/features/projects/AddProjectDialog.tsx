@@ -24,7 +24,7 @@ function RecordedProjects({
   const client = useQueryClient()
   const api = useApi()
   const stage = useStage()
-  // 殻で選んだ問題が記録したプロジェクト (同じプロジェクトなら選びを移さないため)
+  // ML-Studio で選んだ問題が記録したプロジェクト (同じプロジェクトなら選びを移さないため)
   const chosen = useProblemProject(stage.project)
   const recorded = useRecordedProjects(true)
   const titleId = useId()
@@ -38,9 +38,9 @@ function RecordedProjects({
     onSuccess: (project, item) => {
       setAdded(project.name)
       stage.onProgressChange()
-      // 置き場の問題の設定から登録したので, 殻の選びをその問題の設定にする. 同じ識別子と,
-      // 殻で選んだ問題も同じプロジェクトを記録している場合は知らせない (一覧は同じ
-      // プロジェクトを記録した問題の設定のうち新しい 1 件だけを出すので, 殻の選びを優先する)
+      // 保存場所の問題の設定から登録したので, ML-Studio での選択をその問題の設定にする. 同じ識別子と,
+      // ML-Studio で選んだ問題も同じプロジェクトを記録している場合は知らせない (一覧は同じ
+      // プロジェクトを記録した問題の設定のうち新しい 1 件だけを出すので, ML-Studio での選択を優先する)
       const problem = problemIdOf(item.problem_path)
       if (problem === null || problem === stage.project) return
       if (stage.project !== null && chosen.data?.project_path === item.path) return

@@ -1,10 +1,10 @@
 """
-画面の通しのテスト用に, 効果を見積もるの確かめ用のプロジェクトの 2 つの実験
+画面の E2E テスト用に, 効果の見積もりの確認用のプロジェクトの 2 つの実験
 (学習率を変えたもの) へ, ML-Quest の効果の見積もりの骨組みと同じ形の評価
 (分割ごとの Qini の係数と上位 K 割の効果の差の表, Qini の曲線) を ML-Found
 の save_evaluation で書くスクリプト
 
-使い方: python make_uplift.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_uplift.py <確認用のプロジェクトのディレクトリ>
 """
 import sys
 from pathlib import Path
@@ -25,7 +25,7 @@ BETTER = {"qini": "higher", "uplift_at_k": "higher"}
 # 分割の名前と, 骨組みの評価の説明に入る分割の日本語の名前
 SPLITS = {"valid": "検証用", "test": "テスト用"}
 
-# 曲線の点の数 (骨組みは 101 を目安に間引く. ここは確かめ用の少ない点数)
+# 曲線の点の数 (骨組みは 101 を目安に間引く. ここは確認用の少ない点数)
 POINTS = 21
 
 # 実験ごとの (評価した重み, エポック, 分割ごとの (行の数, 処置の群の行の数,
@@ -78,12 +78,12 @@ def curve_rows(rows: int, qini: float, end: float) -> dict[str, list]:
 
 def main(project: Path) -> None:
     """
-    実験ごとに効果を見積もるの評価を書く関数
+    実験ごとに効果の見積もりの評価を書く関数
 
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------

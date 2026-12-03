@@ -91,7 +91,7 @@ export function describeHead(head: string | null | undefined): string {
   return head ?? '不明'
 }
 
-/** 重みの sha256 の確かめの表示. 色だけに頼らず文字も付ける */
+/** 重みの sha256 の確認の表示. 色だけに頼らず文字も付ける */
 export function weightsStatus(status: RunPolicy['weights_status']): {
   label: string
   tone: 'good' | 'critical' | 'warning'

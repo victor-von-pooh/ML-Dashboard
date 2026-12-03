@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test'
 
-// 画面の通しのテスト. e2e/serve.sh がデモの実験を作ってからダッシュボードを起動する
+// 画面の E2E テスト. e2e/serve.sh がデモの実験を作ってからダッシュボードを起動する
 const port = Number(process.env.E2E_PORT ?? 8791)
 
 export default defineConfig({

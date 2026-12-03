@@ -16,7 +16,7 @@ ENV_NAME_PATTERN = re.compile(r"[A-Za-z_][\w.-]*")
 # 名前を参照で決める場合に, 参照を解決するために一時的に置くキー
 NAME_KEY = "__ml_dashboard_env_name__"
 
-# 環境変数を引く値の代わりに置く印 (値の参照を辿った先の判定に使用)
+# 環境変数を引く値の代わりに置く目印 (値の参照を辿った先の判定に使用)
 ENV_MARK = "\x00ml_dashboard_env\x00"
 
 # 語の途中でも消す値の長さの下限 (これより短い値は前後が英数字でない所だけ)
@@ -144,7 +144,7 @@ def keep_env_refs(raw: Any, masked: Any, real: Any) -> Any:
             kept_items.append((key, value))
             continue
 
-        # 印を辿る参照と, 印で解決できなくなる参照は書いたまま
+        # 目印を辿る参照と, 目印で解決できなくなる参照は書いたまま
         try:
             hidden = has_mark(resolve_child(masked, key))
             resolved = None if hidden else resolve_child(real, key)
@@ -487,7 +487,7 @@ def redact(text: str, replacements: list[tuple[str, str]]) -> str:
     Parameters
     ----------
     text: str
-        警告や誤りの文
+        警告やエラーメッセージ
     replacements: list[tuple[str, str]]
         env_replacements で作った値と参照の組
 

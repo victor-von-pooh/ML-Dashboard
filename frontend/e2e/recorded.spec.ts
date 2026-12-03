@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import { openLaunchDetails } from './details.ts'
 
-// e2e/serve.sh が ML-Pathfinder の置き場に記録した, まだ登録していないプロジェクト
+// e2e/serve.sh が ML-Pathfinder の保存場所に記録した, まだ登録していないプロジェクト
 const EXPORTED_DIR = path.resolve(import.meta.dirname, '.work', 'exported')
 // 問題の設定に記録の無い, 監視する指標を書かない default の config を持つプロジェクト
 const OWN_DIR = path.resolve(import.meta.dirname, '.work', 'own')
@@ -100,7 +100,7 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await expect(picker.getByRole('option', { name: 'e2e の写真 (使えません)' })).toBeDisabled()
   await expect(page.getByText(/e2e の写真: 学習しない/)).toBeVisible()
 
-  // 選ぶと入り, ML-Found の確かめで差分になる
+  // 選ぶと入り, ML-Found の確認で差分になる
   await picker.selectOption({ label: 'e2e の解約 (valid/accuracy, max)' })
   await expect(monitor).toHaveValue('valid/accuracy')
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('max')

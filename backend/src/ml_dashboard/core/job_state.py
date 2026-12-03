@@ -9,7 +9,7 @@ from typing import Literal, Optional
 
 from ml_dashboard.core.models import Progress, RunStatus
 
-# ジョブの状態. 実験の状態に, 学習を終えて後の処理をしている間を足したもの
+# ジョブの状態. 実験の状態に, 学習を終えて終了処理をしている間を足したもの
 JobState = Literal[
     "running", "finishing", "completed", "stopped", "failed", "unknown"
 ]
@@ -94,14 +94,14 @@ def decide_state(
     state: JobState
         ジョブの状態
     """
-    # 実験は完了でもプロセスが動いている間は, 学習の後の処理の途中
+    # 実験は完了でもプロセスが動いている間は, 学習の終了処理の途中
     # (ML-Found は fit の終わりに完了を書き, 推論の一式はその後に書き出す)
     state: JobState
     if status == "running" and run_status == "completed":
         state = "finishing"
         return state
     if status == "finished" and run_status == "completed":
-        # 実験は完了でも終了コードが 0 でなければ, 後の処理で止まった
+        # 実験は完了でも終了コードが 0 でなければ, 終了処理で止まった
         if return_code is not None and return_code != 0:
             state = "stopped" if stop_requested else "failed"
             return state

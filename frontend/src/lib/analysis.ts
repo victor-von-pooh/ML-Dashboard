@@ -11,7 +11,7 @@ export interface VaryingParam {
   numeric: boolean
   /** 違う値の数 (項目が無い実験も 1 つの値として数える) */
   values: number
-  /** 全ての実験にこの項目があるか (ML-Found の版の違いで増えた項目などは false) */
+  /** 全ての実験にこの項目があるか (ML-Found のバージョンの違いで増えた項目などは false) */
   complete: boolean
   /** 結果に関係しにくい記録や環境の設定 (乱数シード, デバイス, 進捗バーなど) */
   noise: boolean

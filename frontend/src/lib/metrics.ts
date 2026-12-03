@@ -212,7 +212,7 @@ const LOWER_IS_BETTER = /loss|err|mae|mse|rmse|nelbo|kl|recon|residual|boundary|
 // distance は距離 (例えば作った表と本物の表の列ごとの分布の近さ column_distance)
 const LOWER_WORDS = /(^|[/_.-])(fid|chamfer|distance)($|[/_.-])/i
 // ndcg と mrr は並べる課題の指標 (recall_at_k は recall で大きいほど良い). silhouette
-// は群分けのシルエット係数. qini は効果を見積もるの Qini の係数
+// は群分けのシルエット係数. qini は効果の見積もりの Qini の係数
 const HIGHER_IS_BETTER =
   /acc|auc|^ap$|\/ap$|f1|precision|recall|r2|score|iou|psnr|ssim|ndcg|mrr|silhouette|qini/i
 // 語として現れる場合だけ大きいほど良い指標. ari は群分けの調整ランド指数 (部分一致では
@@ -396,7 +396,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
 ]
 
-// 値段を変える判断 (ML-Quest の値段を変える判断の骨組み) の評価の列の日本語の名前. 名前の
+// 価格の最適化 (ML-Quest の価格の最適化の骨組み) の評価の列の日本語の名前. 名前の
 // 後ろの分割は異常の検知と同じく _ を含まない名前
 const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
@@ -446,7 +446,7 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
 ]
 
-// 時間をまたぐ量の判断 (ML-Quest の時間をまたぐ量の判断の骨組み) の評価の列の日本語の名前.
+// 需要の予測と発注 (ML-Quest の需要の予測と発注の骨組み) の評価の列の日本語の名前.
 // 名前の後ろの分割は _ を含まない名前 (demand_levels_<分割> は demand_<分割> の形に当たらない)
 const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
@@ -506,17 +506,17 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
 ]
 
-/** 時間をまたぐ量の判断の評価の名前か (demand_<分割>, demand_levels_<分割>) */
+/** 需要の予測と発注の評価の名前か (demand_<分割>, demand_levels_<分割>) */
 export function isDemandEvaluation(evaluation: string): boolean {
   return DEMAND_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
 }
 
-/** 値段を変える判断の評価の名前か (price_<分割>) */
+/** 価格の最適化の評価の名前か (price_<分割>) */
 export function isPriceEvaluation(evaluation: string): boolean {
   return PRICE_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
 }
 
-/** 効果を見積もるの評価の名前か (uplift_<分割>, qini_curve_<分割>) */
+/** 効果の見積もりの評価の名前か (uplift_<分割>, qini_curve_<分割>) */
 export function isUpliftEvaluation(evaluation: string): boolean {
   return UPLIFT_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
 }
@@ -531,7 +531,7 @@ export function isAnomalyEvaluation(evaluation: string): boolean {
   return ANOMALY_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
 }
 
-// 名前の形で引く評価 (異常の検知, 効果を見積もる, 値段を変える判断, 時間をまたぐ量の判断)
+// 名前の形で引く評価 (異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注)
 const PATTERN_EVALUATIONS = [
   ...ANOMALY_EVALUATIONS,
   ...UPLIFT_EVALUATIONS,
@@ -540,8 +540,8 @@ const PATTERN_EVALUATIONS = [
 ]
 
 /**
- * 名前の分かる評価の日本語の名前 (異常の検知, 効果を見積もる, 値段を変える判断, 時間を
- * またぐ量の判断の評価). 知らない評価は null
+ * 名前の分かる評価の日本語の名前 (異常の検知, 効果を見積もる, 価格の最適化, 需要の
+ * 予測と発注の評価). 知らない評価は null
  */
 export function evaluationTitle(evaluation: string): string | null {
   return PATTERN_EVALUATIONS.find(([pattern]) => pattern.test(evaluation))?.[1] ?? null

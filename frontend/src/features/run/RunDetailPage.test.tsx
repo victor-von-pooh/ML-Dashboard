@@ -55,9 +55,9 @@ function runOf(bundle: boolean, id = RUN_ID): RunDetail {
   } as unknown as RunDetail
 }
 
-/** この実験を学習したジョブ. running の間は学習のスクリプトが後の処理をしている */
+/** この実験を学習したジョブ. running の間は学習のスクリプトが終了処理をしている */
 function jobOf(status: 'running' | 'finished', returnCode = 0): JobInfo {
-  // ジョブの状態はバックエンドが決める (実験は完了. 動いていれば後の処理中, 終了コードが 0 でなければ失敗)
+  // ジョブの状態はバックエンドが決める (実験は完了. 動いていれば終了処理中, 終了コードが 0 でなければ失敗)
   const state: JobInfo['state'] =
     status === 'running' ? 'finishing' : returnCode === 0 ? 'completed' : 'failed'
   return {
@@ -136,7 +136,7 @@ function stubApi(base: string, state: ApiState) {
   return fetchMock
 }
 
-/** 経路 path (basename の下) を開いて根の部品を描く */
+/** 経路 path (basename の下) を開いてルートの部品を描く */
 function renderAt(
   path: string,
   basename = '',
@@ -191,7 +191,7 @@ describe('実験の詳細の次の段階への案内', () => {
       const fetchMock = stubApi(apiBase, state)
       renderAt(`/projects/p1/runs/${RUN_ID}`, basename, apiBase, embedded)
 
-      // run.json は完了でもジョブが動いている間は, 後の処理の途中であることとジョブへのリンク
+      // run.json は完了でもジョブが動いている間は, 終了処理の途中であることとジョブへのリンク
       expect(await screen.findByText(/スクリプトが学習後の処理/, {}, SLOW)).toBeInTheDocument()
       expect(screen.getByText('終了処理中')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'ジョブを開く' })).toHaveAttribute(
@@ -287,7 +287,7 @@ describe('実験の詳細の次の段階への案内', () => {
   })
 
   describe('次の段階へのボタン', () => {
-    /** 殻の下で一式のある実験の詳細を開く */
+    /** ML-Studio に載せたとき一式のある実験の詳細を開く */
     async function openShell(extra: Partial<StageAppProps>) {
       stubApi('/api/train', { jobs: [], bundle: true, runGate: null })
       renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, extra)
@@ -341,7 +341,7 @@ describe('実験の詳細の次の段階への案内', () => {
       p_value: 0.014,
     }
 
-    /** 殻の下で判定を持つ実験の詳細を開く */
+    /** ML-Studio に載せたとき判定を持つ実験の詳細を開く */
     async function openWith(verdict: Verdict) {
       stubApi('/api/train', { jobs: [], bundle: true, runGate: null, verdict })
       renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {

@@ -131,7 +131,7 @@ export function RunDetailPage() {
   useEffect(() => {
     if (!awaitingReread) return
     void refetchHistory()
-    // 実験の詳細と判定 (学習の後の処理で書く評価) の読み直しが解けたら (失敗しても) 今の中身で
+    // 実験の詳細と判定 (学習の終了処理で書く評価) の読み直しが解けたら (失敗しても) 今の中身で
     // 案内を決める. 別の実験に移っていれば捨てる
     void Promise.allSettled([refetchRun(), refetchResults()]).finally(() =>
       setWatch((current) =>
@@ -188,7 +188,7 @@ export function RunDetailPage() {
   const series = seriesOf(data.files)
   const evaluations = results.data?.evaluations ?? []
   // 次の段階への案内 (モデルの定義か推論の一式を持つ完了した実験. 学習のジョブが
-  // 動いている間と後の処理で止まった場合は, 案内の代わりにジョブの様子を出す)
+  // 動いている間と終了処理で止まった場合は, 案内の代わりにジョブの様子を出す)
   const {
     show: showNextStage,
     hasBundle,
@@ -543,7 +543,7 @@ function NextStageNote({
   const short = useShortPath()
   const stage = useStage()
   const { onStageChange, nextStage: next } = stage
-  // 殻の下で次の段階があるときだけボタンを出す (null と単独では文だけ)
+  // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
   const target = onStageChange !== undefined && next ? next : null
   const usage =
     (hasBundle

@@ -54,7 +54,7 @@ router = APIRouter()
 MIN_CANDIDATES = 2
 MAX_CANDIDATES = 20
 
-# 環境のジョブを待っていることを表す, 待っているジョブの印
+# 環境のジョブを待っていることを表す, 待っているジョブの目印
 ENVIRONMENT_MARK = "environment"
 
 # まとまりが進めている途中で断る応答
@@ -178,7 +178,7 @@ def build_candidates(
     }
     text = base_text(project, body)
 
-    # 全ての候補を先に確かめ, 1 つでも誤りがあれば何も起動しない
+    # 全ての候補を先に確かめ, 1 つでもエラーがあれば何も起動しない
     candidates: list[tuple[BatchCandidate, str]] = []
     errors: list[str] = []
     for index, path in enumerate(body.specs):
@@ -252,7 +252,7 @@ def job_running(app: Any, job_id: str) -> bool:
 
 
 class BatchRunner:
-    # まとまりの進め方がジョブと起動の確かめに使う口 (BatchHooks) の実装.
+    # まとまりの進め方がジョブと起動の確認に使う入口 (BatchHooks) の実装.
     # 要求が終わった後も動くので, 要求でなくアプリの状態を使う
     def __init__(self, app: Any, batch: Batch):
         # アプリ, ジョブ, 環境のジョブとまとまりを保存
@@ -352,7 +352,7 @@ class BatchRunner:
         job_id: Optional[str]
             起動したジョブの ID, 学習中のジョブがあれば None
         """
-        # 無いことの確かめと起動を同じ launch_lock の中で実行
+        # 無いことの確認と起動を同じ launch_lock の中で実行
         project = self.project()
         with self.environments.launch_lock:
             if self.busy():
@@ -401,7 +401,7 @@ class BatchRunner:
         Returns
         ----------
         sha256: Optional[str]
-            写しの sha256, 実験がまだ無いか写していなければ None
+            コピーの sha256, 実験がまだ無いか写していなければ None
         """
         projects = app_projects(self.app)
         job = self.jobs.get(job_id, projects)
@@ -688,7 +688,7 @@ def stop_batch(
     return info
 
 
-# 記録を消す口の応答
+# 記録を消す入口の応答
 DELETE_RESPONSES: dict[int | str, dict[str, str]] = {
     404: {"description": "候補のまとまりが見つからない"},
     409: {"description": "待つ候補か学習中の候補が残っている"},

@@ -23,7 +23,7 @@ export function SelectedProblem({
   narrowed,
   onNarrow,
 }: {
-  /** 殻で選んだ問題の識別子 */
+  /** ML-Studio で選んだ問題の識別子 */
   problemId: string
   /** 一覧を記録したプロジェクトに絞っているか (絞れない問題の設定では null) */
   narrowed: boolean | null
@@ -41,7 +41,7 @@ export function SelectedProblem({
   const navigate = useNavigate()
   const pathLabelId = useId()
   const data = problem.data
-  // 置き場に無い識別子 (殻の選びが古いなど) は, 誤りの箱でなく文で出す
+  // 保存場所に無い識別子 (ML-Studio での選択が古いなど) は, エラーの箱でなく文で出す
   const missing = problem.error instanceof ApiError && problem.error.status === 404
 
   // 登録したら, 進捗の次にすること (起動の画面など) へ移る. 読めなければ実験の一覧へ
@@ -60,7 +60,7 @@ export function SelectedProblem({
       }),
     [mutate, problemId, navigate],
   )
-  // 記録したプロジェクトを開けて, まだ登録していなければ, 押さずに登録する (登録は利用者の
+  // 記録したプロジェクトを開けて, まだ登録していなければ, 自動で登録する (登録は利用者の
   // 判断ではないため). 登録済みの場所なら API は同じプロジェクトを返すので二重にならない
   const pending = data?.project_path != null && data.project_id == null
   useEffect(() => {

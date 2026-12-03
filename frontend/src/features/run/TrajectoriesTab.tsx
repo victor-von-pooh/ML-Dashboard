@@ -68,7 +68,7 @@ function TrajectoryDetails({ trajectory }: { trajectory: TrajectoryInfo }) {
   )
 }
 
-/** 見積もりの結果: 重み付きの重点サンプリング, 3 つの見積もりの比べ, 重みのばらつきの印, ML-Found の知らせ */
+/** 見積もりの結果: 重み付きの重点サンプリング, 3 つの見積もりの比べ, 重みのばらつきの目印, ML-Found の知らせ */
 function EstimateResult({ estimate }: { estimate: PolicyEstimate }) {
   const warnings = estimateWarnings(estimate)
   return (

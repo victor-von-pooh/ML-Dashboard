@@ -26,7 +26,7 @@ from ml_dashboard.core.models import (
 
 from test_api import register, wait_started
 
-# 起動の印のファイルを作ってから眠り続ける学習のスクリプト
+# 起動の目印のファイルを作ってから眠り続ける学習のスクリプト
 # 短い眠りを繰り返す学習の代わり (1 回の長い time.sleep は, 眠りに入る直前に
 # 届いた割り込みを眠りの終わりまで扱わないため)
 SLEEP_TRAIN = (
@@ -43,7 +43,7 @@ SPEC_B = "nodes: {fc: {unit: nn.Conv2d}}\n"
 @pytest.fixture(autouse=True)
 def fast_poll(monkeypatch: pytest.MonkeyPatch) -> None:
     """
-    まとまりの進め方の確かめの間隔を短くする関数
+    まとまりの進め方の確認の間隔を短くする関数
 
     Parameters
     ----------
@@ -198,7 +198,7 @@ def test_spec_names() -> None:
 
 def test_describe_models(project_dir: Path) -> None:
     """
-    写しから起動し直した実験の元の定義を, 読んだ実験の中だけで辿ることを
+    コピーから起動し直した実験の元の定義を, 読んだ実験の中だけで辿ることを
     確かめる関数
 
     Parameters
@@ -225,13 +225,13 @@ def test_describe_models(project_dir: Path) -> None:
         run_key(outputs / "a"): source("models/net.yaml"),
         run_key(outputs / "b"): source(copy_of("a")),
         run_key(outputs / "c"): source(copy_of("b")),
-        # 中身の違う写しと, 読んでいない実験の写し
+        # 中身の違うコピーと, 読んでいない実験のコピー
         run_key(outputs / "d"): source(copy_of("a"), "b" * 64),
         run_key(outputs / "e"): source(copy_of("09-59-59")),
-        # 互いを指す写し
+        # 互いを指すコピー
         run_key(outputs / "f"): source(copy_of("g")),
         run_key(outputs / "g"): source(copy_of("f")),
-        # 写しの記録の無い実験と, model_spec の無い実験
+        # コピーの記録の無い実験と, model_spec の無い実験
         run_key(outputs / "h"): RunSource(model_spec=RunModelSpec(
             path="models/net.yaml", status="missing"
         )),
@@ -242,12 +242,12 @@ def test_describe_models(project_dir: Path) -> None:
     def model(name: str) -> Any:
         return models[run_key(outputs / name)]
 
-    # 辿れる写しは元の場所の名前
+    # 辿れるコピーは元の場所の名前
     for name in ("a", "b", "c"):
         assert model(name).name == "net"
         assert model(name).path == "models/net.yaml"
         assert model(name).origin_known
-    # 辿れない写しは「写し」
+    # 辿れないコピーは「コピー」
     for name in ("d", "e", "f", "g"):
         assert model(name).name == "コピー", name
         assert not model(name).origin_known
@@ -334,7 +334,7 @@ def test_delete_batch(
     project_dir: Path
         プロジェクトのディレクトリ
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (アプリの置き場は home)
+        pytest が用意する一時ディレクトリ (アプリの保存場所は home)
 
     Returns
     ----------
@@ -408,7 +408,7 @@ def test_delete_batch_error(
     client: TestClient
         API を呼ぶクライアント
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (アプリの置き場は home)
+        pytest が用意する一時ディレクトリ (アプリの保存場所は home)
     monkeypatch: pytest.MonkeyPatch
         pytest の差し替え
 
@@ -458,7 +458,7 @@ def test_remove_batch_link(tmp_path: Path) -> None:
     batch.candidates[0].state = "finished"
     manager.save(batch)
 
-    # 記録を外に移し, 置き場にはリンクを置く
+    # 記録を外に移し, 保存場所にはリンクを置く
     outside = tmp_path / "outside"
     manager.batch_dir(batch.id).rename(outside)
     manager.batch_dir(batch.id).symlink_to(outside)
@@ -531,7 +531,7 @@ def test_batch_conflict_and_stop(
 
 def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
     """
-    候補の数, 一覧に無い候補, model.spec の無い default, config の誤りを
+    候補の数, 一覧に無い候補, model.spec の無い default, config のエラーを
     断ることを確かめる関数
 
     Parameters
@@ -584,7 +584,7 @@ def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
 
 
 class FakeHooks:
-    # まとまりの進め方の口の代わり. 呼ばれた順を記録し, 誤りや待つものを
+    # まとまりの進め方の入口の代わり. 呼ばれた順を記録し, エラーや待つものを
     # 差し込める
     def __init__(self) -> None:
         # 差し込む値と記録を用意
@@ -624,7 +624,7 @@ class FakeHooks:
 
     def check(self, candidate: BatchCandidate, text: str) -> Optional[str]:
         """
-        起動の前の確かめ (いつも通す) の関数
+        起動の前の確認 (いつも通す) の関数
 
         Parameters
         ----------
@@ -687,7 +687,7 @@ class FakeHooks:
 
     def run_sha256(self, job_id: str) -> Optional[str]:
         """
-        実験の写しの sha256 を返す関数
+        実験のコピーの sha256 を返す関数
 
         Parameters
         ----------
@@ -751,8 +751,8 @@ def make_batch(
 
 def test_runner_errors_and_marks(tmp_path: Path) -> None:
     """
-    進め方の誤りで止まらず次の候補へ進み, 待っているジョブ, 書き換えた
-    定義, 写しの違いの目印を残すことを確かめる関数
+    進め方のエラーで止まらず次の候補へ進み, 待っているジョブ, 書き換えた
+    定義, コピーの違いの目印を残すことを確かめる関数
 
     Parameters
     ----------
@@ -791,7 +791,7 @@ def test_runner_errors_and_marks(tmp_path: Path) -> None:
     # 待っている間はジョブの ID を記録し, 起動したら消す
     assert ["job-other"] in hooks.seen_waiting
     assert batch.waiting_for == []
-    # 写しが作ったときの中身と違えば印
+    # コピーが作ったときの中身と違えば目印が付く
     assert batch.candidates[0].mismatch
     assert not is_active(batch)
 
@@ -1029,7 +1029,7 @@ def test_stop_foreign_batch(client: TestClient, tmp_path: Path) -> None:
     client: TestClient
         API を呼ぶクライアント
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (アプリの置き場は home)
+        pytest が用意する一時ディレクトリ (アプリの保存場所は home)
 
     Returns
     ----------

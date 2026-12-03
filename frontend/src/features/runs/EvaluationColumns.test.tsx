@@ -22,7 +22,7 @@ const diff: EvaluationValue = {
 
 describe('GuardBadge', () => {
   it('押すと落ちた指標の説明を開き, もう一度押すか Esc か外を押すと閉じる', () => {
-    // Esc は根の部品の範囲 (data-stage-root) の中で押したものだけを扱う
+    // Esc はルートの部品の範囲 (data-stage-root) の中で押したものだけを扱う
     render(
       <div data-stage-root>
         <GuardBadge
@@ -64,10 +64,10 @@ describe('GuardBadge', () => {
     expect(first).toHaveAttribute('aria-expanded', 'false')
     expect(second).toHaveAttribute('aria-expanded', 'true')
     expect(screen.queryByText(/a: acc/)).not.toBeInTheDocument()
-    // 印の外へフォーカスが移ると閉じる
+    // 状態の表示の外へフォーカスが移ると閉じる
     fireEvent.blur(second, { relatedTarget: screen.getByRole('button', { name: '次' }) })
     expect(second).toHaveAttribute('aria-expanded', 'false')
-    // Esc は印にフォーカスが無くても (Safari など) 効く
+    // Esc は状態の表示にフォーカスが無くても (Safari など) 効く
     fireEvent.click(second)
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(second).toHaveAttribute('aria-expanded', 'false')
@@ -82,7 +82,7 @@ describe('GuardBadge', () => {
     fireEvent.click(badge)
     fireEvent.blur(badge, { relatedTarget: null })
     expect(badge).toHaveAttribute('aria-expanded', 'true')
-    // 押すとフォーカスが印を包む main に移る場合も閉じない
+    // 押すとフォーカスが状態の表示を包む main に移る場合も閉じない
     fireEvent.blur(badge, { relatedTarget: screen.getByRole('main') })
     fireEvent.focusIn(screen.getByRole('main'))
     expect(badge).toHaveAttribute('aria-expanded', 'true')
@@ -147,7 +147,7 @@ describe('ColumnLabel', () => {
       <ColumnLabel column={{ ...column, key: 'x:accuracy', column: 'accuracy', better: null }} />,
     )
     expect(container.textContent).toBe('accuracy (group_stability)')
-    // 値段を変える判断の売れた数の誤差は小さいほど良い
+    // 価格の最適化の売れた数の誤差は小さいほど良い
     rerender(
       <ColumnLabel
         column={{

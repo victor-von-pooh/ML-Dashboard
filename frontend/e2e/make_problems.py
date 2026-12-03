@@ -1,8 +1,8 @@
 """
-画面の通しのテスト用に, ML-Pathfinder の置き場へ ML-Quest で問題の設定を
-書くスクリプト (学習で監視する指標と向きを受け取る確かめ用)
+画面の E2E テスト用に, ML-Pathfinder の保存場所へ ML-Quest で問題の設定を
+書くスクリプト (学習で監視する指標と向きを受け取る確認用)
 
-使い方: python make_problems.py <置き場の problems> <記録するプロジェクト>
+使い方: python make_problems.py <保存場所の problems> <記録するプロジェクト>
 """
 import sys
 from pathlib import Path

@@ -95,7 +95,7 @@ describe('readinessItems', () => {
   it('足りない機能は入れるボタン, Python の付け替えだけは .venv を使うボタン', () => {
     const missing = sample({ environment_exists: true, ml_found: true })
     expect(readinessItems(missing)[1]?.text).toBe('足りない機能: eda')
-    // 版が古い機能は, 入っている版と下限を添えて入っていない機能と分ける
+    // バージョンが古い機能は, 入っているバージョンと下限を添えて入っていない機能と分ける
     const old = sample({
       environment_exists: true,
       ml_found: true,

@@ -46,7 +46,7 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
   const job = useEnvironmentJob(projectId)
   const start = useStartEnvironmentJob(projectId)
   const [confirming, setConfirming] = useState(false)
-  // 殻で選んだ問題がこのプロジェクトを記録しているときだけ, 進みの戻る段階のボタンを出す
+  // ML-Studio で選んだ問題がこのプロジェクトを記録しているときだけ, 進みの戻る段階のボタンを出す
   const { project: problemId, onStageChange } = useStage()
   const own = useOwnsProject(projectId) === true
   const back = useBlockedBack(own ? problemId : null)

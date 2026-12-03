@@ -20,8 +20,8 @@ from ml_dashboard.core.requirements import (
     to_report,
 )
 
-# 読み込まれたら印のファイルを書く, Gymnasium の代わりのパッケージ
-# (確かめが import せずに find_spec で探すことを見るため)
+# 読み込まれたら目印のファイルを書く, Gymnasium の代わりのパッケージ
+# (確認が import せずに find_spec で探すことを見るため)
 FAKE_GYMNASIUM = """\
 from pathlib import Path
 Path(__file__).with_name("imported").write_text("yes")
@@ -126,7 +126,7 @@ def test_report_uses_project_python_and_dir(
 ) -> None:
     """
     登録簿の全ての機能を, プロジェクトの Python とディレクトリで import
-    せずに確かめ, 結果を覚えて確かめ直しで読み直すことを確かめる関数
+    せずに確かめ, 結果を覚えて確認し直すときに読み直すことを確かめる関数
 
     Parameters
     ----------
@@ -164,7 +164,8 @@ def test_report_uses_project_python_and_dir(
     fresh = client.get(url, params={"refresh": "true"}).json()
     items = {item["name"]: item for item in fresh["requirements"]}
     assert items["rl"]["available"] is True
-    # 版を書かない版の ML-Found でも, 版と下限の欄は null で返す
+    # バージョンを書かないバージョンの ML-Found でも, バージョンと下限の欄は
+    # null で返す
     check = items["rl"]["checks"][0]
     assert {key: check[key] for key in ("kind", "name", "ok")} == {
         "kind": "module", "name": "gymnasium", "ok": True
@@ -208,7 +209,7 @@ def test_report_errors(
     assert "終了コード 3" in report["error"]
     assert "no torch here" in report["error"]
 
-    # 起動の前の requires の確かめは, 確かめられなくても止めない
+    # 起動の前の requires の確認は, 確かめられなくても止めない
     (project_dir / "configs" / "default" / "train.yaml").write_text(
         "experiment:\n  name: demo\n  output_dir: outputs\nrequires: [rl]\n"
     )
@@ -260,7 +261,7 @@ def test_parse_and_report_shapes() -> None:
 
 def test_read_requires() -> None:
     """
-    config の requires の書き方の確かめを確かめる関数
+    config の requires の書き方の確認を確かめる関数
 
     Parameters
     ----------
@@ -286,7 +287,7 @@ def test_requires_blocks_start(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    足りない機能を書いた config は, 確かめと起動が次の一手を添えて
+    足りない機能を書いた config は, 確認と起動が次の一手を添えて
     止まり, 登録簿に無い名前は注意だけになることを確かめる関数
 
     Parameters
@@ -308,7 +309,7 @@ def test_requires_blocks_start(
     project_id = register_with(client, project_dir)
     base = f"/api/projects/{project_id}"
 
-    # 画面がボタンを止めるのに使う軽い確かめ
+    # 画面がボタンを止めるのに使う軽い確認
     status = client.post(
         f"{base}/requires",
         json={"text": "requires: [rl, ros2, unknown_feature]",
@@ -329,7 +330,7 @@ def test_requires_blocks_start(
     assert wrong.json()["error"] is not None
     broken = client.post(f"{base}/requires", json={"text": "a: ["}).json()
     assert broken["requires"] == [] and broken["error"] is None
-    # 解決できない参照は 500 にせず書き方の誤り, default の値の参照は読める
+    # 解決できない参照は 500 にせず書き方のエラー, default の値の参照は読める
     oops = client.post(
         f"{base}/requires", json={"text": "requires: ${oops}"}
     ).json()
@@ -363,7 +364,7 @@ def test_requires_blocks_start(
     assert "ros2" in created.json()["detail"]
     assert client.get("/api/jobs").json() == []
 
-    # 書き方の誤りも止まり, 入っている機能と登録簿に無い名前は通る
+    # 書き方のエラーも止まり, 入っている機能と登録簿に無い名前は通る
     wrong_checked = client.post(
         f"{base}/validate", json={"text": "requires: rl"}
     ).json()
@@ -413,7 +414,7 @@ def rl_item(
     available: Optional[bool] = False
 ) -> dict[str, Any]:
     """
-    確かめの結果を差し込んだ, 強化学習の機能の項目を作る関数
+    確認の結果を差し込んだ, 強化学習の機能の項目を作る関数
 
     Parameters
     ----------
@@ -442,9 +443,9 @@ def rl_item(
 
 def test_old_version() -> None:
     """
-    版の古い追加の依存を, 入っていない時と分けて起動を止める文に書き,
-    版を読めない時と版を書かない版の ML-Found の結果は今のまま読むことを
-    確かめる関数
+    バージョンの古い追加の依存を, 入っていない時と分けて起動を止める文に書き,
+    バージョンを読めない時とバージョンを書かないバージョンの ML-Found の結果は
+    今のまま読むことを確かめる関数
 
     Parameters
     ----------
@@ -473,7 +474,7 @@ def test_old_version() -> None:
         "note": None
     }
 
-    # 版が古い時は版と下限を出し, 入っていない機能とは分ける
+    # バージョンが古い時はバージョンと下限を出し, 入っていない機能とは分ける
     report = to_report("py", "now", {"requirements": [rl_item([old]), ros2]})
     assert report.requirements[0].checks[0].version == "0.29.1"
     assert report.requirements[0].checks[0].min_version == "1.0"
@@ -487,7 +488,8 @@ def test_old_version() -> None:
     )
     assert 'pip install "gymnasium>=1.0"' in message
 
-    # 無い時, 版を読めない時, 書かない版の ML-Found の結果は今のまま
+    # 無い時, バージョンを読めない時, 書かないバージョンの ML-Found の結果は
+    # 今のまま
     for checks, available in (
         ([absent], False), ([unread], True), ([legacy], False)
     ):
@@ -503,7 +505,7 @@ def test_old_version() -> None:
     assert "バージョンが古い" not in message
 
     # 全てが要る機能は, 入っていない確かめ方が残れば「入っていない」.
-    # どれか 1 つの機能は, 版の古いものを入れ替えれば満たせる
+    # どれか 1 つの機能は, バージョンの古いものを入れ替えれば満たせる
     mixed = [old, {**absent, "name": "other", "min_version": None}]
     assert not is_old_version(
         to_report("py", "now", {"requirements": [rl_item(mixed)]})

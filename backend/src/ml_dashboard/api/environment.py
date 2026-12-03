@@ -56,7 +56,7 @@ def read_readiness(
     project_id: str
         プロジェクトの ID
     refresh: bool = False
-        覚えた確かめの結果を使わずに確かめ直す場合は True
+        覚えた確認の結果を使わずに確かめ直す場合は True
 
     Returns
     ----------
@@ -105,7 +105,7 @@ def start_environment_job(
     """
     プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数
 
-    画面で利用者が確かめたコマンドが, 今の確かめの結果と同じ場合だけ
+    画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ
     動かす (確かめた内容と違うものを入れないため)
 
     Parameters

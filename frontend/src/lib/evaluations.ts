@@ -7,7 +7,7 @@ export const MAX_COMPARE_COLUMNS = 6
 // 評価の列で並べ替えるときの並べ替えの名前の頭
 export const EVALUATION_SORT_PREFIX = 'ev:'
 
-// 評価の列を 1 つも並べないことを URL に残す印 (ev= の空の値)
+// 評価の列を 1 つも並べないことを URL に残す目印 (ev= の空の値)
 export const NO_COLUMNS = ''
 
 /** テスト用の評価の 1 つの列 (全ての実験を合わせたもの) */
@@ -77,7 +77,7 @@ export function collectColumns(list: (RunEvaluations | null | undefined)[]): Eva
 /**
  * 並べる列. 選んだ列 (今ある列だけ) か, 選んでいないか選んだ列が全て無くなった
  * 場合は先頭の列. 先頭の列は, 守る指標の表を先にした並びのまま向きの分かる列を先にする
- * (行の数や K のような向きの無い列で幅を埋めないため). 列を並べない印 (NO_COLUMNS)
+ * (行の数や K のような向きの無い列で幅を埋めないため). 列を並べない目印 (NO_COLUMNS)
  * だけなら並べない
  */
 export function chooseColumns(
@@ -128,7 +128,7 @@ export function readEvaluationSort(params: URLSearchParams): EvaluationSort | nu
   return { key: value.slice(EVALUATION_SORT_PREFIX.length), desc: params.get('desc') !== '0' }
 }
 
-/** 並べ替えを URL に書いた写しを返す (他の値は残す) */
+/** 並べ替えを URL に書いたコピーを返す (他の値は残す) */
 export function writeEvaluationSort(
   params: URLSearchParams,
   sort: EvaluationSort,
