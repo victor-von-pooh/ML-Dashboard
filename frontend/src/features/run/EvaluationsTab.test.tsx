@@ -103,7 +103,7 @@ describe('EvaluationsTab', () => {
   })
 
   it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの目印を付ける', () => {
-    // ML-Quest の並べるの骨組みが書く evaluations/ranking_test.json の形
+    // ML-Quest のランキングの骨組みが書く evaluations/ranking_test.json の形
     const better = 'higher' as const
     const ranking: Evaluation = {
       name: 'ranking_test',
@@ -353,7 +353,7 @@ describe('EvaluationsTab', () => {
   })
 
   it('価格の最適化の評価は, 先頭に読み方と候補と上限 (%) を出し, 比と上限の欄を % で書く', () => {
-    // ML-Quest の値段を変える判断の骨組みが書く evaluations/price_test.json の形
+    // ML-Quest の価格の最適化の骨組みが書く evaluations/price_test.json の形
     const price: Evaluation = {
       ...table,
       name: 'price_test',
@@ -485,7 +485,7 @@ describe('EvaluationsTab', () => {
       vi.unstubAllGlobals()
     })
 
-    // ML-Quest の時間をまたぐ量の判断の骨組みが書く evaluations/demand_test.json と
+    // ML-Quest の需要の予測と発注の骨組みが書く evaluations/demand_test.json と
     // evaluations/demand_levels_test.json の形
     const demand: Evaluation = {
       ...table,

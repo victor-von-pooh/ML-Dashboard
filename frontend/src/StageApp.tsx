@@ -26,19 +26,19 @@ import { ProjectRunsPage } from './features/runs/RunsPage'
 import { StageContext, useStage, type StageKey, type StageValue } from './lib/stage'
 import { ThemeProvider } from './lib/theme'
 
-/** 学習・評価の段階の画面の根の部品の props (殻と単独で同じ形) */
+/** 学習・評価の段階の画面のルートの部品の props (ML-Studio と単独で同じ形) */
 export interface StageAppProps {
   /** 画面の経路の頭 (例 `/train`). 単独では `""` */
   basename: string
   /** API の頭 (例 `/api/train`). 単独では `/api` */
   apiBase: string
-  /** 殻で選んだ問題の識別子. null は選んでいない (今まで通り) */
+  /** ML-Studio で選んだ問題の識別子. null は選んでいない (今まで通り) */
   project: string | null
-  /** 置き場の問題の設定に記録されたプロジェクトを登録したときに, その識別子で呼ぶ */
+  /** 保存場所の問題の設定に記録されたプロジェクトを登録したときに, その識別子で呼ぶ */
   onProjectChange: (project: string | null) => void
   /** 問題の設定の一覧が変わったときに呼ぶ (このアプリは一覧を変えないので呼ばない) */
   onProjectsChange: () => void
-  /** 殻の下に載せたか (アプリの名前と明暗の切り替えを出さず, 明暗は読むだけにする) */
+  /** ML-Studio の下に載せたか (アプリの名前とライトモードとダークモードの切り替えを出さず, ライトモードかダークモードかは読むだけにする) */
   embedded: boolean
   /** 段階をまたいで移ってほしいときに呼ぶ (単独では無い) */
   onStageChange?: (stage: StageKey) => void
@@ -66,7 +66,7 @@ function makeQueryClient(): QueryClient {
 const ReportedBackContext = createContext<(project: string | null) => boolean>(() => false)
 
 /**
- * 殻が project を替えたら, プロジェクトの画面に移す
+ * ML-Studio が project を替えたら, プロジェクトの画面に移す
  *
  * 最初に受け取った値と, 部品が知らせた値が返ってきたときは移さない (開いた URL と,
  * 登録した後の画面に留まるため). 既にプロジェクトの画面にいれば移さない (履歴を増やさないため)
@@ -89,13 +89,13 @@ function FollowProject() {
     followed.current = project
     const own = reportedBack(project)
     if (first || own || path.current === '/') return
-    // 殻の選びに合わせた移動なので, 戻るで同じ画面に戻らないよう履歴を増やさない
+    // ML-Studio での選択に合わせた移動なので, 戻るで同じ画面に戻らないよう履歴を増やさない
     void navigate('/', { replace: true })
   }, [project, reportedBack, navigate])
   return null
 }
 
-/** 経路の一番外の要素 (殻の選びに合わせる見張りと, サイドバーと本文の枠) */
+/** 経路の一番外の要素 (ML-Studio での選択に合わせる見張りと, サイドバーと本文の枠) */
 function StageRoot() {
   useNotifyJobEnd()
   return (
@@ -196,7 +196,7 @@ function useMountedRouter(basename: string): StageRouter {
 }
 
 /**
- * 学習・評価の段階の画面の根の部品
+ * 学習・評価の段階の画面のルートの部品
  *
  * 自分のルーター (basename の下) と TanStack Query の client を持つ. 単独では main.tsx が
  * 既定の値 (basename `""`, apiBase `/api`, project null, embedded false) で描く
@@ -212,10 +212,10 @@ export function StageApp({
   onProgressChange,
 }: StageAppProps) {
   const [queryClient] = useState(makeQueryClient)
-  // ルーターは部品ごとに 1 つ (殻は段階を移るたびに部品を作り直す). 経路の頭は最初の値を使う
+  // ルーターは部品ごとに 1 つ (ML-Studio は段階を移るたびに部品を作り直す). 経路の頭は最初の値を使う
   const router = useMountedRouter(basename)
   const api = useMemo(() => createApi(apiBase), [apiBase])
-  // 部品が殻に知らせた値 (返ってきたときにプロジェクトの画面へ移さないため)
+  // 部品が ML-Studio の画面に知らせた値 (返ってきたときにプロジェクトの画面へ移さないため)
   const reported = useRef<string | null | undefined>(undefined)
   const report = useCallback(
     (next: string | null) => {
@@ -229,7 +229,7 @@ export function StageApp({
     reported.current = undefined
     return own
   }, [])
-  // 段階の物が変わったら, 部品の進みの読みを古くしてから (単独でも) 殻に知らせる
+  // 段階の物が変わったら, 部品の進みの読みを古くしてから (単独でも) ML-Studio の画面に知らせる
   const progressChange = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['progress'] })
     onProgressChange?.()
@@ -251,7 +251,7 @@ export function StageApp({
         <ApiContext.Provider value={api}>
           <StageContext.Provider value={stage}>
             <ReportedBackContext.Provider value={reportedBack}>
-              {/* 部品の範囲の印 (殻の画面で押したキーを拾わないため. 箱は作らない) */}
+              {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
               <div data-stage-root className="contents">
                 <RouterProvider router={router} />
               </div>

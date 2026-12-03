@@ -231,7 +231,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const setShownColumns = (keys: string[]) => {
     const next = new URLSearchParams(params)
     next.delete('ev')
-    // 全て外した場合は, 並べない印を残す (先頭の列に戻さないため)
+    // 全て外した場合は, 並べない目印を残す (先頭の列に戻さないため)
     for (const key of keys.length > 0 ? keys : [NO_COLUMNS]) next.append('ev', key)
     setParams(next, { replace: true })
   }

@@ -43,7 +43,7 @@ TOKEN_COOKIE = "ml_dashboard_token"
 API_PREFIX = "/api"
 AUTH_PATH = "/api/auth"
 
-# 仕様の名前と版
+# 仕様の名前とバージョン
 TITLE = "ML-Dashboard"
 VERSION = "0.1.0"
 
@@ -127,7 +127,7 @@ async def check_token(
     # 学習を起動できるので, 同じ端末の他の利用者からも使えないように確認
     token: str = request.app.state.token
     path = request.url.path
-    # トークンを受け取る GET /api/auth だけの除外 (他のメソッドは確かめの対象)
+    # トークンを受け取る GET /api/auth だけの除外 (他のメソッドは確認の対象)
     opening = path == AUTH_PATH and request.method == "GET"
     if path.startswith(API_PREFIX) and not opening:
         given = [
@@ -258,7 +258,7 @@ async def copy_refused(request: Request, error: Exception) -> Response:
 
 def static_file(static_dir: Path, path: str) -> Optional[Path]:
     """
-    要求されたパスに当たる画面の置き場のファイルを探す関数
+    要求されたパスに当たる画面の保存場所のファイルを探す関数
 
     Parameters
     ----------
@@ -270,7 +270,7 @@ def static_file(static_dir: Path, path: str) -> Optional[Path]:
     Returns
     ----------
     target: Optional[Path]
-        画面の置き場の中のファイル, 無い場合は None
+        画面の保存場所の中のファイル, 無い場合は None
         (NUL の字や長すぎる名前のように調べられない場合も None)
     """
     if not path:
@@ -381,18 +381,18 @@ def create_api(
     data_dir: Optional[Path] = None, *, problems_dir: Optional[Path] = None
 ) -> FastAPI:
     """
-    確かめと画面の配信を持たない, API だけのアプリを組み立てる関数
+    確認と画面の配信を持たない, API だけのアプリを組み立てる関数
 
-    殻 (ML-Studio) は /api/train のような頭の下に mount し, トークン,
-    Origin, ホスト名の確かめは殻が持つ. 終わりの片付けは無い (学習の
-    プロセスは別の session で動き, ジョブの記録は置き場のファイル)
+    ML-Studio (ML-Studio) は /api/train のような頭の下に mount し, トークン,
+    Origin, ホスト名の確認は ML-Studio が持つ. 終わりの片付けは無い (学習の
+    プロセスは別の session で動き, ジョブの記録は保存場所のファイル)
 
     Parameters
     ----------
     data_dir: Optional[Path] = None
-        ダッシュボードのデータの置き場, None の場合は既定の場所
+        ダッシュボードのデータの保存場所, None の場合は既定の場所
     problems_dir: Optional[Path] = None
-        ML-Pathfinder の問題の設定の置き場, None の場合は既定の場所
+        ML-Pathfinder の問題の設定の保存場所, None の場合は既定の場所
         (環境変数 ML_PATHFINDER_HOME か, ホームの下)
 
     Returns
@@ -407,7 +407,7 @@ def create_api(
         docs_url=None, redoc_url=None, openapi_url=None
     )
 
-    # プロジェクトの登録簿, ジョブの管理, 問題の設定の置き場をアプリに保存
+    # プロジェクトの登録簿, ジョブの管理, 問題の設定の保存場所をアプリに保存
     # (ルートは request.app.state から. 呼ぶたびに新しい管理で, 前の
     # プロセスが持ち主の候補のまとまりの取りやめもここで実行)
     home = data_dir or get_data_dir()
@@ -460,13 +460,13 @@ def create_app(
     """
     単独で起動するアプリを組み立てる関数
 
-    トークン, Origin, ホスト名の確かめ, /api/auth, 画面の配信を持つ外側の
+    トークン, Origin, ホスト名の確認, /api/auth, 画面の配信を持つ外側の
     アプリに, API だけのアプリ (create_api) を /api で mount する
 
     Parameters
     ----------
     data_dir: Optional[Path] = None
-        ダッシュボードのデータの置き場, None の場合は既定の場所
+        ダッシュボードのデータの保存場所, None の場合は既定の場所
     token: Optional[str] = None
         API の呼び出しに求めるトークン, None か空の場合は環境変数か
         ランダムに作成
@@ -478,7 +478,7 @@ def create_app(
     app: FastAPI
         アプリ
     """
-    # 確かめと画面の配信を持つ外側のアプリ (仕様の画面は閉じる)
+    # 確認と画面の配信を持つ外側のアプリ (仕様の画面は閉じる)
     app = FastAPI(
         title=TITLE, version=VERSION, docs_url=None, redoc_url=None,
         openapi_url=None

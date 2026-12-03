@@ -33,7 +33,7 @@ const linkClass = ({ isActive }: { isActive: boolean }) =>
       : 'text-ink-2 hover:bg-surface-2 hover:text-ink',
   )
 
-/** 実行中のジョブの数の印 (読み上げは「N 件が実行中」) */
+/** 実行中のジョブの数の表示 (読み上げは「N 件が実行中」) */
 function RunningBadge({ count }: { count: number }) {
   return (
     <span className="tabular-nums ml-auto rounded-full bg-accent-strong px-1.5 text-xs text-white">
@@ -88,13 +88,13 @@ function NavItems({ onNavigate }: { onNavigate?: () => void }) {
 type CloseFocus = 'main' | 'button' | null
 
 /**
- * 狭い画面の移動のメニュー (左のサイドバーの代わり. 殻の下でも出す)
+ * 狭い画面の移動のメニュー (左のサイドバーの代わり. ML-Studio に載せたときも出す)
  *
  * 開くとメニューの最初の項目へフォーカスを移す (ボタンを押してもフォーカスが移らない
  * ブラウザでも, Esc とフォーカスの出入りの判定が効くように). 閉じ方でフォーカスの
  * 行き先を決める. 項目を選ぶか経路が替わったら本文へ, Esc かボタンで閉じたらボタンへ,
  * 外を押すかフォーカスが外へ出たら移さない. 閉じていても実行中のジョブの数はボタンの
- * 印で分かる
+ * 表示で分かる
  */
 function NavMenu() {
   const [open, setOpen] = useState(false)
@@ -112,7 +112,7 @@ function NavMenu() {
     setOpen(false)
   }
 
-  // 経路が替わったら閉じる (戻る・進む, サイドバーでの移動, 殻の段階の移動も同じ).
+  // 経路が替わったら閉じる (戻る・進む, サイドバーでの移動, ML-Studio の段階の移動も同じ).
   // 閉じた後のフォーカスは既定の本文へ
   const [shownPath, setShownPath] = useState(pathname)
   if (shownPath !== pathname) {
@@ -173,7 +173,7 @@ function NavMenu() {
         onClick={() => (open ? close('button') : setOpen(true))}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        // 印の数も名前に含める (閉じたままでも実行中のジョブが分かるように)
+        // 表示の数も名前に含める (閉じたままでも実行中のジョブが分かるように)
         aria-label={runningJobs > 0 ? `${label} (${runningJobs} 件のジョブが実行中)` : label}
         className="flex items-center gap-1.5 rounded-lg p-2 text-ink-2 hover:bg-surface-2 hover:text-ink"
       >
@@ -206,7 +206,7 @@ function NavMenu() {
 
 /** 左のサイドバーと本文の枠 */
 export function Layout() {
-  // 殻の下では, アプリの名前と明暗の切り替えを殻の上の帯が持つ
+  // ML-Studio に載せたときは, アプリの名前とライトモードとダークモードの切り替えを ML-Studio の上部のバーが持つ
   const { embedded } = useStage()
   // 開いたプロジェクトが選んだ問題の記録した物でなければ食い違いを出す (読めない間は出さない)
   const openId = useMatch('/projects/:projectId/*')?.params.projectId
@@ -244,8 +244,8 @@ export function Layout() {
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* 狭い画面ではサイドバーの代わりに上の帯に移動のメニューを出す. 殻の下では
-            アプリの名前とライトモードとダークモードの切り替えを殻の帯が持つので, メニューだけを出す */}
+        {/* 狭い画面ではサイドバーの代わりに上部のバーに移動のメニューを出す. ML-Studio に載せたときは
+            アプリの名前とライトモードとダークモードの切り替えを ML-Studio の上部のバーが持つので, メニューだけを出す */}
         <header
           className={clsx(
             'relative flex items-center gap-2 border-b border-line bg-surface md:hidden',

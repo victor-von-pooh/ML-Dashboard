@@ -1,12 +1,12 @@
 """
-画面の通しのテスト用に, 異常の検知の確かめ用のプロジェクトの 3 つの実験
+画面の E2E テスト用に, 異常の検知の確認用のプロジェクトの 3 つの実験
 (自己符号化器と, 学習するパラメータの無い距離に基づく度合いの 2 つの形.
 ML-Found の fit で残した形と, run.json と history.csv の無い形) へ, ML-Quest の異常の検知の
 骨組みと同じ形の評価 (異常の行のある分割の上位 K 件の適合率と PR-AUC,
 異常の正解の無い分割の度合いの分布と上位の行の要約) を ML-Found の
 save_evaluation で書くスクリプト
 
-使い方: python make_anomaly.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_anomaly.py <確認用のプロジェクトのディレクトリ>
 """
 import sys
 from pathlib import Path
@@ -105,7 +105,7 @@ def main(project: Path) -> None:
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------

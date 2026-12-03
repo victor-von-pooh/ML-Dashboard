@@ -225,7 +225,7 @@ function LaunchForm({
   const usingRunConfig = fromRun !== null && configPath === RUN_CONFIG
   const filePath = usingRunConfig ? null : configPath
   const config = useConfig(projectId, filePath)
-  // 起動の前の確かめは, 実験のスクリプトのままなら実験が元にした default で行う
+  // 起動の前の確認は, 実験のスクリプトのままなら実験が元にした default で行う
   const defaultConfig =
     fromRun?.default_config && selectedScript === fromRun.script
       ? fromRun.default_config
@@ -242,7 +242,7 @@ function LaunchForm({
     draft.text !== original
   const text = draft !== null && draft.path === configPath ? draft.text : original
   const loadingConfig = filePath !== null && config.isPending
-  // 実験に写したモデルの定義を使う間 (model.spec が写しを指す間) だけ, そのお知らせと
+  // 実験に写したモデルの定義を使う間 (model.spec がコピーを指す間) だけ, そのお知らせと
   // 今の定義に戻すボタンを出す
   const copySpec = fromRun?.model_spec ?? null
   const usingCopy = copySpec !== null && getYamlValue(text, 'model.spec') === copySpec
@@ -271,7 +271,7 @@ function LaunchForm({
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
 
-  // 書き換えた中身を下書きに残す (殻の中で段階を移るなど, 確かめなしに外されても戻せるように).
+  // 書き換えた中身を下書きに残す (ML-Studio の画面の中で段階を移るなど, 確かめなしに外されても戻せるように).
   // 元の中身を読む間と読めない間は, 書き換えたかが分からないので触らない
   const knownEdited = usingRunConfig || config.data !== undefined
   // 実験から開いたときに重ねた上書きのままなら, 利用者の書きかけではないので残さない
@@ -329,7 +329,7 @@ function LaunchForm({
     autoFillPending.current = fill
   }, [])
 
-  // フォームに誤りのある欄 (読めない値, 範囲の外) があれば開始しない. その欄の
+  // フォームにエラーのある欄 (読めない値, 範囲の外) があれば開始しない. その欄の
   // 値は YAML に書き込んでいないので, 開始すると前の値で学習してしまうため
   const formRef = useRef<HTMLDivElement>(null)
   const [formError, setFormError] = useState<string | null>(null)
@@ -396,7 +396,7 @@ function LaunchForm({
       ? { script: selectedScript, config_text: text, default_config: defaultConfig }
       : { script: selectedScript, config_path: filePath, default_config: defaultConfig }
 
-  // フォームに誤りのある欄があれば, 知らせて止める (使えない欄は除く)
+  // フォームにエラーのある欄があれば, 知らせて止める (使えない欄は除く)
   const formInvalid = () => {
     const invalid = formRef.current?.querySelector<HTMLElement>(
       '[aria-invalid="true"]:not(:disabled)',
@@ -413,7 +413,7 @@ function LaunchForm({
     return false
   }
 
-  // 外されたか (外された後の応答で, 殻の経路を動かさないため)
+  // 外されたか (外された後の応答で, ML-Studio の経路を動かさないため)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -577,7 +577,7 @@ function LaunchForm({
           onRestoreSpec={() => {
             // model.spec だけを今の定義 (戻す値が無ければ default の値) に戻す
             const original = fromRun?.model_spec_original ?? null
-            // 写しを使えなかった起動のエラーも消す (今の定義で起動し直すため)
+            // コピーを使えなかった起動のエラーも消す (今の定義で起動し直すため)
             create.reset()
             editText(
               original === null

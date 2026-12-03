@@ -15,12 +15,12 @@ def write_problem(
     home: Path, key: str, body: dict[str, object], stamp: float
 ) -> Path:
     """
-    ML-Pathfinder の置き場の形で問題の設定を書く関数
+    ML-Pathfinder の保存場所の形で問題の設定を書く関数
 
     Parameters
     ----------
     home: Path
-        ML-Pathfinder の置き場
+        ML-Pathfinder の保存場所
     key: str
         問題の設定の識別子 (ディレクトリの名前)
     body: dict[str, object]
@@ -55,14 +55,14 @@ def test_recorded_projects(
     project_dir: Path
         プロジェクトのディレクトリ
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (ML-Pathfinder の置き場は
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
         conftest の pathfinder_home で, この下の pathfinder)
 
     Returns
     ----------
     None
     """
-    # 置き場が無ければ空
+    # 保存場所が無ければ空
     home = tmp_path / "pathfinder"
     url = "/api/problems/projects"
     response = client.get(url)
@@ -73,7 +73,7 @@ def test_recorded_projects(
     }
 
     # 同じプロジェクトを記録した 2 つ, 消したプロジェクト, config の無い
-    # 場所, 記録の無いもの, 相対パス, 読めないもの, 新しい版
+    # 場所, 記録の無いもの, 相対パス, 読めないもの, 新しいバージョン
     other = tmp_path / "plain"
     other.mkdir()
     write_problem(home, "old", {
@@ -126,14 +126,14 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     client: TestClient
         API を呼ぶクライアント
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (ML-Pathfinder の置き場は
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
         conftest の pathfinder_home で, この下の pathfinder)
 
     Returns
     ----------
     None
     """
-    # 置き場が無ければ空
+    # 保存場所が無ければ空
     quest = pytest.importorskip("ml_quest")
     home = tmp_path / "pathfinder"
     url = "/api/problems/training"
@@ -216,7 +216,7 @@ def test_problem_trainings_without_quest(
     assert "uv sync --extra problem" in response.json()["detail"]
     assert client.get("/api/problems/projects").status_code == 200
 
-    # handoff の無い古い版
+    # handoff の無い古いバージョン
     monkeypatch.setitem(sys.modules, "ml_quest", types.ModuleType("ml_quest"))
     response = client.get("/api/problems/training")
     assert response.status_code == 501
@@ -228,7 +228,7 @@ def test_problem_project(
 ) -> None:
     """
     識別子の問題の設定 1 件を読み, 記録したプロジェクトの場所と登録の ID,
-    開けない理由を返し, 置き場の外と無い識別子を 404 にすることを確かめる
+    開けない理由を返し, 保存場所の外と無い識別子を 404 にすることを確かめる
     関数
 
     Parameters
@@ -238,7 +238,7 @@ def test_problem_project(
     project_dir: Path
         プロジェクトのディレクトリ
     tmp_path: Path
-        pytest が用意する一時ディレクトリ (ML-Pathfinder の置き場は
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
         conftest の pathfinder_home で, この下の pathfinder)
 
     Returns
@@ -263,8 +263,8 @@ def test_problem_project(
     project_id = register(client, project_dir)
     assert client.get(url).json()["project_id"] == project_id
 
-    # 記録の無いもの, 記録の場所が無いもの, 新しい版, 読めないものは理由を
-    # 返す
+    # 記録の無いもの, 記録の場所が無いもの, 新しいバージョン,
+    # 読めないものは理由を 返す
     write_problem(home, "draft", {"format_version": 2, "name": "下書き"}, 0)
     write_problem(home, "gone", {
         "format_version": 2, "name": "消した",
@@ -287,7 +287,7 @@ def test_problem_project(
     draft = client.get("/api/problems/draft/project").json()
     assert draft["problem"] == "下書き"
 
-    # 置き場の外を指すリンクは読まない
+    # 保存場所の外を指すリンクは読まない
     outside = tmp_path / "outside"
     write_problem(outside, "linked", {
         "format_version": 2, "name": "外",
@@ -296,7 +296,7 @@ def test_problem_project(
     (home / "problems" / "linked").symlink_to(outside / "problems" / "linked")
     assert client.get("/api/problems/linked/project").status_code == 404
 
-    # 無い識別子と置き場の外を指す識別子は 404
+    # 無い識別子と保存場所の外を指す識別子は 404
     (home / "outside.yaml").write_text("format_version: 2\n")
     for key in ("missing", "..", "%2E%2E", "sales%2F..", "sales%5C.."):
         response = client.get(f"/api/problems/{key}/project")

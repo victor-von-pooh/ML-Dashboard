@@ -266,7 +266,7 @@ def test_too_many_rows() -> None:
 
 def test_verdict_from_rows() -> None:
     """
-    評価の 1 行の形の確かめと, 分類と回帰の見分けを確かめる関数
+    評価の 1 行の形の確認と, 分類と回帰の見分けを確かめる関数
 
     Parameters
     ----------
@@ -375,7 +375,7 @@ def test_results_verdict_errors(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    極端に大きい行の数を判定しないことと, 判定の思わない誤りで実験の
+    極端に大きい行の数を判定しないことと, 判定の思わないエラーで実験の
     任意のファイルの API が 500 にならないことを確かめる関数
 
     Parameters
@@ -405,7 +405,7 @@ def test_results_verdict_errors(
     assert response.json()["verdict"]["reason"] == TOO_LARGE
     assert read_verdict(run_dir).reason == TOO_LARGE
 
-    # 判定の思わない誤りは, 判定できないにする
+    # 判定の思わないエラーは, 判定できないにする
     def broken(*_: Any) -> None:
         raise OverflowError
 

@@ -123,7 +123,7 @@ describe('TrajectoriesTab', () => {
     fireEvent.change(screen.getByLabelText('割引率 γ (0 以上 1 以下)'), {
       target: { value: '1.5' },
     })
-    // 欄の下の短い誤りで, 欄が aria-invalid と aria-describedby で結ぶ
+    // 欄の下の短いエラーで, 欄が aria-invalid と aria-describedby で結ぶ
     const gamma = screen.getByLabelText('割引率 γ (0 以上 1 以下)')
     expect(gamma).toHaveAttribute('aria-invalid', 'true')
     expect(gamma).toHaveAccessibleDescription('0 以上 1 以下の数にしてください')

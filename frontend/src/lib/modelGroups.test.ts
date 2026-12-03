@@ -13,7 +13,7 @@ describe('モデルの定義の組', () => {
     const b = model('net', 'models/net.yml', 'a'.repeat(64))
     expect(modelKey(a)).not.toBe(modelKey(b))
     expect(modelKey(null)).toBe('none')
-    // 「写し」という名前の定義と, 元の分からない写しは別の組
+    // 「コピー」という名前の定義と, 元の分からないコピーは別の組
     expect(modelKey(model('コピー', 'models/写し.yaml', 'c'.repeat(64)))).not.toBe(
       modelKey(model('コピー', 'outputs/x/model_spec.yaml', 'c'.repeat(64), false)),
     )

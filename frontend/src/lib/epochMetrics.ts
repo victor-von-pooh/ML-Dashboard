@@ -16,7 +16,7 @@ export const PHASE_LABELS: Record<Phase, string> = {
 }
 
 /**
- * 値に付ける印. best は監視する指標の, モデルに選ばれたエポック (run.json のベスト) の値.
+ * 値に付ける目印. best は監視する指標の, モデルに選ばれたエポック (run.json のベスト) の値.
  * guessed は監視しない列の, 記録した全てのエポックの中で最も良い値 (向きは名前から推測)
  */
 export type CellMark = 'best' | 'guessed' | null
@@ -110,7 +110,7 @@ export function epochMetrics(
     const cells: Partial<Record<Phase, EpochCell>> = {}
     for (const key of group.keys) {
       const value = row[key] ?? null
-      // 監視する指標は学習曲線のベストの印と同じく, モデルに選ばれたエポックだけ
+      // 監視する指標は学習曲線のベストの目印と同じく, モデルに選ばれたエポックだけ
       let mark: CellMark = null
       if (value != null && key === best?.monitor) {
         mark = best.epoch === epoch ? 'best' : null

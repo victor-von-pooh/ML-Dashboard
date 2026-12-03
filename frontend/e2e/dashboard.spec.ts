@@ -6,7 +6,7 @@ import { openLaunchDetails } from './details.ts'
 
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
-// .venv を持たないデモのコピー (環境を作る前の確かめ用)
+// .venv を持たないデモのコピー (環境を作る前の確認用)
 const BARE_DIR = path.resolve(import.meta.dirname, '.work', 'bare')
 
 /** デモのプロジェクトを登録し (登録済みならそのまま), id を返す */
@@ -38,12 +38,12 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   const rows = page.getByRole('checkbox', { name: /を比較に選ぶ/ })
   await expect(rows).toHaveCount(2)
 
-  // テスト用の評価の列と守る指標の印. 3 エポックの実験は, どちらも比べる相手
+  // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
   // (先頭 20 点の最近傍の規則) よりクラスの正解率が落ちる
   await expect(page.getByRole('columnheader', { name: 'ガードレール指標' })).toBeVisible()
   await expect(page.getByRole('columnheader', { name: /accuracy_diff/ })).toBeVisible()
   await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
-  // 印を押すと, 落ちた指標の説明が開く
+  // 状態の表示を押すと, 落ちた指標の説明が開く
   const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()
   await badge.click()
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
@@ -53,7 +53,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(badge).toHaveAttribute('aria-expanded', 'false')
-  // 守る指標の印と評価の値で絞り込む
+  // 守る指標の状態の表示と評価の値で絞り込む
   await page.getByRole('button', { name: /^低下/ }).click()
   await expect(page).toHaveURL(/guard=dropped/)
   await expect(rows).toHaveCount(2)
@@ -97,7 +97,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await page.getByRole('button', { name: '前の画像' }).click()
   await expect(page.getByRole('img', { name: /boundary の epoch 2/ })).toBeVisible()
 
-  // ファイルのタブの画像は対話の枠で大きく見せ, Esc で閉じて押したボタンに戻る
+  // ファイルのタブの画像はダイアログで大きく見せ, Esc で閉じて押したボタンに戻る
   await page.getByRole('tab', { name: /ファイル/ }).click()
   const opener = page.getByRole('button', { name: /を大きく表示$/ }).first()
   const name = (await opener.getAttribute('aria-label'))!.replace(/ を大きく表示$/, '')
@@ -139,7 +139,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
   const bareId = ((await created.json()) as { id: string }).id
   await page.goto(`/projects/${bareId}`)
   const card = page.getByRole('region', { name: '学習の準備' })
-  // .venv が無いので, 作るボタンが出る (入れるのはネットワークを使うので確かめだけ)
+  // .venv が無いので, 作るボタンが出る (入れるのはネットワークを使うので確認だけ)
   const items = page.getByRole('list', { name: '学習の準備の項目' })
   await expect(items.getByText('プロジェクトの .venv がまだありません')).toBeVisible()
   await expect(items.getByText(/default の config に data.dataset がありません/)).toBeVisible()
@@ -207,7 +207,7 @@ test('2 つの実験を比べ, config の違いと同じエポックの画像を
 
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   await expect(page.getByText('optimizer.name')).toBeVisible()
-  // テスト用の評価の値と守る指標の印も並ぶ
+  // テスト用の評価の値と守る指標の状態の表示も並ぶ
   const evaluations = page.getByRole('region', {
     name: 'テスト用の評価 (グループ分けは全ての行で求めた値)',
   })
@@ -267,7 +267,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   await lr.press('Enter')
   await expect(page.getByText('0 以上の値にしてください')).toBeVisible()
   await expect(editor).not.toHaveValue(/lr: -1/)
-  // 誤りのある欄が残っている間は開始せず, その欄に移る
+  // エラーのある欄が残っている間は開始せず, その欄に移る
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page.getByText('フォームにエラーのある欄があります')).toBeVisible()
   await expect(lr).toBeFocused()
@@ -281,7 +281,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
-  // 殻の通しの確かめと同じく, ジョブの状態の印を役割と名前で待つ
+  // ML-Studio の E2E テストと同じく, ジョブの状態の表示を役割と名前で待つ
   await expect(page.getByRole('main').getByRole('img', { name: '状態: 完了' })).toBeVisible({
     timeout: 45_000,
   })
@@ -330,7 +330,7 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   await accumulate.press('Enter')
   await expect(editor).toHaveValue(/accumulate_grad_batches: 4/)
 
-  // 組み合わせの誤り (closure を使う Optimizer) は ML-Found の確かめで分かる
+  // 組み合わせのエラー (closure を使う Optimizer) は ML-Found の確認で分かる
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('LBFGS')
   await expect(editor).toHaveValue(/name: LBFGS/)
   await page.getByRole('button', { name: 'config を確認する' }).click()
@@ -342,7 +342,7 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
-  // 殻の通しの確かめと同じく, ジョブの状態の印を役割と名前で待つ
+  // ML-Studio の E2E テストと同じく, ジョブの状態の表示を役割と名前で待つ
   await expect(page.getByRole('main').getByRole('img', { name: '状態: 完了' })).toBeVisible({
     timeout: 45_000,
   })
@@ -403,7 +403,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
-  // 殻の通しの確かめと同じく, ジョブの状態の印を役割と名前で待つ
+  // ML-Studio の E2E テストと同じく, ジョブの状態の表示を役割と名前で待つ
   await expect(page.getByRole('main').getByRole('img', { name: '状態: 完了' })).toBeVisible({
     timeout: 45_000,
   })
@@ -456,7 +456,7 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
     .selectOption('configs/experiment/examples/quick.yaml')
   const editor = page.getByRole('textbox', { name: 'config の中身' })
   await expect(editor).toHaveValue(/epochs: 3/)
-  // 前の確かめが落ち着いてから書き換える (書き換えた直後の状態を作るため)
+  // 前の確認が落ち着いてから書き換える (書き換えた直後の状態を作るため)
   const start = page.getByRole('button', { name: '学習を開始' })
   await expect(start).toBeEnabled()
 

@@ -1,9 +1,9 @@
 """
-画面の通しのテスト用に, 群分けの確かめ用のプロジェクトの 2 つの実験 (群の数
+画面の E2E テスト用に, 群分けの確認用のプロジェクトの 2 つの実験 (群の数
 3 と 4) へ, ML-Quest の群分けの骨組みと同じ形の群の安定性 (列の特徴をそのまま
 分けた群との差) と群の要約を ML-Found の save_evaluation で書くスクリプト
 
-使い方: python make_groups.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_groups.py <確認用のプロジェクトのディレクトリ>
 """
 import sys
 from pathlib import Path
@@ -103,7 +103,7 @@ def main(project: Path) -> None:
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------

@@ -128,7 +128,7 @@ def test_links_and_fifos_are_not_read(tmp_path: Path, name: str) -> None:
     outside.write_text(OUTSIDE[name], encoding="utf-8")
     path = run_dir / name
 
-    # 普通のファイルなら読める (確かめの中身が正しいこと)
+    # 普通のファイルなら読める (確認の中身が正しいこと)
     path.write_text(OUTSIDE[name], encoding="utf-8")
     assert not is_empty(read_any(name, path))
     runs.SUMMARY_CACHE.clear()
@@ -264,7 +264,7 @@ def test_csv_is_streamed(
     """
     def refuse(*args: Any, **kwargs: Any) -> Any:
         """
-        全てを 1 つの文字列にして読む関数の代わり (呼ばれたら誤り)
+        全てを 1 つの文字列にして読む関数の代わり (呼ばれたらエラー)
 
         Parameters
         ----------

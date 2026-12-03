@@ -17,7 +17,7 @@ from ml_dashboard.core.models import (
 )
 from ml_dashboard.core.projects import ProjectError, get_output_dirs
 
-# プロジェクトのモデルの定義の置き場 (利用者の決め) と, 候補にする拡張子
+# プロジェクトのモデルの定義の保存場所 (利用者の決め) と, 候補にする拡張子
 MODELS_DIR = "models"
 SPEC_SUFFIXES = (".yaml", ".yml")
 
@@ -28,7 +28,7 @@ MAX_WALKED = 5000
 # 候補にできる定義の大きさの上限 (ML-Found が写せる大きさ)
 MAX_SPEC_BYTES = 16 * 1024 * 1024
 
-# 写しの記録を辿る回数の上限 (写しから起動し直した実験の元の定義)
+# コピーの記録を辿る回数の上限 (コピーから起動し直した実験の元の定義)
 MAX_ORIGIN_HOPS = 10
 
 # 読んだ定義の sha256 の覚え (場所から, (i-node, 大きさ, 更新の時刻) と
@@ -243,7 +243,7 @@ def list_model_specs(project_dir: Path) -> ModelSpecList:
 
 def copy_run_key(project_dir: Path, path: str) -> Optional[str]:
     """
-    model_spec の場所が実験の写しを指す場合に, その実験のディレクトリの
+    model_spec の場所が実験のコピーを指す場合に, その実験のディレクトリの
     鍵を作る関数
 
     Parameters
@@ -256,7 +256,7 @@ def copy_run_key(project_dir: Path, path: str) -> Optional[str]:
     Returns
     ----------
     key: Optional[str]
-        実験のディレクトリの正規化した絶対パス. 写しを指さない場合は None
+        実験のディレクトリの正規化した絶対パス. コピーを指さない場合は None
     """
     if Path(path).name != MODEL_SPEC_FILE:
         return None
@@ -273,7 +273,7 @@ def find_origin(
     sources: dict[str, Optional[RunSource]], output_dirs: list[Path]
 ) -> tuple[str, bool]:
     """
-    写しから起動し直した実験の, 元の定義の場所を辿る関数
+    コピーから起動し直した実験の, 元の定義の場所を辿る関数
 
     Parameters
     ----------
@@ -292,10 +292,10 @@ def find_origin(
     Returns
     ----------
     origin: str
-        元の定義の場所. 写しでなければ記録の場所のまま
+        元の定義の場所. コピーでなければ記録の場所のまま
     known: bool
         元の場所が分かったか. 辿った先の実験が無い, sha256 が違う, 打ち
-        切った写しは False
+        切ったコピーは False
     """
     # 読んだ実験の中だけを, 同じ中身の間辿る (同じ実験に 2 度来るか,
     # 上限を超えたら打ち切り)
@@ -306,7 +306,7 @@ def find_origin(
         if key is None:
             return current, True
 
-        # 読んだ実験に無い場所は, 実験の形 (消した実験) なら分からない写し,
+        # 読んだ実験に無い場所は, 実験の形 (消した実験) なら分からないコピー,
         # それ以外は model_spec.yaml という名前の普通の定義
         if key not in sources:
             target = Path(current)
@@ -346,7 +346,7 @@ def describe_models(
     models: dict[str, Optional[RunModel]]
         ディレクトリの鍵から定義. 定義の場所の記録が無い実験は None
     """
-    # 出力先は一覧ごとに 1 回だけ読む (消した実験の写しの見分けに使う)
+    # 出力先は一覧ごとに 1 回だけ読む (消した実験のコピーの見分けに使う)
     try:
         output_dirs = get_output_dirs(project_dir)
     except ProjectError:

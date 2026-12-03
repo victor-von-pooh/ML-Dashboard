@@ -55,7 +55,7 @@ describe('ProjectsPage', () => {
     // 見つからない文のプロジェクトは, 文と場所を変えるボタンを出す
     const moved = screen.getByText('フォルダ /work/moved が見つかりません').closest('div')!
     expect(within(moved).getByRole('button', { name: 'moved の場所を変える' })).toBeVisible()
-    // 他の誤りの文と誤りの無いプロジェクトには出さない
+    // 他のエラーメッセージとエラーの無いプロジェクトには出さない
     expect(screen.getByText('config を読めません: configs/default/train.yaml')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'broken の場所を変える' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'ok の場所を変える' })).toBeNull()

@@ -31,7 +31,7 @@ CLOSE_EVENTS = (yaml.MappingEndEvent, yaml.SequenceEndEvent)
 # 写した定義を使えずに起動しないときの応答の code (画面が見分ける)
 COPY_REFUSED_CODE = "model_spec_copy_refused"
 
-# 実験のディレクトリだと見分けるファイル (写しの場所を指す model.spec の判定)
+# 実験のディレクトリだと見分けるファイル (コピーの場所を指す model.spec の判定)
 RUN_MARKERS = ("config.yaml", "source.yaml")
 
 # モデルの定義を写さなかった理由 (ML-Found の source.yaml の model_spec の
@@ -61,7 +61,7 @@ def find_weight_paths(definition: Any) -> list[str]:
 
     ML-ModelControl は weights.path を定義のファイルのディレクトリから辿る
     (絶対のパスも, そのディレクトリか許したディレクトリの中だけを読む) ので,
-    写しの場所から組み立てると読めない
+    コピーの場所から組み立てると読めない
 
     Parameters
     ----------
@@ -194,7 +194,7 @@ def find_model_spec_copy(
     Returns
     ----------
     path: Optional[str]
-        使える写しの場所 (プロジェクトからの相対パス), 使えない場合は None
+        使えるコピーの場所 (プロジェクトからの相対パス), 使えない場合は None
     reason: Optional[str]
         使えない理由, 使える場合は None
     """
@@ -205,7 +205,7 @@ def find_model_spec_copy(
     if spec.sha256 is None:
         return None, "コピーしたモデルの定義の sha256 が記録されていません"
 
-    # ML-Found が新しい実験に写し直せるように, プロジェクトの中で途中に
+    # ML-Found が新しい実験にコピーし直せるように, プロジェクトの中で途中に
     # リンクの無い場所に限定
     copy = run_dir / MODEL_SPEC_FILE
     try:
@@ -232,7 +232,7 @@ def find_model_spec_copy(
             "書けません"
         )
 
-    # 写しの中身が, 学習を始めたときの中身 (sha256) と同じかの確かめ
+    # コピーの中身が, 学習を始めたときの中身 (sha256) と同じかの確認
     content, reason = read_copy(copy)
     if content is None:
         return None, reason
@@ -242,7 +242,8 @@ def find_model_spec_copy(
             "中身 (source.yaml の sha256) と違います"
         )
 
-    # 外部の重みのファイルを読む定義 (写しの場所からは組み立てられない) の除外
+    # 外部の重みのファイルを読む定義 (コピーの場所からは組み立てられない)
+    # の除外
     definition, reason = load_definition(content)
     if reason is not None:
         return None, reason
@@ -347,7 +348,7 @@ def run_of_copy(project_dir: Path, value: Any) -> Optional[Path]:
     Returns
     ----------
     run_dir: Optional[Path]
-        写した実験のディレクトリ. 写しを指さない場合は None
+        写した実験のディレクトリ. コピーを指さない場合は None
     """
     if not isinstance(value, str) or not value.strip():
         return None
@@ -358,7 +359,7 @@ def run_of_copy(project_dir: Path, value: Any) -> Optional[Path]:
         return None
 
     # 実験のディレクトリの中か, 実験が消えた後も出力先の下の実験の形に
-    # あれば写しの場所
+    # あればコピーの場所
     run_dir: Optional[Path] = path.parent
     in_run = all((path.parent / marker).is_file() for marker in RUN_MARKERS)
     if not in_run and not in_run_shape(project_dir, path):
@@ -523,9 +524,9 @@ def set_model_spec(text: str, path: Optional[str]) -> str:
 def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
     """
     起動する experiment の config の model.spec が実験に写した定義を指す
-    場合に, 写しが今も記録の中身かを確かめる関数
+    場合に, コピーが今も記録の中身かを確かめる関数
 
-    起動の画面を開いてから起動するまでに写しが書き換わっても, 違う定義で
+    起動の画面を開いてから起動するまでにコピーが書き換わっても, 違う定義で
     学習しないため
 
     Parameters
@@ -538,7 +539,7 @@ def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
     Returns
     ----------
     reason: Optional[str]
-        起動しない理由. 写しを指さないか, 確かめられた場合は None
+        起動しない理由. コピーを指さないか, 確かめられた場合は None
     """
     # 読めない config は起動の前の確認に一任
     try:
@@ -549,7 +550,7 @@ def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
     if run_dir is None:
         return None
 
-    # 写した実験の記録と, 写しの中身の確かめ直し
+    # 写した実験の記録と, コピーの中身の確かめ直し
     source = read_source(run_dir)
     if not run_dir.is_dir():
         reason: Optional[str] = "その実験がありません (消した実験のコピー)"

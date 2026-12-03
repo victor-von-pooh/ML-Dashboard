@@ -17,7 +17,7 @@ import {
   useStartEnvironmentJob,
 } from './hooks'
 
-/** 渡した API の一部と殻とのやり取りで包む */
+/** 渡した API の一部と ML-Studio とのやり取りで包む */
 function setup(api: Partial<Record<keyof Api, unknown>>) {
   const onProgressChange = vi.fn()
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })

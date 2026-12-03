@@ -115,7 +115,7 @@ describe('ModelTab の Scheduler の引数', () => {
               scheduler: 'ReduceLROnPlateau',
               scheduler_params: { min_lrs: [0], eps: 'inf' },
             },
-            // 書かない版の ML-Found の実験はクラス名だけ
+            // 書かないバージョンの ML-Found の実験はクラス名だけ
             { name: 'value', optimizer: 'Adam', modules: ['value'], scheduler: 'StepLR' },
           ],
           null,

@@ -492,7 +492,7 @@ def test_newer_format_notice(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    知らない新しい版の run.json と source.yaml の実験に, 注意を出しつつ
+    知らない新しいバージョンの run.json と source.yaml の実験に, 注意を出しつつ
     表示することを確かめる関数
 
     Parameters
@@ -506,7 +506,7 @@ def test_newer_format_notice(
     ----------
     None
     """
-    # 知っている版 (1) では注意なし
+    # 知っているバージョン (1) では注意なし
     project_id = register(client, project_dir)
     base = f"/api/projects/{project_id}/runs/demo/2026-11-08/10-00-00"
     run_dir = project_dir / "outputs/demo/2026-11-08/10-00-00"
@@ -519,7 +519,7 @@ def test_newer_format_notice(
     )
     assert client.get(base).json()["notices"] == []
 
-    # 新しい版で知らない項目があっても, 読める項目で表示して注意
+    # 新しいバージョンで知らない項目があっても, 読める項目で表示して注意
     status["format_version"] = 2
     status["unknown_key"] = {"nested": True}
     (run_dir / "run.json").write_text(json.dumps(status), encoding="utf-8")

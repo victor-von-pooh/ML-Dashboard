@@ -4,7 +4,7 @@ import type { Requirement } from '../api/client'
 
 type RequirementCheck = Requirement['checks'][number]
 
-/** 入っているかの表示. 色だけに頼らずアイコンと文字も付ける. 版が古い時は「不足」と分ける */
+/** 入っているかの表示. 色だけに頼らずアイコンと文字も付ける. バージョンが古い時は「不足」と分ける */
 export function availability(available: boolean | null | undefined, old = false) {
   if (available === true)
     return { label: '導入済み', icon: CheckCircle2, className: 'text-good-text bg-good/10' }
@@ -20,17 +20,17 @@ export function availability(available: boolean | null | undefined, old = false)
 }
 
 /**
- * 入っているが版が下限より古い確かめ方か (ok が false で, 入っている版と下限がある).
- * 版を書かない版の ML-Found の結果と, 版を読めない時 (ok が true) は false
+ * 入っているがバージョンが下限より古い確かめ方か (ok が false で, 入っているバージョンと下限がある).
+ * バージョンを書かないバージョンの ML-Found の結果と, バージョンを読めない時 (ok が true) は false
  */
 export function isOldCheck(check: RequirementCheck): boolean {
   return check.ok === false && check.version != null && check.min_version != null
 }
 
 /**
- * 足りない機能が, 入っていないのではなく版が古いだけか (バックエンドの is_old_version と同じ).
- * 全てが要る (all) 機能は満たしていない確かめ方が全て版の古いもの, どれか 1 つ (any) の機能は
- * 版の古いものが 1 つでもある場合
+ * 足りない機能が, 入っていないのではなくバージョンが古いだけか (バックエンドの is_old_version と同じ).
+ * 全てが要る (all) 機能は満たしていない確かめ方が全てバージョンの古いもの, どれか 1 つ (any) の機能は
+ * バージョンの古いものが 1 つでもある場合
  */
 export function isOldVersion(requirement: Requirement): boolean {
   if (requirement.available !== false) return false
@@ -39,7 +39,7 @@ export function isOldVersion(requirement: Requirement): boolean {
   return old.length > 0 && (requirement.match === 'any' || old.length === failed.length)
 }
 
-/** 版の古い確かめ方の, 入っている版と下限 (「gymnasium 0.29.1, 1.0 以上が必要です」) */
+/** バージョンの古い確かめ方の, 入っているバージョンと下限 (「gymnasium 0.29.1, 1.0 以上が必要です」) */
 export function describeOldVersion(requirement: Requirement): string {
   return requirement.checks
     .filter(isOldCheck)
@@ -48,7 +48,7 @@ export function describeOldVersion(requirement: Requirement): string {
 }
 
 /**
- * 起動の画面で, 足りない機能を入っていないものと版が古いものに分けた文.
+ * 起動の画面で, 足りない機能を入っていないものとバージョンが古いものに分けた文.
  * summary は開始のボタンを押せない理由, title はカードの見出し, text は説明
  */
 export function describeMissing(missing: Requirement[]): {
@@ -59,7 +59,7 @@ export function describeMissing(missing: Requirement[]): {
   const absent = missing.filter((item) => !isOldVersion(item)).map((item) => item.name)
   const old = missing.filter(isOldVersion)
   const oldNames = old.map((item) => item.name).join(', ')
-  // 括弧の中は「名前 版, 下限」だけ (機能の名前は括弧の前に 1 回だけ出す)
+  // 括弧の中は「名前 バージョン, 下限」だけ (機能の名前は括弧の前に 1 回だけ出す)
   const details = old.map(describeOldVersion).join('; ')
   if (old.length === 0) {
     return {
@@ -82,7 +82,7 @@ export function describeMissing(missing: Requirement[]): {
   }
 }
 
-/** 入れ方の URL は http か https のものだけをリンクにする (バックエンドでも確かめ済み) */
+/** 入れ方の URL は http か https のものだけをリンクにする (バックエンドでも確認済み) */
 export function safeUrl(url: string | null | undefined): string | null {
   return url && /^https?:\/\//.test(url) ? url : null
 }

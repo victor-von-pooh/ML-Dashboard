@@ -498,7 +498,7 @@ def forget_missing_summaries() -> None:
     ----------
     None
     """
-    # 他の要求が書き足しても止まらないように, 名前の写しで処理
+    # 他の要求が書き足しても止まらないように, 名前のコピーで処理
     for key in list(EVALUATION_SUMMARY_CACHE):
         if not is_plain_dir(Path(key) / EVALUATIONS_DIR):
             EVALUATION_SUMMARY_CACHE.pop(key, None)

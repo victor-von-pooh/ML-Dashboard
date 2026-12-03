@@ -1,9 +1,9 @@
 """
-ML-Pathfinder の置き場の問題の設定から, 書き出した学習のプロジェクトの
+ML-Pathfinder の保存場所の問題の設定から, 書き出した学習のプロジェクトの
 場所と, 学習で監視する指標と向きを読む
 
 書き出したプロジェクトの一覧は ML-Quest に依らずに出すので, 記録の
-`project.path` と名前だけを読む. 知らない新しい版は読まずに理由を返す.
+`project.path` と名前だけを読む. 知らない新しいバージョンは読まずに理由を返す.
 監視する指標と向きは, 任意の依存の ML-Quest の受け渡し (`handoff`) から
 受け取る (値の求め方は ML-Quest の約束のため)
 """
@@ -27,7 +27,7 @@ from ml_dashboard.core.projects import is_project_dir
 # 問題の設定のファイルの名前 (problems/<識別子>/problem.yaml)
 PROBLEM_FILE = "problem.yaml"
 
-# 読める問題の設定の最も新しい版 (ML-Quest の FORMAT_VERSION)
+# 読める問題の設定の最も新しいバージョン (ML-Quest の FORMAT_VERSION)
 PROBLEM_VERSION = 2
 
 
@@ -43,7 +43,7 @@ def modified_at(path: Path) -> Optional[str]:
     Returns
     ----------
     stamp: Optional[str]
-        手元の時刻帯の更新時刻 (読めなければ None)
+        手元のタイムゾーンの更新時刻 (読めなければ None)
     """
     # 一覧の並べ替えと表示の時刻 (ML-Fathom の一覧と同じ)
     try:
@@ -70,7 +70,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     record: Optional[dict[str, Any]]
         name と project_path (記録の無いもの, 読めないものは None)
     skipped: Optional[str]
-        知らない新しい版で読まなかった理由 (無ければ None)
+        知らない新しいバージョンで読まなかった理由 (無ければ None)
     """
     # 読めないファイルと問題の設定でないものは黙って除く (プロジェクトの
     # 記録ではないため)
@@ -85,7 +85,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     if not isinstance(version, int) or isinstance(version, bool):
         return record, None
 
-    # 知らない新しい版は読み違えないように読まず, 理由を返す
+    # 知らない新しいバージョンは読み違えないように読まず, 理由を返す
     if version > PROBLEM_VERSION:
         skipped = (
             f"{path} は新しいバージョン (format_version {version}) の問題"
@@ -134,7 +134,7 @@ def recorded_projects(root: Path, registered: set[str]) -> RecordedProjects:
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
     registered: set[str]
         登録したプロジェクトのディレクトリ
 
@@ -143,9 +143,9 @@ def recorded_projects(root: Path, registered: set[str]) -> RecordedProjects:
     result: RecordedProjects
         今もあり, default の config を持ち, 登録していないプロジェクト
         (同じ場所は更新の新しい問題の設定の 1 件), 読まなかった理由,
-        置き場を読めない理由
+        保存場所を読めない理由
     """
-    # problems/<識別子>/problem.yaml (置き場が無ければ空)
+    # problems/<識別子>/problem.yaml (保存場所が無ければ空)
     files, error = problem_files(root)
 
     # 記録の場所をたどった先が, 今ある登録していないプロジェクトのもの
@@ -235,7 +235,7 @@ def problem_project(
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
     problem_id: str
         問題の設定の識別子 (problems の直下のディレクトリの名前)
     registered: dict[str, str]
@@ -244,16 +244,17 @@ def problem_project(
     Returns
     ----------
     result: Optional[ProblemProject]
-        問題の設定と記録したプロジェクトの対応, 開けない理由 (置き場に
+        問題の設定と記録したプロジェクトの対応, 開けない理由 (保存場所に
         無い識別子は None)
     """
-    # 直下のディレクトリの名前 1 つだけ (置き場の外を読まないため)
+    # 直下のディレクトリの名前 1 つだけ (保存場所の外を読まないため)
     result = None
     if problem_id in ("", ".", "..") or any(
         mark in problem_id for mark in ("/", "\\", "\0")
     ):
         return result
-    # 置き場の外を指すリンクも読まない (一覧と違い, 外から識別子を受け取るため)
+    # 保存場所の外を指すリンクも読まない (一覧と違い,
+    # 外から識別子を受け取るため)
     folder = root / problem_id
     path = folder / PROBLEM_FILE
     try:
@@ -263,7 +264,7 @@ def problem_project(
     except (OSError, RuntimeError):
         return result
 
-    # 記録の無いもの, 読めないもの, 新しい版は理由だけを返す
+    # 記録の無いもの, 読めないもの, 新しいバージョンは理由だけを返す
     record, skipped = read_record(path)
     if record is None:
         name, reason = unrecorded_problem(path)
@@ -300,21 +301,21 @@ def problem_project(
 
 def problem_files(root: Path) -> tuple[list[Path], Optional[str]]:
     """
-    置き場の problems の下の問題の設定のファイルを集める関数
+    保存場所の problems の下の問題の設定のファイルを集める関数
 
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
 
     Returns
     ----------
     files: list[Path]
-        problems/<識別子>/problem.yaml (置き場が無ければ空)
+        problems/<識別子>/problem.yaml (保存場所が無ければ空)
     error: Optional[str]
-        置き場を読めない理由 (読めれば None)
+        保存場所を読めない理由 (読めれば None)
     """
-    # 識別子の順. 置き場が無いのは問題の設定がまだ無いだけ
+    # 識別子の順. 保存場所が無いのは問題の設定がまだ無いだけ
     files: list[Path] = []
     error = None
     try:
@@ -369,7 +370,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
         監視する指標と向き. 渡せない場合は理由 (読めない, 渡せる答えが
         そろっていない, 既製のモデルをそのまま使うなど)
     """
-    # 読み方, 版の移し方, 渡せるかの確かめは ML-Quest に任せる. 読めない
+    # 読み方, バージョンの移し方, 渡せるかの確認は ML-Quest に任せる. 読めない
     # 場合の名前はディレクトリの名前
     updated_at = modified_at(path)
     try:
@@ -433,19 +434,19 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
 
 def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
     """
-    置き場の問題の設定ごとに, 学習で監視する指標と向きを集める関数
+    保存場所の問題の設定ごとに, 学習で監視する指標と向きを集める関数
 
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
     quest: ModuleType
         ML-Quest のモジュール
 
     Returns
     ----------
     result: ProblemTrainings
-        問題の設定ごとの値か渡せない理由 (更新の新しい順), 置き場を読めない
+        問題の設定ごとの値か渡せない理由 (更新の新しい順), 保存場所を読めない
         理由
     """
     # 渡せないものも理由と一緒に並べる (選べない理由が分かるように)
@@ -467,7 +468,7 @@ def problem_ids_by_place(root: Path) -> dict[str, str]:
     Parameters
     ----------
     root: Path
-        ML-Pathfinder の置き場の problems
+        ML-Pathfinder の保存場所の problems
 
     Returns
     ----------

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import { openLaunchDetails } from './details.ts'
 
-// e2e/serve.sh が写した強化学習の確かめ用のプロジェクト (学習せずに置いた実験を持つ)
+// e2e/serve.sh が写した強化学習の確認用のプロジェクト (学習せずに置いた実験を持つ)
 // CI には Gymnasium を入れないので, config の requires: [rl] は足りない
 const RL_DIR = path.resolve(import.meta.dirname, '.work', 'rl')
 const RUN_ID = 'cartpole/2026-11-20/10-00-00'
@@ -177,7 +177,7 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   await expect(rl).toHaveCount(0)
 
-  // 戻すと再び止まり, 確かめのボタンも次の一手を誤りとして出す
+  // 戻すと再び止まり, 確認のボタンも次の一手をエラーとして出す
   await page.getByRole('textbox', { name: 'config の中身' }).fill('requires: [rl]\n')
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
   await page.getByRole('button', { name: 'config を確認する' }).click()

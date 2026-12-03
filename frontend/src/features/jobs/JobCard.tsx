@@ -84,7 +84,7 @@ export function ProgressBars({
 }
 
 /**
- * 完了したジョブの実験が次の段階 (推論) で使えるとき, その段階へ進むボタン. 殻の下で次の段階が
+ * 完了したジョブの実験が次の段階 (推論) で使えるとき, その段階へ進むボタン. ML-Studio に載せたとき次の段階が
  * あるときだけ出す (選んだ問題のまま開く). 実験の詳細の案内と同じ条件で決める. 実験の判定が赤なら,
  * 実験の詳細と同じ判定のカード (直し方を見る, 承知の上で進む) を出し, 承知の上で進むまでボタンを出さない
  */
@@ -94,7 +94,7 @@ function JobNextStage({ projectId, runId }: { projectId: string; runId: string }
   // 結果の良し悪しの判定 (読む間はボタンを出さない. 読めなければ判定が無いものとして出す)
   const results = useResults(projectId, runId)
   const [proceeded, setProceeded] = useState(false)
-  // 同じ実験で別のジョブが動いているか後の処理で止まっていれば出さない (実験の詳細と同じ判定).
+  // 同じ実験で別のジョブが動いているか終了処理で止まっていれば出さない (実験の詳細と同じ判定).
   // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
   const jobs = useJobs()
   const phase = jobs.error
@@ -137,7 +137,7 @@ export function JobCard({
   const status = jobStatus(job)
   // 学習を終え, スクリプトが評価や推論の一式を書き出している間
   const finishing = status === 'finishing'
-  // 起動し直した後の後の処理中のプロセスには, 同じプロセスと確かめられた場合
+  // 起動し直した後の終了処理中のプロセスには, 同じプロセスと確かめられた場合
   // (attached) だけ割り込む. run.json が完了の後は, run.json だけでは同じ pid を
   // 使い回した別のプロセスと見分けられないため
   const detached = finishing && !job.attached
@@ -215,7 +215,7 @@ export function JobCard({
               同じ設定でやり直す
             </Button>
           )}
-          {/* 学習を終えた後の処理の間は, エポックで止める要求を読む学習が無い */}
+          {/* 学習を終えた終了処理の間は, エポックで止める要求を読む学習が無い */}
           {running && !finishing && (
             <>
               <Button

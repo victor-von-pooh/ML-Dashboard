@@ -124,7 +124,7 @@ SAMPLE_KINDS = ("image", "text", "audio", "point_cloud", "mask", "file")
 MAX_CLOUD_BYTES = 20 * 1024 * 1024
 MAX_CLOUD_POINTS = 20000
 
-# 正解の出どころの種類 (ML-Found の task.yaml の値の写し. ML-Found は公開の
+# 正解の出どころの種類 (ML-Found の task.yaml の値のコピー. ML-Found は公開の
 # 名前で値の一覧を出さないので写して持ち, ML-Found と同じことはテストで
 # 確かめる. 知らない種類は分からないものとして扱う)
 ORIGIN_TYPES = (
@@ -410,8 +410,9 @@ def read_task(
     """
     from ml_found import describe_origin, load_task
 
-    # 新しい版は返す値 (newer_version) で画面に知らせる. ML-Found の警告は
-    # サーバーのログに残るだけ (警告の抑止はプロセス全体に効くので使わない)
+    # 新しいバージョンは返す値 (newer_version) で画面に知らせる. ML-Found
+    # の警告は サーバーのログに残るだけ
+    # (警告の抑止はプロセス全体に効くので使わない)
     if not is_plain_file(run_dir / TASK_FILE):
         return None
     try:
@@ -561,7 +562,7 @@ def evaluation_problem(
     Parameters
     ----------
     folder: Optional[Path]
-        evaluations/ (大文字と小文字を区別しない置き場で, 名前の大文字と
+        evaluations/ (大文字と小文字を区別しない保存場所で, 名前の大文字と
         小文字だけが違う同じファイルを確かめるため. None なら確かめない)
     stem: str
         ファイルの名前 (.json を除く)
@@ -579,7 +580,7 @@ def evaluation_problem(
     name: str = data["name"]
 
     # 大文字と小文字だけが違い, 同じファイルを指す名前 (大文字と小文字を
-    # 区別しない置き場で書き直した場合) は同じ名前とみなす
+    # 区別しない保存場所で書き直した場合) は同じ名前とみなす
     same = name == stem or (
         folder is not None and name.casefold() == stem.casefold()
         and EVALUATION_NAME.fullmatch(name) is not None
@@ -1251,7 +1252,7 @@ def load_checked_evaluations(
     folder = run_dir / EVALUATIONS_DIR
     checked: list[tuple[str, dict[str, Any]]] = []
     # 大文字と小文字だけが違う name は, 一覧に <name>.json が別にあれば
-    # (区別する置き場のハードリンクなど) 同じとみなさない (2 回出さないため)
+    # (区別する保存場所のハードリンクなど) 同じとみなさない (2 回出さないため)
     names = {path.name for path in files}
     for stem, data in loaded:
         problem = evaluation_problem(folder, stem, data)
@@ -1334,7 +1335,7 @@ def to_sample(run_dir: Path, item: Any) -> Optional[Sample]:
     sample: Optional[Sample]
         見本, 形が違うか samples/ の中のファイルが無い場合は None
     """
-    # ファイルは他のファイルと同じ確かめ (.., シンボリックリンクを拒否) で
+    # ファイルは他のファイルと同じ確認 (.., シンボリックリンクを拒否) で
     # samples/ の中に限る
     data = dict_or_empty(item)
     name = text_or_none(data.get("name"))
@@ -1463,7 +1464,7 @@ def read_samples(run_dir: Path, notices: list[str]) -> list[Sample]:
     if not has_samples_index(run_dir):
         return samples
 
-    # load_samples は壊れた一覧を空として読むので, 先に一覧だけを確かめ
+    # load_samples は壊れた一覧を空として読むので, 先に一覧だけを確認
     try:
         read_samples_index(index)
         loaded = load_samples(run_dir)
@@ -1538,7 +1539,7 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
     """
     方策の一式 (policy/policy.json) を ML-Found の read_policy_spec で読む関数
 
-    守りを読み違えないように, 版と形を確かめられない一式は中身を出さず,
+    守りを読み違えないように, バージョンと形を確かめられない一式は中身を出さず,
     読めない理由だけを返す. 重みは sha256 を確かめるだけで読み込まない
 
     Parameters
@@ -1572,11 +1573,11 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
         )
         return policy
 
-    # 重みは一式の中の決まったファイル (read_policy_spec が確かめ済み)
+    # 重みは一式の中の決まったファイル (read_policy_spec が確認済み)
     weights = folder / spec["weights"]
     status: Literal["match", "mismatch", "missing"] = "missing"
     size = None
-    # 確かめの間に消えたか読めない重みは, 無いものとして扱い
+    # 確認の間に消えたか読めない重みは, 無いものとして扱い
     if is_plain_file(weights):
         try:
             size = weights.stat().st_size
@@ -1704,7 +1705,7 @@ def read_trajectory_info(folder: Path, name: str) -> TrajectoryInfo:
         )
         return trajectory
 
-    # 版が 1 以上の整数でない説明は, 説明の無い表として扱う (FORMAT)
+    # バージョンが 1 以上の整数でない説明は, 説明の無い表として扱う (FORMAT)
     raw = read_plain_file(
         folder / f"{name}.json", None, MAX_TRAJECTORY_INFO_BYTES
     )
@@ -1722,7 +1723,7 @@ def read_trajectory_info(folder: Path, name: str) -> TrajectoryInfo:
         )
         return trajectory
 
-    # 知っている版より新しい説明は, 読める項目だけを使って知らせる
+    # 知っているバージョンより新しい説明は, 読める項目だけを使って知らせる
     version = info["format_version"]
     probed = info.get("with_action_prob")
     space = info.get("action_space")
@@ -1844,9 +1845,9 @@ def read_results(
 
 def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
     """
-    評価から判定し, 思わない誤りでは判定できないにする関数
+    評価から判定し, 思わないエラーでは判定できないにする関数
 
-    判定は補助の情報なので, どんな誤りでも実験の画面と進みの応答を止めず,
+    判定は補助の情報なので, どんなエラーでも実験の画面と進みの応答を止めず,
     警告のログだけに残す
 
     Parameters
@@ -1857,7 +1858,7 @@ def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
     Returns
     ----------
     verdict: Verdict
-        判定. 誤りなら「評価を読めませんでした」の判定できない
+        判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
         verdict = verdict_of(evaluations)
@@ -2013,7 +2014,7 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     import_ml_found()
     from ml_found import original_coordinates
 
-    # 一覧の点群の見本だけを, 他のファイルと同じ確かめで読む
+    # 一覧の点群の見本だけを, 他のファイルと同じ確認で読む
     item = find_cloud_item(run_dir, relative)
     path = resolve_run_file(run_dir, relative)
     size = path.stat().st_size
@@ -2026,7 +2027,7 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     vertices, points = parse_ascii_ply(text)
 
     # 値の決まりの単位と, 正規化 (scale か shift) を戻した元の座標.
-    # 新しい版の一覧の項目は値の決まりを読まない
+    # 新しいバージョンの一覧の項目は値の決まりを読まない
     convention = item.get("convention")
     given = dict_or_empty(convention)
     units = text_or_none(given.get("units"))
@@ -2071,7 +2072,7 @@ def read_verdict(run_dir: Path) -> Verdict:
         判定. 評価を読めなければ判定できない
     """
     # 判定に使う名前のファイルだけを, 評価のタブと同じ決まりで読む
-    # (大文字と小文字を区別しない置き場の名前も, 評価のタブと同じく拾う)
+    # (大文字と小文字を区別しない保存場所の名前も, 評価のタブと同じく拾う)
     names = {f"{name}.json".casefold() for name, _ in VERDICT_EVALUATIONS}
     files = [
         path for path in evaluation_files(run_dir)

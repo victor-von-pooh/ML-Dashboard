@@ -1,9 +1,9 @@
 """
-画面の通しのテスト用に, 表を作る課題の確かめ用のプロジェクトの実験へ,
+画面の E2E テスト用に, 表を作る課題の確認用のプロジェクトの実験へ,
 ML-Quest の表の生成の骨組みと同じ形の評価と見本を ML-Found の
 save_evaluation と save_sample で書くスクリプト
 
-使い方: python make_tables.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_tables.py <確認用のプロジェクトのディレクトリ>
 """
 import sys
 import tempfile
@@ -90,7 +90,7 @@ def main(project: Path) -> None:
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------

@@ -31,7 +31,7 @@ export function RouteError() {
       <PageHeader title={STAGE_NAME} />
       <EmptyState icon={TriangleAlert} title="画面を表示できませんでした">
         <p className="mb-4 font-mono text-xs break-all">{message}</p>
-        {/* basename の下のプロジェクトの一覧へ (殻の下では根が殻の画面を指すため) */}
+        {/* basename の下のプロジェクトの一覧へ (ML-Studio に載せたときはルートが ML-Studio の画面を指すため) */}
         <Link to="/" className="text-accent-text hover:underline">
           プロジェクトの一覧に戻る
         </Link>

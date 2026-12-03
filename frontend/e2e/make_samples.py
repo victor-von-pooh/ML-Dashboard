@@ -1,8 +1,8 @@
 """
-画面の通しのテスト用に, 確かめ用のプロジェクトの実験へ ML-Found の
+画面の E2E テスト用に, 確認用のプロジェクトの実験へ ML-Found の
 save_sample で領域と点群の見本を書くスクリプト
 
-使い方: python make_samples.py <確かめ用のプロジェクトのディレクトリ>
+使い方: python make_samples.py <確認用のプロジェクトのディレクトリ>
 """
 import json
 import sys
@@ -11,7 +11,7 @@ from pathlib import Path
 import numpy as np
 from ml_found import save_sample
 
-# 見本を書く 2 つの実験 (今の版の一覧と, 新しい版にする一覧)
+# 見本を書く 2 つの実験 (今のバージョンの一覧と, 新しいバージョンにする一覧)
 CURRENT_RUN = "outputs/shapes/2026-11-21/10-00-00"
 NEWER_RUN = "outputs/shapes/2026-11-21/11-00-00"
 
@@ -68,12 +68,12 @@ def mask_ids() -> np.ndarray:
 
 def main(project: Path) -> None:
     """
-    2 つの実験に見本を書き, 片方の一覧を新しい版にする関数
+    2 つの実験に見本を書き, 片方の一覧を新しいバージョンにする関数
 
     Parameters
     ----------
     project: Path
-        確かめ用のプロジェクトのディレクトリ
+        確認用のプロジェクトのディレクトリ
 
     Returns
     ----------
@@ -87,7 +87,7 @@ def main(project: Path) -> None:
     save_sample(current, "shape", cloud_points(), kind="point_cloud",
                 split="valid", convention=CONVENTION)
 
-    # 新しい ML-Found が書いた一覧 (版を上げただけで中身は同じ)
+    # 新しい ML-Found が書いた一覧 (バージョンを更新しただけで中身は同じ)
     newer = project / NEWER_RUN
     save_sample(newer, "shape", cloud_points(), kind="point_cloud",
                 convention=CONVENTION)

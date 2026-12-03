@@ -11,7 +11,7 @@ export const keys = {
   problemTrainings: ['problems', 'training'] as const,
   problemProjects: ['problems', 'problem'] as const,
   problemProject: (problemId: string) => ['problems', 'problem', problemId] as const,
-  /** 部品の進みの読み (殻の知らせの後に頭の ['progress'] で読み直す) */
+  /** 部品の進みの読み (ML-Studio の知らせの後に頭の ['progress'] で読み直す) */
   progress: (problemId: string) => ['progress', problemId] as const,
   project: (id: string) => ['projects', id] as const,
   runs: (projectId: string) => ['projects', projectId, 'runs'] as const,
@@ -155,7 +155,7 @@ export function useAddProject() {
       onProgressChange()
       return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
-        // 殻で選んだ問題の対応 (登録の ID) も変わる
+        // ML-Studio で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
       ])
     },
@@ -201,7 +201,7 @@ export function useRemoveProject() {
       onProgressChange()
       return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
-        // 殻で選んだ問題の対応 (登録の ID) も変わる
+        // ML-Studio で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
       ])
     },
@@ -218,7 +218,7 @@ export function useMoveProject() {
       onProgressChange()
       return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
-        // 殻で選んだ問題の対応 (登録の ID) も変わる
+        // ML-Studio で選んだ問題の対応 (登録の ID) も変わる
         client.invalidateQueries({ queryKey: keys.problemProjects }),
       ])
     },
@@ -231,7 +231,7 @@ export function useRecordedProjects(enabled: boolean) {
   return useQuery({ queryKey: keys.recorded, queryFn: api.recordedProjects, enabled })
 }
 
-/** 殻で選んだ問題と, 記録したプロジェクトとの対応 (選んでいなければ読まない) */
+/** ML-Studio で選んだ問題と, 記録したプロジェクトとの対応 (選んでいなければ読まない) */
 export function useProblemProject(problemId: string | null) {
   const api = useApi()
   return useQuery({
@@ -242,7 +242,7 @@ export function useProblemProject(problemId: string | null) {
 }
 
 /**
- * 殻で選んだ問題が, この学習のプロジェクトを記録したものか (判定は 1 か所. 学習の準備のカードと
+ * ML-Studio で選んだ問題が, この学習のプロジェクトを記録したものか (判定は 1 か所. 学習の準備のカードと
  * 開いているプロジェクトの食い違いの文が使う)
  *
  * 選んでいないとき, プロジェクトの画面の外 (`projectId` が無い. 問題は読まない), 読み込み中と
@@ -256,9 +256,9 @@ export function useOwnsProject(projectId: string | undefined): boolean | null {
 }
 
 /**
- * 殻で選んだ問題の進みが blocked のときの, 戻る段階の鍵 (戻れないときは null)
+ * ML-Studio で選んだ問題の進みが blocked のときの, 戻る段階の鍵 (戻れないときは null)
  *
- * 条件と戻る段階は GET /api/progress の state と back をそのまま使う. 殻が onStageChange を
+ * 条件と戻る段階は GET /api/progress の state と back をそのまま使う. ML-Studio が onStageChange を
  * 渡していない (単独) ときは読まない. 読めない (404, 422) ときと知らない鍵のときは null
  */
 export function useBlockedBack(problemId: string | null): StageKey | null {
@@ -403,7 +403,7 @@ function useRefreshOnJobChange(jobs: JobInfo[] | undefined) {
 }
 
 /**
- * 実行中だったジョブが終わった (完了, 失敗, 中断) と画面が知った時点で, 殻に 1 度だけ知らせる
+ * 実行中だったジョブが終わった (完了, 失敗, 中断) と画面が知った時点で, ML-Studio に 1 度だけ知らせる
  *
  * 画面に 1 つだけ置く (サイドバーとメニューが各々ジョブの一覧を見るので, 重ねて呼ばないため).
  * 起動は起動の操作で知らせ, 止める操作もここで (状態が変わったときに) 知らせる
@@ -562,7 +562,7 @@ export function useRequiresStatus(
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
-  // 書き換えた中身をまだ確かめていない間 (待つ間, 前の結果を出している間) は確かめ中
+  // 書き換えた中身をまだ確かめていない間 (待つ間, 前の結果を出している間) は確認中
   const pending =
     active &&
     (settled !== text || query.isPlaceholderData || (query.isFetching && query.data === undefined))
@@ -587,7 +587,7 @@ export function useReadiness(projectId: string) {
 
 /**
  * 環境のジョブ. 動いている間は出力を読み直し, 終わったら準備と Python を読み直して,
- * 殻に進みを読み直してもらう (環境の有無は次の 1 手を変えるため)
+ * ML-Studio に進みを読み直してもらう (環境の有無は次の 1 手を変えるため)
  */
 export function useEnvironmentJob(projectId: string) {
   const api = useApi()
@@ -617,7 +617,7 @@ export function useEnvironmentJob(projectId: string) {
   return query
 }
 
-/** 確かめたコマンドで環境のジョブを始める (始めたら殻に進みを読み直してもらう) */
+/** 確かめたコマンドで環境のジョブを始める (始めたら ML-Studio に進みを読み直してもらう) */
 export function useStartEnvironmentJob(projectId: string) {
   const api = useApi()
   const client = useQueryClient()

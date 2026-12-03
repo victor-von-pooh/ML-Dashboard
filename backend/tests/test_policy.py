@@ -98,7 +98,7 @@ def test_policy_guards_and_weights(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    方策の一式の守り, 空間, 重みの sha256 の確かめを返すことを確かめる関数
+    方策の一式の守り, 空間, 重みの sha256 の確認を返すことを確かめる関数
 
     Parameters
     ----------
@@ -171,8 +171,8 @@ def test_policy_box_action(client: TestClient, project_dir: Path) -> None:
 
 def test_policy_unreadable(client: TestClient, project_dir: Path) -> None:
     """
-    壊れた JSON, 新しい版, 版の無いもの, 守りの書き損じは, 中身を出さずに
-    理由だけを返すことを確かめる関数
+    壊れた JSON, 新しいバージョン, バージョンの無いもの, 守りの書き損じは,
+    中身を出さずに 理由だけを返すことを確かめる関数
 
     Parameters
     ----------

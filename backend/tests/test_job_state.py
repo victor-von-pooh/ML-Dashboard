@@ -95,7 +95,7 @@ def test_estimate_remaining() -> None:
         # run.json を書く前に止まった実験は終了コードで決める
         ("finished", "unknown", 1, False, 0, "failed"),
         ("finished", "running", 0, False, 0, "completed"),
-        # 学習を終えて後の処理の間は完了にしない
+        # 学習を終えて終了処理の間は完了にしない
         ("running", "completed", None, False, 0, "finishing"),
         ("finished", "completed", 0, False, 0, "completed"),
         ("finished", "completed", 1, False, 0, "failed"),

@@ -8,7 +8,7 @@ export default defineConfig({
   server: {
     proxy: {
       // バックエンドのポートは make dev-frontend PORT=... で揃える. Host を画面のまま渡し,
-      // バックエンドの Origin の確かめ (Origin と Host の一致) を通す
+      // バックエンドの Origin の確認 (Origin と Host の一致) を通す
       '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? '8765'}`, changeOrigin: false },
     },
   },
@@ -21,7 +21,7 @@ export default defineConfig({
     globals: true,
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
-    // e2e/ は Playwright の通しのテストなので, Vitest では src/ だけを実行
+    // e2e/ は Playwright の E2E テストなので, Vitest では src/ だけを実行
     include: ['src/**/*.test.{ts,tsx}'],
   },
 })

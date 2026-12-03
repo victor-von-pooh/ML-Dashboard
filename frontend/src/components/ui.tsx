@@ -1,5 +1,5 @@
 /**
- * 学習・評価の段階に固有の部品. 共通の部品 (殻の正の写しの common.tsx) も
+ * 学習・評価の段階に固有の部品. 共通の部品 (ML-Studio の正のコピーの common.tsx) も
  * ここから書き出す (部品の import の先を ui のままにできるため)
  */
 import clsx from 'clsx'
@@ -38,7 +38,7 @@ export {
 
 /**
  * 下の画面のパンくず. 頭に段階の名前で段階の頭の画面へのリンクを置き, その後に
- * links を「 / 」でつなぐ (殻の段階の並びと同じ名前で, 今どこにいるかが分かるように)
+ * links を「 / 」でつなぐ (ML-Studio の段階の並びと同じ名前で, 今どこにいるかが分かるように)
  */
 export function StageCrumbs({ links = [] }: { links?: { to: string; label: ReactNode }[] }) {
   return (
@@ -78,7 +78,7 @@ const STATUS_HINT: Record<JobStatus, string> = {
 
 /**
  * 実験とジョブの状態. 色だけに頼らずアイコンと文字も付ける. 「状態: 完了」を名前にした
- * 印 (img) とし, 名前を 1 度だけ読み上げる. 変わっても知らせない (live にしない. 一覧の
+ * 画像 (img) とし, 名前を 1 度だけ読み上げる. 変わっても知らせない (live にしない. 一覧の
  * 行ごとに出すので, 知らせると重なるため)
  */
 export function StatusBadge({ status }: { status: JobStatus }) {
@@ -116,7 +116,7 @@ export function MetricTitle({ name }: { name: string }) {
   )
 }
 
-/** 指標の良い向きの印 (グラフの見出しに添える). 名前から推測した向きはそう書く */
+/** 指標の良い向きの目印 (グラフの見出しに添える). 名前から推測した向きはそう書く */
 export function DirectionBadge({ value }: { value: ColumnDirection }) {
   const Icon = value.direction === 'max' ? ArrowUp : ArrowDown
   return (

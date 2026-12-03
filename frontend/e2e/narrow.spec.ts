@@ -5,7 +5,7 @@ import { expect, test } from '@playwright/test'
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
 
-// md (768px) より狭い画面. 左のサイドバーを隠し, 上の帯の移動のメニューで移る
+// md (768px) より狭い画面. 左のサイドバーを隠し, 上部のバーの移動のメニューで移る
 test.use({ viewport: { width: 390, height: 844 } })
 
 test('狭い画面では移動のメニューからジョブの一覧とプロジェクトへ移れる', async ({

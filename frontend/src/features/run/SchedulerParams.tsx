@@ -83,7 +83,7 @@ function ParamRows({ label, params }: { label: string; params: Record<string, un
 
 /**
  * Scheduler の主な引数 (ML-Found の run.json の scheduler_params) の表.
- * 記録の無い実験 (書かない版の ML-Found) は何も出さない
+ * 記録の無い実験 (書かないバージョンの ML-Found) は何も出さない
  */
 export function SchedulerParams({
   scheduler,

@@ -154,14 +154,14 @@ export interface paths {
         };
         /**
          * Get Progress
-         * @description 殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
+         * @description ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
          *
          *     Parameters
          *     ----------
          *     request: Request
          *         リクエスト
          *     problem: str
-         *         問題の識別子 (置き場の直下のディレクトリの名前)
+         *         問題の識別子 (保存場所の直下のディレクトリの名前)
          *
          *     Returns
          *     ----------
@@ -201,7 +201,7 @@ export interface paths {
          *     request: Request
          *         リクエスト
          *     problem_id: str
-         *         問題の設定の識別子 (置き場の problems の直下のディレクトリの名前)
+         *         問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
          *
          *     Returns
          *     ----------
@@ -212,7 +212,7 @@ export interface paths {
          *     Raises
          *     ----------
          *     HTTPException
-         *         置き場に無い識別子は 404
+         *         保存場所に無い識別子は 404
          */
         get: operations["read_problem_project"];
         put?: never;
@@ -1342,7 +1342,7 @@ export interface paths {
          *     project_id: str
          *         プロジェクトの ID
          *     refresh: bool = False
-         *         覚えた確かめの結果を使わずに確かめ直す場合は True
+         *         覚えた確認の結果を使わずに確かめ直す場合は True
          *
          *     Returns
          *     ----------
@@ -1387,7 +1387,7 @@ export interface paths {
          * Start Environment Job
          * @description プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数
          *
-         *     画面で利用者が確かめたコマンドが, 今の確かめの結果と同じ場合だけ
+         *     画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ
          *     動かす (確かめた内容と違うものを入れないため)
          *
          *     Parameters

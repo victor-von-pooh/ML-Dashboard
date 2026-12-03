@@ -58,7 +58,7 @@ from ml_dashboard.core.run_files import (
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 TIME_PATTERN = re.compile(r"^(\d{2})-(\d{2})-(\d{2})(?:_(\d+))?$")
 
-# モデルの定義の写しの中身の SHA-256 (ML-Found の source.yaml. 16 進の小文字)
+# モデルの定義のコピーの中身の SHA-256 (ML-Found の source.yaml. 16 進の小文字)
 SHA256_PATTERN = re.compile(r"[0-9a-f]{64}")
 
 # ファイルの種類の判定に使う拡張子
@@ -464,7 +464,7 @@ def cached_log(path: Path, log_format: str) -> list[LogEntry]:
     Returns
     ----------
     entries: list[LogEntry]
-        記録 (リストは写し. 中の記録は共有するので書き換えない)
+        記録 (リストはコピー. 中の記録は共有するので書き換えない)
     """
     # ファイルが無い場合 (リンクと普通でないファイルも) は空, 更新時刻と
     # 大きさと書式が同じなら前の結果
@@ -685,7 +685,8 @@ def read_history(run_dir: Path, entries: list[LogEntry]) -> History:
     return history
 
 
-# ダッシュボードが読める ML-Found の出力の形式の版 (ML-Found の docs/FORMAT.md)
+# ダッシュボードが読める ML-Found の出力の形式のバージョン (ML-Found の
+# docs/FORMAT.md)
 KNOWN_FORMAT_VERSIONS = {"run.json": 1, "source.yaml": 1}
 
 def load_yaml(path: Path) -> dict[str, Any]:
@@ -721,7 +722,7 @@ def load_yaml(path: Path) -> dict[str, Any]:
 
 def read_model_spec(data: Any) -> Optional[RunModelSpec]:
     """
-    source.yaml の model_spec (モデルの定義の写しの記録) を読む関数
+    source.yaml の model_spec (モデルの定義のコピーの記録) を読む関数
 
     Parameters
     ----------
@@ -1224,7 +1225,7 @@ class RunData:
 
     def newer_formats(self) -> list[str]:
         """
-        ダッシュボードの知っている版より新しい形式で書かれたファイルを
+        ダッシュボードの知っているバージョンより新しい形式で書かれたファイルを
         集める関数
 
         Parameters
@@ -1234,9 +1235,10 @@ class RunData:
         Returns
         ----------
         names: list[str]
-            新しい版のファイルの名前 (run.json, source.yaml)
+            新しいバージョンのファイルの名前 (run.json, source.yaml)
         """
-        # 版の無いファイルと読めないファイルは, 版を確かめない設定
+        # バージョンの無いファイルと読めないファイルは,
+        # バージョンを確かめない設定
         try:
             source = load_yaml(self.run_dir / "source.yaml")
         except Exception:
@@ -1457,7 +1459,7 @@ class RunData:
         ----------
         optimizers: Optional[list[OptimizerInfo]]
             Optimizer ごとの情報. パラメータの無いモデル (optimizers が空の
-            リスト) は空, run.json に書いていない版の ML-Found の実験は
+            リスト) は空, run.json に書いていないバージョンの ML-Found の実験は
             config の optimizers から作ったもの
         """
         # config の Optimizer を使わないパラメータの無いモデルは, 補わずに空
@@ -1472,7 +1474,7 @@ def read_optimizers(
     status: dict[str, Any]
 ) -> Optional[list[OptimizerInfo]]:
     """
-    run.json の optimizers (Optimizer ごとの名前, クラス, 受け持つ部分,
+    run.json の optimizers (Optimizer ごとの名前, クラス, 担当する部分,
     Scheduler) を読む関数
 
     Parameters
@@ -1515,7 +1517,7 @@ def optimizers_from_config(
     config の optimizers (名前付きの複数の Optimizer) から, Optimizer ごとの
     情報を作る関数
 
-    run.json に optimizers を書かない版の ML-Found の実験のため
+    run.json に optimizers を書かないバージョンの ML-Found の実験のため
 
     Parameters
     ----------

@@ -109,7 +109,7 @@ export function checkParamValue(spec: RangeSpec, value: unknown): string | null 
   const numbers = Array.isArray(value) ? value : [value]
   const hasRange = spec.minimum != null || spec.maximum != null
   for (const item of numbers) {
-    // 範囲を持つ引数は, ML-Found と同じく数でなければ誤り
+    // 範囲を持つ引数は, ML-Found と同じく数でなければエラー
     // (補間と ??? と auto は ML-Found が解決や補ってから確かめるので対象外,
     // 配列でない null は値なし)
     if (typeof item !== 'number') {

@@ -23,7 +23,7 @@ import {
 
 /**
  * 欄の枠の色の形. accent は知らせの欄, warning は決めてほしいことなどの注意を促す
- * 欄, highlight は並びの中で 1 つを目立たせる欄 (色だけで違いを表さず, 文や印と
+ * 欄, highlight は並びの中で 1 つを目立たせる欄 (色だけで違いを表さず, 文やアイコンと
  * 併せて使う)
  */
 export type CardTone = 'default' | 'accent' | 'warning' | 'highlight'
@@ -126,7 +126,7 @@ export function Button({
   )
 }
 
-/** 読み込み中の印 (status として読み上げる) */
+/** 読み込み中の表示 (status として読み上げる) */
 export function Spinner({ label = '読み込み中' }: { label?: string }) {
   return (
     <div role="status" className="flex items-center justify-center gap-2 py-12 text-sm text-ink-3">
@@ -137,8 +137,8 @@ export function Spinner({ label = '読み込み中' }: { label?: string }) {
 }
 
 /**
- * 誤りの表示 (API の誤り). 操作の結果の誤りだけ読み上げ (live) の対象にする. 文の
- * 改行はそのまま出す (複数の誤りを 1 行ずつ読めるように). id を渡すと, 欄の
+ * エラーの表示 (API のエラー). 操作の結果のエラーだけ読み上げ (live) の対象にする. 文の
+ * 改行はそのまま出す (複数のエラーを 1 行ずつ読めるように). id を渡すと, 欄の
  * aria-describedby から結べる (結ぶときは live={false} にする. 二度読まれるため)
  */
 export function ErrorBox({
@@ -170,7 +170,7 @@ export function ErrorBox({
 }
 
 /**
- * 欄の下の短い誤り (入力の確かめの誤り). 読み上げ (role) は持たず, 欄の
+ * 欄の下の短いエラー (入力の確認のエラー). 読み上げ (role) は持たず, 欄の
  * aria-describedby から id で結び, 欄に aria-invalid を付ける
  */
 export function FieldError({ id, children }: { id: string; children: ReactNode }) {
@@ -363,7 +363,7 @@ export function PageHeader({
 }
 
 /**
- * 画面の上に重ねる対話の枠. ブラウザの dialog を showModal で開き, 見出しを名前に
+ * 画面の上に重ねるダイアログ. ブラウザの dialog を showModal で開き, 見出しを名前に
  * する. Esc, 外 (背景), 閉じるのボタンで閉じ, 閉じたら開く前の所へ focus を戻す.
  * busy の間は閉じない (処理の結果を見せるため). 最初の focus は initialFocus の
  * 要素, 無ければブラウザの決まり (autoFocus の要素, 無ければ最初の focus できる
@@ -398,7 +398,7 @@ export function Dialog({
     ref.current?.showModal()
     focusTarget?.current?.focus()
     return () => {
-      // 閉じたら (枠を外したら) そこに戻す. 開いた所を作り直した場合は, 同じ印
+      // 閉じたら (枠を外したら) そこに戻す. 開いた所を作り直した場合は, 同じ目印
       // (data-return) の新しい要素に戻す
       const mark = before instanceof HTMLElement ? before.dataset.return : undefined
       window.requestAnimationFrame(() => {
@@ -421,11 +421,11 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      // 途中の Esc はブラウザに閉じさせない. 中の対話の知らせは見ない
+      // 途中の Esc はブラウザに閉じさせない. 中のダイアログの知らせは見ない
       onCancel={(event) => {
         if (event.target === ref.current && busy) event.preventDefault()
       }}
-      // 中の対話 (ファイルを選ぶなど) の閉じる知らせは, 外の枠を閉じない. 途中に
+      // 中のダイアログ (ファイルを選ぶなど) の閉じる知らせは, 外の枠を閉じない. 途中に
       // ブラウザが閉じた場合 (Esc を続けて押したなど) は開き直す
       onClose={(event) => {
         if (event.target !== ref.current) return

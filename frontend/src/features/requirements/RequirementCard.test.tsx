@@ -103,7 +103,7 @@ describe('RequirementCard', () => {
     expect(screen.queryByText('なし')).toBeNull()
     unmount()
 
-    // 版を読めない時は確かめが通るので「ある」, 版の無い古い ML-Found の結果は「無い」
+    // バージョンを読めない時は確認が通るので「ある」, バージョンの無い古い ML-Found の結果は「無い」
     const unread: Requirement = {
       ...rl,
       available: true,

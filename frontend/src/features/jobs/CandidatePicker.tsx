@@ -117,7 +117,7 @@ export function CandidatePicker({
   )
 }
 
-// 環境のジョブを待っていることを表す印 (バックエンドの ENVIRONMENT_MARK)
+// 環境のジョブを待っていることを表す目印 (バックエンドの ENVIRONMENT_MARK)
 const ENVIRONMENT_MARK = 'environment'
 
 /**

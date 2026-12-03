@@ -179,7 +179,7 @@ function ParamTable({ rows, total }: { rows: ModelParam[]; total: number }) {
   )
 }
 
-/** 名前付きの複数の Optimizer の, 名前ごとのクラス, 受け持つ部分, Scheduler */
+/** 名前付きの複数の Optimizer の, 名前ごとのクラス, 担当する部分, Scheduler */
 function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['optimizers']> }) {
   // Scheduler の引数を出す場合は, 入れ子の表が狭くならないように横幅いっぱいに
   const wide = optimizers.some((item) => item.scheduler && item.scheduler_params)
@@ -214,7 +214,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
                 </th>
                 <td className="px-4 py-1.5 font-mono text-xs">{item.optimizer}</td>
                 <td className="px-4 py-1.5 font-mono text-xs">
-                  {/* 受け持つ部分は 1 つずつ行を分け, 名前の途中で折り返さない */}
+                  {/* 担当する部分は 1 つずつ行を分け, 名前の途中で折り返さない */}
                   {(item.modules ?? []).length > 0
                     ? (item.modules ?? []).map((module, position) => (
                         <div key={`${position}-${module}`} className="whitespace-nowrap">
@@ -448,7 +448,7 @@ export function FilesTab({ run, projectId }: { run: RunDetail; projectId: string
   const images = run.files.filter((file) => file.kind === 'image')
   // 画像が多い実験 (エポックごとの生成画像など) は, 少しずつ並べる
   const [shown, setShown] = useState(IMAGE_PAGE)
-  // 大きく見せる画像 (開いている間だけ対話の枠を置く. 閉じると開いたボタンに戻る)
+  // 大きく見せる画像 (開いている間だけダイアログを置く. 閉じると開いたボタンに戻る)
   const [preview, setPreview] = useState<string | null>(null)
 
   return (

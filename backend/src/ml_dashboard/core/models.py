@@ -53,8 +53,8 @@ class RecordedProject(BaseModel):
 
 
 class RecordedProjects(BaseModel):
-    # 置き場の problems, プロジェクト (更新の新しい順), 読まなかった問題の
-    # 設定の理由 (新しい版など), 置き場を読めない場合の理由
+    # 保存場所の problems, プロジェクト (更新の新しい順), 読まなかった問題の
+    # 設定の理由 (新しいバージョンなど), 保存場所を読めない場合の理由
     root: str
     projects: list[RecordedProject]
     skipped: list[str]
@@ -70,7 +70,7 @@ class NextStep(BaseModel):
 
 
 class StageProgress(BaseModel):
-    # 学習・評価の段階の進み (殻の段階の並びに出す). state は skip,
+    # 学習・評価の段階の進み (ML-Studio の段階の並びに出す). state は skip,
     # blocked, running, stale, done, none. back は blocked と stale で
     # 戻る段階の鍵 (problem, data, model. 他は None). next は none と
     # stale での次の 1 手 (他は None)
@@ -90,7 +90,8 @@ class ProblemProject(BaseModel):
     project_path: Optional[str] = None
     # そのプロジェクトを登録していれば, 登録の ID
     project_id: Optional[str] = None
-    # 開けない理由 (記録が無い, 場所が無い, 新しい版など. 開ければ None)
+    # 開けない理由 (記録が無い, 場所が無い, 新しいバージョンなど. 開ければ
+    # None)
     reason: Optional[str] = None
 
 
@@ -111,7 +112,7 @@ class ProblemTraining(BaseModel):
 
 
 class ProblemTrainings(BaseModel):
-    # 置き場の problems, 問題の設定 (更新の新しい順), 置き場を読めない
+    # 保存場所の problems, 問題の設定 (更新の新しい順), 保存場所を読めない
     # 場合の理由
     root: str
     problems: list[ProblemTraining]
@@ -131,7 +132,8 @@ class Progress(BaseModel):
     total_epochs: int
     batch: int
     total_batches: Optional[int]
-    # フェーズの中の段階 (batches か epoch_end. 前の版の ML-Found は書かない)
+    # フェーズの中の段階 (batches か epoch_end. 前のバージョンの ML-Found
+    # は書かない)
     stage: str = "batches"
     elapsed_sec: float
     updated_at: str
@@ -139,7 +141,7 @@ class Progress(BaseModel):
 
 
 class RunModelSpec(BaseModel):
-    # モデルの定義の写しの記録 (ML-Found の source.yaml の model_spec).
+    # モデルの定義のコピーの記録 (ML-Found の source.yaml の model_spec).
     # path は config の model.spec の場所, status は copied (model_spec.yaml
     # に写した) か写さなかった理由 (知らない値もそのまま), sha256 は写した
     # 中身の SHA-256. 分からないものは None
@@ -149,7 +151,7 @@ class RunModelSpec(BaseModel):
 
 
 class RunDatasetMark(BaseModel):
-    # データセットの印 (ML-Found の source.yaml の dataset). path は config
+    # データセットの目印 (ML-Found の source.yaml の dataset). path は config
     # の data.dataset の場所, status は hashed (sha256 を求めた) か求めな
     # かった理由 (知らない値もそのまま), sha256 は dataset.yaml (ファイル 1
     # つのデータセットはそのファイル) の中身の SHA-256. 分からないものは None
@@ -160,7 +162,7 @@ class RunDatasetMark(BaseModel):
 
 class RunModel(BaseModel):
     # 実験が使ったモデルの定義の名前 (DESIGN.md の「実験のモデルの定義」).
-    # path は元の定義の場所 (写しから起動し直した実験は辿った場所),
+    # path は元の定義の場所 (コピーから起動し直した実験は辿った場所),
     # origin_known は元の場所が分かったか
     name: str
     path: str
@@ -195,7 +197,7 @@ CandidateState = Literal[
 
 class BatchCandidate(BaseModel):
     # 候補のまとまりの 1 つの候補. sha256 はまとまりを作ったときの定義の
-    # 中身, mismatch は学習を始めた実験の写しがそれと違うか
+    # 中身, mismatch は学習を始めた実験のコピーがそれと違うか
     path: str
     name: str
     sha256: str
@@ -213,7 +215,7 @@ class BatchOwner(BaseModel):
 
 
 class Batch(BaseModel):
-    # 候補のまとまり (置き場の batches/<ID>/batch.json)
+    # 候補のまとまり (保存場所の batches/<ID>/batch.json)
     id: str
     project_id: str
     script: str
@@ -236,13 +238,13 @@ class BatchInfo(Batch):
 class RunSource(BaseModel):
     # 実験の起動のしかた (ML-Found の source.yaml). 実行したスクリプト,
     # default と experiment の config のパス, 「項目=値」の上書き, モデルの
-    # 定義の写し. 分からないものは None
+    # 定義のコピー. 分からないものは None
     script: Optional[str] = None
     default: Optional[str] = None
     experiment: Optional[str] = None
     overrides: Optional[list[str]] = None
     model_spec: Optional[RunModelSpec] = None
-    # データセットの印 (欄の無い実験は None)
+    # データセットの目印 (欄の無い実験は None)
     dataset: Optional[RunDatasetMark] = None
 
 
@@ -334,14 +336,14 @@ class ModelParam(BaseModel):
 
 class OptimizerInfo(BaseModel):
     # ML-Found の run.json の optimizers の 1 つ (名前付きの場合は名前と
-    # 受け持つ部分, 1 つの Optimizer の場合は None)
+    # 担当する部分, 1 つの Optimizer の場合は None)
     name: Optional[str] = None
     optimizer: str
     modules: Optional[list[str]] = None
     scheduler: Optional[str] = None
     # Scheduler の主な引数 (ML-Found の docs/FORMAT.md の「Scheduler の
     # 引数」. 値は数, 文字, 真偽値, null とそれらの並びと辞書). 使わない
-    # 場合と, 書かない版の ML-Found の実験と辞書でない場合は None
+    # 場合と, 書かないバージョンの ML-Found の実験と辞書でない場合は None
     scheduler_params: Optional[dict[str, Any]] = None
 
 
@@ -366,7 +368,7 @@ class RunDetail(RunSummary):
     # 全体の行数, ファイルが無い実験は None
     model_summary: Optional[list[ModelParam]] = None
     model_summary_rows: Optional[int] = None
-    # Optimizer ごとの名前, クラス, 受け持つ部分, Scheduler (run.json の
+    # Optimizer ごとの名前, クラス, 担当する部分, Scheduler (run.json の
     # optimizers), 書いていない実験は None
     optimizers: Optional[list[OptimizerInfo]] = None
     # 監視する指標 (ベストモデルを選ばない実験でも最後の値を出すため)
@@ -428,7 +430,8 @@ class RunLink(BaseModel):
 class RunTask(BaseModel):
     # 何の実験か (ML-Found の task.yaml). 分からない値は None
     format_version: int
-    # 知っている版より新しい task.yaml (正解の出どころは unknown に置き換え)
+    # 知っているバージョンより新しい task.yaml (正解の出どころは unknown
+    # に置き換え)
     newer_version: bool = False
     role: Optional[str] = None
     output: Optional[str] = None
@@ -493,7 +496,7 @@ class Sample(BaseModel):
     created_at: Optional[str] = None
     # 領域の見本の凡例 (mask だけ. 無ければ None)
     classes: Optional[list[SampleClass]] = None
-    # 知っている版より新しい見本の一覧の項目か (値の決まりを読まない)
+    # 知っているバージョンより新しい見本の一覧の項目か (値の決まりを読まない)
     newer_version: bool = False
 
 
@@ -543,7 +546,7 @@ class PolicyGuards(BaseModel):
     fallback: PolicyFallback
 
 
-# 重みの sha256 の確かめ (match は一致, mismatch は違う, missing は重みが
+# 重みの sha256 の確認 (match は一致, mismatch は違う, missing は重みが
 # 無いかシンボリックリンク)
 WeightsStatus = Literal["match", "mismatch", "missing"]
 
@@ -612,7 +615,7 @@ class TrajectoryInfo(BaseModel):
     with_action_prob: Optional[bool] = None
     action_space: Optional[dict[str, Any]] = None
     reason: Optional[str] = None
-    # 知っている版より新しい説明の知らせ
+    # 知っているバージョンより新しい説明の知らせ
     notice: Optional[str] = None
 
 
@@ -692,8 +695,9 @@ class RequirementCheck(BaseModel):
     name: str
     ok: Optional[bool] = None
     error: Optional[str] = None
-    # 入っている版と版の下限 (module の確かめ方. 書かない版の ML-Found と
-    # 無いか読めない場合は None). ok が False で両方ある場合は版が古い
+    # 入っているバージョンとバージョンの下限 (module の確かめ方.
+    # 書かないバージョンの ML-Found と 無いか読めない場合は None). ok が False
+    # で両方ある場合はバージョンが古い
     version: Optional[str] = None
     min_version: Optional[str] = None
 
@@ -741,7 +745,7 @@ class RequiresStatus(BaseModel):
     unknown: list[str] = []
     # 登録簿にあるが, 入っているかを確かめられなかった名前
     unchecked: list[str] = []
-    # requires の書き方の誤り (起動を止める)
+    # requires の書き方のエラー (起動を止める)
     error: Optional[str] = None
     # 確かめられなかった理由 (起動は止めない)
     check_error: Optional[str] = None
@@ -787,7 +791,7 @@ class ProjectReadiness(BaseModel):
     # config の model.placeholder が true か (定義のファイルが無くても仮の
     # モデルで学習できるプロジェクト. model.spec が無い場合は False)
     model_placeholder: bool = False
-    # 学習に使う Python (登録したもの) と, 確かめと入れる先の Python
+    # 学習に使う Python (登録したもの) と, 確認と入れる先の Python
     python: str
     target_python: str
     # 入れる先がプロジェクトの .venv か (False は利用者が選んだ他の環境)
@@ -797,19 +801,20 @@ class ProjectReadiness(BaseModel):
     # 入れる先の Python で ML-Found を読み込めるか (確かめられない場合は
     # None)
     ml_found: Optional[bool] = None
-    # default の config の requires と, 足りない機能 (版が古いものも)
+    # default の config の requires と, 足りない機能 (バージョンが古いものも)
     requires: list[str] = []
     missing: list[str] = []
-    # 足りない機能のうち版が古いものの, 入っている版と下限の説明
-    # (例: {"rl": "gymnasium 0.29.1, 1.0 以上が必要"})
+    # 足りない機能のうちバージョンが古いものの,
+    # 入っているバージョンと下限の説明 (例: {"rl": "gymnasium 0.29.1, 1.0
+    # 以上が必要"})
     old_versions: dict[str, str] = {}
     # pip で入らないので, 利用者が公式の手順で入れる機能
     manual: list[Requirement] = []
     # 登録簿に無い名前 (入れられないので確かめない)
     unknown: list[str] = []
-    # 環境の ML-Found が古い版で, 登録簿に無いので確かめられない名前
+    # 環境の ML-Found が古いバージョンで, 登録簿に無いので確かめられない名前
     outdated: list[str] = []
-    # requires の書き方の誤り
+    # requires の書き方のエラー
     requires_error: Optional[str] = None
     # 入っているかを確かめられなかった理由
     check_error: Optional[str] = None

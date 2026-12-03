@@ -149,7 +149,7 @@
     "/api/progress": {
       "get": {
         "summary": "Get Progress",
-        "description": "殻の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem: str\n    問題の識別子 (置き場の直下のディレクトリの名前)\n\nReturns\n----------\nprogress: StageProgress\n    state (skip, blocked, running, stale, done, none), summary,\n    back (blocked と stale で problem, data, model. 他は None),\n    next (none と stale での次の 1 手 (label, detail, path). 最も\n    新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)\n\nRaises\n----------\nHTTPException\n    問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422",
+        "description": "ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem: str\n    問題の識別子 (保存場所の直下のディレクトリの名前)\n\nReturns\n----------\nprogress: StageProgress\n    state (skip, blocked, running, stale, done, none), summary,\n    back (blocked と stale で problem, data, model. 他は None),\n    next (none と stale での次の 1 手 (label, detail, path). 最も\n    新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)\n\nRaises\n----------\nHTTPException\n    問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422",
         "operationId": "get_progress",
         "parameters": [
           {
@@ -185,7 +185,7 @@
     "/api/problems/{problem_id}/project": {
       "get": {
         "summary": "Read Problem Project",
-        "description": "識別子の問題の設定と, 記録した学習のプロジェクトとの対応を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (置き場の problems の直下のディレクトリの名前)\n\nReturns\n----------\nresult: ProblemProject\n    問題の設定の名前と場所, 記録したプロジェクトの場所と登録の ID,\n    開けない理由\n\nRaises\n----------\nHTTPException\n    置き場に無い識別子は 404",
+        "description": "識別子の問題の設定と, 記録した学習のプロジェクトとの対応を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)\n\nReturns\n----------\nresult: ProblemProject\n    問題の設定の名前と場所, 記録したプロジェクトの場所と登録の ID,\n    開けない理由\n\nRaises\n----------\nHTTPException\n    保存場所に無い識別子は 404",
         "operationId": "read_problem_project",
         "parameters": [
           {
@@ -2021,7 +2021,7 @@
     "/api/projects/{project_id}/readiness": {
       "get": {
         "summary": "Read Readiness",
-        "description": "プロジェクトの学習の準備 (データセット, モデルの定義, 環境) を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    覚えた確かめの結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreadiness: ProjectReadiness\n    確かめた結果, 入れるコマンド, 最後の環境のジョブ",
+        "description": "プロジェクトの学習の準備 (データセット, モデルの定義, 環境) を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    覚えた確認の結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreadiness: ProjectReadiness\n    確かめた結果, 入れるコマンド, 最後の環境のジョブ",
         "operationId": "read_readiness",
         "parameters": [
           {
@@ -2123,7 +2123,7 @@
       },
       "post": {
         "summary": "Start Environment Job",
-        "description": "プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数\n\n画面で利用者が確かめたコマンドが, 今の確かめの結果と同じ場合だけ\n動かす (確かめた内容と違うものを入れないため)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: EnvironmentRequest\n    利用者が確かめたコマンド\n\nReturns\n----------\njob: EnvironmentJob\n    始めたジョブ",
+        "description": "プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数\n\n画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ\n動かす (確かめた内容と違うものを入れないため)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: EnvironmentRequest\n    利用者が確かめたコマンド\n\nReturns\n----------\njob: EnvironmentJob\n    始めたジョブ",
         "operationId": "start_environment_job",
         "parameters": [
           {

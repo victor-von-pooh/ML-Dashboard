@@ -16,7 +16,7 @@ function splitName(name: string): { title: string; unit: string } {
   return { title: name.slice(0, slash), unit: name.slice(slash + 1) }
 }
 
-/** 番号の付いた画像を, スライダー, 縮小画像の帯, 再生で順に見る */
+/** 番号の付いた画像を, スライダー, 縮小画像の並び, 再生で順に見る */
 function SeriesViewer({
   series,
   projectId,

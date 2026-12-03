@@ -22,7 +22,7 @@ from ml_dashboard.core.models import (
 )
 from ml_dashboard.core.runs import pid_alive, process_started
 
-# まとまりの ID の形 (ジョブの ID と同じく, 置き場の外を指さないため)
+# まとまりの ID の形 (ジョブの ID と同じく, 保存場所の外を指さないため)
 BATCH_ID = re.compile(r"[0-9a-f]{12}")
 
 # 次の候補を起動できるか, 候補のジョブが終わったかを確かめる間隔 (秒)
@@ -106,16 +106,16 @@ def pid_reused(owner: BatchOwner) -> bool:
 
 
 class BatchActiveError(Exception):
-    # 進めている途中のまとまりを消そうとした誤り
+    # 進めている途中のまとまりを消そうとしたエラー
     pass
 
 
 class BatchHooks(Protocol):
-    # まとまりの進め方がジョブと起動の確かめに使う口. busy は学習中の
+    # まとまりの進め方がジョブと起動の確認に使う口. busy は学習中の
     # ジョブの ID (環境のジョブの間は "environment"), check は起動の前の
-    # 確かめ (通らなければ理由), launch は起動してジョブの ID を返す (学習中
+    # 確認 (通らなければ理由), launch は起動してジョブの ID を返す (学習中
     # のジョブがあれば None), finished はジョブが終わったか, run_sha256 は
-    # ジョブの実験の写しの sha256, current_sha256 は候補の定義の今の sha256
+    # ジョブの実験のコピーの sha256, current_sha256 は候補の定義の今の sha256
 
     def busy(self) -> list[str]: ...
 
@@ -134,7 +134,7 @@ class BatchHooks(Protocol):
 
 class BatchManager:
     def __init__(self, data_dir: Path):
-        # まとまりの記録の置き場と, このプロセスの持ち主の情報を保存
+        # まとまりの記録の保存場所と, このプロセスの持ち主の情報を保存
         self.batches_dir = data_dir / "batches"
         self.owner = BatchOwner(
             hostname=socket.gethostname(), pid=os.getpid(),
@@ -142,7 +142,7 @@ class BatchManager:
         )
 
         # まとまりごとのロック, ロックの表を作るロック, まとまりを作る間の
-        # ロック (進めている途中のまとまりの確かめと作るのを 1 つずつ) を用意
+        # ロック (進めている途中のまとまりの確認と作るのを 1 つずつ) を用意
         self.locks: dict[str, threading.RLock] = {}
         self.table_lock = threading.Lock()
         self.create_lock = threading.Lock()
@@ -181,7 +181,7 @@ class BatchManager:
         Returns
         ----------
         path: Path
-            記録 (batch.json) と候補の config (candidates/) の置き場
+            記録 (batch.json) と候補の config (candidates/) の保存場所
         """
         path = self.batches_dir / batch_id
 
@@ -524,7 +524,7 @@ class BatchManager:
         """
         終わったまとまりの記録と候補の config を消す関数
 
-        候補のジョブ (ジョブの置き場の config) と実験は消さない
+        候補のジョブ (ジョブの保存場所の config) と実験は消さない
 
         Parameters
         ----------
@@ -574,7 +574,7 @@ class BatchManager:
         batch: Batch
             まとまり
         hooks: BatchHooks
-            起動と確かめに使う関数
+            起動と確認に使う関数
 
         Returns
         ----------
@@ -598,7 +598,7 @@ class BatchManager:
         batch_id: str
             まとまりの ID
         hooks: BatchHooks
-            起動と確かめに使う関数
+            起動と確認に使う関数
 
         Returns
         ----------
@@ -608,7 +608,7 @@ class BatchManager:
         if batch is None:
             return
 
-        # 1 つの候補の誤りで進め方が止まらないように, 候補ごとに受け止める
+        # 1 つの候補のエラーで進め方が止まらないように, 候補ごとに受け止める
         try:
             for index in range(len(batch.candidates)):
                 try:
@@ -622,7 +622,7 @@ class BatchManager:
 
     def give_up(self, batch_id: str, index: int, error: Exception) -> None:
         """
-        進め方の誤りで候補を起動できなかったか待てなかったことを残す関数
+        進め方のエラーで候補を起動できなかったか待てなかったことを残す関数
 
         Parameters
         ----------
@@ -631,7 +631,7 @@ class BatchManager:
         index: int
             候補の番号
         error: Exception
-            起きた誤り
+            起きたエラー
 
         Returns
         ----------
@@ -756,7 +756,7 @@ class BatchManager:
         index: int
             候補の番号
         hooks: BatchHooks
-            起動と確かめに使う関数
+            起動と確認に使う関数
 
         Returns
         ----------
@@ -779,7 +779,7 @@ class BatchManager:
                 time.sleep(POLL_SEC)
                 continue
 
-            # 選んだ後に書き換えた定義と, 確かめに通らない config は起動しない
+            # 選んだ後に書き換えた定義と, 確認に通らない config は起動しない
             if hooks.current_sha256(candidate) != candidate.sha256:
                 self.finish_candidate(
                     batch_id, index, "failed",
@@ -799,7 +799,7 @@ class BatchManager:
                 self.finish_candidate(batch_id, index, "failed", problem)
                 return None
 
-            # 取りやめの確かめ, 起動, 保存を同じロックの中で実行
+            # 取りやめの確認, 起動, 保存を同じロックの中で実行
             with self.lock(batch_id):
                 batch = self.load(batch_id)
                 if batch is None or batch.candidates[index].state != "waiting":
@@ -828,7 +828,7 @@ class BatchManager:
         self, batch_id: str, index: int, job_id: str, hooks: BatchHooks
     ) -> None:
         """
-        候補のジョブが終わるのを待ち, 写しの sha256 を比べる関数
+        候補のジョブが終わるのを待ち, コピーの sha256 を比べる関数
 
         Parameters
         ----------
@@ -839,7 +839,7 @@ class BatchManager:
         job_id: str
             候補のジョブの ID
         hooks: BatchHooks
-            起動と確かめに使う関数
+            起動と確認に使う関数
 
         Returns
         ----------
@@ -849,7 +849,7 @@ class BatchManager:
         while True:
             finished = hooks.finished(job_id)
 
-            # 学習を始めた実験の写しを, まとまりを作ったときの中身と比較
+            # 学習を始めた実験のコピーを, まとまりを作ったときの中身と比較
             if not checked:
                 sha256 = hooks.run_sha256(job_id)
                 if sha256 is not None:
@@ -862,7 +862,7 @@ class BatchManager:
 
     def mark_mismatch(self, batch_id: str, index: int, sha256: str) -> None:
         """
-        学習を始めた実験の写しが候補の定義と違えば目印を付ける関数
+        学習を始めた実験のコピーが候補の定義と違えば目印を付ける関数
 
         Parameters
         ----------

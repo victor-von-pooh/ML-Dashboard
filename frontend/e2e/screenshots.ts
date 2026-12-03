@@ -134,7 +134,7 @@ try {
   const spiral = runs.find((run) => run.name === 'spiral')
   if (!spiral) throw new Error('spiral の実験がありません')
 
-  // 操作ガイドの実験の一覧 (評価の列と守る指標の印. 落ちた実験の印は説明を開く).
+  // 操作ガイドの実験の一覧 (評価の列と守る指標の状態の表示. 落ちた実験の状態の表示は説明を開く).
   // 評価の列が収まる幅にし, 高さは中身に合わせる
   const listWidth = 1680
   await page.setViewportSize({ width: listWidth, height: 900 })
