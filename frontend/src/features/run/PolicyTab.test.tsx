@@ -29,7 +29,7 @@ const policy: RunPolicy = {
 }
 
 describe('PolicyTab', () => {
-  it('守りの表, 外れたときの動き, 重みの確かめ, 人が承認する旨を出し, 重みのリンクを置かない', () => {
+  it('守りの表, 外れたときの動き, 重みの確認, 人が承認する旨を出し, 重みのリンクを置かない', () => {
     render(<PolicyTab policy={policy} />)
     expect(screen.getByRole('note')).toHaveTextContent('実機での実行はこのアプリの範囲外')
     expect(screen.getByRole('note')).toHaveTextContent('人が承認')
