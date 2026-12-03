@@ -79,7 +79,7 @@ router = APIRouter()
 
 LOGGER = logging.getLogger(__name__)
 
-# 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受けるパス
+# 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受け付けるパス
 RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
 
 # 任意の依存のライブラリの入れ方の案内

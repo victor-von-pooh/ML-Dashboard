@@ -1,5 +1,5 @@
 /**
- * 学習・評価の段階に固有の部品. 共通の部品 (ML-Studio の正のコピーの common.tsx) も
+ * 学習・評価の段階に固有の部品. 共通の部品 (ML-Studio の common.tsx (正) のコピー) も
  * ここから書き出す (部品の import の先を ui のままにできるため)
  */
 import clsx from 'clsx'

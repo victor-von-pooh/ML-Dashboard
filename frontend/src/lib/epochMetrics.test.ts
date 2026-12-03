@@ -41,7 +41,7 @@ describe('epochMetrics', () => {
     expect(loss!.cells.train!.mark).toBeNull()
     expect(loss!.cells.valid!.mark).toBe('guessed')
     expect(result.guessed).toBe(true)
-    // 学習率は向きが無いので印を付けない
+    // 学習率は向きが無いので目印を付けない
     expect(lr!.direction).toBeNull()
     expect(lr!.cells.other!.mark).toBeNull()
   })

@@ -109,7 +109,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
     [mutate, runId],
   )
 
-  // 書きかけを下書きに残す (ML-Studio の画面の中で段階を移るなど, 確かめなしに外されても戻せるように).
+  // 書きかけを下書きに残す (ML-Studio の画面の中で段階を移るなど, 確認なしに外されても戻せるように).
   // 保存したメモを読む間は, 書きかけかが分からないので触らない
   const { project: chosenProblem } = useStage()
   const discardDraft = useDraftWriter(

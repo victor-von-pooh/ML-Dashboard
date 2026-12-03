@@ -267,7 +267,7 @@ describe('SamplesTab', () => {
     const row = within(section).getByRole('row', { name: /loss/ })
     expect(row).toHaveTextContent('0.5')
     expect(row).toHaveTextContent('0.3ベスト')
-    // 監視しない学習用の損失 (エポック 3 が最も小さい) には印を付けない
+    // 監視しない学習用の損失 (エポック 3 が最も小さい) には目印を付けない
     expect(row).not.toHaveTextContent('最良')
     expect(within(section).getByText(/モデルに選んだエポック/)).toBeInTheDocument()
     expect(within(row).getByText('小さいほど良い')).toBeInTheDocument()

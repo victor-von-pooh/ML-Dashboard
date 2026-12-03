@@ -584,7 +584,7 @@ def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
 
 
 class FakeHooks:
-    # まとまりの進め方の口の代わり. 呼ばれた順を記録し, エラーや待つものを
+    # まとまりの進め方の入口の代わり. 呼ばれた順を記録し, エラーや待つものを
     # 差し込める
     def __init__(self) -> None:
         # 差し込む値と記録を用意

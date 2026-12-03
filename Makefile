@@ -48,7 +48,7 @@ demo:
 		uv run python ../demo/train.py --experiment configs/experiment/$$config || exit 1; \
 	done
 
-# 画面の通しのテスト (手元では入っている Chrome を使う)
+# 画面の E2E テスト (手元では入っている Chrome を使う)
 e2e: build
 	cd frontend && pnpm e2e
 

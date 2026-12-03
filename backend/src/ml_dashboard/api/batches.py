@@ -252,7 +252,7 @@ def job_running(app: Any, job_id: str) -> bool:
 
 
 class BatchRunner:
-    # まとまりの進め方がジョブと起動の確認に使う口 (BatchHooks) の実装.
+    # まとまりの進め方がジョブと起動の確認に使う入口 (BatchHooks) の実装.
     # 要求が終わった後も動くので, 要求でなくアプリの状態を使う
     def __init__(self, app: Any, batch: Batch):
         # アプリ, ジョブ, 環境のジョブとまとまりを保存
@@ -688,7 +688,7 @@ def stop_batch(
     return info
 
 
-# 記録を消す口の応答
+# 記録を消す入口の応答
 DELETE_RESPONSES: dict[int | str, dict[str, str]] = {
     404: {"description": "候補のまとまりが見つからない"},
     409: {"description": "待つ候補か学習中の候補が残っている"},

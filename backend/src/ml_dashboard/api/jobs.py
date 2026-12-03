@@ -82,7 +82,7 @@ INSTALLING: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れている"}
 }
 
-# もう一度の起動を断る場合の応答 (環境の準備中か, ジョブが動いている)
+# 再実行を断る場合の応答 (環境の準備中か, ジョブが動いている)
 RERUN_REFUSED: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れているか, ジョブが動いている"}
 }

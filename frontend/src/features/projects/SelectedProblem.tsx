@@ -60,7 +60,7 @@ export function SelectedProblem({
       }),
     [mutate, problemId, navigate],
   )
-  // 記録したプロジェクトを開けて, まだ登録していなければ, 押さずに登録する (登録は利用者の
+  // 記録したプロジェクトを開けて, まだ登録していなければ, 自動で登録する (登録は利用者の
   // 判断ではないため). 登録済みの場所なら API は同じプロジェクトを返すので二重にならない
   const pending = data?.project_path != null && data.project_id == null
   useEffect(() => {

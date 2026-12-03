@@ -271,7 +271,7 @@ function LaunchForm({
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
 
-  // 書き換えた中身を下書きに残す (ML-Studio の画面の中で段階を移るなど, 確かめなしに外されても戻せるように).
+  // 書き換えた中身を下書きに残す (ML-Studio の画面の中で段階を移るなど, 確認なしに外されても戻せるように).
   // 元の中身を読む間と読めない間は, 書き換えたかが分からないので触らない
   const knownEdited = usingRunConfig || config.data !== undefined
   // 実験から開いたときに重ねた上書きのままなら, 利用者の書きかけではないので残さない

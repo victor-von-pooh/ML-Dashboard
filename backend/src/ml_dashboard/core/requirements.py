@@ -21,7 +21,7 @@ from ml_dashboard.core.models import (
 
 # プロジェクトの Python で ML-Found の登録簿を確かめるスクリプト
 # ML-Found の確かめ方は find_spec でモジュールを探すだけなので, Gymnasium
-# などは読み込まない. 学習のスクリプトの出力と混ざらないように印を付けて出力
+# などは読み込まない. 学習のスクリプトの出力と混ざらないように目印を付けて出力
 REPORT_MARK = "ML_DASHBOARD_REQUIREMENTS "
 CHECK_SCRIPT = f"""\
 import json
@@ -365,7 +365,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         )
         return report
 
-    # 印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
+    # 目印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
     payload = parse_output(stdout)
     if payload is None:
         tail = stderr.strip()[-STDERR_CHARS:]

@@ -47,7 +47,7 @@ export interface EpochMetrics {
   skipped: boolean
   /** 検証の間隔の他の理由で値の無い列があるか */
   missing: boolean
-  /** 推測した向きで最も良い値の印を付けた列があるか */
+  /** 推測した向きで最も良い値の目印を付けた列があるか */
   guessed: boolean
 }
 

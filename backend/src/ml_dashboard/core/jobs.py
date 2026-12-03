@@ -902,7 +902,7 @@ class JobManager:
         if job.status != "running":
             return False
 
-        # コピーに実験の結び付けと使い回しの印を付け, 元は変えない
+        # コピーに実験の結び付けと使い回しの目印を付け, 元は変えない
         copy = replace(job)
         with self.lock:
             run_dir = self.find_run(copy, project) if project else None

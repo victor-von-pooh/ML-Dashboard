@@ -111,7 +111,7 @@ class BatchActiveError(Exception):
 
 
 class BatchHooks(Protocol):
-    # まとまりの進め方がジョブと起動の確認に使う口. busy は学習中の
+    # まとまりの進め方がジョブと起動の確認に使う入口. busy は学習中の
     # ジョブの ID (環境のジョブの間は "environment"), check は起動の前の
     # 確認 (通らなければ理由), launch は起動してジョブの ID を返す (学習中
     # のジョブがあれば None), finished はジョブが終わったか, run_sha256 は
