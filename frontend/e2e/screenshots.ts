@@ -16,6 +16,8 @@ const shownDirs: [string, string][] = [
   [rlDir, '~/ML-Dashboard/rl'],
   // 学習に使う Python (ダッシュボードの .venv) の場所
   [path.resolve(import.meta.dirname, '..', '..'), '~/ML-Dashboard'],
+  // 残りのホームの下の場所 (問題の設定の段階の保存場所など)
+  [os.homedir(), '~'],
 ]
 // README の図の窓の大きさ
 const WIDTH = 1600
@@ -106,6 +108,24 @@ try {
     extraHTTPHeaders: { 'x-dashboard-token': token },
   })
   const page = await context.newPage()
+
+  // 操作ガイドの「プロジェクトを登録」で探した場面 (登録する前に撮る). 前に撮った図と同じ 1440x900 の JPEG.
+  // 探すのはデモのプロジェクトで, 欄の値は図に出す場所 (~/ML-Dashboard) に置き換える
+  await page.setViewportSize({ width: 1440, height: HEIGHT })
+  await page.goto('/')
+  await page.getByRole('button', { name: 'プロジェクトを登録' }).first().click()
+  const pathField = page.getByLabel('探すフォルダのパス')
+  await pathField.fill(demoDir)
+  await page.getByRole('button', { name: '探す', exact: true }).click()
+  await page.getByText('1 件中 1 件を選択').waitFor()
+  await pathField.evaluate((field, shown) => {
+    ;(field as unknown as { value: string }).value = shown
+  }, '~/ML-Dashboard')
+  await hidePaths(page)
+  await settle(page)
+  await page.screenshot({ path: path.join(imagesDir, 'guide', 'scan.jpg'), quality: 85 })
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
+
   const projectId = await register(context.request, demoDir)
   const rlId = await register(context.request, rlDir)
   const runs = (await (
@@ -168,6 +188,36 @@ try {
   await showTabs(page)
   await shoot(page, 'samples.png')
 
+  // 操作ガイドの実験の詳細 (学習曲線, 画像の推移, config のタブ). 前に撮った図と同じ幅で, 高さは中身に合わせる
+  const sgd = runs.find((run) => run.name === 'spiral_sgd')
+  if (!sgd) throw new Error('spiral_sgd の実験がありません')
+  const detailWidth = 1440
+  const guideShot = async (name: string) => {
+    await assertNoNotice(page)
+    await hidePaths(page)
+    await fitHeight(page, detailWidth)
+    await page.screenshot({ path: path.join(imagesDir, 'guide', name), quality: 85 })
+    await page.setViewportSize({ width: detailWidth, height: HEIGHT })
+  }
+  await page.setViewportSize({ width: detailWidth, height: HEIGHT })
+  await page.goto(`/projects/${projectId}/runs/${spiral.id}`)
+  await page.getByRole('tab', { name: /学習曲線/ }).waitFor()
+  await guideShot('run_charts.jpg')
+  await page.goto(`/projects/${projectId}/runs/${sgd.id}`)
+  await page.getByRole('tab', { name: /画像の推移/ }).click()
+  await settle(page)
+  // 一覧の小さな画像が全て読み終わるのを待つ
+  await page.waitForFunction(
+    `[...document.querySelectorAll('main img')].every((image) => image.complete && image.naturalWidth > 0)`,
+    undefined,
+    { timeout: 30_000 },
+  )
+  await guideShot('run_images.jpg')
+  await page.getByRole('tab', { name: /config/ }).click()
+  await page.getByText('config 全体').waitFor()
+  await guideShot('run_config.jpg')
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
+
   // 学習の起動 (T_max: auto と warmup を書いて確かめ, 補う値のお知らせを出す)
   await page.goto(`/projects/${projectId}/launch`)
   // 慣れた人向けの欄を入れた「詳しく」を開いて撮る
@@ -202,6 +252,23 @@ try {
       .first()
       .waitFor({ timeout: 120_000 })
     await shoot(page, 'jobs.png')
+
+    // 操作ガイドの 9 章: エポックの区切りで止めたジョブ (状態は中断で, 同じ設定でやり直せる)
+    const stopped = await context.request.post(`/api/jobs/${job.id}/stop`, { data: {} })
+    if (!stopped.ok()) throw new Error(`学習を止められません: ${await stopped.text()}`)
+    await page.getByRole('button', { name: '同じ設定でやり直す' }).waitFor({ timeout: 120_000 })
+    // 前に撮った図と同じ幅にする
+    await page.setViewportSize({ width: 1440, height: HEIGHT })
+    await assertNoNotice(page)
+    await hidePaths(page)
+    await settle(page)
+    await page.screenshot({
+      path: path.join(imagesDir, 'guide', 'job_stopped.jpg'),
+      type: 'jpeg',
+      quality: 90,
+      clip: { x: 0, y: 0, width: 1440, height: 332 },
+    })
+    await page.setViewportSize({ width: WIDTH, height: HEIGHT })
   } finally {
     await context.request.post(`/api/jobs/${job.id}/stop`, {
       data: { force: true },
