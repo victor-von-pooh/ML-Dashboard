@@ -240,7 +240,7 @@ def test_parse_and_report_shapes() -> None:
 
     old = to_report("py", "now", {"error": "ImportError: cannot import"})
     assert old.requirements == []
-    assert old.error is not None and "持たないバージョン" in old.error
+    assert old.error is not None and "が無いバージョン" in old.error
 
     good = {
         "name": "x", "description": "d",
