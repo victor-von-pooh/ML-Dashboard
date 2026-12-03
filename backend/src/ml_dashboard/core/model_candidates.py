@@ -358,7 +358,7 @@ def describe_models(
             models[key] = None
             continue
 
-        # 写した中身の分かる実験だけ sha256 を使い, 写しなら元を辿る
+        # 写した中身の分かる実験だけ sha256 を使い, コピーなら元を辿る
         sha256 = spec.sha256 if spec.status == "copied" else None
         origin, known = find_origin(
             project_dir, spec.path, sha256, sources, output_dirs

@@ -383,7 +383,7 @@ def create_api(
     """
     確認と画面の配信を持たない, API だけのアプリを組み立てる関数
 
-    ML-Studio (ML-Studio) は /api/train のような頭の下に mount し, トークン,
+    ML-Studio は /api/train のような頭の下に mount し, トークン,
     Origin, ホスト名の確認は ML-Studio が持つ. 終わりの片付けは無い (学習の
     プロセスは別の session で動き, ジョブの記録は保存場所のファイル)
 

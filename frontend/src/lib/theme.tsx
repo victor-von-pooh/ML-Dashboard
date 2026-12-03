@@ -10,7 +10,7 @@ function currentTheme(): Theme {
 /**
  * ライトモードとダークモードを html のクラス `dark` と localStorage の `theme` で持つ
  *
- * readOnly (ML-Studio の下) では書き換えず, html のクラスの変化を見て読み直す (ML-Studio の切り替えが,
+ * readOnly (ML-Studio に載せたとき) では書き換えず, html のクラスの変化を見て読み直す (ML-Studio の切り替えが,
  * 色の変数を読んで描くグラフなどにも効くように)
  */
 export function ThemeProvider({
