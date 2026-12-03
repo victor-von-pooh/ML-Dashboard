@@ -230,7 +230,7 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
   const run = runs.find((item) => item.source?.experiment?.endsWith('quick_sgd.yaml'))
   expect(run).toBeDefined()
   await page.goto(`/projects/${projectId}/runs/${run!.id}`)
-  await page.getByRole('link', { name: 'この設定でもう一度起動' }).click()
+  await page.getByRole('link', { name: 'この設定で再実行' }).click()
 
   // スクリプトと config を選んだ状態で開き, URL に実験を残す
   await expect(page).toHaveURL(/\/launch\?run=/)
@@ -269,7 +269,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   await expect(editor).not.toHaveValue(/lr: -1/)
   // 誤りのある欄が残っている間は開始せず, その欄に移る
   await page.getByRole('button', { name: '学習を開始' }).click()
-  await expect(page.getByText('フォームに誤りのある欄があります')).toBeVisible()
+  await expect(page.getByText('フォームにエラーのある欄があります')).toBeVisible()
   await expect(lr).toBeFocused()
   await expect(page).toHaveURL(/\/launch/)
   await lr.fill('0.05')
@@ -287,7 +287,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   })
   // 終わったジョブには進んだエポックと, 同じ設定でもう一度起動するボタン
   await expect(page.getByText(/3 \/ 3 エポック/).first()).toBeVisible()
-  await expect(page.getByRole('button', { name: '同じ設定でもう一度' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '同じ設定でやり直す' })).toBeVisible()
 
   // 起動した学習が実験の一覧に加わり, フォームで変えた Optimizer で学習している
   await page.goto(`/projects/${projectId}`)

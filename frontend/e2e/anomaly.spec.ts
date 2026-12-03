@@ -98,7 +98,7 @@ test('自己符号化器と距離に基づく度合いを, 一覧と比較で上
   await expect(evaluations.getByRole('columnheader', { name: /上位の件数 K/ })).toBeVisible()
 })
 
-test('モデルの定義が無く推論の一式を持つ実験に, 実験の一覧から登録する案内だけを出す', async ({
+test('モデルの定義が無く推論の一式がある実験に, 実験の一覧から登録する案内だけを出す', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)
@@ -142,14 +142,12 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   await page.getByRole('tab', { name: /モデル/ }).click()
   await expect(
     page.getByText(
-      'このモデルは学習で更新する重みを持たないので, Optimizer と Scheduler は使いません.',
+      'このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.',
     ),
   ).toHaveCount(2)
   await expect(
     page
-      .getByText(
-        'このモデルは学習で更新する重みを持たないので, Optimizer と Scheduler は使いません.',
-      )
+      .getByText('このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.')
       .first(),
   ).toBeVisible()
 })

@@ -518,7 +518,7 @@ export function ConfigForm({
         <ErrorBox error={resolved.error} live={false} />
       ) : !config ? (
         <p className="text-sm text-ink-3">
-          config に誤りがあるのでフォームを表示できません. YAML の欄を直すか,
+          config にエラーがあるのでフォームを表示できません. YAML の欄を直すか,
           「確認する」で理由を見てください.
         </p>
       ) : (

@@ -640,7 +640,7 @@ class BatchManager:
         # 学習を始めた候補は終わりを待てなかったこと, 始める前の候補は起動
         # できなかったことの記録 (保存もできない場合は close_remaining に任せる
         # 処理)
-        message = f"進め方の誤り: {type(error).__name__}: {error}"
+        message = f"進め方のエラー: {type(error).__name__}: {error}"
         try:
             batch = self.load(batch_id)
             running = (
@@ -862,7 +862,7 @@ class BatchManager:
 
     def mark_mismatch(self, batch_id: str, index: int, sha256: str) -> None:
         """
-        学習を始めた実験の写しが候補の定義と違えば印を付ける関数
+        学習を始めた実験の写しが候補の定義と違えば目印を付ける関数
 
         Parameters
         ----------

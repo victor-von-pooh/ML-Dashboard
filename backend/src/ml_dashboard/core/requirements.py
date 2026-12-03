@@ -215,7 +215,7 @@ def to_requirement(item: Any) -> Optional[Requirement]:
 
 def parse_output(stdout: str) -> Optional[dict[str, Any]]:
     """
-    確かめのスクリプトの出力から, 印を付けた行の JSON を取り出す関数
+    確かめのスクリプトの出力から, 目印を付けた行の JSON を取り出す関数
 
     Parameters
     ----------
@@ -269,7 +269,7 @@ def to_report(
             error=(
                 "プロジェクトの Python で ML-Found の describe_requirements "
                 "を読み込めません (ML-Found が無いか, describe_requirements "
-                f"を持たない版): {payload['error']}"
+                f"が無いバージョン): {payload['error']}"
             )
         )
         return report
@@ -640,7 +640,7 @@ def describe_missing(status: RequiresStatus) -> str:
     if old:
         names = ", ".join(item.name for item in old)
         details = "; ".join(describe_old_version(item) for item in old)
-        parts.append(f"{names} は入っている版が古いです ({details})")
+        parts.append(f"{names} は入っているバージョンが古いです ({details})")
     steps = ". ".join(describe_next_step(item) for item in status.missing)
     message = (
         f"config の requires に書いた機能のうち, {'. '.join(parts)} "

@@ -88,7 +88,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     # 知らない新しい版は読み違えないように読まず, 理由を返す
     if version > PROBLEM_VERSION:
         skipped = (
-            f"{path} は新しい版 (format_version {version}) の問題"
+            f"{path} は新しいバージョン (format_version {version}) の問題"
             "なので読みません. 学習・評価の段階のアプリを新しくしてください"
         )
         return record, skipped
@@ -285,7 +285,7 @@ def problem_project(
             id=problem_id, problem=name, problem_path=str(path),
             reason=(
                 f"記録したプロジェクト {place} が無いか, 学習のプロジェクト "
-                "(configs/default/train.yaml を持つもの) では"
+                "(configs/default/train.yaml があるもの) では"
                 "ありません"
             )
         )
@@ -418,7 +418,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
             problem=title, problem_path=str(path), project_path=project_path,
             reason=(
                 f"監視する指標か向きの形が違います ({monitor!r}, {mode!r}). "
-                "ML-Quest の版を確認してください"
+                "ML-Quest のバージョンを確認してください"
             ),
             updated_at=updated_at
         )

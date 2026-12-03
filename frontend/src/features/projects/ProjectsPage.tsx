@@ -154,7 +154,7 @@ export function ProjectsPage() {
       {projects.data?.length === 0 && (
         <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
           <p>
-            学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> を持つもの)
+            学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> があるもの)
             を登録すると, その実験の一覧と学習曲線を見られます.
           </p>
           <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>

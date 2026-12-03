@@ -278,7 +278,7 @@ def test_problem_project(
     broken.write_text("name: [\n")
     for key, word in (
         ("draft", "記録がありません"), ("gone", "無いか"),
-        ("future", "新しい版"), ("broken", "読めません")
+        ("future", "新しいバージョン"), ("broken", "読めません")
     ):
         body = client.get(f"/api/problems/{key}/project").json()
         assert body["project_path"] is None and body["project_id"] is None

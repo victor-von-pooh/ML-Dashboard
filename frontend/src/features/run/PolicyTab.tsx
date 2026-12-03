@@ -302,7 +302,7 @@ export function PolicyTab({
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
             <dt className="text-ink-3">場所</dt>
             <dd className="font-mono text-xs">{policy.path}/</dd>
-            <dt className="text-ink-3">版</dt>
+            <dt className="text-ink-3">バージョン</dt>
             <dd>{policy.format_version}</dd>
             <dt className="text-ink-3">出力の読み方</dt>
             <dd>{describeHead(policy.head)}</dd>

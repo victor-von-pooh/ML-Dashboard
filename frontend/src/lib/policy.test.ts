@@ -52,7 +52,7 @@ describe('方策の守りの表', () => {
     expect(total).toBe(500)
   })
 
-  it('discrete の行動を start からの番号で並べ, 選んでよい行動に印を付ける', () => {
+  it('discrete の行動を start からの番号で並べ, 選んでよい行動に目印を付ける', () => {
     const space: PolicySpace = { type: 'discrete', n: 3, start: 1 }
     expect(discreteRows(space, [1, 3]).rows).toEqual([
       { action: 1, allowed: true },
@@ -62,7 +62,7 @@ describe('方策の守りの表', () => {
     expect(discreteRows(space, null).rows.every((row) => row.allowed)).toBe(true)
   })
 
-  it('外れたときの動きと重みの確かめを文字にする', () => {
+  it('外れたときの動きと重みの確認を文字にする', () => {
     expect(describeFallback({ kind: 'handover', action: null })).toContain('元の制御に戻す')
     expect(describeFallback({ kind: 'stop', action: null })).toContain('止める')
     expect(describeFallback({ kind: 'action', action: [0, 0.5] })).toBe(

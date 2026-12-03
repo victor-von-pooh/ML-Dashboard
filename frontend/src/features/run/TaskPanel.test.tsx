@@ -48,19 +48,19 @@ describe('TaskPanel', () => {
     )
   })
 
-  it('新しい版は出どころを「不明 (新しい版)」とし, 言い切らない', () => {
+  it('新しいバージョンは出どころを「不明 (新しいバージョン)」とし, 言い切らない', () => {
     show(
       task({
         newer_version: true,
         origin: { type: 'unknown', name: null, settings: null },
-        origin_note: '新しい版の ML-Found が書いた task.yaml',
+        origin_note: '新しいバージョンの ML-Found が書いた task.yaml',
         base_run: null,
         base_experiment: null,
         base_weights: 'bert-base-uncased',
         method: 'scratch',
       }),
     )
-    expect(screen.getByText('不明 (新しい版)')).toBeInTheDocument()
+    expect(screen.getByText('不明 (新しいバージョン)')).toBeInTheDocument()
     expect(screen.queryByText(/超えられない/)).not.toBeInTheDocument()
     expect(screen.getByText('bert-base-uncased')).toBeInTheDocument()
   })

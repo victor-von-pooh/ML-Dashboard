@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { describeModelSpec, modelSpecStatus } from './modelSpec'
 
 describe('モデルの定義のコピー', () => {
-  it('コピーした定義は写しのファイルと sha256 の先頭を添える', () => {
+  it('コピーした定義はコピーのファイルと sha256 の先頭を添える', () => {
     const spec = {
       path: 'models/model.yaml',
       status: 'copied',

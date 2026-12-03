@@ -1339,7 +1339,7 @@
     "/api/projects/{project_id}/runs/{name}/{date}/{time}/relaunch": {
       "get": {
         "summary": "Read Relaunch",
-        "description": "実験と同じ設定でもう一度起動するための設定を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\n\nReturns\n----------\nplan: RelaunchPlan\n    スクリプト, default と experiment の config, 起動できない理由",
+        "description": "実験と同じ設定で再実行するための設定を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\n\nReturns\n----------\nplan: RelaunchPlan\n    スクリプト, default と experiment の config, 起動できない理由",
         "operationId": "read_relaunch",
         "parameters": [
           {

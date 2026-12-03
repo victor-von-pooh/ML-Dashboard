@@ -215,7 +215,7 @@ def test_policy_weights_not_served(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    方策の重みはファイルを返す API で返さず, 一覧でも配らない印を付ける
+    方策の重みはファイルを返す API で返さず, 一覧でも配らない目印を付ける
     ことを確かめる関数
 
     Parameters

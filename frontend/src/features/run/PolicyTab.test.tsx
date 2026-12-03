@@ -51,7 +51,7 @@ describe('PolicyTab', () => {
       <PolicyTab
         policy={{
           ...policy,
-          error: 'policy.json を読めません: ValueError: 版 2 は新しい',
+          error: 'policy.json を読めません: ValueError: バージョン 2 は新しい',
           guards: null,
           observation_space: null,
           action_space: null,
@@ -59,7 +59,7 @@ describe('PolicyTab', () => {
         }}
       />,
     )
-    expect(screen.getByText(/版 2 は新しい/)).toBeInTheDocument()
+    expect(screen.getByText(/バージョン 2 は新しい/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
     expect(screen.getByRole('note')).toBeInTheDocument()
   })

@@ -385,7 +385,7 @@ def place_jobs(request: Request, place: Path) -> PlaceJobs:
     ----------
     jobs: PlaceJobs
         running, latest (起動の時刻, 終わった時刻, ID の順で最も新しい
-        物), run_dir (最も新しいジョブの実験. 無いか辿れなければ None)
+        もの), run_dir (最も新しいジョブの実験. 無いか辿れなければ None)
     """
     # この場所の登録のジョブだけの job.json の読み取り (GET で保存しない
     # ため, refresh は通さず, プロセスの生死は is_active で確認)
@@ -1092,7 +1092,7 @@ def get_file(
     if is_withheld_weights(run_dir, path):
         raise HTTPException(
             403,
-            "方策パッケージを持つ実験の重みは, "
+            "方策パッケージがある実験の重みは, "
             "この段階からは配布しません",
         )
 

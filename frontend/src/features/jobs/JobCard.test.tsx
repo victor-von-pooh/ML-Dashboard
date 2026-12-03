@@ -62,9 +62,9 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
-  it('推論の一式を書き出すまで「完了」を出さず, 後の処理の途中であることを出す', () => {
+  it('推論の一式を書き出すまで「完了」を出さず, 終了処理の途中であることを出す', () => {
     const { rerender } = render(wrap(<JobCard job={job()} />))
-    expect(screen.getByText('後の処理中')).toBeInTheDocument()
+    expect(screen.getByText('終了処理中')).toBeInTheDocument()
     expect(screen.queryByText('完了')).not.toBeInTheDocument()
     expect(screen.getByText(/スクリプトが学習後の処理/)).toBeInTheDocument()
     // 学習を終えたので, エポックの進捗バーは出さない
@@ -92,14 +92,14 @@ describe('JobCard', () => {
       ),
     )
     expect(screen.getByText('完了')).toBeInTheDocument()
-    expect(screen.queryByText('後の処理中')).not.toBeInTheDocument()
+    expect(screen.queryByText('終了処理中')).not.toBeInTheDocument()
     // 殻の通しの確かめと同じく, 状態の印を役割と名前で選べる
     expect(screen.getByRole('img', { name: '状態: 完了' })).toBeInTheDocument()
   })
 
-  it('同じプロセスだと確認できない場合は, 後の処理中のプロセスに割り込まず理由を出す', () => {
+  it('同じプロセスだと確認できない場合は, 終了処理中のプロセスに割り込まず理由を出す', () => {
     render(wrap(<JobCard job={job({ attached: false })} />))
-    expect(screen.getByText('後の処理中')).toBeInTheDocument()
+    expect(screen.getByText('終了処理中')).toBeInTheDocument()
     const force = screen.getByRole('button', { name: /すぐに止める/ })
     expect(force).toBeDisabled()
     expect(force).toHaveAccessibleDescription(/同じプロセスだと確認できないので/)
@@ -117,7 +117,7 @@ describe('JobCard', () => {
     expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
   })
 
-  it('後の処理で止まったジョブは「完了」にしない', () => {
+  it('終了処理で止まったジョブは「完了」にしない', () => {
     render(
       wrap(
         <JobCard

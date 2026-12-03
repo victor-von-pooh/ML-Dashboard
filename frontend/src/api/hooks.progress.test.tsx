@@ -71,7 +71,7 @@ describe('成功したときだけ onProgressChange を 1 度呼ぶ', () => {
         m.mutateAsync({ script: 'train.py' } as Parameters<typeof m.mutateAsync>[0]),
     },
     {
-      name: 'ジョブをもう一度起動する',
+      name: 'ジョブを再実行する',
       key: 'rerunJob',
       use: () => useRerunJob(),
       run: (m: ReturnType<typeof useRerunJob>) => m.mutateAsync('j1'),

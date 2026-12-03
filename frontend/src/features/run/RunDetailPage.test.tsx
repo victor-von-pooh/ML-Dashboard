@@ -185,7 +185,7 @@ describe('実験の詳細の次の段階への案内', () => {
     { label: '単独', basename: '', apiBase: '/api', embedded: false },
     { label: '殻の下', basename: '/train', apiBase: '/api/train', embedded: true },
   ])(
-    '$label: 学習の後の処理の間は案内を出さず, ジョブが終わると開き直さずに推論パッケージの案内に変わる',
+    '$label: 学習の終了処理の間は案内を出さず, ジョブが終わると開き直さずに推論パッケージの案内に変わる',
     async ({ basename, apiBase, embedded }) => {
       const state: ApiState = { jobs: [jobOf('running')], bundle: false, runGate: null }
       const fetchMock = stubApi(apiBase, state)
@@ -193,7 +193,7 @@ describe('実験の詳細の次の段階への案内', () => {
 
       // run.json は完了でもジョブが動いている間は, 後の処理の途中であることとジョブへのリンク
       expect(await screen.findByText(/スクリプトが学習後の処理/, {}, SLOW)).toBeInTheDocument()
-      expect(screen.getByText('後の処理中')).toBeInTheDocument()
+      expect(screen.getByText('終了処理中')).toBeInTheDocument()
       expect(screen.getByRole('link', { name: 'ジョブを開く' })).toHaveAttribute(
         'href',
         `${basename}/jobs/0123456789ab`,
@@ -251,7 +251,7 @@ describe('実験の詳細の次の段階への案内', () => {
       text: /途中で止まりました/,
     },
   ])(
-    '後の処理で$labelしたジョブの実験には, 案内を出さずジョブの状態を出す',
+    '終了処理で$labelしたジョブの実験には, 案内を出さずジョブの状態を出す',
     async ({ label, job, text }) => {
       stubApi('/api', { jobs: [job], bundle: false, runGate: null })
       renderAt(`/projects/p1/runs/${RUN_ID}`)

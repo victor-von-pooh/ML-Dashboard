@@ -72,7 +72,7 @@ describe('GuardBadge', () => {
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(second).toHaveAttribute('aria-expanded', 'false')
   })
-  it('説明の文を押しても (行き先が無いか印を包む要素へのフォーカスの移り) 閉じない', () => {
+  it('説明の文を押しても (行き先が無いか目印を包む要素へのフォーカスの移り) 閉じない', () => {
     render(
       <main tabIndex={-1}>
         <GuardBadge guard={{ state: 'kept', dropped: [], unknown: [] }} />
@@ -87,7 +87,7 @@ describe('GuardBadge', () => {
     fireEvent.focusIn(screen.getByRole('main'))
     expect(badge).toHaveAttribute('aria-expanded', 'true')
   })
-  it('説明の文を押した後に Tab で印の外へ移ると閉じる', () => {
+  it('説明の文を押した後に Tab で目印の外へ移ると閉じる', () => {
     render(
       <main tabIndex={-1}>
         <GuardBadge guard={{ state: 'kept', dropped: [], unknown: [] }} />
@@ -103,7 +103,7 @@ describe('GuardBadge', () => {
     fireEvent.focusIn(screen.getByRole('button', { name: '次' }))
     expect(badge).toHaveAttribute('aria-expanded', 'false')
   })
-  it('守る指標の表が無い実験には印を出さない', () => {
+  it('守る指標の表が無い実験には目印を出さない', () => {
     const { container } = render(<GuardBadge guard={null} />)
     expect(container).toHaveTextContent(/^-$/)
     expect(screen.queryByRole('button')).toBeNull()

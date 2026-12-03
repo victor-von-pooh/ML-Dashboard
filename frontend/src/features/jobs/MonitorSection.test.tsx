@@ -188,7 +188,7 @@ describe('MonitorSection (監視する指標)', () => {
     expect(screen.getByLabelText('問題から')).toHaveValue('')
   })
 
-  it('実験の設定でもう一度起動する場合は入れない', async () => {
+  it('実験の設定で再実行する場合は入れない', async () => {
     stubTrainings([SALES])
     const state = setup({ autoFill: false })
     await screen.findByLabelText('問題から')

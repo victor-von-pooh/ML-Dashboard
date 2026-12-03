@@ -29,7 +29,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
   await page.getByRole('tab', { name: /評価/ }).click()
 
-  const note = page.getByRole('region', { name: '時間をまたぐ量の判断の評価の読み方' })
+  const note = page.getByRole('region', { name: '需要の予測と発注の評価の読み方' })
   await expect(note.getByText('0.1, 0.5, 0.8, 0.9', { exact: true })).toBeVisible()
   await expect(note.getByText('発注に使う水準 τ', { exact: true })).toBeVisible()
   await expect(note.getByText('0.8', { exact: true })).toBeVisible()

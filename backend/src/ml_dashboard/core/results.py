@@ -1742,7 +1742,7 @@ def read_trajectory_info(folder: Path, name: str) -> TrajectoryInfo:
         action_space=space if isinstance(space, dict) else None,
         reason=trajectory_refusal(info),
         notice=(
-            f"説明の版 {version} は知っている版 "
+            f"説明のバージョン {version} は知っているバージョン "
             f"{TRAJECTORY_FORMAT_VERSION} より新しい形の出力なので, "
             "一部が正しく表示されない場合があります"
             if version > TRAJECTORY_FORMAT_VERSION else None
@@ -2034,9 +2034,9 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     reason = None
     if item.get("newer_version") is True:
         reason = (
-            "見本の一覧 (samples/index.json) の版がこの画面の"
-            "知っている版より新しいので, 値の決まりを読まず, 元の座標に"
-            "戻せません. ファイルのままの座標で出します"
+            "見本の一覧 (samples/index.json) のバージョンがこの画面の"
+            "知っているバージョンより新しいので, 値の決まりを読まず, "
+            "元の座標に戻せません. ファイルのままの座標で出します"
         )
     elif "scale" in given or "shift" in given:
         try:

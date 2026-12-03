@@ -30,7 +30,7 @@ describe('epochMetrics', () => {
     expect(result.rows[0]!.cells.valid!.value).toBe(0.4)
   })
 
-  it('監視する指標は run.json のベストのエポックだけに印を付け, 他は推測の最良に印を付ける', () => {
+  it('監視する指標は run.json のベストのエポックだけに目印を付け, 他は推測の最良に目印を付ける', () => {
     const result = table(ROWS, 2, BEST)!
     const [loss, acc, lr] = result.rows
     expect(acc!.monitor).toBe(true)
@@ -46,7 +46,7 @@ describe('epochMetrics', () => {
     expect(lr!.cells.other!.mark).toBeNull()
   })
 
-  it('監視する指標の値が最も良くても, モデルに選ばれたエポックでなければ印を付けない', () => {
+  it('監視する指標の値が最も良くても, モデルに選ばれたエポックでなければ目印を付けない', () => {
     // Early Stopping の前などで, ベストのエポックの後により良い値が記録された場合
     const best: BestValue = { ...BEST, epoch: 1 }
     expect(table(ROWS, 2, best)!.rows[1]!.cells.valid!.mark).toBeNull()

@@ -891,7 +891,7 @@ export interface paths {
         };
         /**
          * Read Relaunch
-         * @description 実験と同じ設定でもう一度起動するための設定を返す関数
+         * @description 実験と同じ設定で再実行するための設定を返す関数
          *
          *     Parameters
          *     ----------

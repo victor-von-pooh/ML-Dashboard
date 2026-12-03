@@ -752,7 +752,7 @@ def make_batch(
 def test_runner_errors_and_marks(tmp_path: Path) -> None:
     """
     進め方の誤りで止まらず次の候補へ進み, 待っているジョブ, 書き換えた
-    定義, 写しの違いの印を残すことを確かめる関数
+    定義, 写しの違いの目印を残すことを確かめる関数
 
     Parameters
     ----------

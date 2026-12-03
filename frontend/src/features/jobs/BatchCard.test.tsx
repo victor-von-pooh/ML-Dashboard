@@ -72,7 +72,7 @@ describe('BatchCard', () => {
     )
   })
 
-  it('確かめで取りやめれば消さない', () => {
+  it('確認で取りやめれば消さない', () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     vi.stubGlobal('confirm', () => false)

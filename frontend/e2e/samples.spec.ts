@@ -102,7 +102,7 @@ test('点群の見本を元の座標と正規化した座標で見る', async ({
   expect(cloud.original[0]).toEqual([8, -2, 0])
 })
 
-test('新しい版の一覧の点群は, 元の座標に戻せないと出す', async ({ page }) => {
+test('新しいバージョンの一覧の点群は, 元の座標に戻せないと出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${NEWER_RUN}`)
   await page.getByRole('tab', { name: /見本/ }).click()
   await expect(page.getByText(/元の座標に\s*戻せません/)).toBeVisible()

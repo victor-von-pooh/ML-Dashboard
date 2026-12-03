@@ -558,7 +558,7 @@ def wait_for_file(
     python: str, arguments: list[str], uv: Optional[str]
 ) -> list[str]:
     """
-    印のファイルができるまで終わらないコマンドを返す関数
+    目印のファイルができるまで終わらないコマンドを返す関数
 
     Parameters
     ----------
@@ -572,7 +572,7 @@ def wait_for_file(
     Returns
     ----------
     command: list[str]
-        引数のリスト (印のファイルは入れる先の Python と同じ場所の done)
+        引数のリスト (目印のファイルは入れる先の Python と同じ場所の done)
     """
     done = Path(python).parent / "done"
     command = [
@@ -972,7 +972,7 @@ def test_old_version_readiness(
 
     report = to_report(sys.executable, "now", {"requirements": [
         item("rl", {"kind": "module", "name": "gymnasium", "ok": False,
-                    "error": "版 0.29.1 は古い. 1.0 以上が必要",
+                    "error": "バージョン 0.29.1 は古い. 1.0 以上が必要",
                     "version": "0.29.1", "min_version": "1.0"}),
         item("eda", {"kind": "module", "name": "ml_eda", "ok": False,
                      "error": None})

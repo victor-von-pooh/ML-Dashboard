@@ -122,8 +122,8 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
         raise ProblemBrokenError("問題のファイルの形ではありません")
     if version > PROBLEM_VERSION:
         raise ProblemBrokenError(
-            f"新しい版 (format_version {version}) の問題なので読みません. "
-            "学習・評価の段階のアプリを更新してください"
+            f"新しいバージョン (format_version {version}) の問題なので"
+            "読みません. 学習・評価の段階のアプリを更新してください"
         )
 
     return dict(problem)
@@ -162,7 +162,8 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
         found = function(problem)
     except ValueError as error:
         raise ProblemBrokenError(
-            "問題の版を読めません (ML-Quest の版を確認してください)"
+            "問題のバージョンを読めません (ML-Quest のバージョンを"
+            "確認してください)"
         ) from error
     for name in needs:
         needs[name] = found[name]["needed"] is not False
@@ -239,7 +240,7 @@ def latest_completed(project_dir: Path) -> Optional[Path]:
 
 def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     """
-    今の data.dataset のデータセットの印 (sha256) を, ML-Found と同じ
+    今の data.dataset のデータセットのハッシュ値 (sha256) を, ML-Found と同じ
     規則で求める関数
 
     Parameters
@@ -252,7 +253,7 @@ def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     Returns
     ----------
     sha256: Optional[str]
-        今の印. 求められないか, ML-Found を読み込めなければ None
+        今の目印. 求められないか, ML-Found を読み込めなければ None
     """
     # 取り方は実験の source.yaml に残す ML-Found と同じ関数
     try:
@@ -274,7 +275,7 @@ def blocked_progress(
     needs: dict[str, bool]
 ) -> Optional[StageProgress]:
     """
-    前提が足りないかを, 最も前の段階の物から確かめる関数
+    前提が足りないかを, 最も前の段階のものから確かめる関数
 
     Parameters
     ----------
@@ -330,7 +331,7 @@ def compare_marks(
     needs: dict[str, bool]
 ) -> dict[str, Optional[bool]]:
     """
-    実験の印 (source.yaml のデータセットとモデルの定義) を今と比べる関数
+    実験の目印 (source.yaml のデータセットとモデルの定義) を今と比べる関数
 
     Parameters
     ----------
@@ -346,8 +347,8 @@ def compare_marks(
     Returns
     ----------
     same: dict[str, Optional[bool]]
-        要る物 (data, model) ごとの, 同じか違うか比べられないか (印が
-        無い物は None)
+        要るもの (data, model) ごとの, 同じか違うか比べられないか (目印が
+        無いものは None)
     """
     same: dict[str, Optional[bool]] = {}
     if needs["data"]:
@@ -374,7 +375,7 @@ def stale_progress(
     place: Path, cfg: Any, needs: dict[str, bool]
 ) -> StageProgress:
     """
-    完了した最も新しい実験の印を今の定義とデータセットと比べ, done か
+    完了した最も新しい実験の目印を今の定義とデータセットと比べ, done か
     stale を決める関数
 
     Parameters
@@ -441,7 +442,7 @@ def iso_seconds(text: Optional[str]) -> Optional[float]:
     Parameters
     ----------
     text: Optional[str]
-        日時 (タイムゾーンの無い物はこの計算機の時刻とみなす)
+        日時 (タイムゾーンの無いものはこの計算機の時刻とみなす)
 
     Returns
     ----------
@@ -471,7 +472,7 @@ def job_order(job: Job) -> tuple[float, float, str]:
     ----------
     key: tuple[float, float, str]
         起動の時刻, 終わった時刻, ID の順 (同じ時刻でも順を決めるため).
-        読めない時刻は最も古い物とする (新しいと言い切れないため)
+        読めない時刻は最も古いものとする (新しいと言い切れないため)
     """
     oldest = float("-inf")
     created = iso_seconds(job.created_at)
@@ -498,7 +499,7 @@ def job_failed(job: Optional[Job]) -> bool:
     ----------
     failed: bool
         終わったジョブの終了コードが 0 でなく, 中断を要求していなければ
-        True (中断は利用者が止めた物なので失敗に数えない)
+        True (中断は利用者が止めたものなので失敗に数えない)
     """
     failed = (
         job is not None and job.status == "finished"
@@ -516,7 +517,7 @@ def touched_after(
     実験の無い失敗の後に, default の config, データセット, モデルの定義の
     ファイルを書き換えたかを返す関数
 
-    印 (source.yaml) が無いので, ファイルの更新の時刻だけで軽く比べる
+    目印 (source.yaml) が無いので, ファイルの更新の時刻だけで軽く比べる
 
     Parameters
     ----------
@@ -599,7 +600,7 @@ def failure_step(
             return None
         return NextStep(
             label="失敗した学習を確認する",
-            detail=lead + "実験の記録で誤りを確認してから, 学習し直します",
+            detail=lead + "実験の記録でエラーを確認してから, 学習し直します",
             path=f"/projects/{latest.project_id}/runs/"
             f"{quote(latest.run_id, safe='/')}"
         )
@@ -607,7 +608,7 @@ def failure_step(
         return None
     step = NextStep(
         label="失敗した学習を確認する",
-        detail=lead + "ジョブの出力で誤りを確認してから, 学習し直します",
+        detail=lead + "ジョブの出力でエラーを確認してから, 学習し直します",
         path=f"/jobs/{latest.id}"
     )
 
@@ -619,7 +620,7 @@ def next_step(
     failure: Optional[NextStep] = None
 ) -> Optional[NextStep]:
     """
-    none と stale の進みに, 段階の中で利用者が次に押す物を決める関数
+    none と stale の進みに, 段階の中で利用者が次に押すものを決める関数
 
     Parameters
     ----------
@@ -789,7 +790,7 @@ def progress_of(
     found = jobs(place)
     if found.running:
         return StageProgress(
-            state="running", summary="学習中か, 学習後の処理中です"
+            state="running", summary="学習中か, 終了処理中です"
         )
 
     progress = stale_progress(place, cfg, needs)

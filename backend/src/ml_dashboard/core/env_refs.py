@@ -44,7 +44,7 @@ def uses_env(value: Any) -> bool:
 
 def mask_env(node: Any) -> Any:
     """
-    環境変数を参照する値を印に置き換える関数
+    環境変数を参照する値を目印に置き換える関数
 
     Parameters
     ----------
@@ -68,7 +68,7 @@ def mask_env(node: Any) -> Any:
 
 def has_mark(value: Any) -> bool:
     """
-    解決した値が環境変数の印を含むかを判定する関数
+    解決した値が環境変数の目印を含むかを判定する関数
 
     Parameters
     ----------
@@ -78,7 +78,7 @@ def has_mark(value: Any) -> bool:
     Returns
     ----------
     found: bool
-        印を含む場合は True
+        目印を含む場合は True
     """
     if isinstance(value, dict):
         found = any(has_mark(item) for item in value.values())
@@ -122,7 +122,7 @@ def keep_env_refs(raw: Any, masked: Any, real: Any) -> Any:
     raw: Any
         書いたままの config (辞書かリスト)
     masked: Any
-        環境変数を参照する値を印にした DictConfig か ListConfig
+        環境変数を参照する値を目印にした DictConfig か ListConfig
     real: Any
         学習に使う DictConfig か ListConfig
 

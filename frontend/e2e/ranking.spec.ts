@@ -32,7 +32,7 @@ test('監視が損失でも, Recall@K と NDCG の学習曲線は大きいほど
   }
 })
 
-test('評価のタブで, 人気順との差に符号と良し悪しの印を付ける', async ({ page }) => {
+test('評価のタブで, 人気順との差に符号と良し悪しの目印を付ける', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
   await page.getByRole('tab', { name: /評価/ }).click()
 

@@ -99,7 +99,7 @@ describe('chooseColumns', () => {
     const chosen = chooseColumns(columns, ['other:score', 'gone:x', 'other:score'], 3)
     expect(chosen.map((column) => column.key)).toEqual(['other:score'])
   })
-  it('並べない印だけなら並べず, 選んだ列が全て無くなったら先頭の列', () => {
+  it('並べない目印だけなら並べず, 選んだ列が全て無くなったら先頭の列', () => {
     expect(chooseColumns(columns, [NO_COLUMNS], 3)).toEqual([])
     expect(chooseColumns(columns, ['gone:x'], 1).map((column) => column.key)).toEqual([
       'guard_test:acc',

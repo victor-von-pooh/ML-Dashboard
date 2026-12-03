@@ -45,7 +45,7 @@ function Origin({ task }: { task: RunTask }) {
       <div className="flex items-start gap-1.5 text-sm text-ink">
         <CircleHelp className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
         <div>
-          <p className="font-medium">不明 (新しい版)</p>
+          <p className="font-medium">不明 (新しいバージョン)</p>
           <p className="text-xs text-ink-3">{task.origin_note}</p>
         </div>
       </div>
