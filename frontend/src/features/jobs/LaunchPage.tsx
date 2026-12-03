@@ -402,7 +402,7 @@ function LaunchForm({
       '[aria-invalid="true"]:not(:disabled)',
     )
     if (invalid) {
-      setFormError('フォームに誤りのある欄があります. 直してから開始してください')
+      setFormError('フォームにエラーのある欄があります. 直してから開始してください')
       // 閉じた「詳しく」の中の欄には移れないので, 先に開く
       if (detailsRef.current) detailsRef.current.open = true
       setDetailsOpen(true)
@@ -992,7 +992,7 @@ function RequiresNotice({
     : described
       ? described.summary
       : error
-        ? 'config の requires に誤りがあるので開始できません'
+        ? 'config の requires にエラーがあるので開始できません'
         : ''
   const link = (
     <Link to={`/projects/${projectId}/requirements`} className="text-accent-text hover:underline">
@@ -1010,7 +1010,7 @@ function RequiresNotice({
           requires を確認できませんでした: {requestError.message}
         </p>
       )}
-      {error && <ErrorBox error={`config の requires の誤り: ${error}`} live={false} />}
+      {error && <ErrorBox error={`config の requires のエラー: ${error}`} live={false} />}
       {described && (
         <Card
           name="開始を止めた追加の依存"

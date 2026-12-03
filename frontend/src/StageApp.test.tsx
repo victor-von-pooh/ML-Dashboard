@@ -220,7 +220,7 @@ describe('StageApp', () => {
     )
   })
 
-  it('embedded ではアプリの名前と明暗の切り替えを出さず, html のクラスを書かない', async () => {
+  it('embedded ではアプリの名前とライトモードとダークモードの切り替えを出さず, html のクラスを書かない', async () => {
     stubApi()
     window.localStorage.setItem('theme', 'dark')
     renderStage('/train')
@@ -230,7 +230,7 @@ describe('StageApp', () => {
     expect(document.documentElement).not.toHaveClass('dark')
   })
 
-  it('単独では今まで通り名前と明暗の切り替えを出し, 切り替えると html に書く', async () => {
+  it('単独では今まで通り名前とライトモードとダークモードの切り替えを出し, 切り替えると html に書く', async () => {
     stubApi('/api')
     render(
       <StageApp
@@ -407,7 +407,7 @@ describe('殻で選んだ問題', () => {
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
-  it('開けない問題は理由を, 置き場に無い識別子は無いことを出し, 一覧を絞らない', async () => {
+  it('開けない問題は理由を, 保存場所に無い識別子は無いことを出し, 一覧を絞らない', async () => {
     stubApi()
     const view = renderStage('/train', { project: 'draft' })
     expect(await screen.findByText('プロジェクトの記録がありません')).toBeInTheDocument()
@@ -463,7 +463,7 @@ describe('殻で選んだ問題', () => {
 })
 
 describe('部品の範囲の外のキー', () => {
-  it('根の部品は範囲の印を付ける', async () => {
+  it('根の部品は範囲の目印を付ける', async () => {
     stubApi()
     renderStage('/train')
     await screen.findByRole('link', { name: 'sales' })
@@ -1064,7 +1064,7 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     expect(launchDetails().open).toBe(true)
   })
 
-  it('フォームに誤りのある欄があるまま開始を押すと, 「詳しく」を開いてその欄に移る', async () => {
+  it('フォームにエラーのある欄があるまま開始を押すと, 「詳しく」を開いてその欄に移る', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).startsWith('/api/train/projects/p1/validate')
@@ -1087,7 +1087,7 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
     expect(
-      await screen.findByText('フォームに誤りのある欄があります. 直してから開始してください'),
+      await screen.findByText('フォームにエラーのある欄があります. 直してから開始してください'),
     ).toBeInTheDocument()
     expect(launchDetails().open).toBe(true)
     expect(epochs).toHaveFocus()

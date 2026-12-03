@@ -166,7 +166,7 @@ def test_special_characters() -> None:
 
 def test_missing_and_cycle() -> None:
     """
-    必須の印 (???) と循環する参照があっても, 書いたままで返すことを
+    必須の目印 (???) と循環する参照があっても, 書いたままで返すことを
     確かめる関数
 
     Parameters

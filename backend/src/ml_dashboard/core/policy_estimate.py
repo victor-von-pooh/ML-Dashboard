@@ -193,7 +193,7 @@ def estimate_trajectory(
     Returns
     ----------
     estimate: PolicyEstimate
-        3 つの見積もり, 記録の方策の平均, 重みのばらつきの印, notes.
+        3 つの見積もり, 記録の方策の平均, 重みのばらつきの目印, notes.
         見積もれない軌跡は PolicyEstimateError (理由の文)
     """
     # 値の確認と表の場所

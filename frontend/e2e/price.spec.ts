@@ -40,7 +40,7 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
   await page.getByRole('tab', { name: /評価/ }).click()
 
-  const note = page.getByRole('region', { name: '値段を変える判断の評価の読み方' })
+  const note = page.getByRole('region', { name: '価格の最適化の評価の読み方' })
   await expect(note.getByText('変える割合の候補', { exact: true })).toBeVisible()
   await expect(note.getByText('-10 %, -5 %, 0 %, +5 %, +10 %', { exact: true })).toBeVisible()
   await expect(
@@ -120,7 +120,7 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   await expect(compared.nth(1)).toContainText('1.034')
 })
 
-test('推論の一式を持つ値段を変える判断の実験に, 実験の一覧から登録する案内と実験の場所を出す', async ({
+test('推論の一式がある価格の最適化の実験に, 実験の一覧から登録する案内と実験の場所を出す', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)

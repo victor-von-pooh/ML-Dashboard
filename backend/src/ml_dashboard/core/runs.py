@@ -756,7 +756,7 @@ def read_model_spec(data: Any) -> Optional[RunModelSpec]:
 
 def read_dataset_mark(data: Any) -> Optional[RunDatasetMark]:
     """
-    source.yaml の dataset (データセットの印) を読む関数
+    source.yaml の dataset (データセットのハッシュ値) を読む関数
 
     Parameters
     ----------
@@ -766,7 +766,7 @@ def read_dataset_mark(data: Any) -> Optional[RunDatasetMark]:
     Returns
     ----------
     mark: Optional[RunDatasetMark]
-        印, 辞書でないか中身が無い場合は None. 文字でない path と status,
+        目印, 辞書でないか中身が無い場合は None. 文字でない path と status,
         SHA-256 の形でない sha256 は None
     """
     if not isinstance(data, dict):
@@ -1246,7 +1246,7 @@ class RunData:
             version = data.get("format_version")
             known = KNOWN_FORMAT_VERSIONS[name]
             if isinstance(version, int) and version > known:
-                names.append(f"{name} (版 {version})")
+                names.append(f"{name} (バージョン {version})")
 
         return names
 
@@ -1277,7 +1277,7 @@ class RunData:
         newer = self.newer_formats()
         if newer:
             notices.append(
-                f"{', '.join(newer)} は, この段階が知っている版より"
+                f"{', '.join(newer)} は, この段階が知っているバージョンより"
                 "新しい形の出力です. 一部が正しく表示されない場合が"
                 "あります (学習・評価の段階のアプリを更新してください)"
             )

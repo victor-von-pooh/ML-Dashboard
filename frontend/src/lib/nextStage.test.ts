@@ -6,7 +6,7 @@ import { jobPhaseOf, nextStage } from './nextStage'
 const files = (...paths: string[]) => paths.map((path) => ({ path }))
 
 describe('nextStage', () => {
-  it('モデルの定義を持つ完了した実験には, 一式が無くても出す', () => {
+  it('モデルの定義がある完了した実験には, 一式が無くても出す', () => {
     expect(
       nextStage({ status: 'completed', model: { name: 'net' }, files: files(), job: 'none' }),
     ).toEqual({
@@ -16,7 +16,7 @@ describe('nextStage', () => {
       halted: false,
     })
   })
-  it('モデルの定義が無く一式を持つ, run.json の無い実験 (状態が不明) にも出す', () => {
+  it('モデルの定義が無く一式がある, run.json の無い実験 (状態が不明) にも出す', () => {
     const run = {
       status: 'unknown' as const,
       model: null,
@@ -63,7 +63,7 @@ describe('nextStage', () => {
       false,
     )
   })
-  it('学習のジョブが動いている間は, 完了した実験でも出さず後の処理の途中とする', () => {
+  it('学習のジョブが動いている間は, 完了した実験でも出さず終了処理の途中とする', () => {
     const run = { status: 'completed' as const, model: { name: 'net' }, files: files('run.json') }
     expect(nextStage({ ...run, job: 'running' })).toEqual({
       show: false,
@@ -89,7 +89,7 @@ describe('nextStage', () => {
     // 学習中の実験は, ジョブが動いていても後の処理の途中ではない
     expect(nextStage({ ...run, status: 'running', job: 'running' }).finishing).toBe(false)
   })
-  it('後の処理で失敗したか止めたジョブの実験には出さず, 止まったこととする', () => {
+  it('終了処理で失敗したか止めたジョブの実験には出さず, 止まったこととする', () => {
     const run = { status: 'completed' as const, model: { name: 'net' }, files: files('run.json') }
     expect(nextStage({ ...run, job: 'halted' })).toEqual({
       show: false,

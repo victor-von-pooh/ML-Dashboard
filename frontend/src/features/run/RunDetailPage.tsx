@@ -547,7 +547,7 @@ function NextStageNote({
   const target = onStageChange !== undefined && next ? next : null
   const usage =
     (hasBundle
-      ? 'この実験は推論パッケージ (inference/) を持つので, 推論の段階の「実験の一覧から登録」で登録できます.'
+      ? 'この実験は推論パッケージ (inference/) があるので, 推論の段階の「実験の一覧から登録」で登録できます.'
       : '推論の段階の「学習の結果から作る」で, この実験のフォルダ (重み) と, コピーしたモデルの定義 (model_spec.yaml) を選びます.') +
     (hasModel ? ' プロジェクトの default の config の model.spec は変わりません.' : '')
   return (

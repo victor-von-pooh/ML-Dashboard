@@ -378,7 +378,7 @@ def test_done_stale(
     client: TestClient, project: Path, pathfinder_home: Path
 ) -> None:
     """
-    none, done, stale (定義, データセット, 両方), 印が無い実験を確かめる
+    none, done, stale (定義, データセット, 両方), 目印が無い実験を確かめる
     関数
 
     Parameters
@@ -644,7 +644,7 @@ def test_next_failed_job(
     assert body["state"] == "none"
     assert body["next"] == {
         "label": "失敗した学習を確認する",
-        "detail": lead + "ジョブの出力で誤りを確認してから, 学習し直します",
+        "detail": lead + "ジョブの出力でエラーを確認してから, 学習し直します",
         "path": f"/jobs/{failed}",
     }
 
@@ -660,7 +660,7 @@ def test_next_failed_job(
         f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
     )
     assert step["detail"] == (
-        lead + "実験の記録で誤りを確認してから, 学習し直します"
+        lead + "実験の記録でエラーを確認してから, 学習し直します"
     )
 
     # 失敗の後にモデルの定義かデータセットが変わっていれば (直した),

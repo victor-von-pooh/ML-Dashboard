@@ -76,7 +76,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
       .map((name) => `${name} (${old[name]})`)
     const texts = [
       absent.length > 0 && `足りない機能: ${absent.join(', ')}`,
-      stale.length > 0 && `版が古い機能: ${stale.join(', ')}`,
+      stale.length > 0 && `バージョンが古い機能: ${stale.join(', ')}`,
     ].filter(Boolean)
     return {
       label,
@@ -93,7 +93,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'unknown',
-      text: `ML-Found が古い版なので ${readiness.outdated.join(', ')} を確認できません`,
+      text: `ML-Found が古いバージョンなので ${readiness.outdated.join(', ')} を確認できません`,
       hint: '「足りないものを入れる」で ML-Found を入れ直します',
       detail,
     }

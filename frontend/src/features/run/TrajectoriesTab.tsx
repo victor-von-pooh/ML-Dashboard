@@ -186,7 +186,7 @@ export function TrajectoriesTab({
         <Info className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
         記録した軌跡から, 環境で動かさずに別の方策の良さ (エピソードの割り引いた報酬の和の期待値)
         を重点サンプリングで見積もります. 行動を番号で選び,
-        記録した方策が行動を選んだ確率を持つ軌跡だけを使えます.
+        記録した方策が行動を選んだ確率がある軌跡だけを使えます.
       </p>
       <Card title="見積もる">
         <form

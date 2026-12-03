@@ -411,7 +411,7 @@ describe('指標の良い向き', () => {
     expect(curveColumns('anomaly_scores_test')).toBeNull()
   })
 
-  it('値段を変える判断の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
+  it('価格の最適化の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の平均絶対誤差')
     expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の二乗平均平方根誤差')
     expect(metricNote('elasticity', 'price_test')).toMatch(
@@ -437,7 +437,7 @@ describe('指標の良い向き', () => {
     expect(guessDirection('valid/mae')).toBe('min')
   })
 
-  it('時間をまたぐ量の判断の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
+  it('需要の予測と発注の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'demand_test')?.label).toBe('需要の平均絶対誤差')
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('分位点の損失の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')

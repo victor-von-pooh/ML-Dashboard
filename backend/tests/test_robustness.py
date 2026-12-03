@@ -531,8 +531,8 @@ def test_newer_format_notice(
     assert detail["source"]["script"] == "train.py"
     notices = detail["notices"]
     assert len(notices) == 1
-    assert "run.json (版 2)" in notices[0]
-    assert "source.yaml (版 3)" in notices[0]
+    assert "run.json (バージョン 2)" in notices[0]
+    assert "source.yaml (バージョン 3)" in notices[0]
 
 
 def test_last_metrics_with_valid_interval() -> None:

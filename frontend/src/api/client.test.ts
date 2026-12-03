@@ -25,7 +25,7 @@ describe('request のエラー', () => {
   it('code の無い応答と JSON でない応答は code が null', async () => {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => Response.json({ detail: '誤り' }, { status: 400 })),
+      vi.fn(async () => Response.json({ detail: 'エラー' }, { status: 400 })),
     )
     const plain: unknown = await request('/api/x').catch((caught: unknown) => caught)
     expect((plain as ApiError).code).toBeNull()
@@ -39,7 +39,7 @@ describe('request のエラー', () => {
     expect((text as ApiError).code).toBeNull()
   })
 
-  it('入力の検証の誤り (422) は欄ごとに 1 行, 既定の 404 は経路の誤りの文にする', async () => {
+  it('入力の検証のエラー (422) は欄ごとに 1 行, 既定の 404 は経路のエラーの文にする', async () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () =>

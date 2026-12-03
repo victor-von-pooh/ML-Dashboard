@@ -1070,7 +1070,7 @@ def test_force_stop_once_reused_pid(
     起動の時刻を読めなかったときに強制の中断を押してもシグナルを送らず,
     一度も使い回しと読んでいないジョブには今と同じく送ることを確かめる関数
 
-    使い回しと読んだ印はジョブの記録に残るので, もう一度起動し直した後
+    使い回しと読んだ目印はジョブの記録に残るので, もう一度起動し直した後
     (新しい JobManager) でも送らない
 
     Parameters
@@ -1387,7 +1387,7 @@ def test_stop_right_after_start(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    起動の直後に送った中断で, 起動の印を待たずにジョブが終わることを
+    起動の直後に送った中断で, 起動の目印を待たずにジョブが終わることを
     確かめる関数
 
     Parameters
@@ -1763,7 +1763,7 @@ def test_rerun_only_finished_jobs(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    もう一度の起動が, 動いているジョブでは 409 で何も起動せず, 終わった
+    再実行が, 動いているジョブでは 409 で何も起動せず, 終わった
     ジョブでは 201 で起動することを確認する関数
 
     Parameters
@@ -2268,7 +2268,7 @@ def test_rebuilt_exception_keeps_message() -> None:
     except ValueError as error:
         chained = error
     errors: list[Exception] = [
-        chained, CustomCheckError("自作の誤り"), KeyError("lr"),
+        chained, CustomCheckError("自作のエラー"), KeyError("lr"),
         UnicodeDecodeError("utf-8", b"\xff", 0, 1, "invalid start byte")
     ]
     for error in errors:
@@ -2622,7 +2622,7 @@ def test_validate_param_ranges(client: TestClient, project_dir: Path) -> None:
     )
     result = client.post(url, json={"text": text}).json()
     assert result["ok"] is False
-    assert "experiment.device の誤り" in result["error"]
+    assert "experiment.device のエラー" in result["error"]
 
     registry = client.get("/api/registry").json()
     plateau = next(
@@ -3650,7 +3650,7 @@ def test_validate_uses_env_values(
     text = "experiment:\n  device: ${oc.env:ML_DASHBOARD_TEST_DEVICE}\n"
     result = client.post(url, json={"text": text}).json()
     assert result["ok"] is False
-    assert "experiment.device の誤り" in result["error"]
+    assert "experiment.device のエラー" in result["error"]
     assert "gpu" not in json.dumps(result)
     assert result["warnings"] == [
         "data.train_path のファイルが見つかりません: missing.csv "

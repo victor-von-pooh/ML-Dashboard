@@ -61,7 +61,7 @@ export function StageCrumbs({ links = [] }: { links?: { to: string; label: React
 const STATUS: Record<JobStatus, { label: string; icon: LucideIcon; className: string }> = {
   completed: { label: '完了', icon: CheckCircle2, className: 'text-good-text bg-good/10' },
   running: { label: '実行中', icon: Loader2, className: 'text-accent-text bg-accent/10' },
-  finishing: { label: '後の処理中', icon: Loader2, className: 'text-accent-text bg-accent/10' },
+  finishing: { label: '終了処理中', icon: Loader2, className: 'text-accent-text bg-accent/10' },
   stopped: { label: '中断', icon: PauseCircle, className: 'text-serious-text bg-serious/10' },
   failed: { label: '失敗', icon: XCircle, className: 'text-critical-text bg-critical/10' },
   unknown: { label: '未完了', icon: CircleHelp, className: 'text-ink-2 bg-surface-2' },

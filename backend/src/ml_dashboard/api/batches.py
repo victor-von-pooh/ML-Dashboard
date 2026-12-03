@@ -204,7 +204,7 @@ def build_candidates(
         ))
     if errors:
         raise HTTPException(
-            400, "候補の config に誤りがあります: " + " / ".join(errors)
+            400, "候補の config にエラーがあります: " + " / ".join(errors)
         )
 
     return candidates
@@ -331,7 +331,7 @@ class BatchRunner:
         except HTTPException as error:
             return str(error.detail)
         except Exception as error:
-            return f"config に誤りがあります: {describe(error)}"
+            return f"config にエラーがあります: {describe(error)}"
         reason = check_copy_for_launch(Path(project.path), text)
 
         return reason

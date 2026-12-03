@@ -111,7 +111,7 @@ describe('SamplesTab', () => {
     expect(screen.getByText(/x を横, y を縦/)).toBeInTheDocument()
   })
 
-  it('新しい版の一覧の点群は, 元の座標に戻せない理由を出し, 切り替えを出さない', async () => {
+  it('新しいバージョンの一覧の点群は, 元の座標に戻せない理由を出し, 切り替えを出さない', async () => {
     stubCloud({
       vertices: 2,
       points: [
@@ -120,7 +120,7 @@ describe('SamplesTab', () => {
       ],
       original: null,
       units: null,
-      reason: '見本の一覧 (samples/index.json) の版が新しいので, 元の座標に戻せません',
+      reason: '見本の一覧 (samples/index.json) のバージョンが新しいので, 元の座標に戻せません',
     })
     const samples = [
       sample('cloud', 'point_cloud', 'samples/cloud/final.ply', { newer_version: true }),
@@ -225,7 +225,7 @@ describe('SamplesTab', () => {
     expect(screen.queryByText('表の見本を並べる')).toBeNull()
   })
 
-  it('選んだエポックの学習用と検証用の指標を見本の横に出し, ベストのエポックに印を付ける', () => {
+  it('選んだエポックの学習用と検証用の指標を見本の横に出し, ベストのエポックに目印を付ける', () => {
     const samples = [
       sample('pred', 'text', 'samples/pred/epoch_0001.txt', { epoch: 1, size: 10_000_000 }),
       sample('pred', 'text', 'samples/pred/epoch_0002.txt', { epoch: 2, size: 10_000_000 }),

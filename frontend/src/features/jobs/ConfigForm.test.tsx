@@ -64,7 +64,7 @@ describe('IntegerField (検証の間隔)', () => {
     expect(screen.getByText('1 以上の整数にしてください')).toBeVisible()
   })
 
-  it('YAML の欄で値が変わると, 欄の値を合わせて誤りの表示を消す', () => {
+  it('YAML の欄で値が変わると, 欄の値を合わせてエラーの表示を消す', () => {
     const { view, onEdit } = setup('', { trainer: { valid_every_n_epochs: 2 } })
     const input = screen.getByLabelText('検証の間隔')
     fireEvent.change(input, { target: { value: '0' } })

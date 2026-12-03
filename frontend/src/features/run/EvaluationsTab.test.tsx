@@ -39,7 +39,7 @@ const table: Evaluation = {
 }
 
 describe('EvaluationsTab', () => {
-  it('守る指標の表を印付きで, 列の順と添える情報と一緒に出す', () => {
+  it('守る指標の表を目印付きで, 列の順と添える情報と一緒に出す', () => {
     render(<EvaluationsTab evaluations={[table]} />)
     expect(screen.getByText('ガードレール指標')).toBeInTheDocument()
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader')
@@ -102,7 +102,7 @@ describe('EvaluationsTab', () => {
     expect(cellAt(screen.getByRole('table'), '(全ての列の平均)', /^type$/)).toHaveTextContent(/^-$/)
   })
 
-  it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの印を付ける', () => {
+  it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの目印を付ける', () => {
     // ML-Quest の並べるの骨組みが書く evaluations/ranking_test.json の形
     const better = 'higher' as const
     const ranking: Evaluation = {
@@ -177,7 +177,7 @@ describe('EvaluationsTab', () => {
     const other = within(screen.getAllByRole('table')[1]!).getAllByRole('cell')
     expect(other.map((cell) => cell.textContent)).toEqual(['0.1000', '0.2000'])
   })
-  it('群分けの群の安定性は, 見出しを日本語の名前にし, 列の特徴をそのまま分けた群との差に良し悪しの印を付ける', () => {
+  it('群分けの群の安定性は, 見出しを日本語の名前にし, 列の特徴をそのまま分けた群との差に良し悪しの目印を付ける', () => {
     // ML-Quest の群分けの骨組みが書く evaluations/group_stability.json の形
     const better = 'higher' as const
     const stability: Evaluation = {
@@ -352,7 +352,7 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
   })
 
-  it('値段を変える判断の評価は, 先頭に読み方と候補と上限 (%) を出し, 比と上限の欄を % で書く', () => {
+  it('価格の最適化の評価は, 先頭に読み方と候補と上限 (%) を出し, 比と上限の欄を % で書く', () => {
     // ML-Quest の値段を変える判断の骨組みが書く evaluations/price_test.json の形
     const price: Evaluation = {
       ...table,
@@ -399,7 +399,7 @@ describe('EvaluationsTab', () => {
         config={{ price: { candidates: [-0.1, -0.05, 0, 0.05, 0.1], max_change: 0.1 } }}
       />,
     )
-    const note = screen.getByRole('region', { name: '値段を変える判断の評価の読み方' })
+    const note = screen.getByRole('region', { name: '価格の最適化の評価の読み方' })
     expect(within(note).getByText('-10 %, -5 %, 0 %, +5 %, +10 %')).toBeInTheDocument()
     expect(within(note).getByText('値段を変える幅の上限 (ガードレール指標)')).toBeInTheDocument()
     expect(within(note).getByText('10 %')).toBeInTheDocument()
@@ -452,7 +452,7 @@ describe('EvaluationsTab', () => {
       total_rows: 1,
     }
     const { rerender } = render(<EvaluationsTab evaluations={[price]} config={{}} />)
-    const note = screen.getByRole('region', { name: '値段を変える判断の評価の読み方' })
+    const note = screen.getByRole('region', { name: '価格の最適化の評価の読み方' })
     expect(within(note).queryByText('変える割合の候補')).toBeNull()
     expect(within(note).queryByText('値段を変える幅の上限 (ガードレール指標)')).toBeNull()
     // 今の利益が 0 以下で比の無い欄は「-」
@@ -477,10 +477,10 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('値段を変える幅の上限 (ガードレール指標)')).toBeInTheDocument()
     // 名前の形の違う評価 (price_items_test) には読み方を出さない
     rerender(<EvaluationsTab evaluations={[{ ...price, name: 'price_items_test' }]} config={{}} />)
-    expect(screen.queryByRole('region', { name: '値段を変える判断の評価の読み方' })).toBeNull()
+    expect(screen.queryByRole('region', { name: '価格の最適化の評価の読み方' })).toBeNull()
   })
 
-  describe('時間をまたぐ量の判断', () => {
+  describe('需要の予測と発注', () => {
     afterEach(() => {
       vi.unstubAllGlobals()
     })
@@ -550,7 +550,7 @@ describe('EvaluationsTab', () => {
 
     it('先頭に読み方と水準, τ, 損, 上限を出し, 日本語の名前と向きと損の比 (%) を書く', () => {
       render(<EvaluationsTab evaluations={[demand, levels]} config={config} />)
-      const note = screen.getByRole('region', { name: '時間をまたぐ量の判断の評価の読み方' })
+      const note = screen.getByRole('region', { name: '需要の予測と発注の評価の読み方' })
       expect(within(note).getByText('0.1, 0.5, 0.8')).toBeInTheDocument()
       expect(within(note).getByText('発注に使う水準 τ').nextSibling).toHaveTextContent('0.8')
       expect(within(note).getByText('品切れの損 (1 つ足りないとき)').nextSibling).toHaveTextContent(
@@ -649,7 +649,7 @@ describe('EvaluationsTab', () => {
           config={{ demand: { levels: [0.5, 0.1] }, order: { shortage_cost: 0, max_order: -1 } }}
         />,
       )
-      const note = screen.getByRole('region', { name: '時間をまたぐ量の判断の評価の読み方' })
+      const note = screen.getByRole('region', { name: '需要の予測と発注の評価の読み方' })
       expect(within(note).queryByText('学んだ水準')).toBeNull()
       expect(within(note).queryByText('発注に使う水準 τ')).toBeNull()
       expect(within(note).queryByText('発注の数の上限 (ガードレール指標)')).toBeNull()
@@ -663,9 +663,7 @@ describe('EvaluationsTab', () => {
       expect(cellAt(screen.getByRole('table'), 0, /order_cost_ratio/)).toHaveTextContent(/^-$/)
       // 名前の形の違う評価 (demand_items_test) には読み方を出さない
       rerender(<EvaluationsTab evaluations={[{ ...demand, name: 'demand_items_test' }]} />)
-      expect(
-        screen.queryByRole('region', { name: '時間をまたぐ量の判断の評価の読み方' }),
-      ).toBeNull()
+      expect(screen.queryByRole('region', { name: '需要の予測と発注の評価の読み方' })).toBeNull()
     })
   })
 })

@@ -242,7 +242,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
 
 // パラメータの無いモデルの実験の, Optimizer と Scheduler の欄の文
 const NO_PARAMS_TEXT =
-  'このモデルは学習で更新する重みを持たないので, Optimizer と Scheduler は使いません.'
+  'このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.'
 
 export function ModelTab({ run }: { run: RunDetail }) {
   const blocks: [string, string | null | undefined][] = [

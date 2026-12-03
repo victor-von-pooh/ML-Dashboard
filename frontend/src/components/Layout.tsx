@@ -245,7 +245,7 @@ export function Layout() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 狭い画面ではサイドバーの代わりに上の帯に移動のメニューを出す. 殻の下では
-            アプリの名前と明暗の切り替えを殻の帯が持つので, メニューだけを出す */}
+            アプリの名前とライトモードとダークモードの切り替えを殻の帯が持つので, メニューだけを出す */}
         <header
           className={clsx(
             'relative flex items-center gap-2 border-b border-line bg-surface md:hidden',

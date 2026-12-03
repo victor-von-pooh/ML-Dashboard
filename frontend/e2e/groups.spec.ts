@@ -33,7 +33,7 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
 
-test('評価のタブで, 群の安定性の差に良し悪しの印を付け, 群の要約を並べる', async ({ page }) => {
+test('評価のタブで, 群の安定性の差に良し悪しの目印を付け, 群の要約を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${THREE}`)
   await page.getByRole('tab', { name: /評価/ }).click()
 

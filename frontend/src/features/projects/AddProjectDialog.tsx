@@ -197,7 +197,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
         <hr className="border-line" />
         <p className="text-sm text-ink-2">
           学習のプロジェクト (<code className="font-mono text-xs">configs/default/train.yaml</code>{' '}
-          を持つフォルダ) か, それを含むフォルダのパスを入力してください. 3
+          が入ったフォルダ) か, それを含むフォルダのパスを入力してください. 3
           階層下までをまとめて探します (隠しフォルダ, outputs, data などは除きます).
         </p>
         <form onSubmit={onScan} className="flex gap-2">

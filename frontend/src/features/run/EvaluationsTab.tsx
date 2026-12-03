@@ -417,12 +417,12 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
     items.push(['値段を変える幅の上限 (ガードレール指標)', formatPercent(maxChange)])
   return (
     <section
-      aria-label="値段を変える判断の評価の読み方"
+      aria-label="価格の最適化の評価の読み方"
       className="rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm"
     >
       <h3 className="mb-2 flex items-center gap-1.5 font-semibold text-ink">
         <Info className="size-4 text-ink-3" aria-hidden />
-        値段を変える判断の評価
+        価格の最適化の評価
       </h3>
       {items.length > 0 && (
         <dl className="mb-2 flex flex-wrap gap-x-6 gap-y-1">
@@ -533,12 +533,12 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
   if (maxOrder != null) items.push(['発注の数の上限 (ガードレール指標)', String(maxOrder)])
   return (
     <section
-      aria-label="時間をまたぐ量の判断の評価の読み方"
+      aria-label="需要の予測と発注の評価の読み方"
       className="rounded-lg border border-line bg-surface-2 px-4 py-3 text-sm"
     >
       <h3 className="mb-2 flex items-center gap-1.5 font-semibold text-ink">
         <Info className="size-4 text-ink-3" aria-hidden />
-        時間をまたぐ量の判断の評価
+        需要の予測と発注の評価
       </h3>
       {items.length > 0 && (
         <dl className="mb-2 flex flex-wrap gap-x-6 gap-y-1">

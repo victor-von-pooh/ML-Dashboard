@@ -223,7 +223,7 @@ def test_report_errors(
 
 def test_parse_and_report_shapes() -> None:
     """
-    印の無い出力, ML-Found が describe_requirements を持たない場合,
+    目印の無い出力, ML-Found が describe_requirements を持たない場合,
     形の違う項目と危ない URL の扱いを確かめる関数
 
     Parameters
@@ -240,7 +240,7 @@ def test_parse_and_report_shapes() -> None:
 
     old = to_report("py", "now", {"error": "ImportError: cannot import"})
     assert old.requirements == []
-    assert old.error is not None and "持たない版" in old.error
+    assert old.error is not None and "持たないバージョン" in old.error
 
     good = {
         "name": "x", "description": "d",
@@ -455,12 +455,12 @@ def test_old_version() -> None:
     None
     """
     old = {"kind": "module", "name": "gymnasium", "ok": False,
-           "error": "版 0.29.1 は古い. 1.0 以上が必要",
+           "error": "バージョン 0.29.1 は古い. 1.0 以上が必要",
            "version": "0.29.1", "min_version": "1.0"}
     absent = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None, "version": None, "min_version": "1.0"}
     unread = {"kind": "module", "name": "gymnasium", "ok": True,
-              "error": "版を読めないので 1.0 以上かを確認していない",
+              "error": "バージョンを読めないので 1.0 以上かを確認していない",
               "version": None, "min_version": "1.0"}
     legacy = {"kind": "module", "name": "gymnasium", "ok": False,
               "error": None}
@@ -482,8 +482,8 @@ def test_old_version() -> None:
     message = describe_missing(status)
     assert "ros2 がインストールされていません" in message
     assert (
-        "rl は入っている版が古いです (gymnasium 0.29.1, 1.0 以上が必要です)"
-        in message
+        "rl は入っているバージョンが古いです "
+        "(gymnasium 0.29.1, 1.0 以上が必要です)" in message
     )
     assert 'pip install "gymnasium>=1.0"' in message
 
@@ -500,7 +500,7 @@ def test_old_version() -> None:
     assert legacy_report.requirements[0].checks[0].version is None
     message = describe_missing(requires_status(["rl"], legacy_report))
     assert "rl がインストールされていません" in message
-    assert "版が古い" not in message
+    assert "バージョンが古い" not in message
 
     # 全てが要る機能は, 入っていない確かめ方が残れば「入っていない」.
     # どれか 1 つの機能は, 版の古いものを入れ替えれば満たせる
