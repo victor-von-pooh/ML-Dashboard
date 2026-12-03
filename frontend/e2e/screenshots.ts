@@ -168,6 +168,36 @@ try {
   await showTabs(page)
   await shoot(page, 'samples.png')
 
+  // 操作ガイドの実験の詳細 (学習曲線, 画像の推移, config のタブ). 前に撮った図と同じ幅で, 高さは中身に合わせる
+  const sgd = runs.find((run) => run.name === 'spiral_sgd')
+  if (!sgd) throw new Error('spiral_sgd の実験がありません')
+  const detailWidth = 1440
+  const guideShot = async (name: string) => {
+    await assertNoNotice(page)
+    await hidePaths(page)
+    await fitHeight(page, detailWidth)
+    await page.screenshot({ path: path.join(imagesDir, 'guide', name), quality: 85 })
+    await page.setViewportSize({ width: detailWidth, height: HEIGHT })
+  }
+  await page.setViewportSize({ width: detailWidth, height: HEIGHT })
+  await page.goto(`/projects/${projectId}/runs/${spiral.id}`)
+  await page.getByRole('tab', { name: /学習曲線/ }).waitFor()
+  await guideShot('run_charts.jpg')
+  await page.goto(`/projects/${projectId}/runs/${sgd.id}`)
+  await page.getByRole('tab', { name: /画像の推移/ }).click()
+  await settle(page)
+  // 一覧の小さな画像が全て読み終わるのを待つ
+  await page.waitForFunction(
+    `[...document.querySelectorAll('main img')].every((image) => image.complete && image.naturalWidth > 0)`,
+    undefined,
+    { timeout: 30_000 },
+  )
+  await guideShot('run_images.jpg')
+  await page.getByRole('tab', { name: /config/ }).click()
+  await page.getByText('config 全体').waitFor()
+  await guideShot('run_config.jpg')
+  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
+
   // 学習の起動 (T_max: auto と warmup を書いて確かめ, 補う値のお知らせを出す)
   await page.goto(`/projects/${projectId}/launch`)
   // 慣れた人向けの欄を入れた「詳しく」を開いて撮る
