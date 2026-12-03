@@ -705,9 +705,9 @@ def red_step(
         登録していなければ path は None (選んだ問題の欄が登録して移る).
         赤でなければ None
     """
-    # 判定の数の評価だけの読み込み (ML-Studio が何度も読み直す GET
-    # を軽く保つため). 判定は補助の情報なので,
-    # 読めなければ進みの応答を止めずに無いものとする
+    # 判定の数の評価だけの読み込み (ML-Studio が何度も読み直す GET を
+    # 軽く保つため). 判定は補助の情報なので, 読めなければ進みの応答を止めずに
+    # 無いものとする
     found = latest_completed_run(place)
     if found is None:
         return None

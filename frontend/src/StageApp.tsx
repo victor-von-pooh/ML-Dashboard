@@ -38,7 +38,7 @@ export interface StageAppProps {
   onProjectChange: (project: string | null) => void
   /** 問題の設定の一覧が変わったときに呼ぶ (このアプリは一覧を変えないので呼ばない) */
   onProjectsChange: () => void
-  /** ML-Studio の下に載せたか (アプリの名前とライトモードとダークモードの切り替えを出さず, ライトモードかダークモードかは読むだけにする) */
+  /** ML-Studio に載せたか (アプリの名前とライトモードとダークモードの切り替えを出さず, ライトモードかダークモードかは読むだけにする) */
   embedded: boolean
   /** 段階をまたいで移ってほしいときに呼ぶ (単独では無い) */
   onStageChange?: (stage: StageKey) => void

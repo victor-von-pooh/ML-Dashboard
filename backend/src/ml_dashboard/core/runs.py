@@ -1237,8 +1237,8 @@ class RunData:
         names: list[str]
             新しいバージョンのファイルの名前 (run.json, source.yaml)
         """
-        # バージョンの無いファイルと読めないファイルは,
-        # バージョンを確かめない設定
+        # バージョンの無いファイルと読めないファイルは, バージョンを
+        # 確かめない設定
         try:
             source = load_yaml(self.run_dir / "source.yaml")
         except Exception:

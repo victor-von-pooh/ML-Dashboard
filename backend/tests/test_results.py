@@ -317,8 +317,8 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
         assert task["origin"]["type"] == origin_type
         assert task["origin_note"] == found_task.ORIGIN_NOTES[origin_type]
 
-    # 新しいバージョンは正解の出どころを分からないものに.
-    # 元の実験が無ければ文字
+    # 新しいバージョンは正解の出どころを分からないものに. 元の実験が
+    # 無ければ文字
     (run_dir / "task.yaml").write_text(
         TASK_TEXT.replace("format_version: 1", "format_version: 99"),
         encoding="utf-8"
@@ -507,8 +507,8 @@ def test_mask_and_cloud_samples(
                  "samples/../config.yaml"):
         assert client.get(url, params={"path": path}).status_code == 404
 
-    # 新しいバージョンの一覧の項目は,
-    # 値の決まりを読まず元の座標に戻せないと出す
+    # 新しいバージョンの一覧の項目は, 値の決まりを読まず元の座標に戻せないと
+    # 出す
     index = run_dir / "samples" / "index.json"
     data = json.loads(index.read_text())
     data["format_version"] = 99

@@ -263,8 +263,8 @@ def test_problem_project(
     project_id = register(client, project_dir)
     assert client.get(url).json()["project_id"] == project_id
 
-    # 記録の無いもの, 記録の場所が無いもの, 新しいバージョン,
-    # 読めないものは理由を 返す
+    # 記録の無いもの, 記録の場所が無いもの, 新しいバージョン, 読めないものは
+    # 理由を返す
     write_problem(home, "draft", {"format_version": 2, "name": "下書き"}, 0)
     write_problem(home, "gone", {
         "format_version": 2, "name": "消した",

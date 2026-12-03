@@ -175,14 +175,14 @@ def test_create_api_mounted(tmp_path: Path, project_dir: Path) -> None:
     ----------
     None
     """
-    # ML-Studio の代わりのアプリ (確認は ML-Studio が持つので,
-    # ここでは付けない)
+    # ML-Studio の代わりのアプリ (確認は ML-Studio が持つので, ここでは
+    # 付けない)
     shell = FastAPI()
     shell.mount("/api/train", create_api(tmp_path / "home"))
     client = TestClient(shell)
 
-    # トークン無しで, 別の Origin からの呼び出しも可能 (確認は ML-Studio
-    # の役目)
+    # トークン無しで, 別の Origin からの呼び出しも可能 (確認は ML-Studio の
+    # 役目)
     created = client.post(
         "/api/train/projects", json={"path": str(project_dir)},
         headers={"origin": "http://other.example"}

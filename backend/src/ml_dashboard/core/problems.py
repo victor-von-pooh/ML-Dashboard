@@ -253,8 +253,8 @@ def problem_project(
         mark in problem_id for mark in ("/", "\\", "\0")
     ):
         return result
-    # 保存場所の外を指すリンクも読まない (一覧と違い,
-    # 外から識別子を受け取るため)
+    # 保存場所の外を指すリンクも読まない (一覧と違い, 外から識別子を
+    # 受け取るため)
     folder = root / problem_id
     path = folder / PROBLEM_FILE
     try:

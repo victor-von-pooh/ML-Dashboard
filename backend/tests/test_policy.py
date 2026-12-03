@@ -172,7 +172,7 @@ def test_policy_box_action(client: TestClient, project_dir: Path) -> None:
 def test_policy_unreadable(client: TestClient, project_dir: Path) -> None:
     """
     壊れた JSON, 新しいバージョン, バージョンの無いもの, 守りの書き損じは,
-    中身を出さずに 理由だけを返すことを確かめる関数
+    中身を出さずに理由だけを返すことを確かめる関数
 
     Parameters
     ----------

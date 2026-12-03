@@ -463,8 +463,8 @@ def check_readiness(
         ]
         to_install = [name for name in missing if name in pip_names]
 
-        # 入れた ML-Found の登録簿に無い名前は,
-        # 古いバージョンなので確かめられない
+        # 入れた ML-Found の登録簿に無い名前は, 古いバージョンなので
+        # 確かめられない
         outdated = [
             name for name in requires
             if name in kinds and name not in available

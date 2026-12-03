@@ -927,9 +927,8 @@ def test_old_version_readiness(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    準備の足りない機能のうち,
-    バージョンが古いものに入っているバージョンと下限を添え,
-    入っていない機能と分けて返すことを確かめる関数
+    準備の足りない機能のうち, バージョンが古いものに入っているバージョンと
+    下限を添え, 入っていない機能と分けて返すことを確かめる関数
 
     Parameters
     ----------

@@ -444,8 +444,8 @@ def rl_item(
 def test_old_version() -> None:
     """
     バージョンの古い追加の依存を, 入っていない時と分けて起動を止める文に書き,
-    バージョンを読めない時とバージョンを書かないバージョンの ML-Found
-    の結果は今のまま読むことを 確かめる関数
+    バージョンを読めない時とバージョンを書かないバージョンの ML-Found の結果は
+    今のまま読むことを確かめる関数
 
     Parameters
     ----------
@@ -488,8 +488,8 @@ def test_old_version() -> None:
     )
     assert 'pip install "gymnasium>=1.0"' in message
 
-    # 無い時, バージョンを読めない時, 書かないバージョンの ML-Found
-    # の結果は今のまま
+    # 無い時, バージョンを読めない時, 書かないバージョンの ML-Found の結果は
+    # 今のまま
     for checks, available in (
         ([absent], False), ([unread], True), ([legacy], False)
     ):

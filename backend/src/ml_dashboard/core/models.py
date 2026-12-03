@@ -132,8 +132,8 @@ class Progress(BaseModel):
     total_epochs: int
     batch: int
     total_batches: Optional[int]
-    # フェーズの中の段階 (batches か epoch_end. 前のバージョンの ML-Found
-    # は書かない)
+    # フェーズの中の段階 (batches か epoch_end. 前のバージョンの ML-Found は
+    # 書かない)
     stage: str = "batches"
     elapsed_sec: float
     updated_at: str
@@ -430,8 +430,8 @@ class RunLink(BaseModel):
 class RunTask(BaseModel):
     # 何の実験か (ML-Found の task.yaml). 分からない値は None
     format_version: int
-    # 知っているバージョンより新しい task.yaml (正解の出どころは unknown
-    # に置き換え)
+    # 知っているバージョンより新しい task.yaml (正解の出どころは unknown に
+    # 置き換え)
     newer_version: bool = False
     role: Optional[str] = None
     output: Optional[str] = None
@@ -696,7 +696,7 @@ class RequirementCheck(BaseModel):
     ok: Optional[bool] = None
     error: Optional[str] = None
     # 入っているバージョンとバージョンの下限 (module の確かめ方.
-    # 書かないバージョンの ML-Found と 無いか読めない場合は None). ok が False
+    # 書かないバージョンの ML-Found と無いか読めない場合は None). ok が False
     # で両方ある場合はバージョンが古い
     version: Optional[str] = None
     min_version: Optional[str] = None
@@ -804,9 +804,8 @@ class ProjectReadiness(BaseModel):
     # default の config の requires と, 足りない機能 (バージョンが古いものも)
     requires: list[str] = []
     missing: list[str] = []
-    # 足りない機能のうちバージョンが古いものの,
-    # 入っているバージョンと下限の説明 (例: {"rl": "gymnasium 0.29.1, 1.0
-    # 以上が必要"})
+    # 足りない機能のうちバージョンが古いものの, 入っているバージョンと下限の
+    # 説明 (例: {"rl": "gymnasium 0.29.1, 1.0 以上が必要"})
     old_versions: dict[str, str] = {}
     # pip で入らないので, 利用者が公式の手順で入れる機能
     manual: list[Requirement] = []

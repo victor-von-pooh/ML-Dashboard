@@ -552,9 +552,9 @@ def old_checks(requirement: Requirement) -> list[RequirementCheck]:
     Returns
     ----------
     checks: list[RequirementCheck]
-        満たしていない (ok が False) で,
-        入っているバージョンと下限のある確かめ方.
-        バージョンを書かないバージョンの ML-Found の結果では空
+        満たしていない (ok が False) で, 入っているバージョンと
+        下限のある確かめ方. バージョンを書かないバージョンの ML-Found の
+        結果では空
     """
     checks = [
         check for check in requirement.checks
@@ -578,9 +578,9 @@ def is_old_version(requirement: Requirement) -> bool:
     ----------
     old: bool
         足りない機能で, バージョンの古い確かめ方を入れ替えれば満たせる場合は
-        True. 全てが要る (all)
-        機能は満たしていない確かめ方が全てバージョンの古いもの, どれか 1 つ
-        (any) の機能はバージョンの古いものが 1 つでもある場合
+        True. 全てが要る (all) 機能は満たしていない確かめ方が全てバージョンの
+        古いもの, どれか 1 つ (any) の機能はバージョンの古いものが 1
+        つでもある場合
     """
     if requirement.available is not False:
         return False
@@ -620,8 +620,8 @@ def describe_missing(status: RequiresStatus) -> str:
     """
     足りない機能を, 起動を止めるエラーメッセージにする関数
 
-    入っていない機能とバージョンが古い機能は分けて書く
-    (何を直すかを取り違えない ため)
+    入っていない機能とバージョンが古い機能は分けて書く (何を直すかを
+    取り違えないため)
 
     Parameters
     ----------

@@ -242,8 +242,8 @@ def find_model_spec_copy(
             "中身 (source.yaml の sha256) と違います"
         )
 
-    # 外部の重みのファイルを読む定義 (コピーの場所からは組み立てられない)
-    # の除外
+    # 外部の重みのファイルを読む定義 (コピーの場所からは組み立てられない) の
+    # 除外
     definition, reason = load_definition(content)
     if reason is not None:
         return None, reason

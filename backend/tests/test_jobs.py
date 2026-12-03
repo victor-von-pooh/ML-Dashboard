@@ -224,8 +224,8 @@ def test_job_lifecycle(
     job = wait_for(client, job_id, "run_id", ...)
     assert job["run"]["status"] == "running"
     assert job["progress"]["batch"] == 3
-    # 段階を書かない前のバージョンの progress.json は,
-    # バッチを回している間と読む
+    # 段階を書かない前のバージョンの progress.json は, バッチを回している間と
+    # 読む
     assert job["progress"]["stage"] == "batches"
     assert job["project_name"] == "demo_task"
     assert job["state"] == "running"
@@ -900,9 +900,9 @@ def test_post_heartbeat_without_start_time(
         assert core_jobs.post_end(stale) == datetime(2026, 11, 1, 0, 0, 30)
         shutil.rmtree(stale)
 
-        # 学習のプロセスのタイムゾーン (UTC) がダッシュボード (東京)
-        # と違っても, 名前と ended_at
-        # を学習のプロセスの壁時計のまま比べて動いたまま
+        # 学習のプロセスのタイムゾーン (UTC) がダッシュボード (東京) と
+        # 違っても, 名前と ended_at を学習のプロセスの壁時計のまま比べて動いた
+        # まま
         utc = datetime.now(UTC).replace(microsecond=0)
         (ended_dir / "heartbeat.json").write_text(json.dumps({
             **heartbeat, "ended_at": utc.isoformat()
@@ -2691,8 +2691,8 @@ def test_validate_precision_and_accumulation(
         assert result["ok"] is False
         assert expected in result["error"]
 
-    # デバイスで bf16 を使えない場合は, config も返す値のエラー
-    # (フォームで直す)
+    # デバイスで bf16 を使えない場合は, config も返す値のエラー (フォームで
+    # 直す)
     devices: list[torch.device] = []
 
     def unsupported(cfg: object, device: torch.device) -> None:
@@ -3214,8 +3214,8 @@ def test_relaunch_model_spec(
     assert result["model_spec"] is None
     assert any("辞書ではありません" in note for note in result["notes"])
 
-    # コピーから起動し直した実験の config (model.spec がコピーを指す)
-    # でコピーが 使えなければ, model.spec を消して default の値に戻す
+    # コピーから起動し直した実験の config (model.spec がコピーを指す) で
+    # コピーが使えなければ, model.spec を消して default の値に戻す
     (project_dir / "configs" / "default" / "train.yaml").write_text(
         "experiment:\n  name: demo\n  output_dir: outputs\n"
         "model:\n  spec: models/base.yaml\n"

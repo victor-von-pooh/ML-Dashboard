@@ -410,9 +410,9 @@ def read_task(
     """
     from ml_found import describe_origin, load_task
 
-    # 新しいバージョンは返す値 (newer_version) で画面に知らせる. ML-Found
-    # の警告は サーバーのログに残るだけ
-    # (警告の抑止はプロセス全体に効くので使わない)
+    # 新しいバージョンは返す値 (newer_version) で画面に知らせる. ML-Found の
+    # 警告はサーバーのログに残るだけ (警告の抑止はプロセス全体に効くので
+    # 使わない)
     if not is_plain_file(run_dir / TASK_FILE):
         return None
     try:

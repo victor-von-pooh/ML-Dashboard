@@ -267,8 +267,8 @@ class RelaunchPlan(BaseModel):
     # 起動に使う, 実験に写したモデルの定義 (プロジェクトからの相対パス).
     # コピーを使わない場合は None
     model_spec: Optional[str] = None
-    # コピーを使うことのお知らせ (config_text の model.spec
-    # がコピーを指す間だけ 画面に出す)
+    # コピーを使うことのお知らせ (config_text の model.spec がコピーを
+    # 指す間だけ画面に出す)
     model_spec_note: Optional[str] = None
     # 今の定義に戻すときの experiment の config の model.spec. None は消して
     # default の値に戻す
@@ -680,8 +680,8 @@ def check_config(
     ----------
     checked: CheckedConfig
         default との差分と, 学習に使う config 全体 (どちらも環境変数を引く
-        値は書いたまま. 警告, お知らせ,
-        エラーメッセージの値は参照の書き方に置換)
+        値は書いたまま. 警告, お知らせ, エラーメッセージの値は参照の書き方に
+        置換)
     """
     # 確認は解決した値で行い, 画面に返す文から環境変数の値を除去
     default_path = default or default_config_for(Path(project.path), script)

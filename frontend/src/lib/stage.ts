@@ -45,7 +45,7 @@ export interface StageValue {
   project: string | null
   /** 保存場所の問題の設定に記録されたプロジェクトを登録したときに, その識別子で呼ぶ */
   onProjectChange: (project: string | null) => void
-  /** ML-Studio の下に載せたか (アプリの名前とライトモードとダークモードの切り替えを出さない) */
+  /** ML-Studio に載せたか (アプリの名前とライトモードとダークモードの切り替えを出さない) */
   embedded: boolean
   /** 段階をまたいで移ってほしいときに呼ぶ (単独では無い) */
   onStageChange?: (stage: StageKey) => void
