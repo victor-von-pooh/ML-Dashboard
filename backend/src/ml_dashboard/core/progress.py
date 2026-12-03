@@ -790,7 +790,7 @@ def progress_of(
     found = jobs(place)
     if found.running:
         return StageProgress(
-            state="running", summary="学習中か, 学習後の処理中です"
+            state="running", summary="学習中か, 終了処理中です"
         )
 
     progress = stale_progress(place, cfg, needs)

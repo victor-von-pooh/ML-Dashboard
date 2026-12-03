@@ -1792,7 +1792,7 @@ def test_rerun_only_finished_jobs(
     refused = client.post(f"/api/jobs/{created['id']}/rerun")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "動いているジョブは, もう一度起動できません. 終わってから"
+        "動いているジョブは, 再実行できません. 終わってから"
         "試してください"
     )
     assert count() == 1
@@ -2982,7 +2982,7 @@ def test_relaunch_plan(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:
     """
-    実験の起動のしかたから, もう一度起動する設定をまとめることを確かめる関数
+    実験の起動のしかたから, 再実行する設定をまとめることを確かめる関数
 
     Parameters
     ----------

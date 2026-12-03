@@ -1595,7 +1595,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     if state not in RERUNNABLE_STATES:
         raise HTTPException(
             409,
-            "動いているジョブは, もう一度起動できません. 終わってから"
+            "動いているジョブは, 再実行できません. 終わってから"
             "試してください"
         )
     # 記録した default が無くなった場合は, スクリプトから選ぶ形に戻す設定
@@ -1773,7 +1773,7 @@ def plan_model_spec(
     project_dir: Path, run_dir: Path, source: RunSource, text: str
 ) -> ModelSpecPlan:
     """
-    もう一度起動するときのモデルの定義を決める関数
+    再実行するときのモデルの定義を決める関数
 
     Parameters
     ----------
@@ -1855,7 +1855,7 @@ def plan_relaunch(
     project: Project, jobs_dir: Path, run_dir: Path
 ) -> RelaunchPlan:
     """
-    実験の起動のしかた (source.yaml) から, もう一度起動する設定をまとめる関数
+    実験の起動のしかた (source.yaml) から, 再実行する設定をまとめる関数
 
     Parameters
     ----------
@@ -1957,7 +1957,7 @@ def read_relaunch(
     request: Request, project_id: str, name: str, date: str, time: str
 ) -> RelaunchPlan:
     """
-    実験と同じ設定でやり直す起動するための設定を返す関数
+    実験と同じ設定で再実行するための設定を返す関数
 
     Parameters
     ----------

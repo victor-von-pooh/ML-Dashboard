@@ -230,7 +230,7 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
   const run = runs.find((item) => item.source?.experiment?.endsWith('quick_sgd.yaml'))
   expect(run).toBeDefined()
   await page.goto(`/projects/${projectId}/runs/${run!.id}`)
-  await page.getByRole('link', { name: 'この設定でもう一度起動' }).click()
+  await page.getByRole('link', { name: 'この設定で再実行' }).click()
 
   // スクリプトと config を選んだ状態で開き, URL に実験を残す
   await expect(page).toHaveURL(/\/launch\?run=/)

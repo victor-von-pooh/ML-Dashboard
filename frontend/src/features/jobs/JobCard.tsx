@@ -274,7 +274,7 @@ export function JobCard({
             {isCopyRefused(rerun.error) && (
               <p className="mt-1">
                 今の定義で起動し直す場合は, {run && job.run_id ? '「実験を開く」から' : ''}
-                実験の詳細を開き, 「この設定でもう一度起動」で開き直してください.
+                実験の詳細を開き, 「この設定で再実行」で開き直してください.
               </p>
             )}
           </ErrorBox>

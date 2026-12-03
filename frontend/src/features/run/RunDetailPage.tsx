@@ -259,18 +259,18 @@ export function RunDetailPage() {
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Play className="size-4" aria-hidden />
-              この設定でもう一度起動
+              この設定で再実行
             </Link>
           ) : (
             <Button icon={Play} disabled aria-describedby={relaunchHintId}>
-              この設定でもう一度起動
+              この設定で再実行
             </Button>
           )
         }
       />
       {relaunch.data?.reason && (
         <p id={relaunchHintId} className="-mt-4 mb-4 text-right text-xs text-ink-3">
-          もう一度起動できません: {relaunch.data.reason}
+          再実行できません: {relaunch.data.reason}
         </p>
       )}
       {verdict && (
