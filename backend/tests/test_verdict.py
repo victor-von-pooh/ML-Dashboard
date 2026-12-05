@@ -140,8 +140,8 @@ def test_classification_levels() -> None:
     assert bad.level == "bad"
     assert bad.title == "比べる相手を明らかに下回りました"
     assert bad.text == (
-        "検証用の 12 行で正解率 41.7% (5/12). いつも「no」と答えるだけで "
-        "75.0% 当たります."
+        "検証用の 12 行で正解率 41.7% (5/12)。いつも「no」と答えるだけで "
+        "75.0% 当たります。"
     )
     assert bad.chance == "この差が偶然で起きる見込み: 50 回に 1 回ほど"
     assert bad.split == "valid" and bad.rows == 12
@@ -150,8 +150,8 @@ def test_classification_levels() -> None:
     unclear = judge_classification(12, 8, 9, "test", "no")
     assert unclear.level == "unclear"
     assert unclear.text == (
-        "テスト用の 12 行で正解率 66.7% (8/12). いつも「no」と答える場合は "
-        "75.0% です."
+        "テスト用の 12 行で正解率 66.7% (8/12)。いつも「no」と答える場合は "
+        "75.0% です。"
     )
     assert unclear.chance == "この差が偶然で起きる見込み: 3 回に 1 回ほど"
 
@@ -159,8 +159,8 @@ def test_classification_levels() -> None:
     good = judge_classification(120, 102, 90, "test")
     assert good.level == "good"
     assert good.text == (
-        "テスト用の 120 行で正解率 85.0% (102/120). いつも一番多い答えを"
-        "返す場合 (75.0%) を上回りました."
+        "テスト用の 120 行で正解率 85.0% (102/120)。いつも一番多い答えを"
+        "返す場合 (75.0%) を上回りました。"
     )
 
 
@@ -212,8 +212,8 @@ def test_regression_levels() -> None:
     good = judge_regression(22, 15, 5, "test", "12.3")
     assert good.level == "good"
     assert good.text == (
-        "テスト用の 22 行のうち, いつも平均 (12.3) を返す場合より誤差が"
-        "小さい行が 15 行, 大きい行が 5 行でした."
+        "テスト用の 22 行のうち、いつも平均 (12.3) を返す場合より誤差が"
+        "小さい行が 15 行、大きい行が 5 行でした。"
     )
     assert judge_regression(20, 5, 15, "valid").level == "bad"
     assert judge_regression(20, 10, 10, "valid").level == "unclear"
@@ -327,12 +327,62 @@ def test_verdict_split_choice() -> None:
     assert verdict_of([train, wrong]).reason == NOT_RECORDED
     assert verdict_of([]).reason == NOT_RECORDED
 
-    # 2 行の表は形の違い
-    two = table("trivial_test", "test", [
-        {"rows": 12, "correct": 8, "trivial_correct": 9},
-        {"rows": 12, "correct": 8, "trivial_correct": 9},
-    ])
-    assert verdict_of([two]).reason == BAD_SHAPE
+    # 行の無い表は形の違い
+    empty = table("trivial_test", "test", [])
+    assert verdict_of([empty]).reason == BAD_SHAPE
+
+
+def test_verdict_hardest_rival() -> None:
+    """
+    比べる相手が幾つかあれば, 最も手強い相手との判定を出し, 相手の名前と
+    比べた相手の数を文に書くことを確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    # 0 の多い値: 平均より良く見えても, いつも 0 より悪い
+    rows = [
+        {"rows": 400, "better_rows": 300, "worse_rows": 100,
+         "trivial_answer": 4.615},
+        {"rows": 400, "better_rows": 120, "worse_rows": 260,
+         "trivial_answer": 0.0, "trivial_name": "いつも 0 を返す場合"},
+        {"rows": 400, "better_rows": 150, "worse_rows": 200,
+         "trivial_answer": 0.5,
+         "trivial_name": "いつも中央値 (0.5) を返す場合"},
+    ]
+    verdict = verdict_of([table("trivial_test", "test", rows)])
+    assert verdict.level == "bad"
+    assert "のうち、いつも 0 を返す場合より誤差が小さい行が 120 行" in (
+        verdict.text or ""
+    )
+    assert "比べた 3 つの相手のうち、最も手強い相手と比べた結果です。" in (
+        verdict.text or ""
+    )
+
+    # 分類で名前のある相手 (今のやり方) が手強い
+    rows = [
+        {"rows": 100, "correct": 90, "trivial_correct": 70,
+         "trivial_answer": "no"},
+        {"rows": 100, "correct": 90, "trivial_correct": 88,
+         "trivial_name": "今のやり方 (前の日と同じ)"},
+    ]
+    verdict = verdict_of([table("trivial_test", "test", rows)])
+    assert verdict.level == "unclear"
+    assert "今のやり方 (前の日と同じ)は 88.0% です。" in (verdict.text or "")
+
+    # 判定できない行は飛ばし, 1 つしか判定できなければ数を添えない
+    rows = [{"rows": 12}, {"rows": 20, "better_rows": 15, "worse_rows": 5}]
+    verdict = verdict_of([table("trivial_test", "test", rows)])
+    assert verdict.level == "good"
+    assert "比べた" not in (verdict.text or "")
+    assert verdict_of(
+        [table("trivial_test", "test", [{"rows": 12}])]
+    ).reason == BAD_SHAPE
 
 
 def test_results_verdict(client: TestClient, project_dir: Path) -> None:
