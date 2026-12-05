@@ -140,8 +140,8 @@ def test_classification_levels() -> None:
     assert bad.level == "bad"
     assert bad.title == "比べる相手を明らかに下回りました"
     assert bad.text == (
-        "検証用の 12 行で正解率 41.7% (5/12). いつも「no」と答えるだけで "
-        "75.0% 当たります."
+        "検証用の 12 行で正解率 41.7% (5/12)。いつも「no」と答えるだけで "
+        "75.0% 当たります。"
     )
     assert bad.chance == "この差が偶然で起きる見込み: 50 回に 1 回ほど"
     assert bad.split == "valid" and bad.rows == 12
@@ -150,8 +150,8 @@ def test_classification_levels() -> None:
     unclear = judge_classification(12, 8, 9, "test", "no")
     assert unclear.level == "unclear"
     assert unclear.text == (
-        "テスト用の 12 行で正解率 66.7% (8/12). いつも「no」と答える場合は "
-        "75.0% です."
+        "テスト用の 12 行で正解率 66.7% (8/12)。いつも「no」と答える場合は "
+        "75.0% です。"
     )
     assert unclear.chance == "この差が偶然で起きる見込み: 3 回に 1 回ほど"
 
@@ -159,8 +159,8 @@ def test_classification_levels() -> None:
     good = judge_classification(120, 102, 90, "test")
     assert good.level == "good"
     assert good.text == (
-        "テスト用の 120 行で正解率 85.0% (102/120). いつも一番多い答えを"
-        "返す場合 (75.0%) を上回りました."
+        "テスト用の 120 行で正解率 85.0% (102/120)。いつも一番多い答えを"
+        "返す場合 (75.0%) を上回りました。"
     )
 
 
@@ -212,8 +212,8 @@ def test_regression_levels() -> None:
     good = judge_regression(22, 15, 5, "test", "12.3")
     assert good.level == "good"
     assert good.text == (
-        "テスト用の 22 行のうち, いつも平均 (12.3) を返す場合より誤差が"
-        "小さい行が 15 行, 大きい行が 5 行でした."
+        "テスト用の 22 行のうち、いつも平均 (12.3) を返す場合より誤差が"
+        "小さい行が 15 行、大きい行が 5 行でした。"
     )
     assert judge_regression(20, 5, 15, "valid").level == "bad"
     assert judge_regression(20, 10, 10, "valid").level == "unclear"
@@ -357,10 +357,10 @@ def test_verdict_hardest_rival() -> None:
     ]
     verdict = verdict_of([table("trivial_test", "test", rows)])
     assert verdict.level == "bad"
-    assert "のうち, いつも 0 を返す場合より誤差が小さい行が 120 行" in (
+    assert "のうち、いつも 0 を返す場合より誤差が小さい行が 120 行" in (
         verdict.text or ""
     )
-    assert "比べた 3 つの相手のうち、最も手強い相手との比べです。" in (
+    assert "比べた 3 つの相手のうち、最も手強い相手と比べた結果です。" in (
         verdict.text or ""
     )
 
@@ -373,7 +373,7 @@ def test_verdict_hardest_rival() -> None:
     ]
     verdict = verdict_of([table("trivial_test", "test", rows)])
     assert verdict.level == "unclear"
-    assert "今のやり方 (前の日と同じ)は 88.0% です." in (verdict.text or "")
+    assert "今のやり方 (前の日と同じ)は 88.0% です。" in (verdict.text or "")
 
     # 判定できない行は飛ばし, 1 つしか判定できなければ数を添えない
     rows = [{"rows": 12}, {"rows": 20, "better_rows": 15, "worse_rows": 5}]

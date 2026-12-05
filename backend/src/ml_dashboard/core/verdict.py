@@ -341,7 +341,7 @@ def judge_classification(
     p_value = upper if k >= k0 else lower
 
     # 数を入れた 1 文
-    where = f"{SPLIT_LABELS[split]}の {n:,} 行で正解率 {k / n:.1%} ({k}/{n})."
+    where = f"{SPLIT_LABELS[split]}の {n:,} 行で正解率 {k / n:.1%} ({k}/{n})。"
     rate = f"{p0:.1%}"
     if answer is not None:
         always = f"いつも「{answer}」と答える"
@@ -349,17 +349,17 @@ def judge_classification(
         always = "いつも一番多い答えを返す"
     if name is not None:
         if level == "good":
-            text = f"{where} {name} ({rate}) を上回りました."
+            text = f"{where}{name} ({rate}) を上回りました。"
         elif level == "bad":
-            text = f"{where} {name}でも {rate} 当たります."
+            text = f"{where}{name}でも {rate} 当たります。"
         else:
-            text = f"{where} {name}は {rate} です."
+            text = f"{where}{name}は {rate} です。"
     elif level == "good":
-        text = f"{where} {always}場合 ({rate}) を上回りました."
+        text = f"{where}{always}場合 ({rate}) を上回りました。"
     elif level == "bad":
-        text = f"{where} {always}だけで {rate} 当たります."
+        text = f"{where}{always}だけで {rate} 当たります。"
     else:
-        text = f"{where} {always}場合は {rate} です."
+        text = f"{where}{always}場合は {rate} です。"
     verdict = judged(level, text, p_value, split, n)
 
     return verdict
@@ -414,8 +414,8 @@ def judge_regression(
     mean = f"いつも平均 ({answer}) " if answer is not None else "いつも平均"
     rival = name if name is not None else f"{mean}を返す場合"
     text = (
-        f"{SPLIT_LABELS[split]}の {n:,} 行のうち, {rival}より誤差が"
-        f"小さい行が {better:,} 行, 大きい行が {worse:,} 行でした."
+        f"{SPLIT_LABELS[split]}の {n:,} 行のうち、{rival}より誤差が"
+        f"小さい行が {better:,} 行、大きい行が {worse:,} 行でした。"
     )
     verdict = judged(level, text, p_value, split, n)
 
@@ -588,8 +588,8 @@ def hardest(rows: list[dict[str, Any]], split: str) -> Verdict:
     chosen = judged_rows[uppers.index(max(uppers))][1]
     if len(judged_rows) > 1:
         chosen = chosen.model_copy(update={
-            "text": f"{chosen.text} 比べた {len(judged_rows)} つの相手の"
-            "うち、最も手強い相手との比べです。"
+            "text": f"{chosen.text}比べた {len(judged_rows)} つの相手の"
+            "うち、最も手強い相手と比べた結果です。"
         })
 
     return chosen
