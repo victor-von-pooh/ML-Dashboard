@@ -127,7 +127,7 @@ def make_project(
         problem.yaml にする ML-Quest の見本の名前 (空なら置かない)
     fakes: bool = True
         入れる先の環境に ML-EDA と ML-ModelControl の代わりを入れるか.
-        偽なら, 読み込むと ImportError になる ML-EDA を入れる (テストを
+        偽なら, 読み込むと ImportError になる ML-EDA の代わりを置く (テストを
         動かす環境に ML-EDA があっても, 無い場合を再現するため)
 
     Returns
