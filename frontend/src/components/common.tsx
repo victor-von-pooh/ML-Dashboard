@@ -79,7 +79,7 @@ export function Card({
             tone === 'accent' ? 'border-accent/30' : 'border-line',
           )}
         >
-          <h2 id={titleId} className="text-sm font-semibold text-ink">
+          <h2 id={titleId} className="text-[20px] leading-tight font-bold text-ink">
             {title}
           </h2>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
@@ -93,9 +93,9 @@ export function Card({
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
 /**
- * ボタン. 既定は type="button". アイコンだけのボタンは aria-label で名前を付ける.
- * primary は次にすることの緑のボタンで, 1 つの画面に 1 つだけ置く. ほかの操作は
- * secondary, 消す操作は danger にする
+ * ボタン (既定は type="button"). アイコンだけのボタンには aria-label で名前.
+ * primary は次にすることの緑の太字のボタンで, 1 つの画面に 1 つだけ. ほかの操作は
+ * secondary, 消す操作は danger
  */
 export function Button({
   variant = 'secondary',
@@ -112,11 +112,12 @@ export function Button({
     <button
       type="button"
       className={clsx(
-        'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
+        'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-[15px] transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'primary' &&
-          'border border-primary-border bg-primary-bg font-semibold text-primary-text hover:brightness-90',
+        variant === 'primary'
+          ? 'border border-primary-border bg-primary-bg font-bold text-primary-text hover:brightness-90'
+          : 'font-medium',
         variant === 'secondary' && 'border border-line bg-surface-2 text-ink hover:bg-line/40',
         variant === 'ghost' && 'text-ink-2 hover:bg-surface-2 hover:text-ink',
         variant === 'danger' &&
@@ -134,7 +135,7 @@ export function Button({
 /** 状態のラベルの色の形 (済み・良い, 実行中, 注意, 失敗・当てにならない, 未着手) */
 export type BadgeTone = 'done' | 'running' | 'warn' | 'fail' | 'todo'
 
-// 形ごとの地, 文字, 枠の色 (Tailwind が class を見つけられるように全文で書く)
+// 形ごとの地, 文字, 枠の色 (Tailwind が class を見つけられるよう, class の全文で記述)
 const BADGE_TONES: Record<BadgeTone, string> = {
   done: 'border-label-done-border bg-label-done-bg text-label-done-text',
   running: 'border-label-running-border bg-label-running-bg text-label-running-text',
@@ -144,7 +145,7 @@ const BADGE_TONES: Record<BadgeTone, string> = {
 }
 
 /**
- * 状態を見せる色の付いたラベル. 色だけで違いを表さず, 状態の語を children に書く
+ * 状態を見せる色の付いたラベル. children には状態の語 (色だけで違いを表さないため)
  */
 export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
   return (
