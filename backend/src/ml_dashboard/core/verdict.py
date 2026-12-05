@@ -300,7 +300,8 @@ def answer_text(answer: Any) -> Optional[str]:
 
 
 def judge_classification(
-    n: int, k: int, k0: int, split: str, answer: Optional[str] = None
+    n: int, k: int, k0: int, split: str, answer: Optional[str] = None,
+    name: Optional[str] = None
 ) -> Verdict:
     """
     分類の正解率を, いつも一番多い答えを返す場合と比べて判定する関数
@@ -317,6 +318,9 @@ def judge_classification(
         使った分割 (test か valid)
     answer: Optional[str] = None
         一番多い答え (文に出す. 分からなければ None)
+    name: Optional[str] = None
+        比べる相手の名前 (「今のやり方 (前の日と同じ)」のような, 「は」
+        「より」の前に置く名詞の句. 無ければ一番多い答えの文)
 
     Returns
     ----------
@@ -343,7 +347,14 @@ def judge_classification(
         always = f"いつも「{answer}」と答える"
     else:
         always = "いつも一番多い答えを返す"
-    if level == "good":
+    if name is not None:
+        if level == "good":
+            text = f"{where} {name} ({rate}) を上回りました."
+        elif level == "bad":
+            text = f"{where} {name}でも {rate} 当たります."
+        else:
+            text = f"{where} {name}は {rate} です."
+    elif level == "good":
         text = f"{where} {always}場合 ({rate}) を上回りました."
     elif level == "bad":
         text = f"{where} {always}だけで {rate} 当たります."
@@ -356,7 +367,7 @@ def judge_classification(
 
 def judge_regression(
     n: int, better: int, worse: int, split: str,
-    answer: Optional[str] = None
+    answer: Optional[str] = None, name: Optional[str] = None
 ) -> Verdict:
     """
     回帰の行ごとの絶対誤差を, いつも平均を返す場合と符号検定で比べて判定
@@ -374,6 +385,9 @@ def judge_regression(
         使った分割 (test か valid)
     answer: Optional[str] = None
         学習用の平均 (文に出す. 分からなければ None)
+    name: Optional[str] = None
+        比べる相手の名前 (「いつも中央値 (0) を返す場合」のような, 「より」
+        の前に置く名詞の句. 無ければいつも平均を返す場合)
 
     Returns
     ----------
@@ -398,8 +412,9 @@ def judge_regression(
 
     # 数を入れた 1 文
     mean = f"いつも平均 ({answer}) " if answer is not None else "いつも平均"
+    rival = name if name is not None else f"{mean}を返す場合"
     text = (
-        f"{SPLIT_LABELS[split]}の {n:,} 行のうち, {mean}を返す場合より誤差が"
+        f"{SPLIT_LABELS[split]}の {n:,} 行のうち, {rival}より誤差が"
         f"小さい行が {better:,} 行, 大きい行が {worse:,} 行でした."
     )
     verdict = judged(level, text, p_value, split, n)
@@ -447,7 +462,7 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
     ----------
     row: dict[str, Any]
         評価の 1 行 (rows と, 分類は correct と trivial_correct, 回帰は
-        better_rows と worse_rows)
+        better_rows と worse_rows. 任意で相手の名前 trivial_name)
     split: str
         使った分割 (test か valid)
 
@@ -456,9 +471,12 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
     verdict: Verdict
         分類か回帰の判定. 数の形が違えば判定できない
     """
-    # 行の数と単純な答え
+    # 行の数と単純な答えと, 相手の名前
     n = count_of(row, "rows")
     answer = answer_text(row.get("trivial_answer"))
+    raw_name = row.get("trivial_name")
+    name = raw_name.strip() if isinstance(raw_name, str) else None
+    name = name or None
     if n is None:
         return unknown(BAD_SHAPE)
 
@@ -468,14 +486,14 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
         k0 = count_of(row, "trivial_correct")
         if k is None or k0 is None or k > n or k0 > n:
             return unknown(BAD_SHAPE)
-        return judge_classification(n, k, k0, split, answer)
+        return judge_classification(n, k, k0, split, answer, name)
 
     # 回帰 (誤差の小さい行と大きい行の数)
     better = count_of(row, "better_rows")
     worse = count_of(row, "worse_rows")
     if better is None or worse is None or better + worse > n:
         return unknown(BAD_SHAPE)
-    verdict = judge_regression(n, better, worse, split, answer)
+    verdict = judge_regression(n, better, worse, split, answer, name)
 
     return verdict
 
@@ -492,8 +510,9 @@ def verdict_of(evaluations: list[Evaluation]) -> Verdict:
     Returns
     ----------
     verdict: Verdict
-        テスト用 (無ければ検証用) の trivial_<分割> の 1 行目で判定した
-        結果. どちらも無ければ判定できない
+        テスト用 (無ければ検証用) の trivial_<分割> の行 (1 行が 1 つの
+        比べる相手) のうち, 最も手強い相手との判定. どちらも無ければ判定
+        できない
     """
     # 名前と分割の合う評価を, テスト用を先に探す
     by_name = {evaluation.name: evaluation for evaluation in evaluations}
@@ -501,9 +520,76 @@ def verdict_of(evaluations: list[Evaluation]) -> Verdict:
         evaluation = by_name.get(name)
         if evaluation is None or evaluation.split != split:
             continue
-        if evaluation.kind != "table" or evaluation.total_rows != 1:
+        if (
+            evaluation.kind != "table" or evaluation.total_rows < 1
+            or len(evaluation.rows) != evaluation.total_rows
+        ):
             return unknown(BAD_SHAPE)
-        return verdict_from_row(evaluation.rows[0], split)
+        return hardest(evaluation.rows, split)
     verdict = unknown(NOT_RECORDED)
 
     return verdict
+
+
+def upper_of(row: dict[str, Any]) -> float:
+    """
+    比べる相手の 1 行から, モデルが相手を上回る側の片側の確率を返す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        判定の数を書いた評価の 1 行 (verdict_from_row で判定できた行)
+
+    Returns
+    ----------
+    upper: float
+        上回る側の片側の確率 (大きいほど, モデルが上回ったと言いにくい
+        手強い相手)
+    """
+    n = count_of(row, "rows") or 0
+    if "correct" in row or "trivial_correct" in row:
+        k = count_of(row, "correct") or 0
+        k0 = count_of(row, "trivial_correct") or 0
+        upper, _ = binomial_tails(k, n, k0 / n)
+    else:
+        better = count_of(row, "better_rows") or 0
+        worse = count_of(row, "worse_rows") or 0
+        upper, _ = binomial_tails(better, better + worse, 0.5)
+
+    return upper
+
+
+def hardest(rows: list[dict[str, Any]], split: str) -> Verdict:
+    """
+    比べる相手ごとの行から, 最も手強い相手との判定を選ぶ関数
+
+    モデルが相手を上回ったと言いにくい順 (上回る側の片側の確率が大きい順.
+    同じなら先の行) で選ぶ. 平均と比べると良く見えても, 中央値やいつも 0
+    と比べると良くない偏った値で, 良く見える相手で判定しないため
+
+    Parameters
+    ----------
+    rows: list[dict[str, Any]]
+        判定の数を書いた評価の行 (1 行が 1 つの比べる相手. 1 行以上)
+    split: str
+        使った分割 (test か valid)
+
+    Returns
+    ----------
+    verdict: Verdict
+        最も手強い相手との判定. 判定できた相手が無ければ最初の行の判定.
+        判定できた相手が 2 つ以上なら, 文に比べた相手の数を添える
+    """
+    pairs = [(row, verdict_from_row(row, split)) for row in rows]
+    judged_rows = [pair for pair in pairs if pair[1].level != "unknown"]
+    if not judged_rows:
+        return pairs[0][1]
+    uppers = [upper_of(row) for row, _ in judged_rows]
+    chosen = judged_rows[uppers.index(max(uppers))][1]
+    if len(judged_rows) > 1:
+        chosen = chosen.model_copy(update={
+            "text": f"{chosen.text} 比べた {len(judged_rows)} つの相手の"
+            "うち、最も手強い相手との比べです。"
+        })
+
+    return chosen
