@@ -32,6 +32,7 @@ import { jobStatus } from '../../lib/progress'
 import { nextStepText, STAGE_NAMES, useStage } from '../../lib/stage'
 import type { RunFile } from '../../api/client'
 import { EvaluationsTab } from './EvaluationsTab'
+import { LossGuide } from './LossGuide'
 import { PolicyTab } from './PolicyTab'
 import { ImageTimeline } from './ImageTimeline'
 import { MetricCharts } from './MetricCharts'
@@ -313,7 +314,11 @@ export function RunDetailPage() {
           </Link>
         </p>
       )}
-      {data.error && <ErrorBox error={data.error} live={false} />}
+      {data.error && (
+        <ErrorBox error={data.error} live={false}>
+          <LossGuide error={data.error} />
+        </ErrorBox>
+      )}
       {data.notices.map((notice) => (
         <p key={notice} className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
