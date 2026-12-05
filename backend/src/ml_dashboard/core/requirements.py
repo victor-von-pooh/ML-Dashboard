@@ -213,7 +213,9 @@ def to_requirement(item: Any) -> Optional[Requirement]:
     return result
 
 
-def parse_output(stdout: str) -> Optional[dict[str, Any]]:
+def parse_output(
+    stdout: str, mark: str = REPORT_MARK
+) -> Optional[dict[str, Any]]:
     """
     確認のスクリプトの出力から, 目印を付けた行の JSON を取り出す関数
 
@@ -221,6 +223,8 @@ def parse_output(stdout: str) -> Optional[dict[str, Any]]:
     ----------
     stdout: str
         標準出力
+    mark: str = REPORT_MARK
+        結果の行の目印
 
     Returns
     ----------
@@ -229,10 +233,10 @@ def parse_output(stdout: str) -> Optional[dict[str, Any]]:
     """
     payload = None
     for line in reversed(stdout.splitlines()):
-        if not line.startswith(REPORT_MARK):
+        if not line.startswith(mark):
             continue
         try:
-            loaded = json.loads(line[len(REPORT_MARK):])
+            loaded = json.loads(line[len(mark):])
         except json.JSONDecodeError:
             return payload
         if isinstance(loaded, dict):

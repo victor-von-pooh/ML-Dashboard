@@ -13,6 +13,7 @@ from omegaconf import OmegaConf
 
 from ml_dashboard.core.jobs import child_env, now_iso, output_tail
 from ml_dashboard.core.loader import import_ml_found
+from ml_dashboard.core.model_shape import SHAPE_CACHE, check_model_shape
 from ml_dashboard.core.models import (
     ConfigPath,
     EnvironmentJob,
@@ -391,7 +392,7 @@ def model_target_ready(
 
 
 def check_readiness(
-    project: Project, refresh: bool = False
+    project: Project, refresh: bool = False, shapes: bool = True
 ) -> ProjectReadiness:
     """
     プロジェクトの学習の準備 (データセット, モデルの定義, 環境) を
@@ -403,6 +404,9 @@ def check_readiness(
         登録したプロジェクト
     refresh: bool = False
         覚えた確認の結果を使わずに確かめ直す場合は True
+    shapes: bool = True
+        列の予測で定義の形をデータセットと比べるか (入れるコマンドだけが
+        必要な環境のジョブの開始では False)
 
     Returns
     ----------
@@ -496,9 +500,23 @@ def check_readiness(
             python, reinstall_arguments(project_dir, uv), uv
         ))
 
+    # 列の予測は, 定義とデータセットがあれば形を比べる (データセットの
+    # 入力をそのままモデルに渡すので, 形が違えば学習が必ず失敗するため)
+    model_shape = None
+    if shapes and model_spec is not None and model_spec.exists and (
+        model_spec.path is not None and dataset.exists
+        and dataset.path is not None
+    ):
+        model_shape = check_model_shape(
+            python, project_dir, Path(model_spec.path), Path(dataset.path),
+            refresh=refresh
+        )
+
     # config にデータセットを書いていないプロジェクトは, 場所を確かめない.
     # 仮のモデルの目印があれば, 定義のファイルが無くても止めない
-    spec_ready = model_target_ready(model_spec, placeholder)
+    spec_ready = model_target_ready(model_spec, placeholder) and (
+        model_shape is None or not model_shape.findings
+    )
     ready = (
         dataset.exists is not False and dataset.error is None
         and spec_ready
@@ -508,7 +526,8 @@ def check_readiness(
     )
     readiness = ProjectReadiness(
         dataset=dataset, model_spec=model_spec,
-        model_placeholder=placeholder, python=project.python,
+        model_placeholder=placeholder, model_shape=model_shape,
+        python=project.python,
         target_python=python, managed=managed, environment_exists=exists,
         ml_found=ml_found, requires=requires, missing=missing,
         old_versions={
@@ -677,7 +696,7 @@ class EnvironmentJobs:
                 self.starting.add(project.id)
         try:
             # 利用者が確かめた後に結果が変わった場合は動かさない
-            readiness = check_readiness(project, refresh=True)
+            readiness = check_readiness(project, refresh=True, shapes=False)
             if not readiness.commands and not readiness.switch_python:
                 raise ValueError("入れるものがありません")
             if readiness.commands != commands:
@@ -747,6 +766,7 @@ class EnvironmentJobs:
         finally:
             # 途中の確認の結果を捨て, 終わりを記録
             REPORT_CACHE.forget(python)
+            SHAPE_CACHE.forget(python)
             job.status = "succeeded" if succeeded else "failed"
             job.return_code = return_code
             job.finished_at = now_iso()

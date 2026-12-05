@@ -17,6 +17,36 @@ export type ReadinessItem = {
   detail?: string
   // 足りない物を置く段階 (進みの戻る段階と合うときに, 戻るボタンを出す)
   stage?: StageKey
+  // 直す所の文の並び (モデルの定義の形がデータセットと合わない所など)
+  problems?: string[]
+  // 確認していないことなどの小さな知らせ
+  note?: string
+  // 進みに関わらず stage の段階へのボタンを出すか (直す所がその段階にあるとき)
+  goStage?: boolean
+}
+
+/** モデルの定義の形がデータセットと合わないときの次の一手 */
+export const RESHAPE_HINT =
+  'モデルの作成・選定の段階で「入力と出力を作る」を押し, 定義を保存し直してください.'
+
+/**
+ * 列の予測で, モデルの定義の形をデータセットと比べた結果を項目に足す.
+ * 合わない所があれば, ある定義も不足とする (学習が必ず失敗するため)
+ */
+function withModelShape(item: ReadinessItem, readiness: ProjectReadiness): ReadinessItem {
+  const shape = readiness.model_shape
+  if (!shape) return item
+  const note = shape.note ?? undefined
+  if (item.state !== 'ok' || shape.findings.length === 0) return { ...item, note }
+  return {
+    ...item,
+    state: 'missing',
+    text: 'あります. ただし, 入力か出力の形がデータセットと合いません.',
+    problems: shape.findings,
+    hint: RESHAPE_HINT,
+    note,
+    goStage: true,
+  }
 }
 
 /** config に書いたパスの項目 */
@@ -129,10 +159,10 @@ export function readinessItems(readiness: ProjectReadiness): ReadinessItem[] {
   ]
   if (readiness.model_spec) {
     const hint = 'モデルの作成・選定の段階で定義をこの場所に置きます'
-    const item: ReadinessItem = {
-      ...pathItem('モデルの定義', readiness.model_spec, hint),
-      stage: 'model',
-    }
+    const item: ReadinessItem = withModelShape(
+      { ...pathItem('モデルの定義', readiness.model_spec, hint), stage: 'model' },
+      readiness,
+    )
     // 仮のモデルの目印があれば, 無くても学習は止めず知らせるだけ
     items.push(
       readiness.model_placeholder && item.state === 'missing'

@@ -3340,6 +3340,38 @@
         ],
         "title": "ModelParam"
       },
+      "ModelShapeCheck": {
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "title": "Checked"
+          },
+          "findings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Findings",
+            "default": []
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checked"
+        ],
+        "title": "ModelShapeCheck"
+      },
       "ModelSpecInfo": {
         "properties": {
           "path": {
@@ -4538,6 +4570,16 @@
             "type": "boolean",
             "title": "Model Placeholder",
             "default": false
+          },
+          "model_shape": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ModelShapeCheck"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "python": {
             "type": "string",

@@ -1794,6 +1794,18 @@ export interface components {
              */
             same_as: string;
         };
+        /** ModelShapeCheck */
+        ModelShapeCheck: {
+            /** Checked */
+            checked: boolean;
+            /**
+             * Findings
+             * @default []
+             */
+            findings: string[];
+            /** Note */
+            note?: string | null;
+        };
         /** ModelSpecInfo */
         ModelSpecInfo: {
             /** Path */
@@ -2130,6 +2142,7 @@ export interface components {
              * @default false
              */
             model_placeholder: boolean;
+            model_shape?: components["schemas"]["ModelShapeCheck"] | null;
             /** Python */
             python: string;
             /** Target Python */

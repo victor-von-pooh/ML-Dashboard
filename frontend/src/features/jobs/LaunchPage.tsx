@@ -11,6 +11,7 @@ import {
   ShieldCheck,
   Trash2,
   TriangleAlert,
+  XCircle,
 } from 'lucide-react'
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
@@ -22,7 +23,10 @@ import {
   useCreateBatch,
   useCreateJob,
   useModelSpecs,
+  useOwnsProject,
   useProject,
+  useReadiness,
+  useRecheckReadiness,
   useRecheckRequirements,
   useRelaunch,
   useRequiresStatus,
@@ -30,12 +34,13 @@ import {
 } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { formatValue } from '../../lib/format'
+import { RESHAPE_HINT } from '../../lib/readiness'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { chosenCandidates } from '../../lib/batches'
 import { configForScript } from '../../lib/scripts'
 import { readDraft, useDraftWriter, writeDraft } from '../../lib/draft'
-import { useStage } from '../../lib/stage'
+import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { FirstUseNotice, RequirementCard } from '../requirements/RequirementCard'
 import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidatePicker'
 import { ConfigForm } from './ConfigForm'
@@ -157,12 +162,13 @@ function LaunchForm({
   const configId = useId()
   const editorId = useId()
   const requiresNoticeId = useId()
+  const shapeNoticeId = useId()
 
   // 実験から開いた場合は, その実験のスクリプトと config を最初に選択
   const fromRun = plan !== null && plan.reason == null ? plan : null
   const runText = fromRun?.config_text ?? ''
   // 前に開いたときの保存していない書き換え (あれば戻す)
-  const { project: chosenProblem } = useStage()
+  const { project: chosenProblem, onStageChange } = useStage()
   const draftPlace = draftPlaceOf(projectId, runId)
   const [saved] = useState(() => readDraft(draftPlace, isLaunchDraft))
   // 下書きの元の中身を読めなければ, 書き換えたかが分からないので戻さない. 理由と下書きの中身と
@@ -259,6 +265,16 @@ function LaunchForm({
   const recheck = useRecheckRequirements(projectId)
   // 学習に使う環境 (プロジェクトの .venv) が無いか足りなければ, 開始の前に作る
   const environment = useEnvironmentFirst(projectId)
+  // 列の予測で, 使う定義の形がデータセットと合わない所 (学習の準備と同じ結果).
+  // 準備が確かめるのは default の定義なので, config が同じ定義を使うときだけ出す
+  const readiness = useReadiness(projectId)
+  const recheckReadiness = useRecheckReadiness(projectId)
+  const ownsProject = useOwnsProject(projectId) === true
+  const configSpec = getYamlValue(text, 'model.spec')
+  const shapeFindings =
+    configSpec == null || configSpec === readiness.data?.model_spec?.value
+      ? (readiness.data?.model_shape?.findings ?? [])
+      : []
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
   // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る)
@@ -599,6 +615,15 @@ function LaunchForm({
       />
 
       <div className="mb-4 space-y-4">
+        {shapeFindings.length > 0 && (
+          <ShapeNotice
+            id={shapeNoticeId}
+            findings={shapeFindings}
+            onRecheck={() => recheckReadiness.mutate()}
+            rechecking={recheckReadiness.isPending || readiness.isFetching}
+            onModelStage={onStageChange && ownsProject ? () => onStageChange('model') : undefined}
+          />
+        )}
         <RequiresNotice
           id={requiresNoticeId}
           projectId={projectId}
@@ -833,6 +858,7 @@ function LaunchForm({
               [
                 activeBatch ? activeBatchId : null,
                 blockedByRequires || requiresPending ? requiresNoticeId : null,
+                shapeFindings.length > 0 ? shapeNoticeId : null,
               ]
                 .filter(Boolean)
                 .join(' ') || undefined
@@ -867,6 +893,7 @@ function LaunchForm({
           aria-describedby={
             [
               blockedByRequires || requiresPending ? requiresNoticeId : null,
+              shapeFindings.length > 0 ? shapeNoticeId : null,
               usingCandidates ? singleNoteId : null,
             ]
               .filter(Boolean)
@@ -954,6 +981,54 @@ function LaunchSummary({
           edited && <p className="text-xs text-ink-3">config は画面で書き換えています.</p>
         )}
         <p className="text-xs text-ink-3">変えるときは「詳しく」を開いてください.</p>
+      </div>
+    </Card>
+  )
+}
+
+/** モデルの定義の形がデータセットと合わない所 (列の予測. 学習の準備と同じ結果) */
+function ShapeNotice({
+  id,
+  findings,
+  onRecheck,
+  rechecking,
+  onModelStage,
+}: {
+  /** 開始のボタンの aria-describedby に使う要約の id */
+  id: string
+  findings: string[]
+  /** 学習の準備を確認し直す (定義を保存し直した後) */
+  onRecheck: () => void
+  rechecking: boolean
+  /** モデルの作成・選定の段階へ移る (ML-Studio の下だけ) */
+  onModelStage: (() => void) | undefined
+}) {
+  return (
+    <Card
+      name="モデルの定義の形がデータセットと合いません"
+      actions={
+        <Button variant="ghost" icon={RefreshCw} onClick={onRecheck} disabled={rechecking}>
+          再確認
+        </Button>
+      }
+      title={
+        <span className="flex items-center gap-1.5 text-critical-text">
+          <XCircle className="size-4" aria-hidden />
+          モデルの定義の形がデータセットと合いません
+        </span>
+      }
+    >
+      <div className="space-y-2 text-xs">
+        <p id={id} className="text-ink-2">
+          モデルの定義の形がデータセットと合わないので, このまま学習を始めると失敗します.
+        </p>
+        <ul className="list-disc space-y-0.5 pl-5" aria-label="モデルの定義の直す所">
+          {findings.map((finding, index) => (
+            <li key={`${index}-${finding}`}>{finding}</li>
+          ))}
+        </ul>
+        <p className="text-ink-2">{RESHAPE_HINT}</p>
+        {onModelStage && <Button onClick={onModelStage}>{STAGE_NAMES.model}の段階へ</Button>}
       </div>
     </Card>
   )
