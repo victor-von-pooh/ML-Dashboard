@@ -126,7 +126,9 @@ def make_project(
     example: str = "解約の引き止め"
         problem.yaml にする ML-Quest の見本の名前 (空なら置かない)
     fakes: bool = True
-        入れる先の環境に ML-EDA と ML-ModelControl の代わりを入れるか
+        入れる先の環境に ML-EDA と ML-ModelControl の代わりを入れるか.
+        偽なら, 読み込むと ImportError になる ML-EDA を入れる (テストを
+        動かす環境に ML-EDA があっても, 無い場合を再現するため)
 
     Returns
     ----------
@@ -160,9 +162,14 @@ def make_project(
     (library / "ml_modelcontrol" / "__init__.py").write_text(
         FAKE_MODELCONTROL
     )
+    missing = tmp_path / "missing_libraries"
+    (missing / "ml_eda").mkdir(parents=True)
+    (missing / "ml_eda" / "__init__.py").write_text(
+        'raise ImportError("ML-EDA は入っていません")\n'
+    )
     python = tmp_path / "env" / "bin" / "python"
     python.parent.mkdir(parents=True)
-    path = f'PYTHONPATH="{library}" ' if fakes else ""
+    path = f'PYTHONPATH="{library if fakes else missing}" '
     python.write_text(f'#!/bin/sh\n{path}exec "{sys.executable}" "$@"\n')
     python.chmod(0o755)
 
