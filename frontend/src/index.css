@@ -5,25 +5,26 @@
 /* クラスで切り替えるダークモード */
 @custom-variant dark (&:where(.dark, .dark *));
 
-/* 画面の色は役割ごとの変数で定義し, ライトとダークで値だけを差し替える */
+/* 画面の色は役割ごとの変数で定義し, ライトとダークで値だけを差し替える.
+   値は GitHub の配色を参考にし, 文字の色は地の色に対して 4.5:1 以上 */
 :root {
   color-scheme: light;
-  --bg: #f6f6f4;
-  --surface: #fcfcfb;
-  --surface-2: #f0efec;
-  --border: #e3e2de;
-  --text: #0b0b0b;
-  --text-2: #52514e;
-  --text-3: #6b6a65;
-  --accent: #2a78d6;
-  --accent-soft: #e6f0fb;
+  --bg: #f6f8fa;
+  --surface: #ffffff;
+  --surface-2: #f6f8fa;
+  --border: #d0d7de;
+  --text: #1f2328;
+  --text-2: #3b434b;
+  --text-3: #59636e;
+  --accent: #0969da;
+  --accent-soft: #ddf4ff;
   /* ボタンの背景 (accent-strong) と文字 (accent-text) の色. 小さな文字でも 4.5:1 以上 */
-  --accent-strong: #1f63b8;
-  --accent-text: #1f63b8;
-  --good-text: #0a7a0a;
-  --serious-text: #a84a24;
-  --critical-text: #b52e2e;
-  --warning-text: #8a5d00;
+  --accent-strong: #0969da;
+  --accent-text: #0550ae;
+  --good-text: #116329;
+  --serious-text: #953800;
+  --critical-text: #a40e26;
+  --warning-text: #7d4e00;
 
   /* グラフの系列の色 (固定の順で使う) */
   --series-1: #2a78d6;
@@ -36,29 +37,62 @@
   --series-8: #e34948;
 
   /* 状態の色 (系列には使わない) */
-  --good: #0ca30c;
-  --warning: #fab219;
-  --serious: #ec835a;
-  --critical: #d03b3b;
+  --good: #1f883d;
+  --warning: #d4a72c;
+  --serious: #e16f24;
+  --critical: #cf222e;
+
+  /* 上部のバー (暗い帯) */
+  --header-bg: #1f2328;
+  --header-text: #ffffff;
+  --header-muted: #d1d9e0;
+  --header-active-bg: #393f46;
+
+  /* 次にすることの帯 */
+  --next-bg: #ddf4ff;
+  --next-border: #54aeff;
+  --next-label: #0550ae;
+
+  /* 主のボタン (次にすること. 1 画面に 1 つ) */
+  --primary-bg: #1f883d;
+  --primary-border: #1a7f37;
+  --primary-text: #ffffff;
+
+  /* 状態のラベル (地, 文字, 枠) */
+  --label-done-bg: #dafbe1;
+  --label-done-text: #116329;
+  --label-done-border: #4ac26b;
+  --label-running-bg: #ddf4ff;
+  --label-running-text: #0550ae;
+  --label-running-border: #54aeff;
+  --label-warn-bg: #fff8c5;
+  --label-warn-text: #7d4e00;
+  --label-warn-border: #d4a72c;
+  --label-fail-bg: #ffebe9;
+  --label-fail-text: #a40e26;
+  --label-fail-border: #ff8182;
+  --label-todo-bg: #f6f8fa;
+  --label-todo-text: #59636e;
+  --label-todo-border: #d0d7de;
 }
 
 :root.dark {
   color-scheme: dark;
-  --bg: #121211;
-  --surface: #1a1a19;
-  --surface-2: #242422;
-  --border: #33332f;
-  --text: #f0efec;
-  --text-2: #c3c2b7;
-  --text-3: #9a998f;
-  --accent: #3987e5;
-  --accent-soft: #1b2a3d;
-  --accent-strong: #2a6fc7;
-  --accent-text: #6aa6ee;
-  --good-text: #4cc44c;
-  --serious-text: #f09a76;
-  --critical-text: #f07b7b;
-  --warning-text: #fbc04d;
+  --bg: #0d1117;
+  --surface: #151b23;
+  --surface-2: #212830;
+  --border: #3d444d;
+  --text: #f0f6fc;
+  --text-2: #d1d7e0;
+  --text-3: #9198a1;
+  --accent: #4493f8;
+  --accent-soft: #121d2f;
+  --accent-strong: #1f6feb;
+  --accent-text: #58a6ff;
+  --good-text: #3fb950;
+  --serious-text: #f0883e;
+  --critical-text: #ff7b72;
+  --warning-text: #e3b341;
 
   --series-1: #3987e5;
   --series-2: #d95926;
@@ -68,6 +102,38 @@
   --series-6: #008300;
   --series-7: #9085e9;
   --series-8: #e66767;
+
+  /* 状態の色 (薄めて地に敷いたときに, 文字との差を保つ) */
+  --warning: #bb8009;
+
+  --header-bg: #010409;
+  --header-text: #f0f6fc;
+  --header-muted: #9198a1;
+  --header-active-bg: #212830;
+
+  --next-bg: #121d2f;
+  --next-border: #1f6feb;
+  --next-label: #79c0ff;
+
+  --primary-bg: #238636;
+  --primary-border: #2ea043;
+  --primary-text: #ffffff;
+
+  --label-done-bg: #12261e;
+  --label-done-text: #3fb950;
+  --label-done-border: #238636;
+  --label-running-bg: #121d2f;
+  --label-running-text: #79c0ff;
+  --label-running-border: #1f6feb;
+  --label-warn-bg: #272115;
+  --label-warn-text: #d29922;
+  --label-warn-border: #9e6a03;
+  --label-fail-bg: #25171c;
+  --label-fail-text: #ff7b72;
+  --label-fail-border: #da3633;
+  --label-todo-bg: #212830;
+  --label-todo-text: #9198a1;
+  --label-todo-border: #3d444d;
 }
 
 @theme inline {
@@ -90,6 +156,31 @@
   --color-warning: var(--warning);
   --color-serious: var(--serious);
   --color-critical: var(--critical);
+  --color-header-bg: var(--header-bg);
+  --color-header-text: var(--header-text);
+  --color-header-muted: var(--header-muted);
+  --color-header-active-bg: var(--header-active-bg);
+  --color-next-bg: var(--next-bg);
+  --color-next-border: var(--next-border);
+  --color-next-label: var(--next-label);
+  --color-primary-bg: var(--primary-bg);
+  --color-primary-border: var(--primary-border);
+  --color-primary-text: var(--primary-text);
+  --color-label-done-bg: var(--label-done-bg);
+  --color-label-done-text: var(--label-done-text);
+  --color-label-done-border: var(--label-done-border);
+  --color-label-running-bg: var(--label-running-bg);
+  --color-label-running-text: var(--label-running-text);
+  --color-label-running-border: var(--label-running-border);
+  --color-label-warn-bg: var(--label-warn-bg);
+  --color-label-warn-text: var(--label-warn-text);
+  --color-label-warn-border: var(--label-warn-border);
+  --color-label-fail-bg: var(--label-fail-bg);
+  --color-label-fail-text: var(--label-fail-text);
+  --color-label-fail-border: var(--label-fail-border);
+  --color-label-todo-bg: var(--label-todo-bg);
+  --color-label-todo-text: var(--label-todo-text);
+  --color-label-todo-border: var(--label-todo-border);
   --font-sans:
     'Inter', 'Hiragino Sans', 'Hiragino Kaku Gothic ProN', 'Noto Sans JP', system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
