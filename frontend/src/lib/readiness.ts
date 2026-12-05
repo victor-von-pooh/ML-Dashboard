@@ -25,15 +25,24 @@ export type ReadinessItem = {
   goStage?: boolean
 }
 
-/** モデルの定義の形がデータセットと合わないときの次の一手 */
-export const RESHAPE_HINT =
-  'モデルの作成・選定の段階で「入力と出力を作る」を押し, 定義を保存し直してください.'
+/**
+ * モデルの定義の形がデータセットと合わないときの次の一手. ML-Studio の外 (単独) では,
+ * どの段階かが分かるようにアプリの名前を添える
+ */
+export function reshapeHint(inStudio: boolean): string {
+  const place = inStudio ? '' : 'ML-CreateArchitecture の'
+  return `${place}モデルの作成・選定の段階で「入力と出力を作る」を押し, 定義を保存し直してください.`
+}
 
 /**
  * 列の予測で, モデルの定義の形をデータセットと比べた結果を項目に足す.
  * 合わない所があれば, ある定義も不足とする (学習が必ず失敗するため)
  */
-function withModelShape(item: ReadinessItem, readiness: ProjectReadiness): ReadinessItem {
+function withModelShape(
+  item: ReadinessItem,
+  readiness: ProjectReadiness,
+  inStudio: boolean,
+): ReadinessItem {
   const shape = readiness.model_shape
   if (!shape) return item
   const note = shape.note ?? undefined
@@ -43,7 +52,7 @@ function withModelShape(item: ReadinessItem, readiness: ProjectReadiness): Readi
     state: 'missing',
     text: 'あります. ただし, 入力か出力の形がデータセットと合いません.',
     problems: shape.findings,
-    hint: RESHAPE_HINT,
+    hint: reshapeHint(inStudio),
     note,
     goStage: true,
   }
@@ -145,8 +154,11 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
   return { label, state: 'ok', text: `ML-Found${names}が入っています`, detail }
 }
 
-/** 学習の準備の項目 (データセット, モデルの定義, 環境の順) */
-export function readinessItems(readiness: ProjectReadiness): ReadinessItem[] {
+/**
+ * 学習の準備の項目 (データセット, モデルの定義, 環境の順). `inStudio` は ML-Studio の下
+ * (onStageChange がある) か
+ */
+export function readinessItems(readiness: ProjectReadiness, inStudio = false): ReadinessItem[] {
   const items: ReadinessItem[] = [
     {
       ...pathItem(
@@ -162,6 +174,7 @@ export function readinessItems(readiness: ProjectReadiness): ReadinessItem[] {
     const item: ReadinessItem = withModelShape(
       { ...pathItem('モデルの定義', readiness.model_spec, hint), stage: 'model' },
       readiness,
+      inStudio,
     )
     // 仮のモデルの目印があれば, 無くても学習は止めず知らせるだけ
     items.push(

@@ -137,7 +137,7 @@ function ReadinessBody({
   recheckError: Error | null
 }) {
   const short = useShortPath()
-  const items = readinessItems(readiness)
+  const items = readinessItems(readiness, onBack !== undefined)
   const action = environmentAction(readiness)
   const running = job?.status === 'running'
   // 確認を開いたら「実行する」へ, 閉じたら元のボタンへフォーカスを移す

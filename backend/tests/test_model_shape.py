@@ -300,8 +300,7 @@ def test_class_count_mismatch(
 
     assert readiness["model_shape"]["findings"] == [
         "入力 mask はデータセットにありません.",
-        "出力 logits の最後の次元の大きさを クラスの数 2 にしてください "
-        "(今は 3).",
+        "出力 logits の最後の次元をクラスの数 (2) にしてください (今は 3).",
     ]
     assert readiness["ready"] is False
 
@@ -424,7 +423,36 @@ def test_compare_shapes() -> None:
     })
     assert check.checked is True
     assert check.findings == [
-        "出力 y を (件数, 1) の 2 次元の形にしてください (今は形 [8, 3, 1])."
+        "出力 y を (件数, 1) か (件数,) の形にしてください (今は [8, 3, 1])."
+    ]
+
+    # 回帰は squeeze(-1) で読むので (件数,) も合い, 2 次元は最後の次元で
+    # 比べる. 形を省いた入力は比べずに知らせる
+    for shape, found in (
+        ([8], []),
+        ([8, 3], ["出力 y の最後の次元を 1 にしてください (今は 3)."]),
+    ):
+        check = compare_shapes({
+            "dataset": regression, "spec_inputs": {"x": None},
+            "spec_outputs": ["y"],
+            "inferred": {"value": {"kind": "tensor", "shape": shape}},
+        })
+        assert check.findings == found
+        assert check.note == (
+            "入力 x は形を書いていないので, 形は確認していません."
+        )
+
+    # 分類の 2 次元でない出力と, 今の形の決まらない次元
+    check = compare_shapes({
+        "dataset": CHURN_INFO, "spec_inputs": {"x": [None, 16]},
+        "spec_outputs": ["logits"],
+        "inferred": {"value": {"kind": "tensor", "shape": [4, 2, 1]}},
+    })
+    assert check.findings == [
+        "入力 x の形をデータセットの形 [バッチ, 6] にしてください "
+        "(今は [バッチ, 16]).",
+        "出力 logits を (件数, クラスの数 (2)) の形にしてください "
+        "(今は [4, 2, 1]).",
     ]
 
     # 次元の数の違いと, 推定できない出力の知らせ

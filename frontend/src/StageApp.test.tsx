@@ -848,10 +848,14 @@ describe('モデルの定義の形がデータセットと合わない', () => {
     })
     // 開始のボタンの説明に, 失敗することをつなぐ
     expect(screen.getByRole('button', { name: '学習を開始' })).toHaveAccessibleDescription(
-      /このまま学習を始めると失敗します/,
+      /モデルの定義の形がデータセットと合いません このまま学習を始めると失敗します/,
     )
     for (const finding of FINDINGS) expect(within(notice).getByText(finding)).toBeVisible()
-    expect(within(notice).getByText(/「入力と出力を作る」を押し/)).toBeVisible()
+    expect(within(notice).getByText('このまま学習を始めると失敗します.')).toBeVisible()
+    // ML-Studio の下では, 段階の名前だけで次の一手を出す
+    expect(
+      within(notice).getByText(/^モデルの作成・選定の段階で「入力と出力を作る」を押し/),
+    ).toBeVisible()
     fireEvent.click(
       await within(notice).findByRole('button', { name: 'モデルの作成・選定の段階へ' }),
     )

@@ -34,7 +34,7 @@ import {
 } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { formatValue } from '../../lib/format'
-import { RESHAPE_HINT } from '../../lib/readiness'
+import { reshapeHint } from '../../lib/readiness'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { chosenCandidates } from '../../lib/batches'
@@ -621,6 +621,7 @@ function LaunchForm({
             findings={shapeFindings}
             onRecheck={() => recheckReadiness.mutate()}
             rechecking={recheckReadiness.isPending || readiness.isFetching}
+            inStudio={onStageChange !== undefined}
             onModelStage={onStageChange && ownsProject ? () => onStageChange('model') : undefined}
           />
         )}
@@ -858,7 +859,7 @@ function LaunchForm({
               [
                 activeBatch ? activeBatchId : null,
                 blockedByRequires || requiresPending ? requiresNoticeId : null,
-                shapeFindings.length > 0 ? shapeNoticeId : null,
+                shapeFindings.length > 0 ? `${shapeNoticeId}-title ${shapeNoticeId}` : null,
               ]
                 .filter(Boolean)
                 .join(' ') || undefined
@@ -893,7 +894,7 @@ function LaunchForm({
           aria-describedby={
             [
               blockedByRequires || requiresPending ? requiresNoticeId : null,
-              shapeFindings.length > 0 ? shapeNoticeId : null,
+              shapeFindings.length > 0 ? `${shapeNoticeId}-title ${shapeNoticeId}` : null,
               usingCandidates ? singleNoteId : null,
             ]
               .filter(Boolean)
@@ -993,8 +994,9 @@ function ShapeNotice({
   onRecheck,
   rechecking,
   onModelStage,
+  inStudio,
 }: {
-  /** 開始のボタンの aria-describedby に使う要約の id */
+  /** 開始のボタンの aria-describedby に使う要約の id (見出しは `${id}-title`) */
   id: string
   findings: string[]
   /** 学習の準備を確認し直す (定義を保存し直した後) */
@@ -1002,6 +1004,8 @@ function ShapeNotice({
   rechecking: boolean
   /** モデルの作成・選定の段階へ移る (ML-Studio の下だけ) */
   onModelStage: (() => void) | undefined
+  /** ML-Studio の下 (onStageChange がある) か */
+  inStudio: boolean
 }) {
   return (
     <Card
@@ -1012,7 +1016,7 @@ function ShapeNotice({
         </Button>
       }
       title={
-        <span className="flex items-center gap-1.5 text-critical-text">
+        <span id={`${id}-title`} className="flex items-center gap-1.5 text-critical-text">
           <XCircle className="size-4" aria-hidden />
           モデルの定義の形がデータセットと合いません
         </span>
@@ -1020,14 +1024,14 @@ function ShapeNotice({
     >
       <div className="space-y-2 text-xs">
         <p id={id} className="text-ink-2">
-          モデルの定義の形がデータセットと合わないので, このまま学習を始めると失敗します.
+          このまま学習を始めると失敗します.
         </p>
         <ul className="list-disc space-y-0.5 pl-5" aria-label="モデルの定義の直す所">
           {findings.map((finding, index) => (
             <li key={`${index}-${finding}`}>{finding}</li>
           ))}
         </ul>
-        <p className="text-ink-2">{RESHAPE_HINT}</p>
+        <p className="text-ink-2">{reshapeHint(inStudio)}</p>
         {onModelStage && <Button onClick={onModelStage}>{STAGE_NAMES.model}の段階へ</Button>}
       </div>
     </Card>

@@ -362,7 +362,7 @@ def shape_text(dims: list[Any]) -> str:
 
 def input_findings(
     inputs: list[Any], spec_inputs: Mapping[str, Any]
-) -> list[str]:
+) -> tuple[list[str], list[str]]:
     """
     定義の入力の形を, データセットの入力の形と比べる関数
 
@@ -379,8 +379,12 @@ def input_findings(
     ----------
     found: list[str]
         合わない所の直し方の文
+    notes: list[str]
+        形を書いていないので比べなかった入力の知らせ
     """
+    # 形を省いた入力は ML-ModelControl で書けるので, 比べずに知らせるだけ
     found = []
+    notes = []
     names = set()
     for item in inputs:
         if not isinstance(item, dict) or "name" not in item:
@@ -390,6 +394,11 @@ def input_findings(
         listed = item.get("shape")
         dims: list[Any] = list(listed) if isinstance(listed, list) else []
         shape = spec_inputs.get(name)
+        if name in spec_inputs and not isinstance(shape, list):
+            notes.append(
+                f"入力 {name} は形を書いていないので, 形は確認していません."
+            )
+            continue
         if not isinstance(shape, list):
             found.append(
                 f"データセットの入力 {name} {shape_text(dims)} が定義に"
@@ -403,14 +412,14 @@ def input_findings(
         if not same:
             found.append(
                 f"入力 {name} の形をデータセットの形 {shape_text(dims)} に"
-                f"してください (今は {shape})."
+                f"してください (今は {shape_text(shape)})."
             )
     found += [
         f"入力 {name} はデータセットにありません."
         for name in spec_inputs if name not in names
     ]
 
-    return found
+    return found, notes
 
 
 def output_findings(
@@ -467,15 +476,24 @@ def output_findings(
                else "出力がバッチの次元が無いテンソルです (形 [])")
         note = f"出力 {name} の大きさは確認していません: {why}."
         return [], note
+    # 回帰と時系列の予測の雛形は squeeze(-1) で読むので, (件数,) も合う
+    classify = task == "classification"
     if len(shape) == 2 and shape[-1] == size:
         return [], None
-    expected = f"{COLUMN_TASKS[str(task)]} {size}".strip()
+    if not classify and len(shape) == 1:
+        return [], None
+    expected = f"クラスの数 ({size})" if classify else f"{size}"
     if len(shape) == 2:
-        message = (f"出力 {name} の最後の次元の大きさを {expected} に"
-                   f"してください (今は {shape[-1]}).")
+        # 数字だけの値は前にも空白 (クラスの数は語で始まるので詰める)
+        target = f"{expected} " if classify else f" {expected} "
+        message = (f"出力 {name} の最後の次元を{target}にしてください "
+                   f"(今は {shape[-1]}).")
+    elif classify:
+        message = (f"出力 {name} を (件数, {expected}) の形にしてください "
+                   f"(今は {shape_text(shape)}).")
     else:
-        message = (f"出力 {name} を (件数, {expected}) の 2 次元の形に"
-                   f"してください (今は形 {shape}).")
+        message = (f"出力 {name} を (件数, {expected}) か (件数,) の形に"
+                   f"してください (今は {shape_text(shape)}).")
 
     return [message], None
 
@@ -508,14 +526,18 @@ def compare_shapes(payload: Mapping[str, Any]) -> ModelShapeCheck:
         )
         return check
     inputs = dataset.get("inputs")
-    found = input_findings(
+    found, notes = input_findings(
         inputs if isinstance(inputs, list) else [], spec_inputs
     )
     sized, note = output_findings(
         dataset, [str(name) for name in spec_outputs],
         payload.get("inferred")
     )
-    check = ModelShapeCheck(checked=True, findings=[*found, *sized], note=note)
+    notes += [note] if note is not None else []
+    check = ModelShapeCheck(
+        checked=True, findings=[*found, *sized],
+        note=" ".join(notes) if notes else None
+    )
 
     return check
 
@@ -622,7 +644,8 @@ def check_model_shape(
         )
         return check
 
-    # 鍵は定義と dataset.yaml の場所, 大きさ, 更新時刻
+    # 鍵は定義と dataset.yaml の場所, 大きさ, 更新時刻, inode, 変更時刻
+    # (同じ大きさと更新時刻で置き換えたファイルも見分けるため)
     try:
         spec_stat = spec.stat()
         dataset_stat = (dataset / "dataset.yaml").stat()
@@ -635,7 +658,9 @@ def check_model_shape(
         return check
     key = (
         python, str(spec), spec_stat.st_size, spec_stat.st_mtime_ns,
-        str(dataset), dataset_stat.st_size, dataset_stat.st_mtime_ns
+        spec_stat.st_ino, spec_stat.st_ctime_ns, str(dataset),
+        dataset_stat.st_size, dataset_stat.st_mtime_ns,
+        dataset_stat.st_ino, dataset_stat.st_ctime_ns
     )
 
     # 同じ鍵の確認は 1 つずつ. 待つ間に他の要求が確かめた結果は,

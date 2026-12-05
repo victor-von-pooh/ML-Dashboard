@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ProjectReadiness } from '../api/client'
-import { RESHAPE_HINT, environmentAction, readinessItems } from './readiness'
+import { environmentAction, readinessItems, reshapeHint } from './readiness'
 
 /** 確かめた結果の例 (.venv が無いプロジェクト) */
 function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
@@ -88,7 +88,14 @@ describe('readinessItems', () => {
     expect(item?.state).toBe('missing')
     expect(item?.text).toContain('形がデータセットと合いません')
     expect(item?.problems).toEqual(findings)
-    expect(item?.hint).toBe(RESHAPE_HINT)
+    expect(item?.hint).toBe(reshapeHint(false))
+    expect(item?.hint).toMatch(/^ML-CreateArchitecture のモデルの作成・選定の段階で/)
+    // ML-Studio の下では, 段階の名前だけで分かる
+    const inStudio = readinessItems(
+      sample({ model_spec: spec, model_shape: { checked: true, findings, note: null } }),
+      true,
+    )[1]
+    expect(inStudio?.hint).toMatch(/^モデルの作成・選定の段階で/)
     expect(item?.goStage).toBe(true)
 
     // 合っていればそろっている. 確認していなければ, その理由を小さく添える
