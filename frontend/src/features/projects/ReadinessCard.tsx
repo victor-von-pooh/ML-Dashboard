@@ -97,6 +97,7 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
           startError={start.error}
           back={back}
           onBack={onStageChange}
+          own={own}
           recheckError={recheck.error}
         />
       )}
@@ -116,6 +117,7 @@ function ReadinessBody({
   startError,
   back,
   onBack,
+  own,
   recheckError,
 }: {
   readiness: ProjectReadiness
@@ -130,10 +132,12 @@ function ReadinessBody({
   /** 進みが blocked のときに戻る段階 (戻らないなら null) */
   back: StageKey | null
   onBack: ((stage: StageKey) => void) | undefined
+  /** ML-Studio で選んだ問題がこのプロジェクトを記録しているか */
+  own: boolean
   recheckError: Error | null
 }) {
   const short = useShortPath()
-  const items = readinessItems(readiness)
+  const items = readinessItems(readiness, onBack !== undefined)
   const action = environmentAction(readiness)
   const running = job?.status === 'running'
   // 確認を開いたら「実行する」へ, 閉じたら元のボタンへフォーカスを移す
@@ -151,6 +155,14 @@ function ReadinessBody({
         {items.map((item) => {
           const state = STATE[item.state]
           const Icon = state.icon
+          // 進みの戻る段階 (back) と同じ項目か, 直す所がその段階にある項目に段階へのボタン.
+          // 項目の文との食い違いは back を正とする
+          const stage =
+            back !== null && item.stage === back
+              ? back
+              : item.goStage && own && item.stage
+                ? item.stage
+                : null
           return (
             <li key={item.label} className="flex items-start gap-2">
               <Icon className={clsx('mt-0.5 size-4 shrink-0', state.className)} aria-hidden />
@@ -164,11 +176,21 @@ function ReadinessBody({
                     {short(item.detail)}
                   </p>
                 )}
+                {item.problems && item.problems.length > 0 && (
+                  <ul
+                    className="my-1 list-disc space-y-0.5 pl-5 text-xs"
+                    aria-label={`${item.label}の直す所`}
+                  >
+                    {item.problems.map((problem, index) => (
+                      <li key={`${index}-${problem}`}>{problem}</li>
+                    ))}
+                  </ul>
+                )}
                 {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
-                {/* 進みの戻る段階 (back) と同じ項目にだけ. 項目の文との食い違いは back を正とする */}
-                {back !== null && item.stage === back && onBack && (
-                  <Button className="mt-1" onClick={() => onBack(back)}>
-                    {STAGE_NAMES[back]}の段階へ
+                {item.note && <p className="text-xs text-ink-3">{item.note}</p>}
+                {stage !== null && onBack && (
+                  <Button className="mt-1" onClick={() => onBack(stage)}>
+                    {STAGE_NAMES[stage]}の段階へ
                   </Button>
                 )}
               </div>

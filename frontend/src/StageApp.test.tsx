@@ -789,6 +789,124 @@ describe('学習を開始の前に環境を作る', () => {
   })
 })
 
+describe('モデルの定義の形がデータセットと合わない', () => {
+  const FINDINGS = [
+    '入力 x の形をデータセットの形 [バッチ, 6] にしてください (今は [8, 16]).',
+    '出力 logits の最後の次元の大きさを クラスの数 2 にしてください (今は 3).',
+  ]
+
+  /** 環境はそろい, 定義の形だけが合わない準備の結果を返す API */
+  function stubShape(
+    shape: { checked: boolean; findings: string[]; note: string | null } = {
+      checked: true,
+      findings: FINDINGS,
+      note: null,
+    },
+  ) {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.startsWith('/api/train/projects/p1/readiness'))
+        return Response.json({
+          dataset: { key: 'data.dataset', value: 'd', path: '/work/sales/d', exists: true },
+          model_spec: {
+            key: 'model.spec',
+            value: 'models/model.yaml',
+            path: '/work/sales/models/model.yaml',
+            exists: true,
+          },
+          model_placeholder: false,
+          model_shape: shape,
+          python: '/work/sales/.venv/bin/python',
+          target_python: '/work/sales/.venv/bin/python',
+          managed: true,
+          environment_exists: true,
+          ml_found: true,
+          requires: [],
+          missing: [],
+          old_versions: {},
+          manual: [],
+          unknown: [],
+          outdated: [],
+          installer: 'uv',
+          commands: [],
+          switch_python: false,
+          ready: false,
+          job: null,
+        })
+      if (url === '/api/train/projects/p1/environment') return Response.json(null)
+      return inner(input, init)
+    })
+  }
+
+  it('起動の画面: 学習を開始の上に直す所を出し, 押すとモデルの作成・選定の段階へ', async () => {
+    stubShape()
+    const onStageChange = vi.fn()
+    renderStage('/train/projects/p1/launch', { project: 'sales', onStageChange })
+    const notice = await screen.findByRole('region', {
+      name: 'モデルの定義の形がデータセットと合いません',
+    })
+    // 開始のボタンの説明に, 失敗することをつなぐ
+    expect(screen.getByRole('button', { name: '学習を開始' })).toHaveAccessibleDescription(
+      /モデルの定義の形がデータセットと合いません このまま学習を始めると失敗します/,
+    )
+    for (const finding of FINDINGS) expect(within(notice).getByText(finding)).toBeVisible()
+    expect(within(notice).getByText('このまま学習を始めると失敗します.')).toBeVisible()
+    // ML-Studio の下では, 段階の名前だけで次の一手を出す
+    expect(
+      within(notice).getByText(/^モデルの作成・選定の段階で「入力と出力を作る」を押し/),
+    ).toBeVisible()
+    fireEvent.click(
+      await within(notice).findByRole('button', { name: 'モデルの作成・選定の段階へ' }),
+    )
+    expect(onStageChange).toHaveBeenCalledExactlyOnceWith('model')
+  })
+
+  it('起動の画面: config が別の定義を使うときは出さない', async () => {
+    stubShape()
+    renderStage('/train/projects/p1/launch', { project: 'sales', onStageChange: vi.fn() })
+    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    await screen.findByRole('region', { name: 'モデルの定義の形がデータセットと合いません' })
+    fireEvent.change(editor, { target: { value: 'model:\n  spec: models/other.yaml\n' } })
+    await waitFor(() =>
+      expect(
+        screen.queryByRole('region', { name: 'モデルの定義の形がデータセットと合いません' }),
+      ).toBeNull(),
+    )
+  })
+
+  it('学習の準備のカード: モデルの定義を不足とし, 直す所と段階へのボタンを出す', async () => {
+    stubShape()
+    const onStageChange = vi.fn()
+    renderStage('/train/projects/p1', { project: 'sales', onStageChange })
+    const list = await screen.findByRole('list', { name: 'モデルの定義の直す所' })
+    for (const finding of FINDINGS) expect(within(list).getByText(finding)).toBeVisible()
+    const items = screen.getByRole('list', { name: '学習の準備の項目' })
+    expect(within(items).getByText(/形がデータセットと合いません/)).toBeVisible()
+    expect(within(items).getByText('(不足)')).toBeInTheDocument()
+    expect(screen.queryByText('学習を始める準備ができています.')).toBeNull()
+    fireEvent.click(
+      await within(items).findByRole('button', { name: 'モデルの作成・選定の段階へ' }),
+    )
+    expect(onStageChange).toHaveBeenCalledExactlyOnceWith('model')
+  })
+
+  it('学習の準備のカード: 単独 (onStageChange なし) では直す所だけを出し, ボタンは出さない', async () => {
+    stubShape()
+    renderStage('/train/projects/p1', { project: 'sales' })
+    await screen.findByRole('list', { name: 'モデルの定義の直す所' })
+    expect(screen.queryByRole('button', { name: 'モデルの作成・選定の段階へ' })).toBeNull()
+  })
+
+  it('学習の準備のカード: 確認していない理由を小さく出し, そろっているとする', async () => {
+    stubShape({ checked: false, findings: [], note: '形は確認していません (ML-EDA が無い).' })
+    renderStage('/train/projects/p1', { project: 'sales', onStageChange: vi.fn() })
+    expect(await screen.findByText('形は確認していません (ML-EDA が無い).')).toBeVisible()
+    expect(screen.queryByRole('list', { name: 'モデルの定義の直す所' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'モデルの作成・選定の段階へ' })).toBeNull()
+  })
+})
+
 describe('進みが変わったときの onProgressChange', () => {
   it('学習を起動できたら 1 度呼び, 起動できなかったら呼ばない', async () => {
     const onProgressChange = vi.fn()

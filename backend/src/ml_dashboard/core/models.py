@@ -783,6 +783,16 @@ class EnvironmentJob(BaseModel):
     output: str = ""
 
 
+class ModelShapeCheck(BaseModel):
+    # 列の予測のプロジェクトで, モデルの定義の入力と出力の形をデータセット
+    # と比べた結果. checked が False は確認していないこと (理由は note)
+    checked: bool
+    # 合わない所の直し方の文 (空なら合っている)
+    findings: list[str] = []
+    # 確認していない理由か, 一部を確認していない知らせ
+    note: Optional[str] = None
+
+
 class ProjectReadiness(BaseModel):
     # 学習の準備. データセット, モデルの定義, 学習に使う Python の環境
     dataset: ConfigPath
@@ -791,6 +801,9 @@ class ProjectReadiness(BaseModel):
     # config の model.placeholder が true か (定義のファイルが無くても仮の
     # モデルで学習できるプロジェクト. model.spec が無い場合は False)
     model_placeholder: bool = False
+    # 列の予測のプロジェクトで, 定義の形をデータセットと比べた結果 (対象外
+    # のプロジェクトと, 定義かデータセットが無い場合は None)
+    model_shape: Optional[ModelShapeCheck] = None
     # 学習に使う Python (登録したもの) と, 確認と入れる先の Python
     python: str
     target_python: str

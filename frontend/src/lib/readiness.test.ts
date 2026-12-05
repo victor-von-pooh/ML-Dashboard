@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ProjectReadiness } from '../api/client'
-import { environmentAction, readinessItems } from './readiness'
+import { environmentAction, readinessItems, reshapeHint } from './readiness'
 
 /** 確かめた結果の例 (.venv が無いプロジェクト) */
 function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
@@ -74,6 +74,44 @@ describe('readinessItems', () => {
     expect(readinessItems(sample({ model_spec: placed, model_placeholder: true }))[1]?.state).toBe(
       'ok',
     )
+  })
+
+  it('定義の形がデータセットと合わなければ, ある定義も不足とし直す所を並べる', () => {
+    const spec = { key: 'model.spec', value: 'models/model.yaml', path: '/p/m', exists: true }
+    const findings = [
+      '入力 x の形をデータセットの形 [バッチ, 6] にしてください (今は [8, 16]).',
+      '出力 logits の最後の次元の大きさを クラスの数 2 にしてください (今は 3).',
+    ]
+    const item = readinessItems(
+      sample({ model_spec: spec, model_shape: { checked: true, findings, note: null } }),
+    )[1]
+    expect(item?.state).toBe('missing')
+    expect(item?.text).toContain('形がデータセットと合いません')
+    expect(item?.problems).toEqual(findings)
+    expect(item?.hint).toBe(reshapeHint(false))
+    expect(item?.hint).toMatch(/^ML-CreateArchitecture のモデルの作成・選定の段階で/)
+    // ML-Studio の下では, 段階の名前だけで分かる
+    const inStudio = readinessItems(
+      sample({ model_spec: spec, model_shape: { checked: true, findings, note: null } }),
+      true,
+    )[1]
+    expect(inStudio?.hint).toMatch(/^モデルの作成・選定の段階で/)
+    expect(item?.goStage).toBe(true)
+
+    // 合っていればそろっている. 確認していなければ, その理由を小さく添える
+    const ok = readinessItems(
+      sample({ model_spec: spec, model_shape: { checked: true, findings: [] } }),
+    )[1]
+    expect(ok?.state).toBe('ok')
+    expect(ok?.goStage).toBeUndefined()
+    const unchecked = readinessItems(
+      sample({
+        model_spec: spec,
+        model_shape: { checked: false, findings: [], note: '形は確認していません.' },
+      }),
+    )[1]
+    expect(unchecked?.state).toBe('ok')
+    expect(unchecked?.note).toBe('形は確認していません.')
   })
 
   it('入っていれば揃っているとし, ボタンを出さない', () => {
