@@ -8,6 +8,7 @@ import { batchLabels } from '../../lib/batches'
 import { lastLines } from '../../lib/output'
 import { BatchCard } from './BatchCard'
 import { JobCard } from './JobCard'
+import { LossGuide } from '../run/LossGuide'
 
 /** この段階から起動した学習の一覧 */
 export function JobsPage() {
@@ -129,6 +130,7 @@ export function JobDetailPage() {
             >
               <div className="space-y-2 text-sm">
                 {job.data.run?.error && <p className="text-critical-text">{job.data.run.error}</p>}
+                <LossGuide error={job.data.run?.error} />
                 <p className="text-xs text-ink-3">
                   標準出力の最後の {FAILURE_LINES} 行です. 全体は下の「詳しく」で読めます.
                 </p>
