@@ -64,7 +64,7 @@ export function Card({
       aria-label={region && name ? name : undefined}
       aria-labelledby={region && !name ? titleId : undefined}
       className={clsx(
-        'rounded-xl shadow-sm shadow-black/[0.03]',
+        'rounded-xl',
         tone === 'default' && 'border border-line bg-surface',
         tone === 'accent' && 'border border-accent/30 bg-accent-soft',
         tone === 'warning' && 'border border-warning/60 bg-surface',
@@ -75,7 +75,7 @@ export function Card({
       {(title || actions) && (
         <header
           className={clsx(
-            'flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5',
+            'flex flex-wrap items-center justify-between gap-3 border-b px-6 py-3',
             tone === 'accent' ? 'border-accent/30' : 'border-line',
           )}
         >
@@ -85,14 +85,18 @@ export function Card({
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={clsx(padded && 'p-4')}>{children}</div>
+      <div className={clsx(padded && 'p-6')}>{children}</div>
     </section>
   )
 }
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
 
-/** ボタン. 既定は type="button". アイコンだけのボタンは aria-label で名前を付ける */
+/**
+ * ボタン. 既定は type="button". アイコンだけのボタンは aria-label で名前を付ける.
+ * primary は次にすることの緑のボタンで, 1 つの画面に 1 つだけ置く. ほかの操作は
+ * secondary, 消す操作は danger にする
+ */
 export function Button({
   variant = 'secondary',
   icon: Icon,
@@ -111,8 +115,9 @@ export function Button({
         'inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-3 text-sm font-medium transition-colors',
         'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
         'disabled:cursor-not-allowed disabled:opacity-50',
-        variant === 'primary' && 'bg-accent-strong text-white hover:brightness-110',
-        variant === 'secondary' && 'border border-line bg-surface text-ink hover:bg-surface-2',
+        variant === 'primary' &&
+          'border border-primary-border bg-primary-bg font-semibold text-primary-text hover:brightness-90',
+        variant === 'secondary' && 'border border-line bg-surface-2 text-ink hover:bg-line/40',
         variant === 'ghost' && 'text-ink-2 hover:bg-surface-2 hover:text-ink',
         variant === 'danger' &&
           'border border-line bg-surface text-critical-text hover:bg-critical/10',
@@ -123,6 +128,34 @@ export function Button({
       {Icon && <Icon className="size-4" aria-hidden />}
       {children}
     </button>
+  )
+}
+
+/** 状態のラベルの色の形 (済み・良い, 実行中, 注意, 失敗・当てにならない, 未着手) */
+export type BadgeTone = 'done' | 'running' | 'warn' | 'fail' | 'todo'
+
+// 形ごとの地, 文字, 枠の色 (Tailwind が class を見つけられるように全文で書く)
+const BADGE_TONES: Record<BadgeTone, string> = {
+  done: 'border-label-done-border bg-label-done-bg text-label-done-text',
+  running: 'border-label-running-border bg-label-running-bg text-label-running-text',
+  warn: 'border-label-warn-border bg-label-warn-bg text-label-warn-text',
+  fail: 'border-label-fail-border bg-label-fail-bg text-label-fail-text',
+  todo: 'border-label-todo-border bg-label-todo-bg text-label-todo-text',
+}
+
+/**
+ * 状態を見せる色の付いたラベル. 色だけで違いを表さず, 状態の語を children に書く
+ */
+export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
+  return (
+    <span
+      className={clsx(
+        'inline-flex shrink-0 items-center rounded-full border px-3 py-0.5 text-[13px] font-semibold whitespace-nowrap',
+        BADGE_TONES[tone],
+      )}
+    >
+      {children}
+    </span>
   )
 }
 
@@ -354,8 +387,8 @@ export function PageHeader({
             {breadcrumb}
           </nav>
         )}
-        <h1 className="truncate text-2xl font-semibold tracking-tight">{title}</h1>
-        {subtitle && <div className="mt-1 truncate text-sm text-ink-3">{subtitle}</div>}
+        <h1 className="truncate text-[28px] leading-tight font-bold">{title}</h1>
+        {subtitle && <div className="mt-1 truncate text-[15px] text-ink-2">{subtitle}</div>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>
