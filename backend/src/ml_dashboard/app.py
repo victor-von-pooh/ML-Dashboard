@@ -23,6 +23,7 @@ from ml_dashboard.core.environment import EnvironmentJobs
 from ml_dashboard.core.jobs import JobManager
 from ml_dashboard.core.model_spec import COPY_REFUSED_CODE, CopyRefusedError
 from ml_dashboard.core.notes import NoteStore
+from ml_dashboard.core.parts import PartMiddleware
 from ml_dashboard.core.projects import ProjectError, ProjectStore
 from ml_dashboard.core.settings import get_data_dir, get_problems_dir
 
@@ -425,6 +426,10 @@ def create_api(
     # API の登録
     for part in ROUTERS:
         app.include_router(part)
+
+    # 画面が送る段の名前 (段に分けた問題. ヘッダー x-ml-part) を, リクエストの
+    # 間の値にする
+    app.add_middleware(PartMiddleware)
 
     return app
 

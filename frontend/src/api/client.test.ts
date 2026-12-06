@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiError, COPY_REFUSED_CODE, isCopyRefused, request } from './client'
+import { ApiError, COPY_REFUSED_CODE, createApi, isCopyRefused, request } from './client'
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -64,4 +64,17 @@ describe('request のエラー', () => {
     expect((route as ApiError).message).toBe('API の経路が見つかりません (404)')
     expect((route as ApiError).status).toBe(404)
   })
+})
+
+it('段を選んでいれば, 全ての呼び出しに段の名前をヘッダーで送る', async () => {
+  const fetchMock = vi.fn(async () => Response.json([]))
+  vi.stubGlobal('fetch', fetchMock)
+  await createApi('/api/train', '天気').listProjects()
+  await createApi('/api/train').listProjects()
+  const headers = (call: unknown[]) => (call[1] as RequestInit).headers as Record<string, string>
+  expect(headers(fetchMock.mock.calls[0] as unknown[])['x-ml-part']).toBe(
+    encodeURIComponent('天気'),
+  )
+  expect(headers(fetchMock.mock.calls[1] as unknown[])['x-ml-part']).toBeUndefined()
+  vi.unstubAllGlobals()
 })

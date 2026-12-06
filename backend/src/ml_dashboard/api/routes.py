@@ -28,6 +28,7 @@ from ml_dashboard.core.models import (
     StageProgress,
     TargetPolicy,
 )
+from ml_dashboard.core.parts import CURRENT_PART
 from ml_dashboard.core.policy_estimate import (
     PolicyEstimateError,
     estimate_trajectory,
@@ -454,7 +455,9 @@ def registered_project(request: Request, place: Path) -> Optional[Project]:
         422: {"description": "問題か学習のプロジェクトを読めない"},
     },
 )
-def get_progress(request: Request, problem: str) -> StageProgress:
+def get_progress(
+    request: Request, problem: str, part: Optional[str] = None
+) -> StageProgress:
     """
     ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数
 
@@ -464,6 +467,8 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         リクエスト
     problem: str
         問題の識別子 (保存場所の直下のディレクトリの名前)
+    part: Optional[str] = None
+        段に分けた問題で見る段の名前
 
     Returns
     ----------
@@ -479,6 +484,9 @@ def get_progress(request: Request, problem: str) -> StageProgress:
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
     # 読めない場所は 422 (例外の文は出さない), 形のエラーは 500 のまま
+    # 段に分けた問題では, ML-Studio が引数で渡した段で決める
+    if part is not None:
+        CURRENT_PART.set(part)
     problems_dir: Path = request.app.state.problems_dir
     try:
         found = read_progress_problem(problems_dir, problem)

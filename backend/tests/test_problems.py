@@ -99,7 +99,7 @@ def test_recorded_projects(
     broken.parent.mkdir()
     broken.write_text("name: [\n")
     future = write_problem(home, "future", {
-        "format_version": 3, "project": {"path": str(project_dir)}
+        "format_version": 4, "project": {"path": str(project_dir)}
     }, 0)
     body = client.get(url).json()
     assert body["projects"] == [{
@@ -271,7 +271,7 @@ def test_problem_project(
         "project": {"path": str(tmp_path / "gone")}
     }, 0)
     write_problem(home, "future", {
-        "format_version": 3, "project": {"path": str(project_dir)}
+        "format_version": 4, "project": {"path": str(project_dir)}
     }, 0)
     broken = home / "problems" / "broken" / "problem.yaml"
     broken.parent.mkdir()
