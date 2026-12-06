@@ -30,8 +30,8 @@ export function nextStepText(
 ): string {
   // ML-Studio が nextStage を渡していない (undefined) 状態は, 後ろに要る段階が無い (null) と分ける
   if (stage.onStageChange === undefined || stage.nextStage === undefined) return usage
-  if (stage.nextStage === null) return `次にすること: この後に必要な段階はありません. ${usage}`
-  return `次にすること: ${STAGE_NAMES[stage.nextStage]}の段階へ進みます. ${usage}`
+  if (stage.nextStage === null) return `次にすること: この後に必要な段階はありません。${usage}`
+  return `次にすること: ${STAGE_NAMES[stage.nextStage]}の段階へ進みます。${usage}`
 }
 
 /** 文字列を段階の鍵に絞る (知らない鍵は null) */

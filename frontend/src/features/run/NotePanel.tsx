@@ -262,7 +262,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
           autoFocus={empty}
           maxLength={NOTE_LIMIT}
           aria-describedby={`${noteId}-count`}
-          placeholder="この実験で試したこと, 気付いたことなど"
+          placeholder="この実験で試したこと、気付いたことなど"
           className="block w-full resize-y rounded-lg border border-line bg-bg px-3 py-2 text-sm outline-none focus:border-accent"
         />
         {restored && restoredText !== null && (
@@ -270,7 +270,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
             <span role="status">
               保存していない作成中のメモを下書きから戻しました (
               <span className="tabular-nums">{new Date(restored.time).toLocaleString()}</span>
-              ). 保存するまで実験のメモは変わりません
+              )。保存するまで実験のメモは変わりません
             </span>
             <Button
               variant="secondary"
@@ -287,7 +287,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
           </div>
         )}
         <p className="text-[11px] text-ink-3">
-          この段階の保存先に保存します (実験のフォルダには書き込みません).
+          この段階の保存先に保存します (実験のフォルダには書き込みません)。
           {/* 上限に近づいたら文字数を出す (上限を超える分は入らない) */}
           <span
             id={`${noteId}-count`}

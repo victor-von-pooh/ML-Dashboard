@@ -292,8 +292,8 @@ export function RunDetailPage() {
         <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
           <StatusBadge status="finishing" />
           <span>
-            学習を終え, スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど) をしています.
-            終わるとこの実験を推論の段階で使う方法が出ます.
+            学習を終え、スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど) をしています。
+            終わるとこの実験を推論の段階で使う方法が出ます。
           </span>
           <Link to={`/jobs/${ownJob.id}`} className="text-accent-text hover:underline">
             ジョブを開く
@@ -304,10 +304,10 @@ export function RunDetailPage() {
         <p className="mb-4 flex flex-wrap items-center gap-2 text-xs text-ink-2">
           <StatusBadge status={jobStatus(ownJob)} />
           <span>
-            学習のジョブが, 学習後の処理 (評価や推論パッケージの書き出しなど) の途中で
-            {jobStatus(ownJob) === 'stopped' ? '止まりました' : '失敗しました'}.
-            推論パッケージを書き終えていない場合があるので, 推論の段階で使う方法は表示しません.
-            ジョブの出力を確認してください.
+            学習のジョブが、学習後の処理 (評価や推論パッケージの書き出しなど) の途中で
+            {jobStatus(ownJob) === 'stopped' ? '止まりました' : '失敗しました'}。
+            推論パッケージを書き終えていない場合があるので、推論の段階で使う方法は表示しません。
+            ジョブの出力を確認してください。
           </span>
           <Link to={`/jobs/${ownJob.id}`} className="text-accent-text hover:underline">
             ジョブを開く
@@ -328,7 +328,7 @@ export function RunDetailPage() {
       {data.final_weights === 'partial' && (
         <p className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-          エポックの途中で止め, 前のエポックの重みに戻せなかったので, final_model.pt
+          エポックの途中で止め、前のエポックの重みに戻せなかったので、final_model.pt
           は途中までの重みです
         </p>
       )}
@@ -572,9 +572,9 @@ function NextStageNote({
   const target = onStageChange !== undefined && next ? next : null
   const usage =
     (hasBundle
-      ? 'この実験は推論パッケージ (inference/) があるので, 推論の段階の「実験の一覧から登録」で登録できます.'
-      : '推論の段階の「学習の結果から作る」で, この実験のフォルダ (重み) と, コピーしたモデルの定義 (model_spec.yaml) を選びます.') +
-    (hasModel ? ' プロジェクトの default の config の model.spec は変わりません.' : '')
+      ? 'この実験は推論パッケージ (inference/) があるので、推論の段階の「実験の一覧から登録」で登録できます。'
+      : '推論の段階の「学習の結果から作る」で、この実験のフォルダ (重み) と、コピーしたモデルの定義 (model_spec.yaml) を選びます。') +
+    (hasModel ? 'プロジェクトの default の config の model.spec は変わりません。' : '')
   return (
     <details className="mb-4 text-xs text-ink-3" open={target !== null}>
       <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>

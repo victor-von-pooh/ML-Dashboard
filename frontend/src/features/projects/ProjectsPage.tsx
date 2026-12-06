@@ -18,7 +18,7 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
   const onRemove = () => {
     if (
       window.confirm(
-        `「${project.name}」の登録を外しますか (実験のファイルは消えませんが, この段階で付けたメモ, タグ, 星は消えます. フォルダを移した場合は「場所を変える」でメモを残せます)`,
+        `「${project.name}」の登録を外しますか (実験のファイルは消えませんが、この段階で付けたメモ、タグ、星は消えます。フォルダを移した場合は「場所を変える」でメモを残せます)`,
       )
     ) {
       remove.mutate(project.id)
@@ -171,7 +171,7 @@ export function ProjectsPage() {
             <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
               <p>
                 学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> があるもの)
-                を登録すると, その実験の一覧と学習曲線を見られます.
+                を登録すると、その実験の一覧と学習曲線を見られます。
               </p>
               <Button icon={Plus} className="mt-4" onClick={() => setOpen(true)}>
                 プロジェクトを登録
@@ -180,8 +180,8 @@ export function ProjectsPage() {
           )}
           {narrowed && projects.data && projects.data.length > 0 && shown?.length === 0 && (
             <p className="text-sm text-ink-3">
-              選んだ問題のプロジェクトはまだ登録していません. 上の「選んだ問題」の欄で登録します.
-              「全てのプロジェクトを出す」で登録したプロジェクトを見られます.
+              選んだ問題のプロジェクトはまだ登録していません。上の「選んだ問題」の欄で登録します。
+              「全てのプロジェクトを出す」で登録したプロジェクトを見られます。
             </p>
           )}
           {shown && shown.length > 0 && (
