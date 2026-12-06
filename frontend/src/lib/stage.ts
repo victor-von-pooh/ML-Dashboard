@@ -68,6 +68,15 @@ export function useStage(): StageValue {
 }
 
 /**
+ * 画面の主なボタンの見た目. ML-Studio の下で問題を選んでいる間は, 次にすることのバーが緑の
+ * ボタンを持つので, 画面の主なボタンはほかの操作 (secondary) にする (緑のボタンは 1 画面に 1 つ)
+ */
+export function useMainVariant(): 'primary' | 'secondary' {
+  const { embedded, project } = useStage()
+  return embedded && project !== null ? 'secondary' : 'primary'
+}
+
+/**
  * problem.yaml の場所から, 問題の設定の識別子 (親のディレクトリの名前) を取る
  *
  * @param path - problem.yaml の場所 (区切りは `/` か `\`)

@@ -295,7 +295,7 @@ export function TrajectoriesTab({
                   ε = 0 では, 記録で最も多い行動の他をとったエピソードの重みが 0 になります.
                 </Warning>
               )}
-              <Button type="submit" variant="primary" icon={Calculator} disabled={!canEstimate}>
+              <Button type="submit" icon={Calculator} disabled={!canEstimate}>
                 見積もる
               </Button>
             </div>

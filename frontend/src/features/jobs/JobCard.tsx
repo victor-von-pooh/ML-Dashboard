@@ -10,7 +10,7 @@ import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
-import { STAGE_NAMES, useStage } from '../../lib/stage'
+import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
@@ -90,6 +90,7 @@ export function ProgressBars({
  */
 function JobNextStage({ projectId, runId }: { projectId: string; runId: string }) {
   const { onStageChange, nextStage: next } = useStage()
+  const mainVariant = useMainVariant()
   const run = useRun(projectId, runId)
   // 結果の良し悪しの判定 (読む間はボタンを出さない. 読めなければ判定が無いものとして出す)
   const results = useResults(projectId, runId)
@@ -113,7 +114,7 @@ function JobNextStage({ projectId, runId }: { projectId: string; runId: string }
         <VerdictCard verdict={verdict} proceeded={proceeded} onProceed={() => setProceeded(true)} />
       )}
       {(!red || proceeded) && (
-        <Button variant="primary" onClick={() => onStageChange(next)}>
+        <Button variant={mainVariant} onClick={() => onStageChange(next)}>
           {STAGE_NAMES[next]}の段階へ
         </Button>
       )}

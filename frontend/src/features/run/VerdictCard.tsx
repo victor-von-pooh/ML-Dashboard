@@ -65,7 +65,6 @@ export function VerdictCard({
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <Button
-              variant="primary"
               aria-expanded={fixOpen}
               aria-controls={fixId}
               onClick={() => setFixOpen((open) => !open)}

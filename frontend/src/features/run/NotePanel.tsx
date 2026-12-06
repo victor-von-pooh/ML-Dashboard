@@ -190,7 +190,6 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
       actions={
         dirty ? (
           <Button
-            variant="primary"
             icon={Check}
             onClick={() => {
               store({ note: text })
