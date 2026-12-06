@@ -149,10 +149,15 @@ test('学習曲線の横軸を環境のステップ数にし, 比較でも選ぶ
 test('足りない追加の依存のカードを見て, 学習の開始が止まる', async ({ page }) => {
   // 実験の一覧から追加の依存の一覧を開く
   await page.goto(`/projects/${projectId}`)
+  // 追加の依存は「設定を変えて学習する」に畳んである
+  await page.getByText('設定を変えて学習する', { exact: false }).click()
   await page.getByRole('link', { name: '追加の依存' }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/requirements$`))
+  // 確かめはプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある
   for (const name of ['rl', 'mujoco', 'ros2', 'cuda']) {
-    await expect(page.getByRole('region', { name: `追加の依存 ${name}` })).toBeVisible()
+    await expect(page.getByRole('region', { name: `追加の依存 ${name}` })).toBeVisible({
+      timeout: 30_000,
+    })
   }
   const ros2 = page.getByRole('region', { name: '追加の依存 ros2' })
   await expect(ros2.getByRole('link', { name: /公式の手順/ })).toHaveAttribute(
@@ -160,7 +165,7 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
     'https://docs.ros.org/',
   )
   await page.getByRole('button', { name: '再確認' }).click()
-  await expect(page.getByRole('button', { name: '再確認' })).toBeEnabled()
+  await expect(page.getByRole('button', { name: '再確認' })).toBeEnabled({ timeout: 30_000 })
 
   // 学習の起動: requires: [rl] が足りないので, カードと次の一手が出て開始できない
   await page.getByRole('link', { name: '学習を起動' }).click()

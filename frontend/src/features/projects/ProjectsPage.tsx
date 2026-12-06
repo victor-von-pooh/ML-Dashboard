@@ -144,7 +144,13 @@ export function ProjectsPage() {
         title={STAGE_NAME}
         subtitle="学習した実験を確認します"
         actions={
-          <Button variant="primary" icon={Plus} onClick={() => setOpen(true)}>
+          // 緑のボタンは 1 画面に 1 つ. 問題を選んでいる間は「選んだ問題」の欄と次にすることのバーが
+          // 次にすることを持つので, 登録はほかの操作にする
+          <Button
+            variant={problemId === null ? 'primary' : 'secondary'}
+            icon={Plus}
+            onClick={() => setOpen(true)}
+          >
             プロジェクトを登録
           </Button>
         }
@@ -167,7 +173,7 @@ export function ProjectsPage() {
                 学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> があるもの)
                 を登録すると, その実験の一覧と学習曲線を見られます.
               </p>
-              <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>
+              <Button icon={Plus} className="mt-4" onClick={() => setOpen(true)}>
                 プロジェクトを登録
               </Button>
             </EmptyState>

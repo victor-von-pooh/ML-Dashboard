@@ -21,6 +21,7 @@ import type { JobStatus } from '../lib/progress'
 import { STAGE_NAME } from '../lib/stage'
 
 export {
+  Badge,
   Button,
   Card,
   Dialog,
@@ -31,6 +32,7 @@ export {
   Spinner,
   StatTile,
   Tabs,
+  type BadgeTone,
   type ButtonVariant,
   type CardTone,
   type TabItem,

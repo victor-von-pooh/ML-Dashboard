@@ -874,7 +874,7 @@ describe('モデルの定義の形がデータセットと合わない', () => {
     for (const finding of FINDINGS) expect(within(list).getByText(finding)).toBeVisible()
     const items = screen.getByRole('list', { name: '学習の準備の項目' })
     expect(within(items).getByText(/形がデータセットと合いません/)).toBeVisible()
-    expect(within(items).getByText('(不足)')).toBeInTheDocument()
+    expect(within(items).getByText('不足', { exact: true })).toBeVisible()
     expect(screen.queryByText('学習を始める準備ができています.')).toBeNull()
     fireEvent.click(
       await within(items).findByRole('button', { name: 'モデルの作成・選定の段階へ' }),

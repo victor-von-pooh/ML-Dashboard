@@ -1,15 +1,5 @@
 import clsx from 'clsx'
-import {
-  CheckCircle2,
-  CircleHelp,
-  ExternalLink,
-  Info,
-  Loader2,
-  PackagePlus,
-  RefreshCw,
-  XCircle,
-  type LucideIcon,
-} from 'lucide-react'
+import { CheckCircle2, ExternalLink, Loader2, PackagePlus, RefreshCw, XCircle } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import type { EnvironmentJob, ProjectReadiness } from '../../api/client'
@@ -21,7 +11,7 @@ import {
   useRecheckReadiness,
   useStartEnvironmentJob,
 } from '../../api/hooks'
-import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
+import { Badge, Button, Card, ErrorBox, Spinner, type BadgeTone } from '../../components/ui'
 import {
   JOB_STATUS,
   environmentAction,
@@ -32,11 +22,12 @@ import { safeUrl } from '../../lib/requirements'
 import { STAGE_NAMES, useStage, type StageKey } from '../../lib/stage'
 import { useShortPath } from '../../lib/useShortPath'
 
-const STATE: Record<ReadinessState, { icon: LucideIcon; label: string; className: string }> = {
-  ok: { icon: CheckCircle2, label: '準備済み', className: 'text-good-text' },
-  missing: { icon: XCircle, label: '不足', className: 'text-critical-text' },
-  unknown: { icon: CircleHelp, label: '不明', className: 'text-ink-2' },
-  notice: { icon: Info, label: '注意', className: 'text-ink-2' },
+// 項目の状態のラベル (色の付いたラベルで状態を見せる)
+const STATE: Record<ReadinessState, { tone: BadgeTone; label: string }> = {
+  ok: { tone: 'done', label: '済み' },
+  missing: { tone: 'fail', label: '不足' },
+  unknown: { tone: 'todo', label: '不明' },
+  notice: { tone: 'warn', label: '注意' },
 }
 
 /** プロジェクトの学習の準備 (データセット, モデルの定義, 環境) と, 環境を作るボタン */
@@ -57,7 +48,7 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
   return (
     <Card
       title="学習の準備"
-      className="mb-6"
+      padded={false}
       actions={
         <Button
           icon={RefreshCw}
@@ -72,9 +63,13 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
       }
     >
       {readiness.isPending ? (
-        <Spinner label="学習の準備を確認しています" />
+        <div className="p-6">
+          <Spinner label="学習の準備を確認しています" />
+        </div>
       ) : readiness.error ? (
-        <ErrorBox error={readiness.error} live={false} />
+        <div className="p-6">
+          <ErrorBox error={readiness.error} live={false} />
+        </div>
       ) : (
         <ReadinessBody
           readiness={readiness.data}
@@ -150,11 +145,10 @@ function ReadinessBody({
     opened.current = confirming
   }, [confirming])
   return (
-    <div className="space-y-3 text-sm">
-      <ul className="space-y-2" aria-label="学習の準備の項目">
+    <div className="text-[15px]">
+      <ul aria-label="学習の準備の項目">
         {items.map((item) => {
           const state = STATE[item.state]
-          const Icon = state.icon
           // 進みの戻る段階 (back) と同じ項目か, 直す所がその段階にある項目に段階へのボタン.
           // 項目の文との食い違いは back を正とする
           const stage =
@@ -164,21 +158,25 @@ function ReadinessBody({
                 ? item.stage
                 : null
           return (
-            <li key={item.label} className="flex items-start gap-2">
-              <Icon className={clsx('mt-0.5 size-4 shrink-0', state.className)} aria-hidden />
-              <div className="min-w-0">
+            <li
+              key={item.label}
+              className="flex items-start gap-3.5 border-b border-line px-6 py-3.5"
+            >
+              <span className="w-14 shrink-0 text-center">
+                <Badge tone={state.tone}>{state.label}</Badge>
+              </span>
+              <div className="min-w-0 flex-1">
                 <p>
-                  <span className="font-medium">{item.label}</span>
-                  <span className="sr-only"> ({state.label})</span>: {item.text}
+                  <span className="font-medium">{item.label}</span>: {item.text}
                 </p>
                 {item.detail && (
-                  <p className="font-mono text-xs break-all text-ink-3" title={item.detail}>
+                  <p className="font-mono text-[13px] break-all text-ink-3" title={item.detail}>
                     {short(item.detail)}
                   </p>
                 )}
                 {item.problems && item.problems.length > 0 && (
                   <ul
-                    className="my-1 list-disc space-y-0.5 pl-5 text-xs"
+                    className="my-1 list-disc space-y-0.5 pl-5 text-[13px]"
                     aria-label={`${item.label}の直す所`}
                   >
                     {item.problems.map((problem, index) => (
@@ -186,8 +184,8 @@ function ReadinessBody({
                     ))}
                   </ul>
                 )}
-                {item.hint && <p className="text-xs text-ink-2">{item.hint}</p>}
-                {item.note && <p className="text-xs text-ink-3">{item.note}</p>}
+                {item.hint && <p className="text-[13px] text-ink-2">{item.hint}</p>}
+                {item.note && <p className="text-[13px] text-ink-3">{item.note}</p>}
                 {stage !== null && onBack && (
                   <Button className="mt-1" onClick={() => onBack(stage)}>
                     {STAGE_NAMES[stage]}の段階へ
@@ -198,101 +196,96 @@ function ReadinessBody({
           )
         })}
       </ul>
-
-      {readiness.manual.length > 0 && (
-        <div className="text-xs text-ink-2">
-          pip では入らない機能は公式の手順で入れます:{' '}
-          {readiness.manual.map((requirement) => {
-            const url = safeUrl(requirement.install.url)
-            return url ? (
-              <a
-                key={requirement.name}
-                href={url}
-                target="_blank"
-                rel="noreferrer"
-                className="mr-2 inline-flex items-center gap-0.5 text-accent-text hover:underline"
-              >
-                {requirement.name}
-                <ExternalLink className="size-3" aria-hidden />
-              </a>
-            ) : (
-              <span key={requirement.name} className="mr-2">
-                {requirement.name}
-              </span>
-            )
-          })}
-        </div>
-      )}
-      {readiness.unknown.length > 0 && (
-        <p className="text-xs text-ink-2">
-          requires の {readiness.unknown.join(', ')} は確認できる機能の一覧に無いため,
-          ここでは入れられません (プロジェクト固有の機能は, 学習のスクリプトが確認します).
-        </p>
-      )}
-      {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}
-      {readiness.check_error && <ErrorBox error={readiness.check_error} live={false} />}
-      {startError && <ErrorBox error={startError} />}
-      {recheckError && <ErrorBox error={recheckError} />}
-
-      {readiness.ready && !running && (
-        <p className="flex items-center gap-2 text-good-text">
-          <CheckCircle2 className="size-4" aria-hidden />
-          学習を始める準備ができています.
-        </p>
-      )}
-
-      {action && !running && !confirming && (
-        <Button
-          ref={actionRef}
-          variant="primary"
-          icon={PackagePlus}
-          onClick={onConfirm}
-          disabled={checking}
-        >
-          {action}
-        </Button>
-      )}
-      {confirming && (
-        <section
-          aria-label="入れる内容の確認"
-          className="space-y-2 rounded-lg border border-line bg-surface-2 p-3"
-        >
-          {readiness.commands.length > 0 ? (
-            <>
-              <p>
-                次のコマンドを順に実行します. パッケージをネットワークから取得するので,
-                数分かかることがあります.
-              </p>
-              <ol className="list-decimal space-y-1 pl-5">
-                {readiness.commands.map((command) => (
-                  <li key={command.join(' ')}>
-                    <code className="font-mono text-xs break-all">{command.join(' ')}</code>
-                  </li>
-                ))}
-              </ol>
-            </>
-          ) : null}
-          {readiness.switch_python && (
-            <p className="text-xs text-ink-2">
-              終わったら, 学習に使う Python を{' '}
-              <code className="font-mono break-all" title={readiness.target_python}>
-                {short(readiness.target_python)}
-              </code>{' '}
-              にします.
-            </p>
-          )}
-          <div className="flex gap-2">
-            <Button ref={runRef} variant="primary" onClick={onStart} disabled={starting}>
-              {starting ? '始めています…' : '実行する'}
-            </Button>
-            <Button variant="ghost" onClick={onCancel} disabled={starting}>
-              やめる
-            </Button>
+      <div className="space-y-3 px-6 py-4 empty:hidden">
+        {readiness.manual.length > 0 && (
+          <div className="text-xs text-ink-2">
+            pip では入らない機能は公式の手順で入れます:{' '}
+            {readiness.manual.map((requirement) => {
+              const url = safeUrl(requirement.install.url)
+              return url ? (
+                <a
+                  key={requirement.name}
+                  href={url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mr-2 inline-flex items-center gap-0.5 text-accent-text hover:underline"
+                >
+                  {requirement.name}
+                  <ExternalLink className="size-3" aria-hidden />
+                </a>
+              ) : (
+                <span key={requirement.name} className="mr-2">
+                  {requirement.name}
+                </span>
+              )
+            })}
           </div>
-        </section>
-      )}
+        )}
+        {readiness.unknown.length > 0 && (
+          <p className="text-xs text-ink-2">
+            requires の {readiness.unknown.join(', ')} は確認できる機能の一覧に無いため,
+            ここでは入れられません (プロジェクト固有の機能は, 学習のスクリプトが確認します).
+          </p>
+        )}
+        {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}
+        {readiness.check_error && <ErrorBox error={readiness.check_error} live={false} />}
+        {startError && <ErrorBox error={startError} />}
+        {recheckError && <ErrorBox error={recheckError} />}
 
-      {job && <JobLog job={job} />}
+        {readiness.ready && !running && (
+          <p className="flex items-center gap-2 text-good-text">
+            <CheckCircle2 className="size-4" aria-hidden />
+            学習を始める準備ができています.
+          </p>
+        )}
+
+        {action && !running && !confirming && (
+          <Button ref={actionRef} icon={PackagePlus} onClick={onConfirm} disabled={checking}>
+            {action}
+          </Button>
+        )}
+        {confirming && (
+          <section
+            aria-label="入れる内容の確認"
+            className="space-y-2 rounded-lg border border-line bg-surface-2 p-3"
+          >
+            {readiness.commands.length > 0 ? (
+              <>
+                <p>
+                  次のコマンドを順に実行します. パッケージをネットワークから取得するので,
+                  数分かかることがあります.
+                </p>
+                <ol className="list-decimal space-y-1 pl-5">
+                  {readiness.commands.map((command) => (
+                    <li key={command.join(' ')}>
+                      <code className="font-mono text-xs break-all">{command.join(' ')}</code>
+                    </li>
+                  ))}
+                </ol>
+              </>
+            ) : null}
+            {readiness.switch_python && (
+              <p className="text-xs text-ink-2">
+                終わったら, 学習に使う Python を{' '}
+                <code className="font-mono break-all" title={readiness.target_python}>
+                  {short(readiness.target_python)}
+                </code>{' '}
+                にします.
+              </p>
+            )}
+            <div className="flex gap-2">
+              <Button ref={runRef} onClick={onStart} disabled={starting}>
+                {starting ? '始めています…' : '実行する'}
+              </Button>
+              <Button variant="ghost" onClick={onCancel} disabled={starting}>
+                やめる
+              </Button>
+            </div>
+          </section>
+        )}
+
+        {job && <JobLog job={job} />}
+      </div>
     </div>
   )
 }
