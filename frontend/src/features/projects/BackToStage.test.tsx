@@ -25,6 +25,14 @@ const PROBLEM: ProblemProject = {
   project_id: 'p1',
 }
 
+/** 学習のプロジェクトの記録が無い問題 (段階の頭の画面が欄を出したまま移らない) */
+const NO_RECORD: ProblemProject = {
+  ...PROBLEM,
+  project_path: null,
+  project_id: null,
+  reason: 'プロジェクトの記録がありません',
+}
+
 /** データセットもモデルの定義も無い学習の準備 */
 const READINESS = {
   dataset: { key: 'data.dataset', value: 'data', path: '/work/demo/data', exists: false },
@@ -132,7 +140,7 @@ afterEach(() => {
 
 describe('前提が足りないときに戻る段階へのボタン', () => {
   it('選んだ問題の欄: back が problem なら問題の設定の段階へ', async () => {
-    stubApi(blocked('problem'))
+    stubApi(blocked('problem'), NO_RECORD)
     const onStageChange = vi.fn()
     renderAt('/', { onStageChange })
     fireEvent.click(await screen.findByRole('button', { name: '問題の設定の段階へ' }, SLOW))
@@ -159,7 +167,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
   })
 
   it('単独 (onStageChange なし) ではボタンを出さず, 進みも読まない', async () => {
-    const fetchMock = stubApi(blocked('problem'))
+    const fetchMock = stubApi(blocked('problem'), NO_RECORD)
     renderAt('/')
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
     await settle()
@@ -168,7 +176,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
   })
 
   it.each([404, 422])('進みを読めない (%i) ときはボタンを出さない', async (status) => {
-    const fetchMock = stubApi(status)
+    const fetchMock = stubApi(status, NO_RECORD)
     renderAt('/', { onStageChange: vi.fn() })
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
     await vi.waitFor(() => expect(progressCalls(fetchMock)).toBeGreaterThan(0))
@@ -180,7 +188,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     ['blocked でない', { state: 'done', summary: 'ok', back: null } as StageProgress],
     ['知らないキー', { state: 'blocked', summary: 'x', back: 'other' } as unknown as StageProgress],
   ])('進みが %s ときはボタンを出さない', async (_name, progress) => {
-    const fetchMock = stubApi(progress)
+    const fetchMock = stubApi(progress, NO_RECORD)
     renderAt('/', { onStageChange: vi.fn() })
     expect(await screen.findByText('demo の問題', {}, SLOW)).toBeInTheDocument()
     await vi.waitFor(() => expect(progressCalls(fetchMock)).toBeGreaterThan(0))
@@ -211,13 +219,13 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
   describe('開いているプロジェクトと選んだ問題の食い違い', () => {
     const MISMATCH = '開いている学習のプロジェクトは, 選んだ問題のものではありません'
 
-    it('違う問題のプロジェクトの URL で文とボタンを出し, 押すとプロジェクトの画面へ移る', async () => {
+    it('違う問題のプロジェクトの URL で文とボタンを出し, 押すと選んだ問題のプロジェクトの画面へ移る', async () => {
       stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
       renderAt('/projects/p1')
       expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
       fireEvent.click(screen.getByRole('button', { name: 'プロジェクトの画面へ' }))
-      expect(window.location.pathname).toBe('/')
-      await vi.waitFor(() => expect(screen.queryByText(MISMATCH)).toBeNull())
+      // 段階の頭を経て, 選んだ問題が記録したプロジェクトの画面に着く
+      await vi.waitFor(() => expect(window.location.pathname).toBe('/projects/other'))
     })
 
     it('同じ問題のプロジェクトでは出さない', async () => {

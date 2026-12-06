@@ -171,15 +171,7 @@ export function useRegisterProblemProject() {
   const client = useQueryClient()
   const { onProgressChange } = useStage()
   return useMutation({
-    mutationFn: async (problemId: string) => {
-      const project = await api.registerProblemProject(problemId)
-      // 行き先は補助の情報なので, 読めなければ実験の一覧へ移る
-      const next = await api.getProgress(problemId).then(
-        (progress) => progress.next?.path ?? null,
-        () => null,
-      )
-      return { project, next }
-    },
+    mutationFn: (problemId: string) => api.registerProblemProject(problemId),
     onSuccess: () => {
       onProgressChange()
       return Promise.all([
