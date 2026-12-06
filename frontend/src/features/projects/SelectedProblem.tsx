@@ -120,7 +120,7 @@ export function SelectedProblem({
             )}
             {/* 記録が無いか記録の場所に無いとき (進みの back が problem) は問題の設定の段階へ戻す */}
             {back === 'problem' && onStageChange && (
-              <Button variant="primary" onClick={() => onStageChange('problem')}>
+              <Button onClick={() => onStageChange('problem')}>
                 {STAGE_NAMES.problem}の段階へ
               </Button>
             )}
@@ -132,7 +132,7 @@ export function SelectedProblem({
                     ? 'このプロジェクトを登録できませんでした. 原因を直してから「登録して開く」を押してください.'
                     : 'このプロジェクトはまだ登録していません.'}
                 </p>
-                <Button variant="primary" icon={Plus} onClick={register} disabled={add.isPending}>
+                <Button icon={Plus} onClick={register} disabled={add.isPending}>
                   登録して開く
                 </Button>
               </div>

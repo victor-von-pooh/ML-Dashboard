@@ -23,12 +23,12 @@ import {
 import { useNotes, useProject, useRuns, useSaveNote } from '../../api/hooks'
 import {
   Button,
+  Card,
   EmptyState,
   ErrorBox,
   PageHeader,
   Spinner,
   StageCrumbs,
-  StatTile,
   StatusBadge,
 } from '../../components/ui'
 import {
@@ -49,6 +49,7 @@ import { MAX_COMPARE, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
+import { useStage } from '../../lib/stage'
 import { useShortPath } from '../../lib/useShortPath'
 import {
   ColumnLabel,
@@ -61,6 +62,12 @@ import {
 type FixedSortKey = 'started' | 'best' | 'duration' | 'epochs'
 type SortKey = FixedSortKey | `${typeof EVALUATION_SORT_PREFIX}${string}`
 const SORT_KEYS: FixedSortKey[] = ['started', 'best', 'duration', 'epochs']
+
+// リンクをボタンと同じ見た目にする (ほかの操作と, 単独の起動での主なボタン)
+const LINK_CLASS =
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface-2 px-3 text-[15px] font-medium text-ink hover:bg-line/40'
+const PRIMARY_LINK_CLASS =
+  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary-border bg-primary-bg px-3 text-[15px] font-bold text-primary-text hover:brightness-90'
 
 const GUARD_FILTERS: GuardCheck['state'][] = ['dropped', 'kept', 'unknown']
 
@@ -157,6 +164,7 @@ export function ProjectRunsPage() {
 
 function RunsPage({ projectId }: { projectId: string }) {
   const short = useShortPath()
+  const { embedded, project: problemId } = useStage()
   const project = useProject(projectId)
   const runs = useRuns(projectId)
   const notes = useNotes(projectId)
@@ -386,340 +394,408 @@ function RunsPage({ projectId }: { projectId: string }) {
     navigate(`/projects/${projectId}/compare?${next.toString()}`)
   }
 
+  // 学習を起動する画面へのリンク. ML-Studio の下で問題を選んでいる間は次にすることのバーが緑の
+  // ボタンを持つので, 緑にしない (緑のボタンは 1 画面に 1 つ)
+  const launchClass = embedded && problemId !== null ? LINK_CLASS : PRIMARY_LINK_CLASS
+
   return (
     <>
       <PageHeader
         breadcrumb={<StageCrumbs />}
         title={project.data?.name ?? projectId}
-        subtitle={
-          project.data && (
-            <span className="font-mono text-xs" title={project.data.path}>
-              {short(project.data.path)}
-            </span>
-          )
-        }
+        subtitle="モデルを学習し、取っておいたデータで当たり具合を測る。"
         actions={
-          <>
-            <Link
-              to={`/projects/${projectId}/analysis`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2"
-            >
-              <ChartScatter className="size-4" aria-hidden />
-              分析
-            </Link>
-            <Link
-              to={`/projects/${projectId}/requirements`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2"
-            >
-              <PackageCheck className="size-4" aria-hidden />
-              追加の依存
-            </Link>
-            <Link
-              to={`/projects/${projectId}/launch`}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2"
-            >
-              <Play className="size-4" aria-hidden />
-              学習を起動
-            </Link>
-            {selected.length > 0 && (
-              <Button variant="ghost" onClick={() => setSelected([])}>
-                選択を解除
-              </Button>
-            )}
-            <Button
-              variant="primary"
-              icon={GitCompareArrows}
-              disabled={selected.length < 2}
-              onClick={compare}
-              title={selected.length < 2 ? '2 つ以上の実験を選んでください' : undefined}
-            >
-              比較 {selected.length > 0 && `(${selected.length})`}
-            </Button>
-          </>
+          <Link to={`/projects/${projectId}/launch`} className={launchClass}>
+            <Play className="size-4" aria-hidden />
+            学習を起動
+          </Link>
         }
       />
 
-      <ReadinessCard projectId={projectId} />
+      <div className="flex flex-wrap items-start gap-6">
+        <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <ReadinessCard projectId={projectId} />
 
-      {all.length > 0 && (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <StatTile label="実験" value={all.length} hint={`完了 ${counts.completed ?? 0}`} />
-          <StatTile
-            label={bestRun?.best ? `ベスト (${bestRun.name})` : 'ベスト'}
-            value={bestRun?.best ? formatMetric(bestRun.best.value) : '-'}
-            hint={bestRun?.best ? `${bestRun.best.monitor} · ${bestRun.id}` : undefined}
-          />
-          <StatTile
-            label="最新の実験"
-            value={latest ? formatRelative(latest.started_at) : '-'}
-            hint={latest?.id}
-          />
-          <StatTile label="学習時間の合計" value={formatDuration(totalTime)} />
-        </div>
-      )}
-
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <div className="relative min-w-56 flex-1">
-          <Search className="absolute top-2.5 left-2.5 size-4 text-ink-3" aria-hidden />
-          <input
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            aria-label="実験を絞り込む"
-            placeholder={
-              (hasModel ? '名前, モデルの定義, ' : '名前, ') +
-              (evaluationColumns.length > 0
-                ? 'config の差分, 評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
-                : 'config の差分で絞り込む (例: lr=0.001)')
+          <Card
+            title={
+              <span className="flex items-baseline gap-2">
+                これまでの学習
+                {all.length > 0 && (
+                  <span className="tabular-nums text-[15px] font-normal text-ink-2">
+                    {all.length} 件
+                  </span>
+                )}
+              </span>
             }
-            className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1" role="group" aria-label="状態で絞り込む">
-          {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
-          {STATUS_FILTERS.filter(
-            (item) => item.id === 'all' || counts[item.id] || item.id === status,
-          ).map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => setStatus(item.id)}
-              aria-pressed={status === item.id}
-              className={clsx(
-                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                status === item.id
-                  ? 'border-accent bg-accent-soft text-accent-text'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              {item.label} <span className="tabular-nums">{counts[item.id] ?? 0}</span>
-            </button>
-          ))}
-        </div>
-      </div>
-      {(hasGuard || guardFilter || evaluationColumns.length > 0) && (
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          {(hasGuard || guardFilter) && (
-            <div
-              className="flex flex-wrap gap-1"
-              role="group"
-              aria-label="ガードレール指標で絞り込む"
-            >
-              <span className="self-center text-xs text-ink-3">ガードレール指標:</span>
-              {GUARD_FILTERS.filter((item) => guardCounts[item] || item === guardFilter).map(
-                (item) => (
-                  <button
-                    key={item}
-                    type="button"
-                    onClick={() => setGuardFilter(guardFilter === item ? null : item)}
-                    aria-pressed={guardFilter === item}
-                    className={clsx(
-                      'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                      guardFilter === item
-                        ? 'border-accent bg-accent-soft text-accent-text'
-                        : 'border-line text-ink-2 hover:bg-surface-2',
-                    )}
+            name="これまでの学習"
+            actions={
+              all.length > 1 && (
+                <>
+                  {selected.length > 0 && (
+                    <Button variant="ghost" onClick={() => setSelected([])}>
+                      選択を解除
+                    </Button>
+                  )}
+                  <Button
+                    icon={GitCompareArrows}
+                    disabled={selected.length < 2}
+                    onClick={compare}
+                    title={selected.length < 2 ? '2 つ以上の実験を選んでください' : undefined}
                   >
-                    {GUARD_LABELS[item]}{' '}
-                    <span className="tabular-nums">{guardCounts[item] ?? 0}</span>
-                  </button>
-                ),
-              )}
-            </div>
-          )}
-          {evaluationColumns.length > 0 && (
-            <div className="ml-auto">
-              <EvaluationColumnPicker
-                columns={evaluationColumns}
-                chosen={shownColumns}
-                limit={MAX_LIST_COLUMNS}
-                onChange={setShownColumns}
-              />
-            </div>
-          )}
-        </div>
-      )}
-      {unresolved.length > 0 && (
-        <p className="mb-2 text-xs text-ink-3">
-          {unresolved.join(', ')} の列が無いか, 2 つ以上の評価にあるので, 文字で絞り込んでいます.
-          値で絞り込むには「評価の列」の名前 (評価の名前:列) で書いてください.
-        </p>
-      )}
-      {noticed.length > 0 && (
-        <details className="mb-2 text-xs text-ink-3">
-          <summary className="cursor-pointer">
-            評価の一部を出せない実験が {noticed.length} 件あります (開くと実験ごとの理由)
-          </summary>
-          <ul className="mt-1 space-y-0.5 pl-4">
-            {noticed.map((run) => (
-              <li key={run.id} className="break-all">
-                <span className="font-mono">{run.id}</span>: {run.evaluations?.notice}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
-      {(tagChips.length > 0 || starredCount > 0 || starredOnly) && (
-        <div
-          className="mb-3 flex flex-wrap items-center gap-1"
-          role="group"
-          aria-label="星とタグで絞り込む"
-        >
-          {(starredCount > 0 || starredOnly) && (
-            <button
-              type="button"
-              onClick={() => setStarredOnly((value) => !value)}
-              aria-pressed={starredOnly}
-              className={clsx(
-                'rounded-full border px-3 py-1 text-xs font-medium',
-                starredOnly
-                  ? 'border-accent bg-accent-soft text-accent-text'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              <span aria-hidden>★ </span>星付き <span className="tabular-nums">{starredCount}</span>
-            </button>
-          )}
-          {shownTags.map(({ tag: item, count }) => (
-            <button
-              key={item}
-              type="button"
-              onClick={() => setTag((current) => (current === item ? null : item))}
-              aria-pressed={tag === item}
-              className={clsx(
-                'rounded-full border px-3 py-1 text-xs',
-                tag === item
-                  ? 'border-accent bg-accent-soft text-accent-text'
-                  : 'border-line text-ink-2 hover:bg-surface-2',
-              )}
-            >
-              <span aria-hidden># </span>
-              <span className="inline-block max-w-40 truncate align-bottom" title={item}>
-                {item}
-              </span>{' '}
-              <span className="tabular-nums text-ink-3">{count}</span>
-            </button>
-          ))}
-          {tagChips.length > TAG_LIMIT && (
-            <button
-              type="button"
-              onClick={() => setShowAllTags((value) => !value)}
-              className="px-2 py-1 text-xs text-accent-text hover:underline"
-            >
-              {showAllTags ? 'たたむ' : `他 ${tagChips.length - shownTags.length} 個`}
-            </button>
-          )}
-        </div>
-      )}
-      {hiddenSelected > 0 && (
-        <p className="mb-2 text-xs text-ink-3">
-          比較に選んだ実験のうち {hiddenSelected} 件は絞り込みで隠れています.
-        </p>
-      )}
-      {full && (
-        <p className="mb-2 text-xs text-ink-3">
-          比較できるのは {MAX_COMPARE} つまでです. 他を選ぶには選択を外してください.
-        </p>
-      )}
-
-      {runs.isPending && <Spinner />}
-      {runs.error && <ErrorBox error={runs.error} live={false} />}
-      {runs.data?.length === 0 && (
-        <EmptyState icon={FlaskConical} title="実験がありません">
-          学習すると, 出力先 ({project.data?.output_dirs.join(', ')}) の実験がここに表示されます.
-        </EmptyState>
-      )}
-
-      {visible.length > 0 && (
-        <div className="overflow-x-auto rounded-xl border border-line bg-surface">
-          <table
-            className="w-full text-sm"
-            style={{
-              minWidth:
-                860 + shownColumns.length * 120 + (hasGuard ? 120 : 0) + (hasModel ? 140 : 0),
-            }}
+                    比較 {selected.length > 0 && `(${selected.length})`}
+                  </Button>
+                </>
+              )
+            }
           >
-            <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-3">
-              <tr>
-                <th className="w-10 px-3 py-2">
-                  <span className="sr-only">比較に選ぶ</span>
-                </th>
-                <th className="w-8 py-2">
-                  <span className="sr-only">星</span>
-                </th>
-                <th className="px-3 py-2 font-medium">状態</th>
-                <SortHeader label="実験" id="started" sort={sort} onSort={onSort} />
-                {hasModel && <th className="px-3 py-2 font-medium">モデルの定義</th>}
-                <th className="px-3 py-2 font-medium">default との差分</th>
-                <SortHeader
-                  label="エポック"
-                  id="epochs"
-                  sort={sort}
-                  onSort={onSort}
-                  className="text-right"
-                />
-                <SortHeader
-                  label="ベスト"
-                  id="best"
-                  sort={sort}
-                  onSort={onSort}
-                  className="text-right"
-                />
-                <SortHeader
-                  label="学習時間"
-                  id="duration"
-                  sort={sort}
-                  onSort={onSort}
-                  className="text-right"
-                />
-                {hasGuard && <th className="px-3 py-2 font-medium">ガードレール指標</th>}
-                {shownColumns.map((column) => (
-                  <SortHeader
-                    key={column.key}
-                    label={<ColumnLabel column={column} />}
-                    id={`${EVALUATION_SORT_PREFIX}${column.key}`}
-                    sort={sort}
-                    onSort={onSort}
-                    className="text-right"
-                  />
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((run) => (
-                <RunRow
-                  key={run.id}
-                  run={run}
-                  commonDefault={commonDefault}
-                  note={notes.data?.[run.id]}
-                  onSaveNote={(note) => saveNote.mutate({ runId: run.id, note })}
-                  projectId={projectId}
-                  checked={selected.includes(run.id)}
-                  disabled={!selected.includes(run.id) && full}
-                  isBest={
-                    bestRun?.best != null &&
-                    run.name === bestRun.name &&
-                    run.best?.monitor === bestRun.best.monitor &&
-                    run.best.value === bestRun.best.value
-                  }
-                  onToggle={() => toggle(run.id)}
-                  hasGuard={hasGuard}
-                  modelLabel={
-                    hasModel
-                      ? run.model
-                        ? (labelOfModel.get(modelKey(run.model)) ?? '')
-                        : ''
-                      : null
-                  }
-                  columns={shownColumns}
-                />
-              ))}
-            </tbody>
-          </table>
+            {all.length > 0 && (
+              <>
+                <div className="mb-3 flex flex-wrap items-center gap-3">
+                  <div className="relative min-w-56 flex-1">
+                    <Search className="absolute top-2.5 left-2.5 size-4 text-ink-3" aria-hidden />
+                    <input
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      aria-label="実験を絞り込む"
+                      placeholder={
+                        (hasModel ? '名前, モデルの定義, ' : '名前, ') +
+                        (evaluationColumns.length > 0
+                          ? 'config の差分, 評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
+                          : 'config の差分で絞り込む (例: lr=0.001)')
+                      }
+                      className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
+                    />
+                  </div>
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="状態で絞り込む">
+                    {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
+                    {STATUS_FILTERS.filter(
+                      (item) => item.id === 'all' || counts[item.id] || item.id === status,
+                    ).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setStatus(item.id)}
+                        aria-pressed={status === item.id}
+                        className={clsx(
+                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                          status === item.id
+                            ? 'border-accent bg-accent-soft text-accent-text'
+                            : 'border-line text-ink-2 hover:bg-surface-2',
+                        )}
+                      >
+                        {item.label} <span className="tabular-nums">{counts[item.id] ?? 0}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {(hasGuard || guardFilter || evaluationColumns.length > 0) && (
+                  <div className="mb-3 flex flex-wrap items-center gap-3">
+                    {(hasGuard || guardFilter) && (
+                      <div
+                        className="flex flex-wrap gap-1"
+                        role="group"
+                        aria-label="ガードレール指標で絞り込む"
+                      >
+                        <span className="self-center text-xs text-ink-3">ガードレール指標:</span>
+                        {GUARD_FILTERS.filter(
+                          (item) => guardCounts[item] || item === guardFilter,
+                        ).map((item) => (
+                          <button
+                            key={item}
+                            type="button"
+                            onClick={() => setGuardFilter(guardFilter === item ? null : item)}
+                            aria-pressed={guardFilter === item}
+                            className={clsx(
+                              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                              guardFilter === item
+                                ? 'border-accent bg-accent-soft text-accent-text'
+                                : 'border-line text-ink-2 hover:bg-surface-2',
+                            )}
+                          >
+                            {GUARD_LABELS[item]}{' '}
+                            <span className="tabular-nums">{guardCounts[item] ?? 0}</span>
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                    {evaluationColumns.length > 0 && (
+                      <div className="ml-auto">
+                        <EvaluationColumnPicker
+                          columns={evaluationColumns}
+                          chosen={shownColumns}
+                          limit={MAX_LIST_COLUMNS}
+                          onChange={setShownColumns}
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+                {unresolved.length > 0 && (
+                  <p className="mb-2 text-xs text-ink-3">
+                    {unresolved.join(', ')} の列が無いか, 2 つ以上の評価にあるので,
+                    文字で絞り込んでいます. 値で絞り込むには「評価の列」の名前 (評価の名前:列)
+                    で書いてください.
+                  </p>
+                )}
+                {noticed.length > 0 && (
+                  <details className="mb-2 text-xs text-ink-3">
+                    <summary className="cursor-pointer">
+                      評価の一部を出せない実験が {noticed.length} 件あります (開くと実験ごとの理由)
+                    </summary>
+                    <ul className="mt-1 space-y-0.5 pl-4">
+                      {noticed.map((run) => (
+                        <li key={run.id} className="break-all">
+                          <span className="font-mono">{run.id}</span>: {run.evaluations?.notice}
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
+                {(tagChips.length > 0 || starredCount > 0 || starredOnly) && (
+                  <div
+                    className="mb-3 flex flex-wrap items-center gap-1"
+                    role="group"
+                    aria-label="星とタグで絞り込む"
+                  >
+                    {(starredCount > 0 || starredOnly) && (
+                      <button
+                        type="button"
+                        onClick={() => setStarredOnly((value) => !value)}
+                        aria-pressed={starredOnly}
+                        className={clsx(
+                          'rounded-full border px-3 py-1 text-xs font-medium',
+                          starredOnly
+                            ? 'border-accent bg-accent-soft text-accent-text'
+                            : 'border-line text-ink-2 hover:bg-surface-2',
+                        )}
+                      >
+                        <span aria-hidden>★ </span>星付き{' '}
+                        <span className="tabular-nums">{starredCount}</span>
+                      </button>
+                    )}
+                    {shownTags.map(({ tag: item, count }) => (
+                      <button
+                        key={item}
+                        type="button"
+                        onClick={() => setTag((current) => (current === item ? null : item))}
+                        aria-pressed={tag === item}
+                        className={clsx(
+                          'rounded-full border px-3 py-1 text-xs',
+                          tag === item
+                            ? 'border-accent bg-accent-soft text-accent-text'
+                            : 'border-line text-ink-2 hover:bg-surface-2',
+                        )}
+                      >
+                        <span aria-hidden># </span>
+                        <span className="inline-block max-w-40 truncate align-bottom" title={item}>
+                          {item}
+                        </span>{' '}
+                        <span className="tabular-nums text-ink-3">{count}</span>
+                      </button>
+                    ))}
+                    {tagChips.length > TAG_LIMIT && (
+                      <button
+                        type="button"
+                        onClick={() => setShowAllTags((value) => !value)}
+                        className="px-2 py-1 text-xs text-accent-text hover:underline"
+                      >
+                        {showAllTags ? 'たたむ' : `他 ${tagChips.length - shownTags.length} 個`}
+                      </button>
+                    )}
+                  </div>
+                )}
+                {hiddenSelected > 0 && (
+                  <p className="mb-2 text-xs text-ink-3">
+                    比較に選んだ実験のうち {hiddenSelected} 件は絞り込みで隠れています.
+                  </p>
+                )}
+                {full && (
+                  <p className="mb-2 text-xs text-ink-3">
+                    比較できるのは {MAX_COMPARE} つまでです. 他を選ぶには選択を外してください.
+                  </p>
+                )}
+              </>
+            )}
+            {runs.isPending && <Spinner />}
+            {runs.error && <ErrorBox error={runs.error} live={false} />}
+            {runs.data?.length === 0 && (
+              <EmptyState icon={FlaskConical} title="まだ学習していません。" level={3}>
+                学習を始めると、ここに並びます。
+              </EmptyState>
+            )}
+
+            {visible.length > 0 && (
+              <div className="overflow-x-auto rounded-xl border border-line bg-surface">
+                <table
+                  className="w-full text-sm"
+                  style={{
+                    minWidth:
+                      860 + shownColumns.length * 120 + (hasGuard ? 120 : 0) + (hasModel ? 140 : 0),
+                  }}
+                >
+                  <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-3">
+                    <tr>
+                      <th className="w-10 px-3 py-2">
+                        <span className="sr-only">比較に選ぶ</span>
+                      </th>
+                      <th className="w-8 py-2">
+                        <span className="sr-only">星</span>
+                      </th>
+                      <th className="px-3 py-2 font-medium">状態</th>
+                      <SortHeader label="実験" id="started" sort={sort} onSort={onSort} />
+                      {hasModel && <th className="px-3 py-2 font-medium">モデルの定義</th>}
+                      <th className="px-3 py-2 font-medium">default との差分</th>
+                      <SortHeader
+                        label="エポック"
+                        id="epochs"
+                        sort={sort}
+                        onSort={onSort}
+                        className="text-right"
+                      />
+                      <SortHeader
+                        label="ベスト"
+                        id="best"
+                        sort={sort}
+                        onSort={onSort}
+                        className="text-right"
+                      />
+                      <SortHeader
+                        label="学習時間"
+                        id="duration"
+                        sort={sort}
+                        onSort={onSort}
+                        className="text-right"
+                      />
+                      {hasGuard && <th className="px-3 py-2 font-medium">ガードレール指標</th>}
+                      {shownColumns.map((column) => (
+                        <SortHeader
+                          key={column.key}
+                          label={<ColumnLabel column={column} />}
+                          id={`${EVALUATION_SORT_PREFIX}${column.key}`}
+                          sort={sort}
+                          onSort={onSort}
+                          className="text-right"
+                        />
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {visible.map((run) => (
+                      <RunRow
+                        key={run.id}
+                        run={run}
+                        commonDefault={commonDefault}
+                        note={notes.data?.[run.id]}
+                        onSaveNote={(note) => saveNote.mutate({ runId: run.id, note })}
+                        projectId={projectId}
+                        checked={selected.includes(run.id)}
+                        disabled={!selected.includes(run.id) && full}
+                        isBest={
+                          bestRun?.best != null &&
+                          run.name === bestRun.name &&
+                          run.best?.monitor === bestRun.best.monitor &&
+                          run.best.value === bestRun.best.value
+                        }
+                        onToggle={() => toggle(run.id)}
+                        hasGuard={hasGuard}
+                        modelLabel={
+                          hasModel
+                            ? run.model
+                              ? (labelOfModel.get(modelKey(run.model)) ?? '')
+                              : ''
+                            : null
+                        }
+                        columns={shownColumns}
+                      />
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {all.length > 0 && visible.length === 0 && (
+              <p className="py-10 text-center text-sm text-ink-3">条件に合う実験はありません.</p>
+            )}
+          </Card>
+
+          <details className="rounded-xl border border-line bg-surface">
+            <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
+              設定を変えて学習する（エポック数、スクリプト、config）
+            </summary>
+            <div className="space-y-3 px-6 pb-4 text-[15px]">
+              <p className="text-ink-2">ふだんは変えなくてよい。</p>
+              <div className="flex flex-wrap gap-2">
+                <Link to={`/projects/${projectId}/launch`} className={LINK_CLASS}>
+                  <Play className="size-4" aria-hidden />
+                  設定を変えて起動する
+                </Link>
+                <Link to={`/projects/${projectId}/requirements`} className={LINK_CLASS}>
+                  <PackageCheck className="size-4" aria-hidden />
+                  追加の依存
+                </Link>
+                <Link to={`/projects/${projectId}/analysis`} className={LINK_CLASS}>
+                  <ChartScatter className="size-4" aria-hidden />
+                  分析
+                </Link>
+              </div>
+            </div>
+          </details>
         </div>
-      )}
-      {all.length > 0 && visible.length === 0 && (
-        <p className="py-10 text-center text-sm text-ink-3">条件に合う実験はありません.</p>
-      )}
+
+        <aside
+          aria-label="このプロジェクトの要点"
+          className="flex min-w-0 flex-[1_1_260px] flex-col gap-5 text-[15px]"
+        >
+          <div className="flex flex-col gap-1.5 border-b border-line pb-5">
+            <h2 className="text-[15px] font-bold">このプロジェクト</h2>
+            {project.data ? (
+              <>
+                <p className="font-mono text-[13px] break-all text-ink-3" title={project.data.path}>
+                  {short(project.data.path)}
+                </p>
+                {project.data.output_dirs.length > 0 && (
+                  <p className="text-[13px] break-all text-ink-3">
+                    出力先: {project.data.output_dirs.map((dir) => short(dir)).join('、')}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p className="text-[13px] text-ink-3">読み込み中</p>
+            )}
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <h2 className="text-[15px] font-bold">これまでの結果</h2>
+            {all.length === 0 ? (
+              <p className="text-ink-2">まだありません。</p>
+            ) : (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+                <dt className="text-ink-2">実験</dt>
+                <dd className="tabular-nums">
+                  {all.length} 件 (完了 {counts.completed ?? 0})
+                </dd>
+                <dt className="text-ink-2">ベスト</dt>
+                <dd className="min-w-0">
+                  {bestRun?.best ? (
+                    <>
+                      <span className="tabular-nums font-medium">
+                        {formatMetric(bestRun.best.value)}
+                      </span>{' '}
+                      <span className="text-[13px] text-ink-3">
+                        {bestRun.best.monitor} ({bestRun.name})
+                      </span>
+                    </>
+                  ) : (
+                    '-'
+                  )}
+                </dd>
+                <dt className="text-ink-2">最新</dt>
+                <dd>{latest ? formatRelative(latest.started_at) : '-'}</dd>
+                <dt className="text-ink-2">学習時間の合計</dt>
+                <dd className="tabular-nums">{formatDuration(totalTime)}</dd>
+              </dl>
+            )}
+          </div>
+        </aside>
+      </div>
     </>
   )
 }
