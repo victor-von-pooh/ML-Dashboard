@@ -3206,6 +3206,17 @@
               }
             ],
             "title": "Problem Id"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
           }
         },
         "type": "object",

@@ -1752,6 +1752,8 @@ export interface components {
             remaining_sec: number | null;
             /** Problem Id */
             problem_id: string | null;
+            /** Part */
+            part?: string | null;
         };
         /** JobOutput */
         JobOutput: {
