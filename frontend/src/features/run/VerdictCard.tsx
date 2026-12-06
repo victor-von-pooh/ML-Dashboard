@@ -58,7 +58,7 @@ export function VerdictCard({
       {verdict.reason && <p className="mt-1.5 text-sm text-ink-2">{verdict.reason}</p>}
       {verdict.level === 'unclear' && (
         <p className="mt-1 text-xs text-warning-text">
-          次の段階へ進めますが, 差がはっきりしないまま進めることになります.
+          次の段階へ進めますが、差がはっきりしないまま進めることになります。
         </p>
       )}
       {verdict.level === 'bad' && (
@@ -86,7 +86,7 @@ export function VerdictCard({
           <FixHints id={fixId} rows={verdict.rows ?? null} hidden={!fixOpen} />
           {proceeded && (
             <p ref={proceededRef} tabIndex={-1} className="mt-2 text-xs text-ink-2">
-              比べる相手を下回ったことを承知の上で, 次の段階への案内を出しています.
+              比べる相手を下回ったことを承知の上で、次の段階への案内を出しています。
             </p>
           )}
         </>
@@ -100,18 +100,18 @@ function FixHints({ id, rows, hidden }: { id: string; rows: number | null; hidde
   return (
     <ol id={id} hidden={hidden} className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-ink">
       <li>
-        {rows != null ? `評価の行は ${rows.toLocaleString()} 行です. ` : ''}
-        学習に使う行が少ないと, いつも同じ答えを返す方が当たることがあります.
-        データを足すと確かになります.
+        {rows != null ? `評価の行は ${rows.toLocaleString()} 行です。` : ''}
+        学習に使う行が少ないと、いつも同じ答えを返す方が当たることがあります。
+        データを足すと確かになります。
       </li>
       <li>
-        学習曲線で, 検証用の値が学ぶほど悪くなっていないかを確認します.
-        悪くなっていれば覚えすぎなので, エポックを減らすか Early Stopping を使います.
+        学習曲線で、検証用の値が学ぶほど悪くなっていないかを確認します。
+        悪くなっていれば覚えすぎなので、エポックを減らすか Early Stopping を使います。
       </li>
       <li>
-        答えの手がかりになる列が足りないことがあります. データの分析の段階で入力の列を見直します.
+        答えの手がかりになる列が足りないことがあります。データの分析の段階で入力の列を見直します。
       </li>
-      <li>上の「この設定で再実行」で, 学習率やモデルの大きさを変えて学び直します.</li>
+      <li>上の「この設定で再実行」で、学習率やモデルの大きさを変えて学び直します。</li>
     </ol>
   )
 }

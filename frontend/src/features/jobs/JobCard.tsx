@@ -168,7 +168,7 @@ export function JobCard({
           {batchLabel && (
             <p id={batchNoteId} className="mt-1 text-xs text-accent-text">
               候補のまとまり: {batchLabel}
-              {running && ' (中断しても, まとまりは次の候補へ進みます)'}
+              {running && ' (中断しても、まとまりは次の候補へ進みます)'}
             </p>
           )}
           <p className="mt-1 truncate font-mono text-xs text-ink-3" title={job.config}>
@@ -184,7 +184,7 @@ export function JobCard({
               {run.epochs}
               {run.planned_epochs != null && ` / ${run.planned_epochs}`} エポック
               {' · '}
-              {summarizeDiff(run.diff).slice(0, 3).join(', ') || 'default との差分なし'}
+              {summarizeDiff(run.diff).slice(0, 3).join('、') || 'default との差分なし'}
               {Object.keys(run.diff).length > 3 && ' …'}
             </p>
           )}
@@ -211,7 +211,7 @@ export function JobCard({
               onClick={() =>
                 rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
               }
-              title="同じスクリプトと config で, もう一度学習を起動する (モデルは config の model.spec が指す定義で組み立てる. models/ なら今の中身)"
+              title="同じスクリプトと config で、もう一度学習を起動する (モデルは config の model.spec が指す定義で組み立てる。models/ なら今の中身)"
             >
               同じ設定でやり直す
             </Button>
@@ -234,7 +234,7 @@ export function JobCard({
                 onClick={() => {
                   if (
                     window.confirm(
-                      'エポックの途中で学習を止めますか (途中のエポックは捨て, 最後に終えたエポックの状態に戻します. 設定によっては途中までの重みが残ります)',
+                      'エポックの途中で学習を止めますか (途中のエポックは捨て、最後に終えたエポックの状態に戻します。設定によっては途中までの重みが残ります)',
                     )
                   ) {
                     stop.mutate({ jobId: job.id, force: false, now: true })
@@ -255,8 +255,8 @@ export function JobCard({
                 if (
                   window.confirm(
                     finishing
-                      ? 'プロセスに割り込んで, 学習後の処理を止めますか (Ctrl-C と同じ. 推論パッケージは残りません)'
-                      : 'プロセスに割り込んで学習を止めますか (Ctrl-C と同じ. 今のエポックの結果は記録されません)',
+                      ? 'プロセスに割り込んで、学習後の処理を止めますか (Ctrl-C と同じ。推論パッケージは残りません)'
+                      : 'プロセスに割り込んで学習を止めますか (Ctrl-C と同じ。今のエポックの結果は記録されません)',
                   )
                 ) {
                   stop.mutate({ jobId: job.id, force: true })
@@ -274,8 +274,8 @@ export function JobCard({
           <ErrorBox error={rerun.error}>
             {isCopyRefused(rerun.error) && (
               <p className="mt-1">
-                今の定義で起動し直す場合は, {run && job.run_id ? '「実験を開く」から' : ''}
-                実験の詳細を開き, 「この設定で再実行」で開き直してください.
+                今の定義で起動し直す場合は、{run && job.run_id ? '「実験を開く」から' : ''}
+                実験の詳細を開き、「この設定で再実行」で開き直してください。
               </p>
             )}
           </ErrorBox>
@@ -291,25 +291,25 @@ export function JobCard({
       )}
       {running && !finishing && (
         <p className="mt-2 text-xs text-ink-3">
-          「エポックの区切りで止める」は今のエポックを終えて結果を保存してから止めます.
+          「エポックの区切りで止める」は今のエポックを終えて結果を保存してから止めます。
           「エポックの途中で止める」は次のバッチを終えたところで (多くは数秒以内に) 止め,
-          途中のエポックを捨てて最後に終えたエポックの状態に戻します. ML-Found
-          が古いバージョンの場合は, エポックの区切りで止めます.
-          「すぐに止める」はプロセスに割り込むので, 今のエポックの結果を残しません.
+          途中のエポックを捨てて最後に終えたエポックの状態に戻します。ML-Found
+          が古いバージョンの場合は、エポックの区切りで止めます。
+          「すぐに止める」はプロセスに割り込むので、今のエポックの結果を残しません。
         </p>
       )}
       {finishing && (
         <p className="mt-3 text-xs text-ink-2">
-          学習を終えました. スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど)
-          をしています. プロセスが終わると「完了」になります.
+          学習を終えました。スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど)
+          をしています。プロセスが終わると「完了」になります。
           {detached ? (
             <span id={forceNoteId}>
               {' '}
-              サーバーを起動し直した後で, 同じプロセスだと確認できないので,
-              終了処理中のプロセスには割り込めません. 終わるのを待つか, 端末で止めてください.
+              サーバーを起動し直した後で、同じプロセスだと確認できないので、
+              終了処理中のプロセスには割り込めません。終わるのを待つか、端末で止めてください。
             </span>
           ) : (
-            ' 止める場合は「すぐに止める」を使います. 推論パッケージは残りません.'
+            ' 止める場合は「すぐに止める」を使います。推論パッケージは残りません。'
           )}
         </p>
       )}
@@ -320,8 +320,8 @@ export function JobCard({
       )}
       {running && !finishing && !job.progress && (
         <p className="mt-3 text-xs text-ink-3">
-          学習の準備中です (データの読み込みなど). 進捗は学習が progress.json
-          を書き始めると表示されます.
+          学習の準備中です (データの読み込みなど)。進捗は学習が progress.json
+          を書き始めると表示されます。
         </p>
       )}
       {/* ジョブの詳細で失敗したときは, 「失敗の理由」の欄に出す */}

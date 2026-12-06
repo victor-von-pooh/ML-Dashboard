@@ -129,8 +129,8 @@ export function SelectedProblem({
               <div className="space-y-2">
                 <p className="text-ink-2">
                   {add.isError
-                    ? 'このプロジェクトを登録できませんでした. 原因を直してから「登録して開く」を押してください.'
-                    : 'このプロジェクトはまだ登録していません.'}
+                    ? 'このプロジェクトを登録できませんでした。原因を直してから「登録して開く」を押してください。'
+                    : 'このプロジェクトはまだ登録していません。'}
                 </p>
                 <Button icon={Plus} onClick={register} disabled={add.isPending}>
                   登録して開く

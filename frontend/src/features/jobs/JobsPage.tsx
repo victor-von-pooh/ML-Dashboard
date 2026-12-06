@@ -29,7 +29,7 @@ export function JobsPage() {
       {jobs.error && <ErrorBox error={jobs.error} live={false} />}
       {jobs.data?.length === 0 && (
         <EmptyState icon={Play} title="まだ学習を起動していません">
-          プロジェクトの実験の一覧にある「学習を起動」から, config を選んで学習を始められます.
+          プロジェクトの実験の一覧にある「学習を起動」から、config を選んで学習を始められます。
         </EmptyState>
       )}
       {batches.error && <ErrorBox error={batches.error} live={false} />}
@@ -133,7 +133,7 @@ export function JobDetailPage() {
                 {job.data.run?.error && <p className="text-critical-text">{job.data.run.error}</p>}
                 <LossGuide error={job.data.run?.error} />
                 <p className="text-xs text-ink-3">
-                  標準出力の最後の {FAILURE_LINES} 行です. 全体は下の「詳しく」で読めます.
+                  標準出力の最後の {FAILURE_LINES} 行です。全体は下の「詳しく」で読めます。
                 </p>
                 <pre
                   aria-label="標準出力の最後の行"

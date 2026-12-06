@@ -458,9 +458,9 @@ function RunsPage({ projectId }: { projectId: string }) {
                       onChange={(event) => setQuery(event.target.value)}
                       aria-label="実験を絞り込む"
                       placeholder={
-                        (hasModel ? '名前, モデルの定義, ' : '名前, ') +
+                        (hasModel ? '名前、モデルの定義、' : '名前、') +
                         (evaluationColumns.length > 0
-                          ? 'config の差分, 評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
+                          ? 'config の差分、評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
                           : 'config の差分で絞り込む (例: lr=0.001)')
                       }
                       className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
@@ -532,9 +532,9 @@ function RunsPage({ projectId }: { projectId: string }) {
                 )}
                 {unresolved.length > 0 && (
                   <p className="mb-2 text-xs text-ink-3">
-                    {unresolved.join(', ')} の列が無いか, 2 つ以上の評価にあるので,
-                    文字で絞り込んでいます. 値で絞り込むには「評価の列」の名前 (評価の名前:列)
-                    で書いてください.
+                    {unresolved.join('、')} の列が無いか、2 つ以上の評価にあるので、
+                    文字で絞り込んでいます。値で絞り込むには「評価の列」の名前 (評価の名前:列)
+                    で書いてください。
                   </p>
                 )}
                 {noticed.length > 0 && (
@@ -606,12 +606,12 @@ function RunsPage({ projectId }: { projectId: string }) {
                 )}
                 {hiddenSelected > 0 && (
                   <p className="mb-2 text-xs text-ink-3">
-                    比較に選んだ実験のうち {hiddenSelected} 件は絞り込みで隠れています.
+                    比較に選んだ実験のうち {hiddenSelected} 件は絞り込みで隠れています。
                   </p>
                 )}
                 {full && (
                   <p className="mb-2 text-xs text-ink-3">
-                    比較できるのは {MAX_COMPARE} つまでです. 他を選ぶには選択を外してください.
+                    比較できるのは {MAX_COMPARE} つまでです。他を選ぶには選択を外してください。
                   </p>
                 )}
               </>
@@ -889,7 +889,7 @@ function RunRow({
               </span>
             ))}
             {note.tags.length > 3 && (
-              <span className="text-[11px] text-ink-3" title={note.tags.slice(3).join(', ')}>
+              <span className="text-[11px] text-ink-3" title={note.tags.slice(3).join('、')}>
                 +{note.tags.length - 3}
               </span>
             )}

@@ -223,8 +223,8 @@ function ReadinessBody({
         )}
         {readiness.unknown.length > 0 && (
           <p className="text-xs text-ink-2">
-            requires の {readiness.unknown.join(', ')} は確認できる機能の一覧に無いため,
-            ここでは入れられません (プロジェクト固有の機能は, 学習のスクリプトが確認します).
+            requires の {readiness.unknown.join('、')} は確認できる機能の一覧に無いため、
+            ここでは入れられません (プロジェクト固有の機能は、学習のスクリプトが確認します)。
           </p>
         )}
         {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}
@@ -235,7 +235,7 @@ function ReadinessBody({
         {readiness.ready && !running && (
           <p className="flex items-center gap-2 text-good-text">
             <CheckCircle2 className="size-4" aria-hidden />
-            学習を始める準備ができています.
+            学習を始める準備ができています。
           </p>
         )}
 
@@ -252,8 +252,8 @@ function ReadinessBody({
             {readiness.commands.length > 0 ? (
               <>
                 <p>
-                  次のコマンドを順に実行します. パッケージをネットワークから取得するので,
-                  数分かかることがあります.
+                  次のコマンドを順に実行します。パッケージをネットワークから取得するので、
+                  数分かかることがあります。
                 </p>
                 <ol className="list-decimal space-y-1 pl-5">
                   {readiness.commands.map((command) => (
@@ -266,11 +266,11 @@ function ReadinessBody({
             ) : null}
             {readiness.switch_python && (
               <p className="text-xs text-ink-2">
-                終わったら, 学習に使う Python を{' '}
+                終わったら、学習に使う Python を{' '}
                 <code className="font-mono break-all" title={readiness.target_python}>
                   {short(readiness.target_python)}
                 </code>{' '}
-                にします.
+                にします。
               </p>
             )}
             <div className="flex gap-2">

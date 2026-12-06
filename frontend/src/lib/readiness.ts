@@ -31,7 +31,7 @@ export type ReadinessItem = {
  */
 export function reshapeHint(inStudio: boolean): string {
   const place = inStudio ? '' : 'ML-CreateArchitecture の'
-  return `${place}モデルの作成・選定の段階で「入力と出力を作る」を押し, 定義を保存し直してください.`
+  return `${place}モデルの作成・選定の段階で「入力と出力を作る」を押し、定義を保存し直してください。`
 }
 
 /**
@@ -50,7 +50,7 @@ function withModelShape(
   return {
     ...item,
     state: 'missing',
-    text: 'あります. ただし, 入力か出力の形がデータセットと合いません.',
+    text: 'あります。ただし、入力か出力の形がデータセットと合いません。',
     problems: shape.findings,
     hint: reshapeHint(inStudio),
     note,
@@ -66,7 +66,7 @@ function pathItem(label: string, status: ConfigPath, hint: string): ReadinessIte
       label,
       state: 'unknown',
       text: `default の config に ${status.key} がありません`,
-      hint: `学習のスクリプトが読む場所を ${status.key} に書くと, ここで確認できます`,
+      hint: `学習のスクリプトが読む場所を ${status.key} に書くと、ここで確認できます`,
     }
   }
   if (status.exists) {
@@ -85,14 +85,14 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
           label,
           state: 'missing',
           text: 'プロジェクトの .venv がまだありません',
-          hint: '「環境を作る」で .venv を作り, ML-Found と必要な機能を入れます',
+          hint: '「環境を作る」で .venv を作り、ML-Found と必要な機能を入れます',
           detail,
         }
       : {
           label,
           state: 'missing',
           text: '登録した Python が見つかりません',
-          hint: 'プロジェクトのフォルダを付け替えるか, 登録し直してください',
+          hint: 'プロジェクトのフォルダを付け替えるか、登録し直してください',
           detail,
         }
   }
@@ -114,8 +114,8 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
       .filter((name) => name in old)
       .map((name) => `${name} (${old[name]})`)
     const texts = [
-      absent.length > 0 && `足りない機能: ${absent.join(', ')}`,
-      stale.length > 0 && `バージョンが古い機能: ${stale.join(', ')}`,
+      absent.length > 0 && `足りない機能: ${absent.join('、')}`,
+      stale.length > 0 && `バージョンが古い機能: ${stale.join('、')}`,
     ].filter(Boolean)
     return {
       label,
@@ -132,7 +132,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'unknown',
-      text: `ML-Found が古いバージョンなので ${readiness.outdated.join(', ')} を確認できません`,
+      text: `ML-Found が古いバージョンなので ${readiness.outdated.join('、')} を確認できません`,
       hint: '「足りないものを入れる」で ML-Found を入れ直します',
       detail,
     }
@@ -144,13 +144,13 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
     return {
       label,
       state: 'missing',
-      text: '学習に使う Python が, まだプロジェクトの .venv のものではありません',
+      text: '学習に使う Python が、まだプロジェクトの .venv のものではありません',
       hint: '「.venv を使う」で付け替えます',
       detail,
     }
   }
   const names =
-    readiness.requires.length > 0 ? `と必要な機能 (${readiness.requires.join(', ')}) ` : ''
+    readiness.requires.length > 0 ? `と必要な機能 (${readiness.requires.join('、')}) ` : ''
   return { label, state: 'ok', text: `ML-Found${names}が入っています`, detail }
 }
 
@@ -182,8 +182,8 @@ export function readinessItems(readiness: ProjectReadiness, inStudio = false): R
         ? {
             ...item,
             state: 'notice',
-            text: 'まだありません. 定義を置くまでは, 学習のスクリプトにある仮のモデルで学習します',
-            hint: `問題に合うモデルにするには, ${hint}`,
+            text: 'まだありません。定義を置くまでは、学習のスクリプトにある仮のモデルで学習します',
+            hint: `問題に合うモデルにするには、${hint}`,
           }
         : item,
     )
