@@ -23,7 +23,7 @@ export function JobsPage() {
       <PageHeader
         breadcrumb={<StageCrumbs />}
         title="ジョブ"
-        subtitle="この段階から起動した学習の進捗を確認し, 必要なら止めます"
+        subtitle="この段階から起動した学習の進み具合を確かめ、必要なら止める。"
       />
       {jobs.isPending && <Spinner />}
       {jobs.error && <ErrorBox error={jobs.error} live={false} />}
@@ -113,6 +113,7 @@ export function JobDetailPage() {
               ? 'ジョブを開けません'
               : jobId
         }
+        subtitle="学習の進み具合と結果を確かめる。"
       />
       {job.isPending && <Spinner />}
       {job.error && <ErrorBox error={job.error} live={false} />}
@@ -150,7 +151,7 @@ export function JobDetailPage() {
             onToggle={(event) => setOutputOpen(event.currentTarget.open)}
             className="rounded-xl border border-line bg-surface"
           >
-            <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2">
+            <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
               <span className="inline-flex items-center gap-2">
                 <Terminal className="size-4" aria-hidden />
                 詳しく (標準出力の末尾)

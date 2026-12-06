@@ -1,5 +1,5 @@
 import { Play, TriangleAlert } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import {
@@ -14,11 +14,11 @@ import {
 import { CopyButton } from '../requirements/RequirementCard'
 import {
   Button,
+  Card,
   ErrorBox,
   PageHeader,
   Spinner,
   StageCrumbs,
-  StatTile,
   StatusBadge,
   Tabs,
 } from '../../components/ui'
@@ -29,7 +29,7 @@ import { groupImageSeries } from '../../lib/images'
 import { validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { jobStatus } from '../../lib/progress'
-import { nextStepText, STAGE_NAMES, useStage } from '../../lib/stage'
+import { nextStepText, STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import type { RunFile } from '../../api/client'
 import { EvaluationsTab } from './EvaluationsTab'
 import { LossGuide } from './LossGuide'
@@ -238,19 +238,7 @@ export function RunDetailPage() {
             <StatusBadge status={data.status} />
           </span>
         }
-        subtitle={
-          <span className="tabular-nums">
-            {formatDateTime(data.started_at)} · {data.id}
-            {data.model && (
-              <>
-                {' · '}モデルの定義:{' '}
-                <span className="font-mono" title={data.model.path}>
-                  {data.model.name}
-                </span>
-              </>
-            )}
-          </span>
-        }
+        subtitle="学習の結果を確かめ、推論の段階で使うかを決める。"
         actions={
           // 起動できない実験 (source.yaml が無い実験など) は押せなくし, 理由を出す
           // 読めなかった場合は, 起動の画面でエラーを出すのでそのまま開ける
@@ -274,6 +262,18 @@ export function RunDetailPage() {
           再実行できません: {relaunch.data.reason}
         </p>
       )}
+      {/* いつの, どの実験か (見出しの 1 行の説明の代わりに, 小さく添える) */}
+      <p className="-mt-3 mb-4 text-[13px] text-ink-3 tabular-nums">
+        {formatDateTime(data.started_at)} · {data.id}
+        {data.model && (
+          <>
+            {' · '}モデルの定義:{' '}
+            <span className="font-mono" title={data.model.path}>
+              {data.model.name}
+            </span>
+          </>
+        )}
+      </p>
       {verdict && (
         <VerdictCard
           verdict={verdict}
@@ -333,56 +333,58 @@ export function RunDetailPage() {
         </p>
       )}
 
-      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
-        <StatTile
-          label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
-          value={formatMetric(data.best?.value)}
-          hint={data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : undefined}
-        />
-        <StatTile
-          label="エポック"
-          value={
-            <>
-              {data.epochs}
-              {data.planned_epochs != null && (
-                <span className="text-base font-normal text-ink-3"> / {data.planned_epochs}</span>
-              )}
-            </>
-          }
-          hint={
-            data.early_stopped_epoch ? `Early Stopping (${data.early_stopped_epoch})` : undefined
-          }
-        />
-        <StatTile
-          label={running ? '経過' : '学習時間'}
-          value={formatDuration(running ? data.progress?.elapsed_sec : data.duration_sec)}
-          hint={
-            data.final_weights && data.final_weights !== 'partial'
-              ? FINAL_WEIGHTS[data.final_weights]
-              : undefined
-          }
-        />
-        <StatTile
-          label="パラメータ数"
-          value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
-        />
-        <StatTile
-          label="デバイス"
-          value={data.device ?? '-'}
-          hint={data.seed != null ? `seed ${data.seed}` : undefined}
-        />
-        <StatTile
-          label={
-            monitor
-              ? `${running ? '最新' : '最終'} ${monitor}`
-              : running
-                ? '最新エポック'
-                : '最終エポック'
-          }
-          value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
-          hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
-        />
-      </div>
+      <Card title="要点" className="mb-6">
+        <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
+          <Stat
+            label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
+            value={formatMetric(data.best?.value)}
+            hint={data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : undefined}
+          />
+          <Stat
+            label="エポック"
+            value={
+              <>
+                {data.epochs}
+                {data.planned_epochs != null && (
+                  <span className="text-base font-normal text-ink-3"> / {data.planned_epochs}</span>
+                )}
+              </>
+            }
+            hint={
+              data.early_stopped_epoch ? `Early Stopping (${data.early_stopped_epoch})` : undefined
+            }
+          />
+          <Stat
+            label={running ? '経過' : '学習時間'}
+            value={formatDuration(running ? data.progress?.elapsed_sec : data.duration_sec)}
+            hint={
+              data.final_weights && data.final_weights !== 'partial'
+                ? FINAL_WEIGHTS[data.final_weights]
+                : undefined
+            }
+          />
+          <Stat
+            label="パラメータ数"
+            value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
+          />
+          <Stat
+            label="デバイス"
+            value={data.device ?? '-'}
+            hint={data.seed != null ? `seed ${data.seed}` : undefined}
+          />
+          <Stat
+            label={
+              monitor
+                ? `${running ? '最新' : '最終'} ${monitor}`
+                : running
+                  ? '最新エポック'
+                  : '最終エポック'
+            }
+            value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
+            hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
+          />
+        </dl>
+      </Card>
 
       {results.data?.task && (
         <div className="mb-6">
@@ -535,6 +537,23 @@ export function RunDetailPage() {
   )
 }
 
+/** 要点のカードの 1 つの値 (名前, 値, 補足) */
+function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+  return (
+    <div className="min-w-0">
+      <dt className="truncate text-[13px] text-ink-3" title={label}>
+        {label}
+      </dt>
+      <dd className="tabular-nums truncate text-[20px] font-semibold">{value}</dd>
+      {hint && (
+        <dd className="truncate text-[13px] text-ink-3" title={hint}>
+          {hint}
+        </dd>
+      )}
+    </div>
+  )
+}
+
 /** 比べて選んだ実験を次の段階 (推論) で使う案内 */
 function NextStageNote({
   hasBundle,
@@ -547,6 +566,7 @@ function NextStageNote({
 }) {
   const short = useShortPath()
   const stage = useStage()
+  const mainVariant = useMainVariant()
   const { onStageChange, nextStage: next } = stage
   // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
   const target = onStageChange !== undefined && next ? next : null
@@ -560,7 +580,7 @@ function NextStageNote({
       <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>
       <p className="mt-1">{nextStepText(stage, usage)}</p>
       {target !== null && (
-        <Button variant="primary" className="mt-2" onClick={() => onStageChange?.(target)}>
+        <Button variant={mainVariant} className="mt-2" onClick={() => onStageChange?.(target)}>
           {STAGE_NAMES[target]}の段階へ
         </Button>
       )}
