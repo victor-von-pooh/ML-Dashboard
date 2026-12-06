@@ -149,6 +149,8 @@ test('学習曲線の横軸を環境のステップ数にし, 比較でも選ぶ
 test('足りない追加の依存のカードを見て, 学習の開始が止まる', async ({ page }) => {
   // 実験の一覧から追加の依存の一覧を開く
   await page.goto(`/projects/${projectId}`)
+  // 追加の依存は「設定を変えて学習する」に畳んである
+  await page.getByText('設定を変えて学習する', { exact: false }).click()
   await page.getByRole('link', { name: '追加の依存' }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/requirements$`))
   for (const name of ['rl', 'mujoco', 'ros2', 'cuda']) {
