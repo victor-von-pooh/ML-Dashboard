@@ -162,6 +162,8 @@ export interface paths {
          *         リクエスト
          *     problem: str
          *         問題の識別子 (保存場所の直下のディレクトリの名前)
+         *     part: Optional[str] = None
+         *         段に分けた問題で見る段の名前
          *
          *     Returns
          *     ----------
@@ -3050,6 +3052,7 @@ export interface operations {
         parameters: {
             query: {
                 problem: string;
+                part?: string | null;
             };
             header?: never;
             path?: never;

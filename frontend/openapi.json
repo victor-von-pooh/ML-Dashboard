@@ -149,7 +149,7 @@
     "/api/progress": {
       "get": {
         "summary": "Get Progress",
-        "description": "ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem: str\n    問題の識別子 (保存場所の直下のディレクトリの名前)\n\nReturns\n----------\nprogress: StageProgress\n    state (skip, blocked, running, stale, done, none), summary,\n    back (blocked と stale で problem, data, model. 他は None),\n    next (none と stale での次の 1 手 (label, detail, path). 最も\n    新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)\n\nRaises\n----------\nHTTPException\n    問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422",
+        "description": "ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem: str\n    問題の識別子 (保存場所の直下のディレクトリの名前)\npart: Optional[str] = None\n    段に分けた問題で見る段の名前\n\nReturns\n----------\nprogress: StageProgress\n    state (skip, blocked, running, stale, done, none), summary,\n    back (blocked と stale で problem, data, model. 他は None),\n    next (none と stale での次の 1 手 (label, detail, path). 最も\n    新しいジョブが失敗していれば, その実験かジョブの画面. 他は None)\n\nRaises\n----------\nHTTPException\n    問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422",
         "operationId": "get_progress",
         "parameters": [
           {
@@ -159,6 +159,22 @@
             "schema": {
               "type": "string",
               "title": "Problem"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Part"
             }
           }
         ],

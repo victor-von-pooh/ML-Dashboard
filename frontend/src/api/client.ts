@@ -142,95 +142,106 @@ export function encodeRunId(runId: string): string {
   return runId.split('/').map(encodeURIComponent).join('/')
 }
 
+/** 段に分けた問題で選んだ段の名前を送るヘッダー (URL エンコードした名前) */
+export const PART_HEADER = 'x-ml-part'
+
 /**
  * API の頭の下に呼ぶ一式を作る (ML-Studio に載せたときは `/api/train` など, 単独では `/api`)
  *
  * @param base - API の頭 (末尾の `/` は無し)
+ * @param part - ML-Studio で選んだ段の名前 (段に分けた問題のときだけ. 全ての呼び出しのヘッダーで送る)
  */
-export function createApi(base: string) {
+export function createApi(base: string, part: string | null = null) {
+  // 段を選んでいれば全ての呼び出しに段の名前を足す (サーバーが選んだ段の問題として読む)
+  const call = <T>(path: string, init?: RequestInit): Promise<T> =>
+    part === null
+      ? request<T>(path, init)
+      : request<T>(path, {
+          ...init,
+          headers: { ...init?.headers, [PART_HEADER]: encodeURIComponent(part) },
+        })
   return {
     /** 実験のファイルの URL */
     runFileUrl: (projectId: string, runId: string, path: string): string => {
       const file = path.split('/').map(encodeURIComponent).join('/')
       return `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/files/${file}`
     },
-    info: () => request<AppInfo>(`${base}/info`),
-    listProjects: () => request<ProjectInfo[]>(`${base}/projects`),
-    getProject: (id: string) =>
-      request<ProjectDetail>(`${base}/projects/${encodeURIComponent(id)}`),
+    info: () => call<AppInfo>(`${base}/info`),
+    listProjects: () => call<ProjectInfo[]>(`${base}/projects`),
+    getProject: (id: string) => call<ProjectDetail>(`${base}/projects/${encodeURIComponent(id)}`),
     addProject: (body: ProjectCreate) =>
-      request<ProjectInfo>(`${base}/projects`, { method: 'POST', body: JSON.stringify(body) }),
+      call<ProjectInfo>(`${base}/projects`, { method: 'POST', body: JSON.stringify(body) }),
     moveProject: (id: string, path: string) =>
-      request<ProjectInfo>(`${base}/projects/${encodeURIComponent(id)}`, {
+      call<ProjectInfo>(`${base}/projects/${encodeURIComponent(id)}`, {
         method: 'PATCH',
         body: JSON.stringify({ path }),
       }),
     removeProject: (id: string) =>
-      request<void>(`${base}/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+      call<void>(`${base}/projects/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     scanProjects: (path: string) =>
-      request<ProjectCandidate[]>(`${base}/projects/scan`, {
+      call<ProjectCandidate[]>(`${base}/projects/scan`, {
         method: 'POST',
         body: JSON.stringify({ path }),
       }),
     /** ML-Pathfinder の問題の設定に記録された, 登録していないプロジェクト */
-    recordedProjects: () => request<RecordedProjects>(`${base}/problems/projects`),
+    recordedProjects: () => call<RecordedProjects>(`${base}/problems/projects`),
     /** 識別子の問題の設定と, 記録したプロジェクトとの対応 (保存場所に無ければ 404) */
     problemProject: (problemId: string) =>
-      request<ProblemProject>(`${base}/problems/${encodeURIComponent(problemId)}/project`),
+      call<ProblemProject>(`${base}/problems/${encodeURIComponent(problemId)}/project`),
     /** 問題の設定が記録したプロジェクトを登録する (登録済みならそれを返す. 開けなければ 409) */
     registerProblemProject: (problemId: string) =>
-      request<ProjectInfo>(`${base}/problems/${encodeURIComponent(problemId)}/project`, {
+      call<ProjectInfo>(`${base}/problems/${encodeURIComponent(problemId)}/project`, {
         method: 'POST',
       }),
     /** 学習・評価の段階の進みを問題の単位で読む (問題が無ければ 404, 壊れていれば 422) */
     getProgress: (problemId: string) =>
-      request<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),
+      call<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),
     /** 問題の設定ごとの学習で監視する指標と向き (ML-Quest が無ければ 501) */
-    problemTrainings: () => request<ProblemTrainings>(`${base}/problems/training`),
+    problemTrainings: () => call<ProblemTrainings>(`${base}/problems/training`),
     listRuns: (projectId: string) =>
-      request<RunSummary[]>(`${base}/projects/${encodeURIComponent(projectId)}/runs`),
+      call<RunSummary[]>(`${base}/projects/${encodeURIComponent(projectId)}/runs`),
     getRun: (projectId: string, runId: string) =>
-      request<RunDetail>(
+      call<RunDetail>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}`,
       ),
     getHistory: (projectId: string, runId: string) =>
-      request<History>(
+      call<History>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/history`,
       ),
     getResults: (projectId: string, runId: string) =>
-      request<RunResults>(
+      call<RunResults>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/results`,
       ),
     getSampleCloud: (projectId: string, runId: string, path: string) =>
-      request<SampleCloud>(
+      call<SampleCloud>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/samples/cloud?path=${encodeURIComponent(path)}`,
       ),
     /** 記録した軌跡から, 決まった形の方策の良さを見積もる (見積もれない軌跡は 422 と理由) */
     getPolicyEstimate: (projectId: string, runId: string, body: EstimateRequest) =>
-      request<PolicyEstimate>(
+      call<PolicyEstimate>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/trajectories/${encodeURIComponent(body.trajectory)}/estimate?${new URLSearchParams(
           { policy: body.policy, epsilon: String(body.epsilon), gamma: String(body.gamma) },
         ).toString()}`,
       ),
     getLog: (projectId: string, runId: string) =>
-      request<LogEntry[]>(
+      call<LogEntry[]>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/log`,
       ),
     getConfig: (projectId: string, path: string) =>
-      request<ConfigText>(
+      call<ConfigText>(
         `${base}/projects/${encodeURIComponent(projectId)}/configs/${path
           .split('/')
           .map(encodeURIComponent)
           .join('/')}`,
       ),
     getRelaunch: (projectId: string, runId: string) =>
-      request<RelaunchPlan>(
+      call<RelaunchPlan>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/relaunch`,
       ),
     // script は元にする default の config を選ぶのに使う (train_hf.py なら configs/default/hf.yaml)
     // defaultConfig を渡すと, スクリプトから選ばずにその default で確かめる
     validateConfig: (projectId: string, text: string, script?: string, defaultConfig?: string) =>
-      request<ValidateResult>(`${base}/projects/${encodeURIComponent(projectId)}/validate`, {
+      call<ValidateResult>(`${base}/projects/${encodeURIComponent(projectId)}/validate`, {
         method: 'POST',
         body: JSON.stringify({
           text,
@@ -239,30 +250,30 @@ export function createApi(base: string) {
         }),
       }),
     rerunJob: (jobId: string) =>
-      request<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}/rerun`, { method: 'POST' }),
+      call<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}/rerun`, { method: 'POST' }),
     createJob: (projectId: string, body: JobCreate) =>
-      request<JobInfo>(`${base}/projects/${encodeURIComponent(projectId)}/jobs`, {
+      call<JobInfo>(`${base}/projects/${encodeURIComponent(projectId)}/jobs`, {
         method: 'POST',
         body: JSON.stringify(body),
       }),
     listParams: (projectId: string) =>
-      request<RunParams[]>(`${base}/projects/${encodeURIComponent(projectId)}/params`),
+      call<RunParams[]>(`${base}/projects/${encodeURIComponent(projectId)}/params`),
     listNotes: (projectId: string) =>
-      request<Record<string, RunNote>>(`${base}/projects/${encodeURIComponent(projectId)}/notes`),
+      call<Record<string, RunNote>>(`${base}/projects/${encodeURIComponent(projectId)}/notes`),
     saveNote: (projectId: string, runId: string, note: RunNote) =>
-      request<RunNote>(
+      call<RunNote>(
         `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/note`,
         { method: 'PUT', body: JSON.stringify(note) },
       ),
-    getRegistry: () => request<Registry>(`${base}/registry`),
+    getRegistry: () => call<Registry>(`${base}/registry`),
     // refresh は覚えた結果を使わずにプロジェクトの Python で確かめ直す
     getRequirements: (projectId: string, refresh = false) =>
-      request<RequirementReport>(
+      call<RequirementReport>(
         `${base}/projects/${encodeURIComponent(projectId)}/requirements${refresh ? '?refresh=true' : ''}`,
       ),
     // config の requires に書いた機能のうち足りないもの (開始のボタンを止めるのに使う)
     getRequiresStatus: (projectId: string, text: string, script?: string, defaultConfig?: string) =>
-      request<RequiresStatus>(`${base}/projects/${encodeURIComponent(projectId)}/requires`, {
+      call<RequiresStatus>(`${base}/projects/${encodeURIComponent(projectId)}/requires`, {
         method: 'POST',
         body: JSON.stringify({
           text,
@@ -272,53 +283,51 @@ export function createApi(base: string) {
       }),
     // 学習の準備 (データセット, モデルの定義, 環境). refresh は環境を確かめ直す
     getReadiness: (projectId: string, refresh = false) =>
-      request<ProjectReadiness>(
+      call<ProjectReadiness>(
         `${base}/projects/${encodeURIComponent(projectId)}/readiness${refresh ? '?refresh=true' : ''}`,
       ),
     getEnvironmentJob: (projectId: string) =>
-      request<EnvironmentJob | null>(
-        `${base}/projects/${encodeURIComponent(projectId)}/environment`,
-      ),
+      call<EnvironmentJob | null>(`${base}/projects/${encodeURIComponent(projectId)}/environment`),
     // 利用者が確かめたコマンド (学習の準備の commands) で環境を作るか足りないものを入れる
     startEnvironmentJob: (projectId: string, commands: string[][]) =>
-      request<EnvironmentJob>(`${base}/projects/${encodeURIComponent(projectId)}/environment`, {
+      call<EnvironmentJob>(`${base}/projects/${encodeURIComponent(projectId)}/environment`, {
         method: 'POST',
         body: JSON.stringify({ commands }),
       }),
-    listJobs: () => request<JobInfo[]>(`${base}/jobs`),
-    getJob: (jobId: string) => request<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}`),
+    listJobs: () => call<JobInfo[]>(`${base}/jobs`),
+    getJob: (jobId: string) => call<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}`),
     // now はエポックの途中でも止める (ML-Found が途中のエポックを捨てる), force はプロセスに割り込む
     stopJob: (jobId: string, force: boolean, now = false) =>
-      request<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}/stop`, {
+      call<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}/stop`, {
         method: 'POST',
         body: JSON.stringify({ force, now }),
       }),
     getJobOutput: (jobId: string) =>
-      request<{ text: string }>(`${base}/jobs/${encodeURIComponent(jobId)}/output`),
+      call<{ text: string }>(`${base}/jobs/${encodeURIComponent(jobId)}/output`),
     // script と defaultConfig は, 候補の欄を出すかを決める default の config を選ぶのに使う
     getModelSpecs: (projectId: string, script?: string, defaultConfig?: string) => {
       const query = new URLSearchParams()
       if (script) query.set('script', script)
       if (defaultConfig) query.set('default_config', defaultConfig)
-      return request<ModelSpecList>(
+      return call<ModelSpecList>(
         `${base}/projects/${encodeURIComponent(projectId)}/model-specs?${query.toString()}`,
       )
     },
     createBatch: (projectId: string, body: BatchCreate) =>
-      request<BatchInfo>(`${base}/projects/${encodeURIComponent(projectId)}/batches`, {
+      call<BatchInfo>(`${base}/projects/${encodeURIComponent(projectId)}/batches`, {
         method: 'POST',
         body: JSON.stringify(body),
       }),
-    listBatches: () => request<BatchInfo[]>(`${base}/batches`),
+    listBatches: () => call<BatchInfo[]>(`${base}/batches`),
     // force は, 別のプロセスが持ち主で応答しないまとまりも取りやめる
     stopBatch: (batchId: string, force = false) =>
-      request<BatchInfo>(
+      call<BatchInfo>(
         `${base}/batches/${encodeURIComponent(batchId)}/stop${force ? '?force=true' : ''}`,
         { method: 'POST' },
       ),
     // 終わったまとまりの記録と候補の config を消す (候補のジョブと実験は残る)
     deleteBatch: (batchId: string) =>
-      request<void>(`${base}/batches/${encodeURIComponent(batchId)}`, { method: 'DELETE' }),
+      call<void>(`${base}/batches/${encodeURIComponent(batchId)}`, { method: 'DELETE' }),
   }
 }
 

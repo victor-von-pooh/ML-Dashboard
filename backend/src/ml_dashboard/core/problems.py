@@ -22,13 +22,14 @@ from ml_dashboard.core.models import (
     RecordedProject,
     RecordedProjects,
 )
+from ml_dashboard.core.parts import CURRENT_PART, PartError, scoped
 from ml_dashboard.core.projects import is_project_dir
 
 # 問題の設定のファイルの名前 (problems/<識別子>/problem.yaml)
 PROBLEM_FILE = "problem.yaml"
 
 # 読める問題の設定の最も新しいバージョン (ML-Quest の FORMAT_VERSION)
-PROBLEM_VERSION = 2
+PROBLEM_VERSION = 3
 
 
 def modified_at(path: Path) -> Optional[str]:
@@ -92,6 +93,12 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
             "なので読みません. 学習・評価の段階のアプリを新しくしてください"
         )
         return record, skipped
+
+    # 段に分けた問題は, リクエストで選んだ段の記録 (選べなければ理由)
+    try:
+        problem = scoped(problem, CURRENT_PART.get())
+    except PartError as error:
+        return record, str(error)
 
     # 記録は絶対パスの文字だけ (ML-Quest の handoff と同じ)
     project = problem.get("project")
@@ -384,6 +391,8 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     name = problem.get("name") if isinstance(problem, dict) else None
     title = name if isinstance(name, str) and name else path.parent.name
     try:
+        # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
+        problem = scoped(problem, CURRENT_PART.get())
         stages = quest.handoff(problem)
     except Exception as error:
         training = ProblemTraining(

@@ -31,6 +31,7 @@ from ml_dashboard.core.jobs import Job
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import matches_current
 from ml_dashboard.core.models import NextStep, RunSource, StageProgress
+from ml_dashboard.core.parts import CURRENT_PART, PartError, scoped
 from ml_dashboard.core.problems import (
     PROBLEM_FILE,
     PROBLEM_VERSION,
@@ -125,6 +126,11 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
             f"新しいバージョン (format_version {version}) の問題なので"
             "読みません. 学習・評価の段階のアプリを更新してください"
         )
+    # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
+    try:
+        problem = scoped(problem, CURRENT_PART.get())
+    except PartError as error:
+        raise ProblemBrokenError(str(error)) from error
 
     return dict(problem)
 
