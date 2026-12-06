@@ -22,7 +22,12 @@ from ml_dashboard.core.models import (
     RecordedProject,
     RecordedProjects,
 )
-from ml_dashboard.core.parts import CURRENT_PART, PartError, scoped
+from ml_dashboard.core.parts import (
+    CURRENT_PART,
+    PartError,
+    part_names,
+    scoped,
+)
 from ml_dashboard.core.projects import is_project_dir
 
 # 問題の設定のファイルの名前 (problems/<識別子>/problem.yaml)
@@ -57,9 +62,9 @@ def modified_at(path: Path) -> Optional[str]:
     return stamp
 
 
-def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
+def load_problem(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     """
-    問題の設定を読み, 名前とプロジェクトの記録を取り出す関数
+    問題の設定を, 段を選ぶ前の形で読む関数
 
     Parameters
     ----------
@@ -68,23 +73,22 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
 
     Returns
     ----------
-    record: Optional[dict[str, Any]]
-        name と project_path (記録の無いもの, 読めないものは None)
+    problem: Optional[dict[str, Any]]
+        問題の設定 (読めないもの, 問題の設定でないものは None)
     skipped: Optional[str]
         知らない新しいバージョンで読まなかった理由 (無ければ None)
     """
     # 読めないファイルと問題の設定でないものは黙って除く (プロジェクトの
     # 記録ではないため)
-    record = None
     try:
-        problem = yaml.safe_load(path.read_text(encoding="utf-8"))
+        loaded = yaml.safe_load(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, yaml.YAMLError):
-        return record, None
-    if not isinstance(problem, dict):
-        return record, None
-    version = problem.get("format_version")
+        return None, None
+    if not isinstance(loaded, dict):
+        return None, None
+    version = loaded.get("format_version")
     if not isinstance(version, int) or isinstance(version, bool):
-        return record, None
+        return None, None
 
     # 知らない新しいバージョンは読み違えないように読まず, 理由を返す
     if version > PROBLEM_VERSION:
@@ -92,11 +96,39 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
             f"{path} は新しいバージョン (format_version {version}) の問題"
             "なので読みません. 学習・評価の段階のアプリを新しくしてください"
         )
-        return record, skipped
+        return None, skipped
+    problem: dict[str, Any] = loaded
 
-    # 段に分けた問題は, リクエストで選んだ段の記録 (選べなければ理由)
+    return problem, None
+
+
+def record_of(
+    problem: dict[str, Any], path: Path, part: Optional[str]
+) -> tuple[Optional[dict[str, Any]], Optional[str]]:
+    """
+    問題の設定の, 段の名前で選んだ段の名前とプロジェクトの記録を取り出す
+    関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        段を選ぶ前の問題の設定
+    path: Path
+        problem.yaml (名前が無いときの識別子に使う)
+    part: Optional[str]
+        段の名前 (段が 1 つの問題では見ない)
+
+    Returns
+    ----------
+    record: Optional[dict[str, Any]]
+        name と project_path (記録の無いものは None)
+    skipped: Optional[str]
+        段を選べない理由 (無ければ None)
+    """
+    # 段に分けた問題は, 選んだ段の記録 (選べなければ理由)
+    record = None
     try:
-        problem = scoped(problem, CURRENT_PART.get())
+        problem = scoped(problem, part)
     except PartError as error:
         return record, str(error)
 
@@ -112,6 +144,70 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     }
 
     return record, None
+
+
+def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
+    """
+    問題の設定を読み, 名前とプロジェクトの記録を取り出す関数
+
+    Parameters
+    ----------
+    path: Path
+        problem.yaml
+
+    Returns
+    ----------
+    record: Optional[dict[str, Any]]
+        name と project_path (記録の無いもの, 読めないものは None)
+    skipped: Optional[str]
+        知らない新しいバージョンか, 段を選べないので読まなかった理由
+        (無ければ None)
+    """
+    # 段に分けた問題は, リクエストで選んだ段の記録
+    problem, skipped = load_problem(path)
+    if problem is None:
+        return None, skipped
+    record, skipped = record_of(problem, path, CURRENT_PART.get())
+
+    return record, skipped
+
+
+def part_records(
+    path: Path
+) -> list[tuple[dict[str, Any], Optional[str]]]:
+    """
+    問題の設定の, 引き当てに使う記録を段ごとに取り出す関数
+
+    リクエストで段を選んでいればその段の記録だけ. 選んでいなければ, 段に
+    分けた問題は全ての段の記録
+
+    Parameters
+    ----------
+    path: Path
+        problem.yaml
+
+    Returns
+    ----------
+    records: list[tuple[dict[str, Any], Optional[str]]]
+        記録 (name と project_path) と段の名前 (段に分けた問題でなければ
+        None) の組. 段の順
+    """
+    # 段を選んだ要求と段が 1 つの問題は read_record と同じ 1 件
+    problem, _ = load_problem(path)
+    if problem is None:
+        return []
+    selected = CURRENT_PART.get()
+    names = part_names(problem)
+    chosen = [selected] if selected is not None or not names else [
+        name for name in names if name is not None
+    ]
+    records = []
+    for part in chosen:
+        record, _ = record_of(problem, path, part)
+        if record is not None:
+            records.append((record, part if names else None))
+
+    return records
 
 
 def updated_of(project: RecordedProject | ProblemTraining) -> str:
@@ -469,10 +565,15 @@ def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
     return result
 
 
-def problem_ids_by_place(root: Path) -> dict[str, str]:
+def problem_ids_by_place(
+    root: Path
+) -> dict[str, tuple[str, Optional[str]]]:
     """
-    記録したプロジェクトの場所から, それを記録した問題の識別子を引く対応を
-    作る関数
+    記録したプロジェクトの場所から, それを記録した問題の識別子と段の名前を
+    引く対応を作る関数
+
+    段を選ばない要求では, 段に分けた問題の全ての段の記録を入れる (全ての
+    問題のジョブを集める呼び出しのため)
 
     Parameters
     ----------
@@ -481,26 +582,27 @@ def problem_ids_by_place(root: Path) -> dict[str, str]:
 
     Returns
     ----------
-    ids: dict[str, str]
-        記録の場所 (リンクを辿った場所) から問題の識別子への対応. 同じ場所を
-        記録した問題が複数あれば更新の新しい 1 件 (場所の今の有無は問わない)
+    ids: dict[str, tuple[str, Optional[str]]]
+        記録の場所 (リンクを辿った場所) から, 問題の識別子と段の名前 (段に
+        分けた問題でなければ None) の組への対応. 同じ場所を記録した問題が
+        複数あれば更新の新しい 1 件 (場所の今の有無は問わない)
     """
     # 場所が今あるかは見ない (ジョブは登録したプロジェクトの物で, 一覧とは
     # 違い登録済みの場所を引くため)
     files, _ = problem_files(root)
-    found: list[tuple[str, str, str]] = []
+    found: list[tuple[str, str, str, Optional[str]]] = []
     for file in files:
-        record, _ = read_record(file)
-        if record is None:
-            continue
-        try:
-            place = str(Path(record["project_path"]).resolve())
-        except (OSError, RuntimeError):
-            continue
-        found.append((modified_at(file) or "", file.parent.name, place))
+        stamp = modified_at(file) or ""
+        for record, part in part_records(file):
+            try:
+                place = str(Path(record["project_path"]).resolve())
+            except (OSError, RuntimeError):
+                continue
+            found.append((stamp, file.parent.name, place, part))
 
-    # 古い順に入れ, 新しい問題が同じ場所を上書きする
+    # 古い順に入れ, 新しい問題が同じ場所を上書きする. 同じ問題の段が同じ
+    # 場所を記録していれば後の段
     found.sort(key=lambda item: item[0])
-    ids = {place: problem for _, problem, place in found}
+    ids = {place: (problem, part) for _, problem, place, part in found}
 
     return ids

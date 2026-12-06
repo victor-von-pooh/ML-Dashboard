@@ -248,6 +248,9 @@ class JobInfo(BaseModel):
     remaining_sec: Optional[float]
     # ジョブのプロジェクトの場所を記録した問題の識別子 (無ければ None)
     problem_id: Optional[str]
+    # 記録が段に分けた問題の段のものなら, その段の名前 (段が 1 つの問題と
+    # 問題の無いジョブは None. 前からの項目より後に足したので既定値を持つ)
+    part: Optional[str] = None
 
 
 class JobOutput(BaseModel):
@@ -1184,9 +1187,11 @@ def validate_text(
     return checked
 
 
-def problem_ids_of(request: Request) -> dict[str, str]:
+def problem_ids_of(
+    request: Request
+) -> dict[str, tuple[str, Optional[str]]]:
     """
-    プロジェクトの場所から記録した問題の識別子への対応を読む関数
+    プロジェクトの場所から記録した問題の識別子と段の名前への対応を読む関数
 
     Parameters
     ----------
@@ -1195,8 +1200,9 @@ def problem_ids_of(request: Request) -> dict[str, str]:
 
     Returns
     ----------
-    ids: dict[str, str]
-        場所から問題の識別子への対応
+    ids: dict[str, tuple[str, Optional[str]]]
+        場所から, 問題の識別子と段の名前 (段に分けた問題でなければ None) の
+        組への対応
     """
     problems_dir: Path = request.app.state.problems_dir
     ids = problem_ids_by_place(problems_dir)
@@ -1206,7 +1212,7 @@ def problem_ids_of(request: Request) -> dict[str, str]:
 
 def to_job_info(
     jobs: JobManager, job: Job, project: Optional[Project],
-    problem_ids: Optional[dict[str, str]] = None
+    problem_ids: Optional[dict[str, tuple[str, Optional[str]]]] = None
 ) -> JobInfo:
     """
     ジョブに実験の概要と進み具合を加える関数
@@ -1219,8 +1225,9 @@ def to_job_info(
         ジョブ
     project: Optional[Project]
         ジョブのプロジェクト, 登録を外した場合は None
-    problem_ids: Optional[dict[str, str]]
-        プロジェクトの場所から記録した問題の識別子への対応 (None は無し)
+    problem_ids: Optional[dict[str, tuple[str, Optional[str]]]]
+        プロジェクトの場所から, 記録した問題の識別子と段の名前の組への対応
+        (None は無し)
 
     Returns
     ----------
@@ -1246,8 +1253,11 @@ def to_job_info(
         config_text = config_path.read_text(encoding="utf-8")
     data = asdict(job)
     problem_id = None
+    part = None
     if project is not None and problem_ids:
-        problem_id = problem_ids.get(str(Path(project.path).resolve()))
+        found = problem_ids.get(str(Path(project.path).resolve()))
+        if found is not None:
+            problem_id, part = found
     info = JobInfo(
         **data, project_name=project.name if project else None, run=run,
         progress=progress, config_text=config_text,
@@ -1257,7 +1267,7 @@ def to_job_info(
             job.stop_requested, job.force_count
         ),
         remaining_sec=estimate_remaining(progress) if progress else None,
-        problem_id=problem_id
+        problem_id=problem_id, part=part
     )
 
     return info

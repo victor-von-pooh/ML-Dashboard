@@ -12,7 +12,9 @@ from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
+import ml_quest
 import pytest
 from fastapi.testclient import TestClient
 from omegaconf import OmegaConf
@@ -230,6 +232,8 @@ def test_job_lifecycle(
     assert job["project_name"] == "demo_task"
     assert job["state"] == "running"
     assert job["problem_id"] == "000000000002"
+    # 段が 1 つの問題は段の名前が無い
+    assert job["part"] is None
     # 進みがあるジョブは残りの秒が入る (1 エポックの 3 割に 0.5 秒, 残り
     # 99.7 エポック)
     assert job["remaining_sec"] == pytest.approx(0.5 / 0.3 * 99.7)
@@ -245,6 +249,7 @@ def test_job_lifecycle(
     listed = client.get("/api/jobs").json()
     assert listed[0]["state"] == "stopped"
     assert listed[0]["problem_id"] == "000000000002"
+    assert listed[0]["part"] is None
 
     output = client.get(f"/api/jobs/{job_id}/output").json()["text"]
     assert "experiment experiment.yaml" in output
@@ -252,6 +257,72 @@ def test_job_lifecycle(
 
     jobs = client.get("/api/jobs").json()
     assert [item["id"] for item in jobs] == [job_id]
+
+
+def test_job_problem_of_parts(
+    pathfinder_home: Path, client: TestClient, project_dir: Path
+) -> None:
+    """
+    段に分けた問題の段ごとの学習のジョブに, 問題の識別子と段の名前が付く
+    ことを確かめる関数
+
+    段を選ばない要求では全ての段, 段を選んだ要求ではその段だけを引く
+
+    Parameters
+    ----------
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 段ごとに学習のプロジェクトを記録した 2 段の問題
+    places = [project_dir.parent / name for name in ("first", "second")]
+    for place in places:
+        shutil.copytree(project_dir, place)
+    name = ml_quest.find_example("scratch", "predict", "forecasting")
+    problem = ml_quest.add_part(ml_quest.example_problem(name), "判定")
+    for entry, place in zip(problem["ml"]["parts"], places, strict=True):
+        entry["project"] = {"path": str(place)}
+    ml_quest.save_problem(
+        problem, pathfinder_home / "problems" / "0123456789ab"
+    )
+    parts = [entry["id"] for entry in problem["ml"]["parts"]]
+
+    # 段ごとのプロジェクトで 1 つずつ学習 (すぐ終わるスクリプト)
+    job_ids = []
+    for place in places:
+        project_id = register(client, place)
+        created = client.post(
+            f"/api/projects/{project_id}/jobs", json={"script": "train.py"}
+        )
+        assert created.status_code == 201
+        job_ids.append(created.json()["id"])
+        wait_for(client, job_ids[-1], "status", "finished")
+
+    # 段を選ばない一覧と 1 件は, 全ての段のジョブに問題と段の名前
+    listed = {job["id"]: job for job in client.get("/api/jobs").json()}
+    for job_id, part in zip(job_ids, parts, strict=True):
+        assert listed[job_id]["problem_id"] == "0123456789ab"
+        assert listed[job_id]["part"] == part
+        job = client.get(f"/api/jobs/{job_id}").json()
+        assert (job["problem_id"], job["part"]) == ("0123456789ab", part)
+
+    # 段を選んだ要求は, その段のジョブだけに問題と段の名前
+    chosen = {
+        job["id"]: job for job in client.get(
+            "/api/jobs", headers={"x-ml-part": quote(parts[1])}
+        ).json()
+    }
+    assert chosen[job_ids[0]]["problem_id"] is None
+    assert chosen[job_ids[0]]["part"] is None
+    assert chosen[job_ids[1]]["problem_id"] == "0123456789ab"
+    assert chosen[job_ids[1]]["part"] == parts[1]
 
 
 def test_job_running_after_fit(
