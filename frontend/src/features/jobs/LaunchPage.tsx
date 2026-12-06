@@ -456,24 +456,26 @@ function LaunchForm({
     )
   }
 
+  // 環境が要れば, 中身を環境のジョブに預けてサーバーが起動する (画面を離れても始まる)
   const launch = () => {
-    if (formInvalid()) return
-    environment.withEnvironment(() =>
-      startWith(
-        () => create.mutateAsync(launchBody),
-        (job) => void navigate(`/jobs/${job.id}`),
-      ),
+    startWith(
+      () =>
+        environment.launch(() => create.mutateAsync(launchBody).then((job) => job.id), {
+          then_job: launchBody,
+        }),
+      (id) => void navigate(`/jobs/${id}`),
     )
   }
 
   // 選んだ候補を, 同じスクリプトと config で順に学習する
   const launchCandidates = () => {
-    if (formInvalid()) return
-    environment.withEnvironment(() =>
-      startWith(
-        () => createBatch.mutateAsync({ ...launchBody, specs: chosenSpecs }),
-        () => void navigate('/jobs'),
-      ),
+    const body = { ...launchBody, specs: chosenSpecs }
+    startWith(
+      () =>
+        environment.launch(() => createBatch.mutateAsync(body).then((batch) => batch.id), {
+          then_batch: body,
+        }),
+      () => void navigate('/jobs'),
     )
   }
   const activeBatch = batches.data?.find(

@@ -1576,11 +1576,19 @@ export interface components {
              * @default
              */
             output: string;
+            /** Then Kind */
+            then_kind?: ("job" | "batch") | null;
+            /** Then Id */
+            then_id?: string | null;
+            /** Then Error */
+            then_error?: string | null;
         };
         /** EnvironmentRequest */
         EnvironmentRequest: {
             /** Commands */
             commands: string[][];
+            then_job?: components["schemas"]["JobCreate"] | null;
+            then_batch?: components["schemas"]["BatchCreate"] | null;
         };
         /** Evaluation */
         Evaluation: {

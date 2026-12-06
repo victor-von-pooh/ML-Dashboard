@@ -1014,3 +1014,140 @@ def test_old_version_readiness(
     assert readiness["old_versions"] == {
         "rl": "gymnasium 0.29.1, 1.0 以上が必要です"
     }
+
+
+def linked_venv(project_dir: Path, uv: Optional[str]) -> list[str]:
+    """
+    ダッシュボードの Python (ML-Found が入っている) を呼ぶだけの .venv を
+    作るコマンドを返す関数 (ネットワークを使わずに, そろった環境を作る)
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    uv: Optional[str]
+        uv のパス (使わない)
+
+    Returns
+    ----------
+    command: list[str]
+        引数のリスト
+    """
+    script = (
+        "import pathlib, sys; "
+        "path = pathlib.Path(sys.argv[1]) / 'bin' / 'python'; "
+        "path.parent.mkdir(parents=True); "
+        "path.write_text('#!/bin/sh\\nexec \"' + sys.executable "
+        "+ '\" \"$@\"\\n'); path.chmod(0o755)"
+    )
+    command = [sys.executable, "-c", script, str(project_dir / ".venv")]
+
+    return command
+
+
+def wait_then(client: TestClient, project_id: str) -> dict[str, Any]:
+    """
+    環境のジョブの後の起動が済むまで待つ関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_id: str
+        プロジェクトの ID
+
+    Returns
+    ----------
+    job: dict[str, Any]
+        起動した ID か起動できなかった理由が入ったジョブ
+    """
+    deadline = time.monotonic() + 60
+    job: dict[str, Any] = {}
+    while time.monotonic() < deadline:
+        job = client.get(f"/api/projects/{project_id}/environment").json()
+        if job["then_id"] is not None or job["then_error"] is not None:
+            return job
+        if job["status"] in ("failed", "interrupted"):
+            return job
+        time.sleep(0.2)
+    raise AssertionError(f"環境のジョブの後の起動が済みません: {job}")
+
+
+def test_environment_then_launch(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    「学習を開始」から始めた環境のジョブが, 終わった後に画面を待たずに
+    預かった中身で学習を起動することを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    # ML-Found を読める .venv を作る環境のジョブ
+    monkeypatch.setattr(environment, "venv_command", linked_venv)
+    project_id = register(client, project_dir)
+    readiness = client.get(f"/api/projects/{project_id}/readiness").json()
+    assert readiness["environment_exists"] is False
+    url = f"/api/projects/{project_id}/environment"
+    started = client.post(url, json={
+        "commands": readiness["commands"],
+        "then_job": {"script": "train.py", "config_text": "{}\n"},
+    })
+    assert started.status_code == 201, started.text
+    assert started.json()["then_kind"] == "job"
+
+    # 終わると起動したジョブの ID を記録し, ジョブの一覧にも出る
+    job = wait_then(client, project_id)
+    assert job["status"] == "succeeded", job["output"]
+    assert job["then_error"] is None
+    jobs = client.get("/api/jobs").json()
+    assert [item["id"] for item in jobs] == [job["then_id"]]
+
+
+def test_environment_then_refused(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    環境のジョブの後にまだ足りないものがあれば起動せず, 理由を記録に残す
+    ことを確かめる関数. 学習と候補のまとまりを両方渡すと断る
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 中身の無い .venv では ML-Found が無いまま
+    project_id = register(client, project_dir)
+    readiness = client.get(f"/api/projects/{project_id}/readiness").json()
+    url = f"/api/projects/{project_id}/environment"
+    then = {"script": "train.py", "config_text": "{}\n"}
+    both = client.post(url, json={
+        "commands": readiness["commands"], "then_job": then,
+        "then_batch": {**then, "specs": ["models/a.yaml"]},
+    })
+    assert both.status_code == 422
+    started = client.post(url, json={
+        "commands": readiness["commands"], "then_job": then,
+    })
+    assert started.status_code == 201, started.text
+    job = wait_then(client, project_id)
+    assert job["status"] == "succeeded"
+    assert job["then_id"] is None
+    assert "まだ足りないもの" in job["then_error"]
+    assert client.get("/api/jobs").json() == []

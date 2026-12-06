@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 
-import type { EnvironmentJob, ProjectReadiness } from '../../api/client'
+import type { EnvironmentJob, EnvironmentThen, ProjectReadiness } from '../../api/client'
 import {
+  launchPending,
   useEnvironmentJob,
   useReadiness,
   useRecheckReadiness,
@@ -17,6 +18,10 @@ export type EnvironmentFirstState = {
   switchOnly: boolean
   /** この画面の「学習を開始」から環境を作っているか */
   ours: boolean
+  /** 最後の環境のジョブが, 終わった後に学習を始めるものか (画面を離れて戻ったときも分かる) */
+  launches: boolean
+  /** 環境ができて, サーバーが学習を始めている途中か */
+  pending: boolean
   /** 環境のジョブ (無ければ null) */
   job: EnvironmentJob | null
   /** 失敗の理由 (失敗していなければ null) */
@@ -39,8 +44,10 @@ export function needsEnvironment(readiness: ProjectReadiness): boolean {
  *
  * 入れる先がプロジェクトの .venv (ダッシュボードが作って管理する環境) のときだけ, 押した
  * 学習の開始の前に環境のジョブを挟む. 利用者が選んだ他の環境は書き換えない (今まで通り,
- * 学習の準備のカードで確かめてから入れる). 環境のジョブが終わったら準備を確かめ直し,
- * そろっていれば預かった開始の処理を呼ぶ. 失敗したら理由を返し, もう一度押すとやり直す
+ * 学習の準備のカードで確かめてから入れる). 押した時点の起動の中身は環境のジョブと一緒に
+ * サーバーに預け, ジョブが終わるとサーバーが準備を確かめ直して起動する (画面を離れても
+ * 学習が始まるように). 画面にいれば起動した ID を返す. 起動できなかった理由は環境のジョブの
+ * 記録に残るので, 戻ったときも出す. もう一度押すとやり直す
  */
 export function useEnvironmentFirst(projectId: string) {
   const readiness = useReadiness(projectId)
@@ -50,10 +57,12 @@ export function useEnvironmentFirst(projectId: string) {
   // この画面から始めたジョブの開始の時刻 (始める応答の前は空の文字. 始めていなければ null)
   const [startedAt, setStartedAt] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  // 環境ができた後に呼ぶ開始の処理 (押した時点の中身で起動するため, その時の処理を預かる)
-  const then = useRef<(() => void) | null>(null)
-  // 確かめ直しを始めたジョブ (同じジョブで 2 度始めないため)
-  const handled = useRef<string | null>(null)
+  // 押し直したので出さない, 前の環境のジョブの起動できなかった理由 (そのジョブの開始の時刻)
+  const [cleared, setCleared] = useState<string | null>(null)
+  // 起動した ID を待っている, 押した処理の受け口
+  const waiting = useRef<{ resolve: (id: string) => void; reject: (error: Error) => void } | null>(
+    null,
+  )
 
   const data = readiness.data
   const needed = data !== undefined && needsEnvironment(data)
@@ -62,67 +71,76 @@ export function useEnvironmentFirst(projectId: string) {
   // 始めたジョブの終わりだけを見る (始める応答の前に残る前のジョブの結果で進まないため)
   const ours = startedAt !== null && (startedAt === '' || current?.started_at === startedAt)
   const status = ours && startedAt !== '' ? current?.status : undefined
+  const thenError =
+    current?.then_error && current.started_at !== cleared ? current.then_error : null
   const failure =
     error ??
     (status === 'failed' || status === 'interrupted'
       ? '環境を作れませんでした. 下の出力で原因を確認してください'
-      : null)
+      : thenError !== null
+        ? `環境はできましたが, 学習を始められませんでした: ${thenError}`
+        : null)
+  const launchedId = ours && startedAt !== '' ? (current?.then_id ?? null) : null
 
-  const { mutate: recheckNow } = recheck
+  // 始めたジョブの結果 (起動した ID か失敗) を, 押した処理に返す
   useEffect(() => {
-    if (status !== 'succeeded' || startedAt === null || handled.current === startedAt) return
-    handled.current = startedAt
-    // 終わったら, 覚えた結果を使わずに準備を確かめ直してから始める
-    recheckNow(undefined, {
-      onSuccess: (result) => {
-        if (needsEnvironment(result)) {
-          setError('環境のジョブは終わりましたが, まだ足りないものがあります')
-          return
-        }
-        setStartedAt(null)
-        const run = then.current
-        then.current = null
-        run?.()
-      },
-      onError: (caught) => setError(`学習の準備を確認できませんでした: ${caught.message}`),
-    })
-  }, [status, startedAt, recheckNow])
-
-  /** 環境が必要なら作ってから, 不要ならすぐに `run` を呼ぶ */
-  const withEnvironment = (run: () => void) => {
-    if (!needed || data === undefined) {
-      run()
-      return
+    const pending = waiting.current
+    if (pending === null || !ours || startedAt === '') return
+    if (launchedId !== null) {
+      waiting.current = null
+      pending.resolve(launchedId)
+    } else if (failure !== null) {
+      waiting.current = null
+      pending.reject(new Error(failure))
     }
-    then.current = run
-    setError(null)
-    setStartedAt('')
-    start.mutate(data.commands, {
-      onSuccess: (created) => setStartedAt(created.started_at),
-      onError: (caught) => {
-        // 確かめた後に変わった場合は, 確かめ直して, 次に押したときに新しいコマンドで始める
-        then.current = null
-        setStartedAt(null)
-        setError(caught.message)
-        recheck.mutate()
-      },
+  }, [ours, startedAt, launchedId, failure])
+
+  /**
+   * 押した「学習を開始」を進める. 環境が要らなければ `direct` (起動して ID を返す) をすぐに呼ぶ.
+   * 要れば `then` を預けて環境のジョブを始め, サーバーが起動した ID を返す
+   */
+  const launch = (direct: () => Promise<string>, then: EnvironmentThen) => {
+    // 前の環境のジョブの起動できなかった理由は, 押し直したら出さない
+    if (current) setCleared(current.started_at)
+    if (!needed || data === undefined) return direct()
+    return new Promise<string>((resolve, reject) => {
+      waiting.current = { resolve, reject }
+      setError(null)
+      setStartedAt('')
+      start.mutate(
+        { commands: data.commands, then },
+        {
+          onSuccess: (created) => setStartedAt(created.started_at),
+          onError: (caught) => {
+            // 確かめた後に変わった場合は, 確かめ直して, 次に押したときに新しいコマンドで始める
+            waiting.current = null
+            setStartedAt(null)
+            setError(caught.message)
+            recheck.mutate()
+            reject(caught)
+          },
+        },
+      )
     })
   }
 
+  const pending = current !== null && launchPending(current)
   const running = current?.status === 'running' || (startedAt === '' && error === null)
   const state: EnvironmentFirstState = {
     needed,
     switchOnly: needed && data !== undefined && data.commands.length === 0,
     ours: startedAt !== null && failure === null,
+    launches: (current?.then_kind ?? null) !== null,
+    pending,
     job: current,
     failure,
   }
   return {
     state,
-    /** 環境のジョブが動いているか始めている途中か, 確かめ直している (開始のボタンを止める) */
-    busy: running || start.isPending || recheck.isPending,
+    /** 環境のジョブが動いているか始めている途中か, 学習を始めている途中 (開始のボタンを止める) */
+    busy: running || pending || start.isPending || recheck.isPending,
     /** 準備をまだ読んでいない (環境が必要かが分からないので, 開始を待つ) */
     loading: readiness.isPending,
-    withEnvironment,
+    launch,
   }
 }

@@ -73,6 +73,8 @@ export type ValidateResult = Schemas['ValidateResult']
 export type ConfigText = Schemas['ConfigText']
 export type RelaunchPlan = Schemas['RelaunchPlan']
 type JobCreate = Schemas['JobCreate']
+/** 環境のジョブが終わった後に起動するもの (学習か候補のまとまり) */
+export type EnvironmentThen = Pick<Schemas['EnvironmentRequest'], 'then_job' | 'then_batch'>
 
 // ML-Found の登録簿 (describe_optimizers と describe_schedulers の形)
 export type ParamSpec = Schemas['ParamSpec']
@@ -288,11 +290,12 @@ export function createApi(base: string, part: string | null = null) {
       ),
     getEnvironmentJob: (projectId: string) =>
       call<EnvironmentJob | null>(`${base}/projects/${encodeURIComponent(projectId)}/environment`),
-    // 利用者が確かめたコマンド (学習の準備の commands) で環境を作るか足りないものを入れる
-    startEnvironmentJob: (projectId: string, commands: string[][]) =>
+    // 利用者が確かめたコマンド (学習の準備の commands) で環境を作るか足りないものを入れる.
+    // then を渡すと, 終わった後にサーバーがその中身で学習を起動する (画面を離れても始まる)
+    startEnvironmentJob: (projectId: string, commands: string[][], then: EnvironmentThen = {}) =>
       call<EnvironmentJob>(`${base}/projects/${encodeURIComponent(projectId)}/environment`, {
         method: 'POST',
-        body: JSON.stringify({ commands }),
+        body: JSON.stringify({ commands, ...then }),
       }),
     listJobs: () => call<JobInfo[]>(`${base}/jobs`),
     getJob: (jobId: string) => call<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}`),
