@@ -3,7 +3,15 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { asStageKey, useStage, type StageKey } from '../lib/stage'
-import { useApi, type BatchInfo, type EstimateRequest, type JobInfo, type RunNote } from './client'
+import {
+  useApi,
+  type BatchInfo,
+  type EnvironmentJob,
+  type EnvironmentThen,
+  type EstimateRequest,
+  type JobInfo,
+  type RunNote,
+} from './client'
 
 export const keys = {
   projects: ['projects'] as const,
@@ -588,8 +596,12 @@ export function useEnvironmentJob(projectId: string) {
   const query = useQuery({
     queryKey: keys.environment(projectId),
     queryFn: () => api.getEnvironmentJob(projectId),
+    // 動いている間と, 終わった後の学習の起動を待つ間は読み直す
     refetchInterval: (current) =>
-      current.state.data?.status === 'running' ? LIVE_INTERVAL : false,
+      current.state.data?.status === 'running' ||
+      (current.state.data && launchPending(current.state.data))
+        ? LIVE_INTERVAL
+        : false,
   })
   const status = query.data?.status
   const previous = useRef(status)
@@ -609,13 +621,26 @@ export function useEnvironmentJob(projectId: string) {
   return query
 }
 
+/** 環境のジョブが成功し, 終わった後の学習の起動をサーバーがまだ済ませていないか */
+export function launchPending(job: EnvironmentJob): boolean {
+  return (
+    job.status === 'succeeded' &&
+    (job.then_kind ?? null) !== null &&
+    (job.then_id ?? null) === null &&
+    (job.then_error ?? null) === null
+  )
+}
+
 /** 確かめたコマンドで環境のジョブを始める (始めたら ML-Studio に進みを読み直してもらう) */
 export function useStartEnvironmentJob(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
   const { onProgressChange } = useStage()
   return useMutation({
-    mutationFn: (commands: string[][]) => api.startEnvironmentJob(projectId, commands),
+    mutationFn: (commands: string[][] | { commands: string[][]; then: EnvironmentThen }) =>
+      Array.isArray(commands)
+        ? api.startEnvironmentJob(projectId, commands)
+        : api.startEnvironmentJob(projectId, commands.commands, commands.then),
     // 読み込み中の古いジョブの応答が, 始めたジョブを上書きしないように止める
     onMutate: () => client.cancelQueries({ queryKey: keys.environment(projectId) }),
     onSuccess: (job) => {

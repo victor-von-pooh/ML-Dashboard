@@ -1,10 +1,17 @@
 from functools import partial
-from typing import Optional
+from typing import Literal, Optional
 
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from fastapi import APIRouter, FastAPI, HTTPException, Request
+from pydantic import BaseModel, model_validator
 
-from ml_dashboard.api.jobs import get_jobs, project_map
+from ml_dashboard.api.batches import BatchCreate, create_batch
+from ml_dashboard.api.jobs import (
+    JobCreate,
+    create_job,
+    describe,
+    get_jobs,
+    project_map,
+)
 from ml_dashboard.api.routes import NOT_FOUND, get_project
 from ml_dashboard.core.environment import EnvironmentJobs, check_readiness
 from ml_dashboard.core.models import EnvironmentJob, ProjectReadiness
@@ -21,6 +28,30 @@ CONFLICT: dict[int | str, dict[str, str]] = {
 class EnvironmentRequest(BaseModel):
     # 利用者が画面で確かめたコマンド (学習の準備の commands と同じもの)
     commands: list[list[str]]
+    # 終わった後に起動する学習か候補のまとまり (どちらか片方か, どちらも
+    # 無し). 「学習を開始」から環境を作るときに, 画面を離れても始めるため
+    then_job: Optional[JobCreate] = None
+    then_batch: Optional[BatchCreate] = None
+
+    @model_validator(mode="after")
+    def one_then(self) -> "EnvironmentRequest":
+        """
+        終わった後に起動するものが 1 つ以下かを確かめる関数
+
+        Returns
+        ----------
+        request: EnvironmentRequest
+            確かめた要求
+
+        Raises
+        ----------
+        ValueError
+            学習と候補のまとまりの両方を渡した場合
+        """
+        if self.then_job is not None and self.then_batch is not None:
+            raise ValueError("then_job と then_batch はどちらか片方だけ")
+
+        return self
 
 
 def get_environment_jobs(request: Request) -> EnvironmentJobs:
@@ -124,9 +155,20 @@ def start_environment_job(
     """
     # 学習が動いていないことは, 学習の起動と共有するロックの中で確かめる
     project = get_project(request, project_id)
+    then: Optional[
+        tuple[Literal["job", "batch"], JobCreate | BatchCreate]
+    ] = None
+    if body.then_job is not None:
+        then = ("job", body.then_job)
+    elif body.then_batch is not None:
+        then = ("batch", body.then_batch)
     try:
         job = get_environment_jobs(request).start(
-            project, body.commands, partial(training_running, request)
+            project, body.commands, partial(training_running, request),
+            None if then is None else (
+                then[0],
+                partial(launch_after, request.app, project.id, then[1])
+            )
         )
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
@@ -163,3 +205,76 @@ def training_running(request: Request, project_id: str) -> bool:
     )
 
     return running
+
+
+def needs_environment(readiness: ProjectReadiness) -> bool:
+    """
+    学習の前にまだ環境を作る必要があるかを返す関数 (画面の
+    needsEnvironment と同じ決め方)
+
+    Parameters
+    ----------
+    readiness: ProjectReadiness
+        学習の準備
+
+    Returns
+    ----------
+    needed: bool
+        入れる先がプロジェクトの .venv で, まだ無いか, ML-Found が無いか,
+        学習に使う Python を付け替えていない場合は True
+    """
+    needed = readiness.managed and (
+        not readiness.environment_exists or readiness.ml_found is False
+        or readiness.switch_python
+    )
+
+    return needed
+
+
+def launch_after(
+    app: FastAPI, project_id: str, body: JobCreate | BatchCreate
+) -> str:
+    """
+    環境のジョブが終わった後に, 準備を確かめ直して学習か候補のまとまりを
+    起動する関数 (環境のジョブのスレッドで動く)
+
+    Parameters
+    ----------
+    app: FastAPI
+        アプリ (起動の API と同じ状態を使う)
+    project_id: str
+        プロジェクトの ID
+    body: JobCreate | BatchCreate
+        学習の起動 (JobCreate) か候補のまとまり (BatchCreate) の中身
+
+    Returns
+    ----------
+    launched_id: str
+        起動したジョブかまとまりの ID
+
+    Raises
+    ----------
+    RuntimeError
+        起動できなかった場合 (文は画面に出す理由)
+    """
+    # 起動の API を, アプリだけを持つリクエストで呼ぶ (付け替えた Python
+    # を使うよう, プロジェクトは登録から読み直す)
+    request = Request({"type": "http", "app": app})
+    try:
+        project = get_project(request, project_id)
+        if needs_environment(check_readiness(project, refresh=True)):
+            raise RuntimeError(
+                "環境のジョブは終わりましたが, まだ足りないものがあります"
+            )
+        if isinstance(body, JobCreate):
+            launched_id = create_job(request, project_id, body).id
+        else:
+            launched_id = create_batch(request, project_id, body).id
+    except HTTPException as error:
+        raise RuntimeError(str(error.detail)) from error
+    except RuntimeError:
+        raise
+    except Exception as error:
+        raise RuntimeError(describe(error)) from error
+
+    return launched_id

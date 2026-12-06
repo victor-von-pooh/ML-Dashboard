@@ -691,14 +691,22 @@ describe('学習を開始の前に環境を作る', () => {
     job: null,
   })
 
-  /** 環境のジョブを `outcome` で終える API. 呼んだ順を `calls` に残す */
-  function stubEnvironment(outcome: () => 'succeeded' | 'failed') {
+  /**
+   * 環境のジョブを `outcome` で終える API. 成功するとサーバーが預かった学習を起動したものとし
+   * (起動した ID は j1), 呼んだ順を `calls` に, 預けた中身を `bodies` に残す. `last` は
+   * 最初に読んだときの最後の環境のジョブ (画面を離れて戻った場合)
+   */
+  function stubEnvironment(
+    outcome: () => 'succeeded' | 'failed',
+    last: Record<string, unknown> | null = null,
+  ) {
     const calls: string[] = []
+    const bodies: Record<string, unknown>[] = []
     let made = false
     let polls = 0
     const inner = stubApi('/api/train', async () => {
       calls.push('launch')
-      return Response.json({ id: 'j1', project_id: 'p1', status: 'running', run_id: null })
+      return Response.json({ id: 'j9', project_id: 'p1', status: 'running', run_id: null })
     })
     const job = (status: string) =>
       Response.json({
@@ -708,6 +716,9 @@ describe('学習を開始の前に環境を作る', () => {
         return_code: status === 'failed' ? 1 : status === 'succeeded' ? 0 : null,
         commands: [['uv', 'venv', '.venv']],
         output: status === 'failed' ? 'error: 取得できません' : '',
+        then_kind: 'job',
+        then_id: status === 'succeeded' ? 'j1' : null,
+        then_error: null,
       })
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input)
@@ -716,6 +727,7 @@ describe('学習を開始の前に環境を作る', () => {
       if (url === '/api/train/projects/p1/environment') {
         if (init?.method === 'POST') {
           calls.push('environment')
+          bodies.push(JSON.parse(String(init.body)) as Record<string, unknown>)
           polls = 0
           return job('running')
         }
@@ -725,15 +737,15 @@ describe('学習を開始の前に環境を作る', () => {
           if (result === 'succeeded') made = true
           return job(result)
         }
-        return Response.json(null)
+        return Response.json(last)
       }
       return inner(input, init)
     })
-    return calls
+    return { calls, bodies }
   }
 
   it('環境が無ければ作ってから学習を始める (押すのは「学習を開始」の 1 回)', async () => {
-    const calls = stubEnvironment(() => 'succeeded')
+    const { calls, bodies } = stubEnvironment(() => 'succeeded')
     renderStage('/train/projects/p1/launch')
     expect(
       await screen.findByText(/「学習を開始」を押すと,\s*環境を作ってから/),
@@ -744,12 +756,17 @@ describe('学習を開始の前に環境を作る', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/train/jobs/j1'), {
       timeout: 5000,
     })
-    expect(calls).toEqual(['environment', 'launch'])
+    // 学習はサーバーが環境のジョブの後に起動する (画面を離れても始まるように中身を預ける)
+    expect(calls).toEqual(['environment'])
+    expect(bodies[0]).toMatchObject({
+      commands: [['uv', 'venv', '.venv']],
+      then_job: { script: 'train.py' },
+    })
   })
 
   it('環境を作れなければ理由と出力を出して始めず, もう一度押すとやり直す', async () => {
     let first = true
-    const calls = stubEnvironment(() => {
+    const { calls } = stubEnvironment(() => {
       const result = first ? 'failed' : 'succeeded'
       first = false
       return result
@@ -776,7 +793,44 @@ describe('学習を開始の前に環境を作る', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/train/jobs/j1'), {
       timeout: 5000,
     })
-    expect(calls).toEqual(['environment', 'environment', 'launch'])
+    expect(calls).toEqual(['environment', 'environment'])
+  })
+
+  it('画面を離れている間に学習を始められなかったら, 戻ったときに理由を出す', async () => {
+    stubEnvironment(() => 'succeeded', {
+      project_id: 'p1',
+      status: 'succeeded',
+      started_at: '2026-12-01T09:00:00',
+      return_code: 0,
+      commands: [['uv', 'venv', '.venv']],
+      output: '',
+      then_kind: 'job',
+      then_id: null,
+      then_error: 'config にエラーがあります: trainer.epochs',
+    })
+    renderStage('/train/projects/p1/launch')
+    expect(
+      await screen.findByText(
+        '環境はできましたが, 学習を始められませんでした: config にエラーがあります: trainer.epochs',
+      ),
+    ).toBeInTheDocument()
+  })
+
+  it('画面を離れる前に始めた環境のジョブは, 終わると学習を始めることを出す', async () => {
+    stubEnvironment(() => 'succeeded', {
+      project_id: 'p1',
+      status: 'running',
+      started_at: '2026-12-01T09:00:00',
+      return_code: null,
+      commands: [['uv', 'venv', '.venv']],
+      output: '',
+      then_kind: 'job',
+      then_id: null,
+      then_error: null,
+    })
+    renderStage('/train/projects/p1/launch')
+    expect(await screen.findByText(/終わると学習を始めます/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '学習を開始' })).toBeDisabled()
   })
 })
 

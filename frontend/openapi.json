@@ -2651,6 +2651,43 @@
             "type": "string",
             "title": "Output",
             "default": ""
+          },
+          "then_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "job",
+                  "batch"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Then Kind"
+          },
+          "then_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Then Id"
+          },
+          "then_error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Then Error"
           }
         },
         "type": "object",
@@ -2672,6 +2709,26 @@
             },
             "type": "array",
             "title": "Commands"
+          },
+          "then_job": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "then_batch": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BatchCreate"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

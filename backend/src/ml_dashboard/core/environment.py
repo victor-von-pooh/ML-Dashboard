@@ -7,7 +7,7 @@ import tempfile
 import threading
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from omegaconf import OmegaConf
 
@@ -658,7 +658,10 @@ class EnvironmentJobs:
 
     def start(
         self, project: Project, commands: list[list[str]],
-        training: Optional[Callable[[str], bool]] = None
+        training: Optional[Callable[[str], bool]] = None,
+        then: Optional[
+            tuple[Literal["job", "batch"], Callable[[], str]]
+        ] = None
     ) -> EnvironmentJob:
         """
         確かめた結果のコマンドを, 別のスレッドで順に動かす関数
@@ -671,6 +674,9 @@ class EnvironmentJobs:
             利用者が確かめたコマンド (今の確認の結果と同じものだけ)
         training: Optional[Callable[[str], bool]] = None
             プロジェクトの ID から, 学習のジョブが動いているかを返す関数
+        then: Optional[tuple[str, Callable[[], str]]] = None
+            終わった後に起動するものの種類 (job か batch) と, 起動して ID を
+            返す関数 (成功したときだけ呼ぶ. 起動できなければ例外)
 
         Returns
         ----------
@@ -706,7 +712,8 @@ class EnvironmentJobs:
                 )
             job = EnvironmentJob(
                 project_id=project.id, status="running",
-                started_at=now_iso(), commands=commands
+                started_at=now_iso(), commands=commands,
+                then_kind=None if then is None else then[0]
             )
             with self.lock:
                 self.save(job)
@@ -714,7 +721,8 @@ class EnvironmentJobs:
                 thread = threading.Thread(
                     target=self.run,
                     args=(job, project, readiness.managed,
-                          readiness.target_python),
+                          readiness.target_python,
+                          None if then is None else then[1]),
                     daemon=True
                 )
                 self.threads[project.id] = thread
@@ -727,7 +735,7 @@ class EnvironmentJobs:
 
     def run(
         self, job: EnvironmentJob, project: Project, managed: bool,
-        python: str
+        python: str, then: Optional[Callable[[], str]] = None
     ) -> None:
         """
         コマンドを順に動かし, 出力をファイルに残す関数 (スレッドで動く)
@@ -742,6 +750,8 @@ class EnvironmentJobs:
             入れる先がプロジェクトの .venv か
         python: str
             入れる先の Python
+        then: Optional[Callable[[], str]] = None
+            成功した後に学習を起動して ID を返す関数 (無ければ起動しない)
 
         Returns
         ----------
@@ -772,6 +782,37 @@ class EnvironmentJobs:
             job.finished_at = now_iso()
             with self.lock:
                 self.save(job)
+                # 起動は環境のジョブが動いている間を断るので, 先に外す
+                if succeeded and then is not None:
+                    self.threads.pop(project.id, None)
+        if succeeded and then is not None:
+            self.start_then(job, then)
+
+    def start_then(
+        self, job: EnvironmentJob, then: Callable[[], str]
+    ) -> None:
+        """
+        成功した環境のジョブの後に学習を起動し, 結果を記録に書く関数
+
+        Parameters
+        ----------
+        job: EnvironmentJob
+            成功したジョブ
+        then: Callable[[], str]
+            学習を起動して ID を返す関数 (起動できなければ例外. 文は
+            例外の文)
+
+        Returns
+        ----------
+        None
+        """
+        # 起動できなかった理由は, 戻った利用者に画面で出す
+        try:
+            job.then_id = then()
+        except Exception as error:
+            job.then_error = str(error) or type(error).__name__
+        with self.lock:
+            self.save(job)
 
     def run_commands(
         self, job: EnvironmentJob, project: Project, path: Path

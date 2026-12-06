@@ -781,6 +781,13 @@ class EnvironmentJob(BaseModel):
     commands: list[list[str]] = []
     # 出力の末尾
     output: str = ""
+    # 終わった後に起動するもの (job は学習, batch は候補のまとまり. 無ければ
+    # None). 画面を離れても, 押した「学習を開始」を続けるため
+    then_kind: Optional[Literal["job", "batch"]] = None
+    # 終わった後に起動したジョブかまとまりの ID
+    then_id: Optional[str] = None
+    # 終わった後に起動できなかった理由
+    then_error: Optional[str] = None
 
 
 class ModelShapeCheck(BaseModel):
