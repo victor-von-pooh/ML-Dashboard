@@ -1,6 +1,6 @@
 import { Clock, FlaskConical, FolderKanban, Plus, Trash2, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, Navigate } from 'react-router'
 
 import type { ProjectInfo } from '../../api/client'
 import { useMoveProject, useProblemProject, useProjects, useRemoveProject } from '../../api/hooks'
@@ -130,6 +130,14 @@ export function ProjectsPage() {
     ? projects.data?.filter((item) => item.id === problem.data?.project_id)
     : projects.data
 
+  // 問題を選んでいる間は, 記録したプロジェクトを登録していれば, その画面へ移す (段階を開いたときの
+  // 行き先を 1 つにするため)
+  const own = problem.data?.project_id
+  if (problemId !== null && own) return <Navigate to={`/projects/${own}`} replace />
+  // 問題を読む間は一覧を出さない (一覧が一瞬出てから移らないように. 欄は残す. 欄を外すと, 付け
+  // 直した欄が問題を読み直して, 読む間と読めない間を繰り返すため)
+  const waiting = problemId !== null && problem.isPending
+
   return (
     <>
       <PageHeader
@@ -148,32 +156,36 @@ export function ProjectsPage() {
           onNarrow={(narrow) => setShowAll(!narrow)}
         />
       )}
-      <h2 className="mb-3 text-sm font-semibold">プロジェクト</h2>
-      {projects.isPending && <Spinner />}
-      {projects.error && <ErrorBox error={projects.error} live={false} />}
-      {projects.data?.length === 0 && (
-        <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
-          <p>
-            学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> があるもの)
-            を登録すると, その実験の一覧と学習曲線を見られます.
-          </p>
-          <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>
-            プロジェクトを登録
-          </Button>
-        </EmptyState>
-      )}
-      {narrowed && projects.data && projects.data.length > 0 && shown?.length === 0 && (
-        <p className="text-sm text-ink-3">
-          選んだ問題のプロジェクトはまだ登録していません. 上の「選んだ問題」の欄で登録します.
-          「全てのプロジェクトを出す」で登録したプロジェクトを見られます.
-        </p>
-      )}
-      {shown && shown.length > 0 && (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {shown.map((project) => (
-            <ProjectCard key={project.id} project={project} />
-          ))}
-        </div>
+      {!waiting && (
+        <>
+          <h2 className="mb-3 text-sm font-semibold">プロジェクト</h2>
+          {projects.isPending && <Spinner />}
+          {projects.error && <ErrorBox error={projects.error} live={false} />}
+          {projects.data?.length === 0 && (
+            <EmptyState icon={FolderKanban} title="プロジェクトがありません" level={3}>
+              <p>
+                学習のプロジェクトのフォルダ (<code>configs/default/train.yaml</code> があるもの)
+                を登録すると, その実験の一覧と学習曲線を見られます.
+              </p>
+              <Button variant="primary" icon={Plus} className="mt-4" onClick={() => setOpen(true)}>
+                プロジェクトを登録
+              </Button>
+            </EmptyState>
+          )}
+          {narrowed && projects.data && projects.data.length > 0 && shown?.length === 0 && (
+            <p className="text-sm text-ink-3">
+              選んだ問題のプロジェクトはまだ登録していません. 上の「選んだ問題」の欄で登録します.
+              「全てのプロジェクトを出す」で登録したプロジェクトを見られます.
+            </p>
+          )}
+          {shown && shown.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {shown.map((project) => (
+                <ProjectCard key={project.id} project={project} />
+              ))}
+            </div>
+          )}
+        </>
       )}
       {open && <AddProjectDialog onClose={() => setOpen(false)} />}
     </>

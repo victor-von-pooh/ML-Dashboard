@@ -350,44 +350,35 @@ describe('ルーターの見張り', () => {
 })
 
 describe('殻で選んだ問題', () => {
-  it('登録したプロジェクトを記録した問題なら, 開く先を出して一覧を絞る', async () => {
+  it('登録したプロジェクトを記録した問題なら, 段階の頭の画面からそのプロジェクトの画面へ移す', async () => {
     stubApi()
     const { onProjectChange } = renderStage('/train', { project: 'sales' })
-    expect(await screen.findByText('売上の予測')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /実験の一覧を開く/ })).toHaveAttribute(
-      'href',
-      '/train/projects/p1',
-    )
-    expect(screen.getByRole('link', { name: /学習を起動/ })).toHaveAttribute(
-      'href',
-      '/train/projects/p1/launch',
-    )
-    const main = screen.getByRole('main')
-    await waitFor(() => expect(within(main).queryByRole('link', { name: 'churn' })).toBeNull())
-    expect(within(main).getByRole('link', { name: 'sales' })).toBeInTheDocument()
-    // 絞りを外せる
-    fireEvent.click(screen.getByRole('button', { name: '全てのプロジェクトを出す' }))
-    expect(within(main).getByRole('link', { name: 'churn' })).toBeInTheDocument()
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p1'))
+    // サイドバーの「プロジェクト」(段階の頭) を開いても, 同じプロジェクトの画面に着く
+    fireEvent.click(screen.getAllByRole('link', { name: 'ジョブ' })[0]!)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/jobs'))
+    fireEvent.click(screen.getAllByRole('link', { name: 'プロジェクト' })[0]!)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p1'))
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
-  it('殻が選び直したら, 外した絞りをまた付ける', async () => {
-    // 選び直した先の問題は自動で登録せず, 欄に留める
+  it('記録したプロジェクトを登録できなければ欄と一覧を出し, 殻が選び直したら外した絞りをまた付ける', async () => {
+    // 自動の登録を失敗させ, 欄に留める
     stubApiWithoutAutoRegister()
-    const view = renderStage('/train', { project: 'sales' })
+    const view = renderStage('/train', { project: 'fresh' })
     fireEvent.click(await screen.findByRole('button', { name: '全てのプロジェクトを出す' }))
     const main = screen.getByRole('main')
     expect(within(main).getByRole('link', { name: 'churn' })).toBeInTheDocument()
+    view.rerender({ project: 'draft' })
+    await screen.findByText('書きかけの課題')
     view.rerender({ project: 'fresh' })
-    await screen.findByText('新しい課題')
-    view.rerender({ project: 'sales' })
     expect(
       await screen.findByRole('button', { name: '全てのプロジェクトを出す' }),
     ).toBeInTheDocument()
     expect(within(main).queryByRole('link', { name: 'churn' })).toBeNull()
   })
 
-  it('登録していなければ開いたときに 1 度だけ登録し, 進捗の次にすることの画面へ移る (ML-Studio には知らせない)', async () => {
+  it('登録していなければ開いたときに 1 度だけ登録し, 進捗の次にすることでなくプロジェクトの画面へ移る (ML-Studio には知らせない)', async () => {
     const inner = stubApi()
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).startsWith('/api/train/progress?')
@@ -401,7 +392,7 @@ describe('殻で選んだ問題', () => {
     )
     vi.stubGlobal('fetch', fetchMock)
     const { onProjectChange } = renderStage('/train', { project: 'fresh' })
-    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3/launch'))
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
     const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(posted.map(([input]) => String(input))).toEqual(['/api/train/problems/fresh/project'])
     expect(onProjectChange).not.toHaveBeenCalled()
@@ -415,12 +406,12 @@ describe('殻で選んだ問題', () => {
     expect(await within(main).findByRole('link', { name: 'churn' })).toBeInTheDocument()
     view.rerender({ project: 'missing' })
     expect(await screen.findByText('問題 missing が見つかりません')).toBeInTheDocument()
-    expect(within(main).getByRole('link', { name: 'churn' })).toBeInTheDocument()
+    expect(await within(main).findByRole('link', { name: 'churn' })).toBeInTheDocument()
   })
 
   it('書き出したプロジェクトを登録すると, その識別子を 1 度だけ殻に知らせる', async () => {
     stubApi()
-    const { onProjectChange } = renderStage('/train', { project: 'sales' })
+    const { onProjectChange } = renderStage('/train', { project: 'draft' })
     fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
     fireEvent.click(await screen.findByRole('button', { name: 'fresh を登録', hidden: true }))
     await waitFor(() => expect(onProjectChange).toHaveBeenCalledWith('fresh'))
@@ -947,7 +938,6 @@ describe('進みが変わったときの onProgressChange', () => {
     )
     expect(onProgressChange).not.toHaveBeenCalled()
     fail = false
-    // 進捗を読めなければ実験の一覧へ移る
     fireEvent.click(within(card).getByRole('button', { name: '登録して開く' }))
     await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
     expect(onProgressChange).toHaveBeenCalledTimes(1)

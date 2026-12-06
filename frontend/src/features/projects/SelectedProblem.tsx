@@ -1,6 +1,6 @@
-import { ClipboardList, FlaskConical, ListFilter, Play, Plus, TriangleAlert } from 'lucide-react'
+import { ClipboardList, ListFilter, Plus, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { useNavigate } from 'react-router'
 
 import { ApiError } from '../../api/client'
 import { useBlockedBack, useProblemProject, useRegisterProblemProject } from '../../api/hooks'
@@ -8,15 +8,11 @@ import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { useShortPath, useShortPathsIn } from '../../lib/useShortPath'
 
-// リンクをボタンと同じ見た目にする
-const linkClass =
-  'inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium hover:bg-surface-2'
-
 /**
- * ML-Studio で選んだ問題の欄. 記録したプロジェクトを登録していれば開く先を出す. 登録して
- * いなければ, 開いたときに自動で登録し, 次にすることの画面 (起動の画面など) へ移る. 登録できな
- * ければ理由と「登録して開く」(やり直し) を, 開けなければ理由を出す. 一覧の絞りを切り替える
- * ボタンも置く
+ * ML-Studio で選んだ問題の欄. 記録したプロジェクトを登録していなければ, 開いたときに自動で
+ * 登録し, そのプロジェクトの画面へ移る (登録済みなら, 段階の頭の画面が欄を出さずに移す). 登録
+ * できなければ理由と「登録して開く」(やり直し) を, 開けなければ理由を出す. 一覧の絞りを切り
+ * 替えるボタンも置く
  */
 export function SelectedProblem({
   problemId,
@@ -44,7 +40,7 @@ export function SelectedProblem({
   // 保存場所に無い識別子 (ML-Studio での選択が古いなど) は, エラーの箱でなく文で出す
   const missing = problem.error instanceof ApiError && problem.error.status === 404
 
-  // 登録したら, 進捗の次にすること (起動の画面など) へ移る. 読めなければ実験の一覧へ
+  // 登録したら, そのプロジェクトの画面へ移る (段階を開いたときの行き先を 1 つにするため)
   const { mutate } = add
   // 今の問題 (応答の前に ML-Studio が選び直したら, 前の問題の行き先へ移らないため)
   const latest = useRef(problemId)
@@ -54,8 +50,9 @@ export function SelectedProblem({
   const register = useCallback(
     () =>
       mutate(problemId, {
-        onSuccess: ({ project, next }) => {
-          if (latest.current === problemId) void navigate(next ?? `/projects/${project.id}`)
+        onSuccess: (project) => {
+          if (latest.current === problemId)
+            void navigate(`/projects/${project.id}`, { replace: true })
         },
       }),
     [mutate, problemId, navigate],
@@ -126,18 +123,6 @@ export function SelectedProblem({
               <Button variant="primary" onClick={() => onStageChange('problem')}>
                 {STAGE_NAMES.problem}の段階へ
               </Button>
-            )}
-            {data.project_id && (
-              <div className="flex flex-wrap gap-2">
-                <Link to={`/projects/${data.project_id}`} className={linkClass}>
-                  <FlaskConical className="size-4" aria-hidden />
-                  実験の一覧を開く
-                </Link>
-                <Link to={`/projects/${data.project_id}/launch`} className={linkClass}>
-                  <Play className="size-4" aria-hidden />
-                  学習を起動
-                </Link>
-              </div>
             )}
             {pending && add.isPending && <Spinner label="学習のプロジェクトを登録しています" />}
             {pending && !add.isPending && (
