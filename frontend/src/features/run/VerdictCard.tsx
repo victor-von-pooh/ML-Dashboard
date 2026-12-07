@@ -52,7 +52,7 @@ export function VerdictCard({
       {verdict.chance && (
         <p className="mt-1 text-xs text-ink-2">
           {verdict.chance}
-          {verdict.level === 'unclear' && '. 良いとも悪いとも言えません'}
+          {verdict.level === 'unclear' && '良いとも悪いとも言えません。'}
         </p>
       )}
       {verdict.reason && <p className="mt-1.5 text-sm text-ink-2">{verdict.reason}</p>}
