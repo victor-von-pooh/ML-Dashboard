@@ -29,6 +29,13 @@ TITLES: dict[VerdictLevel, str] = {
     "unknown": "判定できません",
 }
 
+# 別のデータで数えた相手の文と, 回帰で負けたときの見出し
+REPORTED_NOTE = "今のやり方の値は別のデータで数えたので、目安です。"
+REPORTED_CHANCE = (
+    "別のデータで数えた値との比べなので、偶然で起きる見込みは求めていません"
+)
+REPORTED_BAD_TITLE = "比べる相手を下回りました"
+
 # 判定できない理由
 NOT_RECORDED = (
     "この実験は判定に使う数 (評価の行の数と, いつも一番多い答えか平均を"
@@ -301,7 +308,7 @@ def answer_text(answer: Any) -> Optional[str]:
 
 def judge_classification(
     n: int, k: int, k0: int, split: str, answer: Optional[str] = None,
-    name: Optional[str] = None
+    name: Optional[str] = None, rate: Optional[float] = None
 ) -> Verdict:
     """
     分類の正解率を, いつも一番多い答えを返す場合と比べて判定する関数
@@ -321,12 +328,15 @@ def judge_classification(
     name: Optional[str] = None
         比べる相手の名前 (「今のやり方 (前の日と同じ)」のような, 「は」
         「より」の前に置く名詞の句. 無ければ一番多い答えの文)
+    rate: Optional[float] = None
+        別のデータで数えた相手の正解率 (0 以上 1 以下. 与えれば k0 の
+        代わりに使い, 文に目安であることを足す)
 
     Returns
     ----------
     verdict: Verdict
-        二項分布 B(n, k0 / n) で k を比べた判定. n が 0 か MAX_ROWS を
-        超えれば判定できない
+        二項分布 B(n, k0 / n) (rate を与えれば B(n, rate)) で k を比べた
+        判定. n が 0 か MAX_ROWS を超えれば判定できない
     """
     # 行の無い評価と, 行の多すぎる評価の除外
     if n <= 0:
@@ -335,31 +345,33 @@ def judge_classification(
         return unknown(TOO_LARGE)
 
     # 相手の正解率 p0 に対する当たりの数の片側の確率
-    p0 = k0 / n
+    p0 = k0 / n if rate is None else rate
     upper, lower = binomial_tails(k, n, p0)
     level = level_of(upper, lower)
-    p_value = upper if k >= k0 else lower
+    p_value = upper if k >= n * p0 else lower
 
     # 数を入れた 1 文
     where = f"{SPLIT_LABELS[split]}の {n:,} 行で正解率 {k / n:.1%} ({k}/{n})。"
-    rate = f"{p0:.1%}"
+    shown = f"{p0:.1%}"
     if answer is not None:
         always = f"いつも「{answer}」と答える"
     else:
         always = "いつも一番多い答えを返す"
     if name is not None:
         if level == "good":
-            text = f"{where}{name} ({rate}) を上回りました。"
+            text = f"{where}{name} ({shown}) を上回りました。"
         elif level == "bad":
-            text = f"{where}{name}でも {rate} 当たります。"
+            text = f"{where}{name}でも {shown} 当たります。"
         else:
-            text = f"{where}{name}は {rate} です。"
+            text = f"{where}{name}は {shown} です。"
     elif level == "good":
-        text = f"{where}{always}場合 ({rate}) を上回りました。"
+        text = f"{where}{always}場合 ({shown}) を上回りました。"
     elif level == "bad":
-        text = f"{where}{always}だけで {rate} 当たります。"
+        text = f"{where}{always}だけで {shown} 当たります。"
     else:
-        text = f"{where}{always}場合は {rate} です。"
+        text = f"{where}{always}場合は {shown} です。"
+    if rate is not None:
+        text += REPORTED_NOTE
     verdict = judged(level, text, p_value, split, n)
 
     return verdict
@@ -422,6 +434,88 @@ def judge_regression(
     return verdict
 
 
+def judge_reported_error(
+    n: int, error: float, trivial_error: float, split: str,
+    name: Optional[str] = None, error_name: Optional[str] = None
+) -> Verdict:
+    """
+    回帰のモデルの誤差を, 別のデータで数えた相手の誤差と比べて判定する
+    関数
+
+    同じ行で比べる数が無いので確率は求めず, 誤差の大小だけで決める
+
+    Parameters
+    ----------
+    n: int
+        評価の行の数
+    error: float
+        モデルの誤差 (0 以上. 小さいほど良い)
+    trivial_error: float
+        別のデータで数えた相手の誤差 (0 以上)
+    split: str
+        使った分割 (test か valid)
+    name: Optional[str] = None
+        比べる相手の名前 (「より」の前に置く名詞の句. 無ければ「今のやり方」)
+    error_name: Optional[str] = None
+        誤差の指標の画面の名前 (無ければ「誤差」)
+
+    Returns
+    ----------
+    verdict: Verdict
+        モデルの誤差が相手以上なら bad, 小さければ good. p_value は None.
+        n が 0 か MAX_ROWS を超えれば判定できない
+    """
+    # 行の無い評価と, 行の多すぎる評価の除外
+    if n <= 0:
+        return unknown(NO_ROWS)
+    if n > MAX_ROWS:
+        return unknown(TOO_LARGE)
+
+    # 誤差の大小と, 数を入れた文
+    level: VerdictLevel = "bad" if error >= trivial_error else "good"
+    label = error_name or "誤差"
+    rival = name or "今のやり方"
+    side = "なっていません" if level == "bad" else "なりました"
+    text = (
+        f"{SPLIT_LABELS[split]}の {n:,} 行で{label} {error:.4g}。"
+        f"{rival} ({trivial_error:.4g}) より小さく{side}。{REPORTED_NOTE}"
+    )
+    title = REPORTED_BAD_TITLE if level == "bad" else TITLES[level]
+    verdict = Verdict(
+        level=level, title=title, text=text, chance=REPORTED_CHANCE,
+        split=split, rows=n
+    )
+
+    return verdict
+
+
+def number_of(row: dict[str, Any], column: str) -> Optional[float]:
+    """
+    評価の行から 0 以上の有限の数を取り出す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        評価の 1 行
+    column: str
+        列の名前
+
+    Returns
+    ----------
+    number: Optional[float]
+        0 以上の有限の数. 他 (真偽値, 負, nan, 無い) は None
+    """
+    # 有限の 0 以上の数だけ (真偽値は除外)
+    value = row.get(column)
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+    if not math.isfinite(number) or number < 0:
+        return None
+
+    return number
+
+
 def count_of(row: dict[str, Any], column: str) -> Optional[int]:
     """
     評価の行から 0 以上の整数の数を取り出す関数
@@ -461,8 +555,9 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
     Parameters
     ----------
     row: dict[str, Any]
-        評価の 1 行 (rows と, 分類は correct と trivial_correct, 回帰は
-        better_rows と worse_rows. 任意で相手の名前 trivial_name)
+        評価の 1 行 (rows と, 分類は correct と trivial_correct か
+        trivial_rate, 回帰は better_rows と worse_rows か error と
+        trivial_error. 任意で相手の名前 trivial_name)
     split: str
         使った分割 (test か valid)
 
@@ -480,6 +575,14 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
     if n is None:
         return unknown(BAD_SHAPE)
 
+    # 分類で, 相手の正解率を別のデータで数えた値
+    if "trivial_rate" in row:
+        k = count_of(row, "correct")
+        rate = number_of(row, "trivial_rate")
+        if k is None or rate is None or k > n or rate > 1:
+            return unknown(BAD_SHAPE)
+        return judge_classification(n, k, 0, split, answer, name, rate)
+
     # 分類 (当たりの数)
     if "correct" in row or "trivial_correct" in row:
         k = count_of(row, "correct")
@@ -487,6 +590,18 @@ def verdict_from_row(row: dict[str, Any], split: str) -> Verdict:
         if k is None or k0 is None or k > n or k0 > n:
             return unknown(BAD_SHAPE)
         return judge_classification(n, k, k0, split, answer, name)
+
+    # 回帰で, 相手の誤差を別のデータで数えた値
+    if "trivial_error" in row:
+        error = number_of(row, "error")
+        trivial_error = number_of(row, "trivial_error")
+        raw_label = row.get("error_name")
+        label = raw_label.strip() if isinstance(raw_label, str) else None
+        if error is None or trivial_error is None:
+            return unknown(BAD_SHAPE)
+        return judge_reported_error(
+            n, error, trivial_error, split, name, label or None
+        )
 
     # 回帰 (誤差の小さい行と大きい行の数)
     better = count_of(row, "better_rows")
@@ -547,7 +662,16 @@ def upper_of(row: dict[str, Any]) -> float:
         手強い相手)
     """
     n = count_of(row, "rows") or 0
-    if "correct" in row or "trivial_correct" in row:
+    if "trivial_rate" in row:
+        k = count_of(row, "correct") or 0
+        rate = number_of(row, "trivial_rate") or 0.0
+        upper, _ = binomial_tails(k, n, rate)
+    elif "trivial_error" in row:
+        # 確率を求めないので, 負けていれば最も手強く, 勝っていれば最も易しい
+        error = number_of(row, "error") or 0.0
+        rival = number_of(row, "trivial_error") or 0.0
+        upper = 1.0 if error >= rival else 0.0
+    elif "correct" in row or "trivial_correct" in row:
         k = count_of(row, "correct") or 0
         k0 = count_of(row, "trivial_correct") or 0
         upper, _ = binomial_tails(k, n, k0 / n)
