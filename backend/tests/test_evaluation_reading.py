@@ -106,7 +106,7 @@ def test_same_rules_as_ml_found(tmp_path: Path) -> None:
 def test_max_evaluation_bytes_matches_ml_found() -> None:
     """
     ML-Quest の読む大きさの上限が ML-Found の値と同じことを確かめる関数
-    (ML-Quest は ML-Found に依存しないので値を写して持つ)
+    (ML-Quest は ML-Found に依存しないので, 同じ値を持つ)
 
     Parameters
     ----------

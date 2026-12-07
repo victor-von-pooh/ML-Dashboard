@@ -1566,9 +1566,9 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
 
 def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
     """
-    評価から判定し, 思わないエラーでは判定できないにする関数
+    評価から判定し, 予期しないエラーでは判定できないにする関数
 
-    判定は補助の情報なので, どんなエラーでも実験の画面と進みの応答を止めず,
+    判定は補助の情報なので, どんなエラーでも実験の画面と進捗の応答を止めず,
     警告のログだけに残す
 
     Parameters
@@ -1783,7 +1783,7 @@ def read_verdict(run_dir: Path) -> Verdict:
     結果の良し悪しを判定する関数
 
     読み方と判定は ml_quest.verdict_files の read_verdict が行う. 判定は補助の
-    情報なので, 思わないエラーでも実験の画面と進みの応答を止めず, 警告の
+    情報なので, 予期しないエラーでも実験の画面と進捗の応答を止めず, 警告の
     ログだけに残す
 
     Parameters
