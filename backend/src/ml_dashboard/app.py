@@ -101,7 +101,7 @@ async def check_origin(
     if request.method in UNSAFE_METHODS and origin is not None:
         if urlsplit(origin).netloc != request.headers.get("host"):
             response: Response = JSONResponse(
-                {"detail": "別のサイトからの操作は受け付けません"},
+                {"detail": "別のサイトからの操作は受け付けません。"},
                 status_code=403
             )
             return response
@@ -143,7 +143,7 @@ async def check_token(
             response: Response = JSONResponse(
                 {
                     "detail": "起動したときに表示された URL "
-                    f"({AUTH_PATH}?token=...) を開いてください"
+                    f"({AUTH_PATH}?token=...) を開いてください。"
                 },
                 status_code=401
             )
@@ -309,7 +309,7 @@ def serve_index(request: Request, path: str) -> FileResponse:
     """
     # 存在しない API は画面ではなく 404 として返却
     if path == "api" or path.startswith("api/"):
-        raise HTTPException(404, f"API の経路 /{path} が見つかりません")
+        raise HTTPException(404, f"API の経路 /{path} が見つかりません。")
 
     static_dir: Path = request.app.state.static_dir
     target = static_file(static_dir, path)
@@ -370,7 +370,7 @@ def authenticate(request: Request, token: str = "") -> Response:
     """
     if not same_token(token, request.app.state.token):
         response: Response = JSONResponse(
-            {"detail": "トークンが違います"}, status_code=401
+            {"detail": "トークンが違います。"}, status_code=401
         )
         return response
 

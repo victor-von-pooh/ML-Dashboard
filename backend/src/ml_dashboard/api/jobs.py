@@ -397,7 +397,7 @@ def resolve_config(project: Project, relative: str) -> Path:
     # 一覧にある experiment の config だけを受け付け
     if relative not in list_experiment_configs(Path(project.path)):
         raise HTTPException(
-            404, f"experiment の config {relative} が見つかりません"
+            404, f"experiment の config {relative} が見つかりません。"
         )
     path = Path(project.path) / relative
 
@@ -575,7 +575,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
             )
     notes = [
         f"{cfg.scheduler.name} の {name} は学習を始めるときに"
-        f" {sources.get(name, name)} にします"
+        f" {sources.get(name, name)} にします。"
         for name in missing
     ]
 
@@ -583,7 +583,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
     if ratio is not None and warmup is None:
         notes.append(
             f"warmup の回数は学習を始めるときに {total} の "
-            f"{ratio} 倍 (四捨五入) にします"
+            f"{ratio} 倍 (四捨五入) にします。"
         )
 
     return notes
@@ -1178,7 +1178,7 @@ def check_output_dir(loaded: object) -> None:
     ):
         raise ValueError(
             "画面から起動する学習では experiment.output_dir を変えられません "
-            "(プロジェクトの実験の一覧に表示できないため)"
+            "(プロジェクトの実験の一覧に表示できないため)。"
         )
 
 
@@ -1239,14 +1239,14 @@ def validate_text(
         default との差分
     """
     if len(text.encode()) > MAX_CONFIG_BYTES:
-        raise ValueError("config が大きすぎます")
+        raise ValueError("config が大きすぎます。")
 
     # 「項目: 値」の形でない場合は, ML-Found の長いエラーの前に分かりやすく通知
     loaded: object = OmegaConf.create(text) if text.strip() else {}
     if not isinstance(loaded, (dict, DictConfig)):
         raise ValueError(
             "experiment の config は「項目: 値」の形 (YAML の辞書) で"
-            "書いてください"
+            "書いてください。"
         )
 
     check_output_dir(loaded)
@@ -1471,7 +1471,7 @@ def create_job(
     project = get_project(request, project_id)
     if request.app.state.environments.running(project.id):
         raise HTTPException(
-            409, "学習の準備で環境に入れている間は学習を起動できません"
+            409, "学習の準備で環境に入れている間は学習を起動できません。"
         )
     if limit_reached(request.app):
         raise limit_error(request.app)
@@ -1536,7 +1536,7 @@ def create_job(
                 jobs.discard(job_id)
                 raise HTTPException(
                     409,
-                    "学習の準備で環境に入れている間は学習を起動できません"
+                    "学習の準備で環境に入れている間は学習を起動できません。"
                 )
             if limit_reached(request.app):
                 jobs.discard(job_id)
@@ -1626,7 +1626,7 @@ def load_job(request: Request, job_id: str) -> tuple[Job, Optional[Project]]:
     projects = project_map(request)
     job = get_jobs(request).get(job_id, projects)
     if job is None:
-        raise HTTPException(404, f"ジョブ {job_id} が見つかりません")
+        raise HTTPException(404, f"ジョブ {job_id} が見つかりません。")
     project = projects.get(job.project_id)
 
     return job, project
@@ -1682,7 +1682,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     job, project = load_job(request, job_id)
     if project is None:
         raise HTTPException(
-            404, f"プロジェクト {job.project_id} が見つかりません"
+            404, f"プロジェクト {job.project_id} が見つかりません。"
         )
     # 終わったジョブだけを起動. 動いているジョブ (終了処理中と, 状態の
     # 分からないものも含む) と同じ設定で, 学習を 2 つ動かさないため
@@ -1816,7 +1816,7 @@ def apply_overrides(text: str, overrides: list[str]) -> str:
     loaded = OmegaConf.create(text) if text.strip() else OmegaConf.create({})
     if not isinstance(loaded, DictConfig):
         raise ValueError(
-            "experiment の config が「項目: 値」の形ではありません"
+            "experiment の config が「項目: 値」の形ではありません。"
         )
     override = parse_overrides(overrides)
     for section in params_sections(OmegaConf.merge(loaded, override)):
@@ -1923,7 +1923,7 @@ def plan_model_spec(
                 note=(
                     f"モデルの定義はこの実験にコピーした定義 ({path}) を"
                     "使います (config の model.spec を書き換えました。今の"
-                    f"プロジェクトの {current_text} とは違うことがあります)"
+                    f"プロジェクトの {current_text} とは違うことがあります)。"
                 )
             )
 
@@ -1971,23 +1971,23 @@ def plan_relaunch(
     source = read_source(run_dir)
     if source is None:
         return RelaunchPlan(
-            reason="起動のしかた (source.yaml) が記録されていない実験です"
+            reason="起動のしかた (source.yaml) が記録されていない実験です。"
         )
     if source.script is None:
         return RelaunchPlan(
             reason="実行したスクリプトが記録されていません (ノートブックや "
-            "python -c で流した実験など)"
+            "python -c で流した実験など)。"
         )
     if source.script not in list_scripts(project_dir):
         return RelaunchPlan(
             reason=f"学習のスクリプト {source.script} がプロジェクトの学習の"
-            "スクリプト (train で始まる Python のファイル) にありません"
+            "スクリプト (train で始まる Python のファイル) にありません。"
         )
     if source.experiment is None or source.default is None:
         return RelaunchPlan(
             script=source.script,
             reason="config の読み込み方が記録されていません (load_config "
-            "などを使わずに作った config の実験)"
+            "などを使わずに作った config の実験)。"
         )
 
     # experiment の config の今の中身に, 上書きを重ねた中身
@@ -2002,7 +2002,7 @@ def plan_relaunch(
             text = apply_overrides(text, source.overrides)
             notes.append(
                 f"上書き ({' '.join(source.overrides)}) を experiment の "
-                "config に重ねました (元の YAML のコメントは消えます)"
+                "config に重ねました (元の YAML のコメントは消えます)。"
             )
         # 実験に写したモデルの定義が使えれば, model.spec をその場所に変更
         spec_plan = plan_model_spec(project_dir, run_dir, source, text)
@@ -2029,13 +2029,13 @@ def plan_relaunch(
         if newer_than(project_dir / source.default, reference):
             notes.append(
                 f"default の config ({source.default}) はこの実験の後に"
-                "書き換えられています"
+                "書き換えられています。"
             )
     else:
         notes.append(
             f"実験が元にした default の config ({source.default}) が "
             "configs/default に無いので、起動の前の確認は"
-            "スクリプトから選んだ default で行います"
+            "スクリプトから選んだ default で行います。"
         )
     plan = RelaunchPlan(
         script=source.script, default_config=default_config,
@@ -2108,7 +2108,7 @@ def stop_job(request: Request, job_id: str, body: StopRequest) -> JobInfo:
     except JobSignalError as error:
         raise HTTPException(409, str(error)) from error
     if job is None:
-        raise HTTPException(404, f"ジョブ {job_id} が見つかりません")
+        raise HTTPException(404, f"ジョブ {job_id} が見つかりません。")
     info = to_job_info(
         get_jobs(request), job, projects.get(job.project_id),
         problem_ids_of(request)

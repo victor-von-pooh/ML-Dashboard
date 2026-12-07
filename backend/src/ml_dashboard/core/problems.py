@@ -311,14 +311,14 @@ def unrecorded_problem(path: Path) -> tuple[str, str]:
         reason = f"{path} を読めません: {error}"
         return name, reason
     if not isinstance(problem, dict):
-        reason = f"{path} は問題のファイルの形ではありません"
+        reason = f"{path} は問題のファイルの形ではありません。"
         return name, reason
     title = problem.get("name")
     if isinstance(title, str) and title:
         name = title
     version = problem.get("format_version")
     if not isinstance(version, int) or isinstance(version, bool):
-        reason = f"{path} は問題のファイルの形ではありません"
+        reason = f"{path} は問題のファイルの形ではありません。"
         return name, reason
     reason = (
         "学習のプロジェクトの記録がありません。問題の設定の段階で"
@@ -390,7 +390,7 @@ def problem_project(
             reason=(
                 f"記録したプロジェクト {place} が無いか、学習のプロジェクト "
                 "(configs/default/train.yaml があるもの) では"
-                "ありません"
+                "ありません。"
             )
         )
         return result
@@ -510,7 +510,7 @@ def training_of(path: Path) -> ProblemTraining:
     if monitor is None:
         reason = (
             "学習しない (既製のモデルをそのまま使う) 問題なので、"
-            "監視する指標がありません"
+            "監視する指標がありません。"
         )
         training = ProblemTraining(
             problem=title, problem_path=str(path), project_path=project_path,

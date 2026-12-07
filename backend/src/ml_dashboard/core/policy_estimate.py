@@ -165,7 +165,7 @@ def trajectory_path(run_dir: Path, name: str) -> Path:
     if not EVALUATION_NAME.fullmatch(name) or not (
         is_plain_dir(folder) and is_plain_file(path)
     ):
-        raise RunNotFoundError(f"軌跡の表 {name} が見つかりません")
+        raise RunNotFoundError(f"軌跡の表 {name} が見つかりません。")
 
     return path
 
@@ -200,7 +200,7 @@ def estimate_trajectory(
     # 値の確認と表の場所
     if not (0.0 <= epsilon <= 1.0 and 0.0 <= gamma <= 1.0):
         raise PolicyEstimateError(
-            "epsilon と gamma は 0 以上 1 以下にしてください"
+            "epsilon と gamma は 0 以上 1 以下にしてください。"
         )
     path = trajectory_path(run_dir, name)
     try:
@@ -215,7 +215,7 @@ def estimate_trajectory(
     # 確率の列の無い表, Discrete でない行動, 説明の無い表は断る
     info = read_trajectory_info(path.parent, name)
     if info.reason is not None or info.action_space is None:
-        raise PolicyEstimateError(info.reason or "行動の空間が分かりません")
+        raise PolicyEstimateError(info.reason or "行動の空間が分かりません。")
     n = int(info.action_space["n"])
     start = int(info.action_space["start"])
 

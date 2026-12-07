@@ -215,10 +215,10 @@ def list_model_specs(project_dir: Path) -> ModelSpecList:
     folder = project_dir / MODELS_DIR
     if folder.is_symlink():
         return ModelSpecList(
-            notice="models/ がシンボリックリンクなので、定義を選べません"
+            notice="models/ がシンボリックリンクなので、定義を選べません。"
         )
     if not folder.is_dir():
-        return ModelSpecList(notice="models/ がありません")
+        return ModelSpecList(notice="models/ がありません。")
 
     # 候補にできるファイルだけ中身を読んでハッシュを求める
     specs: list[ModelSpecInfo] = []

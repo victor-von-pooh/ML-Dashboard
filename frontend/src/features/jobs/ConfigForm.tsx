@@ -212,7 +212,7 @@ export function ParamField({
     }
     const parsed = parseInput(spec.kind, text)
     if (parsed === undefined && text.trim() !== '') {
-      setError(`${spec.kind === 'list' ? '[1, 2] のような配列' : '値'}として読めません`)
+      setError(`${spec.kind === 'list' ? '[1, 2] のような配列' : '値'}として読めません。`)
       return
     }
     const rangeError = checkParamValue(spec, parsed)

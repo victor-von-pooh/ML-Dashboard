@@ -11,6 +11,6 @@ export const ThemeContext = createContext<ThemeValue | null>(null)
 
 export function useTheme(): ThemeValue {
   const value = useContext(ThemeContext)
-  if (!value) throw new Error('ThemeProvider の外で useTheme は使えません')
+  if (!value) throw new Error('ThemeProvider の外で useTheme は使えません。')
   return value
 }

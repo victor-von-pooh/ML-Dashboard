@@ -698,13 +698,13 @@ class EnvironmentJobs:
                 )
             with self.lock:
                 if self.running(project.id):
-                    raise RuntimeError("環境のジョブが動いています")
+                    raise RuntimeError("環境のジョブが動いています。")
                 self.starting.add(project.id)
         try:
             # 利用者が確かめた後に結果が変わった場合は動かさない
             readiness = check_readiness(project, refresh=True, shapes=False)
             if not readiness.commands and not readiness.switch_python:
-                raise ValueError("入れるものがありません")
+                raise ValueError("入れるものがありません。")
             if readiness.commands != commands:
                 raise LookupError(
                     "確認した後に入れるものが変わりました。再確認して"
@@ -768,7 +768,7 @@ class EnvironmentJobs:
             if succeeded and managed and project.python != python:
                 moved = self.store.set_python(project.id, python)
                 if moved is None:
-                    raise ValueError("プロジェクトの登録が外されました")
+                    raise ValueError("プロジェクトの登録が外されました。")
         except Exception as error:
             succeeded = False
             with path.open("ab") as output:

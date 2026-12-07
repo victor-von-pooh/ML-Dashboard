@@ -174,10 +174,10 @@ def build_candidates(
         raise HTTPException(
             400,
             f"候補は {MIN_CANDIDATES} 個から {MAX_CANDIDATES} 個まで選んで"
-            "ください"
+            "ください。"
         )
     if len(set(body.specs)) != len(body.specs):
-        raise HTTPException(400, "同じ候補を 2 回選んでいます")
+        raise HTTPException(400, "同じ候補を 2 回選んでいます。")
     listing = {
         spec.path: spec for spec in list_model_specs(Path(project.path)).specs
     }
@@ -281,7 +281,7 @@ class BatchRunner:
         """
         project = app_projects(self.app).get(self.batch.project_id)
         if project is None:
-            raise ValueError("プロジェクトの登録が外されています")
+            raise ValueError("プロジェクトの登録が外されています。")
 
         return project
 
@@ -584,7 +584,7 @@ def create_batch(
         )
     if request.app.state.environments.running(project.id):
         raise HTTPException(
-            409, "学習の準備で環境に入れている間は学習を起動できません"
+            409, "学習の準備で環境に入れている間は学習を起動できません。"
         )
     refuse_active(request, project.id)
     if limit_reached(request.app):
@@ -603,7 +603,7 @@ def create_batch(
         raise HTTPException(
             400,
             "default の config に model.spec が無いので、学習のスクリプトは"
-            "定義を替えても同じモデルで学習します"
+            "定義を替えても同じモデルで学習します。"
         )
     candidates = build_candidates(project, body, default)
 
@@ -668,7 +668,7 @@ def stop_batch(
     """
     if not is_batch_id(batch_id):
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
     # 他のプロセスが進めているまとまりは, そのプロセスのロックの外から
     # 書き換えないので断る (持ち主が居なければ取りやめられる)
@@ -692,7 +692,7 @@ def stop_batch(
     )
     if batch is None:
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
     info = to_batch_info(request, batch)
 
@@ -727,7 +727,7 @@ def delete_batch(request: Request, batch_id: str) -> None:
     """
     if not is_batch_id(batch_id):
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
 
     # 持ち主の居ないまとまりは, ジョブの状態から読み直して保存してから消す
@@ -752,7 +752,7 @@ def delete_batch(request: Request, batch_id: str) -> None:
         ) from error
     if not removed:
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
 
 

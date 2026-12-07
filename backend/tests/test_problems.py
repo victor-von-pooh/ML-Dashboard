@@ -266,7 +266,7 @@ def test_problem_project(
         response = client.get(f"/api/problems/{key}/project")
         assert response.status_code == 404, key
     assert client.get("/api/problems/missing/project").json()["detail"] == (
-        "問題 missing が見つかりません"
+        "問題 missing が見つかりません。"
     )
 
 

@@ -777,7 +777,7 @@ describe('学習を開始の前に環境を作る', () => {
     fireEvent.click(start)
     expect(
       await screen.findByText(
-        '環境を作れませんでした。下の出力で原因を確認してください',
+        '環境を作れませんでした。下の出力で原因を確認してください。',
         undefined,
         {
           timeout: 5000,
@@ -1249,7 +1249,7 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
     expect(
-      await screen.findByText('フォームにエラーのある欄があります。直してから開始してください'),
+      await screen.findByText('フォームにエラーのある欄があります。直してから開始してください。'),
     ).toBeInTheDocument()
     expect(launchDetails().open).toBe(true)
     expect(epochs).toHaveFocus()

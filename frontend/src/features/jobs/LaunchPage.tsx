@@ -418,7 +418,7 @@ function LaunchForm({
       '[aria-invalid="true"]:not(:disabled)',
     )
     if (invalid) {
-      setFormError('フォームにエラーのある欄があります。直してから開始してください')
+      setFormError('フォームにエラーのある欄があります。直してから開始してください。')
       // 閉じた「詳しく」の中の欄には移れないので, 先に開く
       if (detailsRef.current) detailsRef.current.open = true
       setDetailsOpen(true)
@@ -1073,7 +1073,7 @@ function RequiresNotice({
     : described
       ? described.summary
       : error
-        ? 'config の requires にエラーがあるので開始できません'
+        ? 'config の requires にエラーがあるので開始できません。'
         : ''
   const link = (
     <Link to={`/projects/${projectId}/requirements`} className="text-accent-text hover:underline">
@@ -1203,7 +1203,7 @@ function RunSourceNotice({
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {copyRefused
-              ? 'コピーした定義が使えなくなったので起動していません。「今の定義で起動する」を押すか、実験の詳細から開き直してください'
+              ? 'コピーした定義が使えなくなったので起動していません。「今の定義で起動する」を押すか、実験の詳細から開き直してください。'
               : copyNote}
           </span>
           <Button variant="ghost" icon={RotateCcw} onClick={onRestoreSpec}>

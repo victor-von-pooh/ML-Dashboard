@@ -405,7 +405,7 @@ def test_unchecked_and_empty_registry() -> None:
     assert any("cuda" in text for text in describe_warnings(status))
 
     empty = to_report("py", "now", {"requirements": []})
-    assert empty.error == "ML-Found の登録簿の結果に機能がありません"
+    assert empty.error == "ML-Found の登録簿の結果に機能がありません。"
     assert isinstance(empty, RequirementReport)
 
 

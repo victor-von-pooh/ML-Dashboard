@@ -38,7 +38,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
   }, [state])
   const copy = async () => {
     try {
-      if (!navigator.clipboard) throw new Error('クリップボードを使えません')
+      if (!navigator.clipboard) throw new Error('クリップボードを使えません。')
       await navigator.clipboard.writeText(text)
       setState('copied')
     } catch {
@@ -65,7 +65,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         className={clsx(state === 'failed' ? 'text-xs text-warning-text' : 'sr-only')}
       >
         {state === 'copied' && `${label} をコピーしました`}
-        {state === 'failed' && 'コピーできませんでした。選んでコピーしてください'}
+        {state === 'failed' && 'コピーできませんでした。選んでコピーしてください。'}
       </span>
     </>
   )

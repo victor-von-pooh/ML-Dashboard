@@ -286,11 +286,11 @@ def to_report(
     ]
     error = None
     if not items:
-        error = "ML-Found の登録簿の結果に機能がありません"
+        error = "ML-Found の登録簿の結果に機能がありません。"
     elif len(requirements) < len(items):
         error = (
             "ML-Found の登録簿の結果の形が違います "
-            f"({len(items) - len(requirements)} 個の項目を読めません)"
+            f"({len(items) - len(requirements)} 個の項目を読めません)。"
         )
     report = RequirementReport(
         python=python, checked_at=checked_at, requirements=requirements,
@@ -365,7 +365,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         report = RequirementReport(
             python=python, checked_at=checked_at,
             error=f"プロジェクトの Python での確認が {CHECK_TIMEOUT} 秒で"
-            "終わりませんでした"
+            "終わりませんでした。"
         )
         return report
 

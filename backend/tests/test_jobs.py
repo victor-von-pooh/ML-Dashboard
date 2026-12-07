@@ -1411,7 +1411,7 @@ def test_force_stop(client: TestClient, project_dir: Path) -> None:
 
     missing = client.get("/api/jobs/zzzz")
     assert missing.status_code == 404
-    assert missing.json()["detail"] == "ジョブ zzzz が見つかりません"
+    assert missing.json()["detail"] == "ジョブ zzzz が見つかりません。"
     traversal = client.get("/api/jobs/..%2F..")
     assert traversal.status_code == 404
 
@@ -3025,7 +3025,7 @@ def test_validate_notes_filled_scheduler(
     assert result["notes"] == [
         "CosineAnnealingLR の T_max は学習を始めるときに"
         " trainer.epochs × 学習用データのバッチ数 (学習全体のステップ数) に"
-        "します"
+        "します。"
     ]
 
     # warmup の割合を書いた場合は, auto は残りで, 回数に直すこともお知らせ

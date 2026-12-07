@@ -430,11 +430,13 @@ def load_mapping(text: str) -> DictConfig:
     loaded = OmegaConf.create(text) if text.strip() else OmegaConf.create({})
     if not isinstance(loaded, DictConfig):
         raise ValueError(
-            "experiment の config が「項目: 値」の形ではありません"
+            "experiment の config が「項目: 値」の形ではありません。"
         )
     model = loaded.get("model")
     if model is not None and not isinstance(model, DictConfig):
-        raise ValueError("experiment の config の model が辞書ではありません")
+        raise ValueError(
+            "experiment の config の model が辞書ではありません。"
+        )
 
     return loaded
 
