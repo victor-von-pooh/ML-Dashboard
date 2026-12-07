@@ -175,9 +175,9 @@ def now_iso() -> str:
     Returns
     ----------
     now: str
-        秒までの日時
+        マイクロ秒までの日時
     """
-    now = datetime.now().astimezone().isoformat(timespec="seconds")
+    now = datetime.now().astimezone().isoformat(timespec="microseconds")
 
     return now
 

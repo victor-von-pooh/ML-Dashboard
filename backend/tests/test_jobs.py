@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+import re
 import shutil
 import signal
 import socket
@@ -4059,3 +4060,21 @@ def test_pid_link_when_job_does_not_match(
     # 新しい方の実験でなく, pid が同じ古い方の実験と結び付く
     job = wait_for(client, job_id, "run_id", ...)
     assert not job["run_id"].endswith("_1")
+
+
+def test_now_iso_has_microseconds() -> None:
+    """ジョブの時刻はマイクロ秒まで付き, 秒までの保存済みの時刻も読める"""
+    from datetime import datetime
+
+    from ml_dashboard.core.progress import iso_seconds
+
+    stamp = core_jobs.now_iso()
+
+    assert re.fullmatch(
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}[+-]\d{2}:\d{2}", stamp
+    )
+    assert datetime.fromisoformat(stamp).tzinfo is not None
+    assert iso_seconds(stamp) is not None
+    assert iso_seconds("2026-11-08T10:00:00+09:00") == iso_seconds(
+        "2026-11-08T10:00:00.000000+09:00"
+    )
