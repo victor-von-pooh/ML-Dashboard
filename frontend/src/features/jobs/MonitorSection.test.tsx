@@ -202,6 +202,21 @@ describe('MonitorSection (監視する指標)', () => {
     expect(fetchMock).not.toHaveBeenCalledWith('/api/problems/training', expect.anything())
   })
 
+  it('サーバーがエラーを返したら理由を出し, 欄はそのまま使える', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) =>
+        String(url).includes('/runs') ? json([]) : json({ detail: '内部エラー' }, 500),
+      ),
+    )
+    const state = setup({})
+    expect(await screen.findByText(/問題の値は使えません/)).toBeVisible()
+    const input = screen.getByLabelText('監視する指標')
+    fireEvent.change(input, { target: { value: 'valid/acc' } })
+    fireEvent.blur(input)
+    expect(parse(state.text)).toEqual({ trainer: { monitor: 'valid/acc' } })
+  })
+
   it('config に向きがあれば, 初めに入れるときは指標だけを書く', async () => {
     stubTrainings([SALES])
     const state = setup({ initial: 'trainer:\n  mode: max\n' })

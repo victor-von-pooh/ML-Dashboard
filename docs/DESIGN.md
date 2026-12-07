@@ -103,7 +103,7 @@ ML-Studio で選んだ問題 (下の「3. 画面」の「ML-Studio で選んだ�
 
 学習で監視する指標と向き (下の「10. 学習の起動」の「監視する指標と向き」) は, 同じ保存場所の問題の設定を ML-Quest の `load_problem` で読み, 受け渡し `handoff(problem)["training"]` の `monitor` と `mode` (ML-Found の `trainer.monitor` と `trainer.mode` と同じ値) を受け取る. 問題の設定の YAML から値を求め直さない (指標から監視する名前と向きを決める約束は ML-Quest にあるため).
 
-- ML-Quest は必須の依存 (`make setup` が入れる)
+- ML-Quest は必須の依存で, `make setup` が入れる
 - 渡せない問題の設定 (読めない, 新しいバージョン, 機械学習を使わない, 答えがそろっていない, 既製のモデルをそのまま使うので `monitor` が None, 値の形が違う) も, 理由を付けて並べる (選べない理由が分かるように). 並びは problem.yaml の更新の新しい順. 記録したプロジェクトの場所は `handoff` の `project.path` を, ホームを展開してリンクを辿った場所にしたもの (登録したプロジェクトの場所と比べるため)
 
 段に分けた問題 (ML-Quest の「段に分けた問題」. ML-Studio の R25) では, ML-Studio がルートの部品に選んだ段の名前 (`part`) を渡す. 学習は段ごとなので, 学習・評価も選んだ段の学習のプロジェクトで進める.
