@@ -385,6 +385,70 @@ def test_verdict_hardest_rival() -> None:
     ).reason == BAD_SHAPE
 
 
+def test_verdict_reported_rival() -> None:
+    """
+    問題で答えた今のやり方の値 (別のデータで数えた値) の相手に負けた
+    モデルを, いつも一番多い答えに勝っていても良いと判定しないことを
+    確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    # 分類: いつも一番多い答え (33.3%) には勝つが, 今のやり方 (97%) に負ける
+    rows = [
+        {"rows": 45, "correct": 29, "trivial_correct": 15,
+         "trivial_answer": "sneaker"},
+        {"rows": 45, "correct": 29, "trivial_rate": 0.97,
+         "trivial_name": "今のやり方"},
+    ]
+    verdict = verdict_of([table("trivial_test", "test", rows)])
+    assert verdict.level == "bad"
+    assert verdict.text == (
+        "テスト用の 45 行で正解率 64.4% (29/45)。今のやり方でも 97.0% "
+        "当たります。今のやり方の値は別のデータで数えたので、目安です。"
+        "比べた 2 つの相手のうち、最も手強い相手と比べた結果です。"
+    )
+
+    # 分類: 今のやり方の値を上回れば, 文に目安であることを添えて緑
+    verdict = verdict_from_row(
+        {"rows": 200, "correct": 190, "trivial_rate": 0.85,
+         "trivial_name": "今のやり方"}, "test"
+    )
+    assert verdict.level == "good"
+    assert verdict.text is not None
+    assert verdict.text.endswith("目安です。")
+
+    # 回帰: 誤差の大小だけで決め, 確率は求めない
+    rows = [
+        {"rows": 50, "better_rows": 40, "worse_rows": 10},
+        {"rows": 50, "error": 12.0, "trivial_error": 8.0,
+         "error_name": "平均絶対誤差", "trivial_name": "今のやり方"},
+    ]
+    verdict = verdict_of([table("trivial_test", "test", rows)])
+    assert verdict.level == "bad"
+    assert verdict.title == "比べる相手を下回りました"
+    assert verdict.p_value is None
+    assert verdict.text is not None
+    assert verdict.text.startswith(
+        "テスト用の 50 行で平均絶対誤差 12。今のやり方 (8) より小さく"
+        "なっていません。"
+    )
+    rows[1]["error"] = 5.0
+    assert verdict_of([table("trivial_test", "test", rows)]).level == "good"
+
+    # 形の違う値 (割合が 1 を超える, 負の誤差) は判定しない
+    for row in (
+        {"rows": 10, "correct": 5, "trivial_rate": 1.5},
+        {"rows": 10, "error": -1.0, "trivial_error": 2.0},
+    ):
+        assert verdict_from_row(row, "test").reason == BAD_SHAPE
+
+
 def test_results_verdict(client: TestClient, project_dir: Path) -> None:
     """
     実験の任意のファイルの API が判定を返すことを確かめる関数
