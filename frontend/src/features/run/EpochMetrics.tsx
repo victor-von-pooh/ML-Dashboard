@@ -30,7 +30,7 @@ function Cell({ cell, interval }: { cell: EpochCell | undefined; interval: numbe
         className="px-2 py-1 text-right align-top whitespace-nowrap text-ink-3"
         title={
           cell.skipped
-            ? `${interval} エポックおきに検証するので, このエポックは検証していません`
+            ? `${interval} エポックおきに検証するので、このエポックは検証していません`
             : 'このエポックの記録がありません'
         }
       >
@@ -77,8 +77,8 @@ export function EpochMetrics({
       <section aria-label={`${name} の見本と同じエポックの評価`} className="space-y-1">
         {heading}
         <p className="text-xs text-ink-3">
-          学習の後の見本はエポックに結び付かないので, 指標を並べません.
-          最後のエポックの監視する指標と検証用の値は上の「最終」の欄にあります.
+          学習の後の見本はエポックに結び付かないので、指標を並べません。
+          最後のエポックの監視する指標と検証用の値は上の「最終」の欄にあります。
         </p>
       </section>
     )
@@ -102,11 +102,11 @@ export function EpochMetrics({
       {!index ? (
         <p className="text-xs text-ink-3">
           {historyFailed
-            ? 'history.csv を読めませんでした. 学習曲線のタブで理由を確認できます.'
-            : 'history.csv を読んでいます.'}
+            ? 'history.csv を読めませんでした。学習曲線のタブで理由を確認できます。'
+            : 'history.csv を読んでいます。'}
         </p>
       ) : !table ? (
-        <p className="text-xs text-ink-3">history.csv にエポック {epoch} の記録がありません.</p>
+        <p className="text-xs text-ink-3">history.csv にエポック {epoch} の記録がありません。</p>
       ) : (
         <>
           <div className="overflow-x-auto">
@@ -154,13 +154,13 @@ export function EpochMetrics({
             </table>
           </div>
           <p className="text-[11px] text-ink-3">
-            「ベストのエポック」の目印, 「ベストはエポック N」の文と監視する指標の「ベスト」は,
-            学習がモデルに選んだエポック (run.json のベスト) を指します.
+            「ベストのエポック」の目印、「ベストはエポック N」の文と監視する指標の「ベスト」は、
+            学習がモデルに選んだエポック (run.json のベスト) を指します。
             {table.guessed &&
-              ' 「最良 (推測)」は監視しない指標の, 記録した全てのエポックの中で最も良い値です (向きは指標の名前から推測).'}
+              ' 「最良 (推測)」は監視しない指標の、記録した全てのエポックの中で最も良い値です (向きは指標の名前から推測)。'}
             {table.skipped &&
-              ` 検証は ${validInterval} エポックおきなので, 検証しないエポックの検証用の値は「検証なし」です.`}
-            {table.missing && ' 「-」は history.csv に値の無い列です.'}
+              ` 検証は ${validInterval} エポックおきなので、検証しないエポックの検証用の値は「検証なし」です。`}
+            {table.missing && ' 「-」は history.csv に値の無い列です。'}
           </p>
         </>
       )}

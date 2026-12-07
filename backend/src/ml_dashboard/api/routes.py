@@ -503,7 +503,7 @@ def get_progress(
     except (OSError, RuntimeError) as error:
         LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
         raise HTTPException(
-            422, "学習のプロジェクトを調べられません (権限と, 循環した"
+            422, "学習のプロジェクトを調べられません (権限と、循環した"
             "リンクが無いことを確認してください)"
         ) from error
 
@@ -1046,7 +1046,7 @@ def get_file(
     if is_withheld_weights(run_dir, path):
         raise HTTPException(
             403,
-            "方策パッケージがある実験の重みは, "
+            "方策パッケージがある実験の重みは"
             "この段階からは配布しません",
         )
 

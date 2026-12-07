@@ -1269,19 +1269,19 @@ class RunData:
         notices = []
         if (self.run_dir / "run.json").is_file() and not self.status:
             notices.append(
-                "run.json を読めません (壊れているか空です). 状態とエポック数"
-                "はログと指標の記録から判断しています"
+                "run.json を読めません (壊れているか空です)。状態とエポック数"
+                "はログと指標の記録から判断しています。"
             )
         if (self.run_dir / "config.yaml").is_file() and not self.config:
             notices.append(
-                "config.yaml を読めません. config の差分と分析には出ません"
+                "config.yaml を読めません。config の差分と分析には出ません。"
             )
         newer = self.newer_formats()
         if newer:
             notices.append(
-                f"{', '.join(newer)} は, この段階が知っているバージョンより"
-                "新しい形の出力です. 一部が正しく表示されない場合が"
-                "あります (学習・評価の段階のアプリを更新してください)"
+                f"{'、'.join(newer)} はこの段階が知っているバージョンより"
+                "新しい形の出力です。一部が正しく表示されない場合が"
+                "あります (学習・評価の段階のアプリを更新してください)。"
             )
 
         return notices

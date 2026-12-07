@@ -76,9 +76,9 @@ export function useEnvironmentFirst(projectId: string) {
   const failure =
     error ??
     (status === 'failed' || status === 'interrupted'
-      ? '環境を作れませんでした. 下の出力で原因を確認してください'
+      ? '環境を作れませんでした。下の出力で原因を確認してください'
       : thenError !== null
-        ? `環境はできましたが, 学習を始められませんでした: ${thenError}`
+        ? `環境はできましたが、学習を始められませんでした: ${thenError}`
         : null)
   const launchedId = ours && startedAt !== '' ? (current?.then_id ?? null) : null
 

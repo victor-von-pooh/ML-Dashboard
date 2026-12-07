@@ -125,7 +125,7 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     if version > PROBLEM_VERSION:
         raise ProblemBrokenError(
             f"新しいバージョン (format_version {version}) の問題なので"
-            "読みません. 学習・評価の段階のアプリを更新してください"
+            "読みません。学習・評価の段階のアプリを更新してください。"
         )
     # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
     try:
@@ -453,13 +453,13 @@ def stale_progress(
     if same.get("data") is False:
         return StageProgress(
             state="stale", back="data",
-            summary="最新の完了した実験より後に, データセットが変わりました "
+            summary="最新の完了した実験より後に、データセットが変わりました "
             "(学習し直してください)"
         )
     if same.get("model") is False:
         return StageProgress(
             state="stale", back="model",
-            summary="最新の完了した実験より後に, モデルの定義が変わりました "
+            summary="最新の完了した実験より後に、モデルの定義が変わりました "
             "(学習し直してください)"
         )
 
@@ -639,7 +639,7 @@ def failure_step(
     latest = jobs.latest
     if latest is None or not job_failed(latest):
         return None
-    lead = "前の学習が失敗しました. "
+    lead = "前の学習が失敗しました。"
 
     # 実験があれば stale と同じ目印で比べ, 変わっていれば直したものとする
     if jobs.run_dir is not None and latest.run_id:
@@ -648,7 +648,7 @@ def failure_step(
             return None
         return NextStep(
             label="失敗した学習を確認する",
-            detail=lead + "実験の記録でエラーを確認してから, 学習し直します",
+            detail=lead + "実験の記録でエラーを確認してから、学習し直します",
             path=f"/projects/{latest.project_id}/runs/"
             f"{quote(latest.run_id, safe='/')}"
         )
@@ -656,7 +656,7 @@ def failure_step(
         return None
     step = NextStep(
         label="失敗した学習を確認する",
-        detail=lead + "ジョブの出力でエラーを確認してから, 学習し直します",
+        detail=lead + "ジョブの出力でエラーを確認してから、学習し直します",
         path=f"/jobs/{latest.id}"
     )
 
@@ -693,7 +693,7 @@ def next_step(
     if project is None:
         return NextStep(
             label="学習を開始",
-            detail="開くと学習のプロジェクトを登録し, "
+            detail="開くと学習のプロジェクトを登録し、"
             "学習を始める画面へ移ります"
         )
 
@@ -705,8 +705,8 @@ def next_step(
     if managed and not Path(python).is_file():
         return NextStep(
             label="学習を開始",
-            detail="学習に使う環境がまだありません. "
-            "「学習を開始」で環境を作ってから始めます",
+            detail="学習に使う環境がまだありません。"
+            "「学習を開始」で環境を作ってから始めます。",
             path=path
         )
 
@@ -720,7 +720,7 @@ def next_step(
     if progress.state == "none":
         return NextStep(
             label="学習を開始",
-            detail="学習の前提はそろっていますが, "
+            detail="学習の前提はそろっていますが、"
             "完了した実験がまだありません",
             path=path,
         )
@@ -767,13 +767,13 @@ def red_step(
     if level != "bad":
         return None
     detail = (
-        "最新の学習が比べる相手を明らかに下回りました. "
-        "直し方を確認してから進みます"
+        "最新の学習が比べる相手を明らかに下回りました。"
+        "直し方を確認してから進みます。"
     )
     if project is None:
         return NextStep(
             label="直し方を見る",
-            detail=detail + ". 開くと学習のプロジェクトを登録します"
+            detail=detail + "開くと学習のプロジェクトを登録します。"
         )
     step = NextStep(
         label="直し方を見る", detail=detail,
@@ -822,7 +822,7 @@ def progress_of(
         if not is_project_dir(place):
             return StageProgress(
                 state="blocked", back="problem",
-                summary="記録した学習のプロジェクトが無いか, configs/default/"
+                summary="記録した学習のプロジェクトが無いか、configs/default/"
                 "train.yaml がありません (問題の設定の段階で書き出して"
                 "ください)"
             )
@@ -839,7 +839,7 @@ def progress_of(
     found = jobs(place)
     if found.running:
         return StageProgress(
-            state="running", summary="学習中か, 終了処理中です"
+            state="running", summary="学習中か、終了処理中です"
         )
 
     progress = stale_progress(place, cfg, needs)

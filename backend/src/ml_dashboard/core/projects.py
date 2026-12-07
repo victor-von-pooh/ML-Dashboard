@@ -276,7 +276,7 @@ class ProjectStore:
             projects = [Project(**item) for item in data]
         except (ValueError, TypeError) as error:
             raise ProjectError(
-                f"{self.path} が壊れています. 直すか消してください: {error}"
+                f"{self.path} が壊れています。直すか消してください: {error}"
             ) from error
 
         return projects

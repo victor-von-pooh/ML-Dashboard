@@ -76,7 +76,7 @@ test('点群の見本を元の座標と正規化した座標で見る', async ({
   await expect(
     page.getByRole('img', { name: 'shape の点群を上から見た図 (元の座標)' }),
   ).toBeVisible()
-  await expect(page.getByText(/x \(m\) を横, y \(m\) を縦/)).toBeVisible()
+  await expect(page.getByText(/x \(m\) を横、y \(m\) を縦/)).toBeVisible()
   const group = page.getByRole('group', { name: 'shape の点群の座標' })
   await group.getByRole('button', { name: '正規化した座標' }).click()
   await expect(

@@ -133,8 +133,8 @@ export function MetricCharts({
     return (
       <p className="py-10 text-center text-sm text-ink-3">
         {untrained
-          ? '学習の記録 (run.json と history.csv) が無い実験です. 学習を行わない実験 (異常の検知の距離に基づく異常スコアなど) の結果は評価のタブで見ます.'
-          : '記録された指標がありません. 最初のエポックを終える前に止まったか, 学習中です.'}
+          ? '学習の記録 (run.json と history.csv) が無い実験です。学習を行わない実験 (異常の検知の距離に基づく異常スコアなど) の結果は評価のタブで見ます。'
+          : '記録された指標がありません。最初のエポックを終える前に止まったか、学習中です。'}
       </p>
     )
   }
@@ -203,13 +203,13 @@ export function MetricCharts({
                 !byEpoch
                   ? `${group.name} の ${axis} に対する推移`
                   : steps(group.name).length > 0
-                    ? `${group.name} のエポックごとの推移と, 更新ごとの推移`
+                    ? `${group.name} のエポックごとの推移と、更新ごとの推移`
                     : `${group.name} のエポックごとの推移`
               }
             />
             {sparse.length > 0 && (
               <p className="mt-2 text-[11px] text-ink-3">
-                {sparse.join(', ')} は記録のあるエポック (検証したエポックなど) を点で示し,
+                {sparse.join('、')} は記録のあるエポック (検証したエポックなど) を点で示し、
                 間を線でつないでいます
               </p>
             )}

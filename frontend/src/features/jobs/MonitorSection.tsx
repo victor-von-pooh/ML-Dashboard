@@ -171,8 +171,8 @@ export function MonitorSection({
     source === null || monitor === null
       ? null
       : matches
-        ? `問題「${source.problem}」で選んだ指標から決めた, 監視する指標と向きです.`
-        : `問題「${source.problem}」の値 (${source.monitor}, ${source.mode}) から変えています.`
+        ? `問題「${source.problem}」で選んだ指標から決めた、監視する指標と向きです。`
+        : `問題「${source.problem}」の値 (${source.monitor}, ${source.mode}) から変えています。`
 
   return (
     <fieldset
@@ -211,7 +211,7 @@ export function MonitorSection({
           >
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="min-w-0 break-all">
-              前の実験の記録に {monitor} がありません.
+              前の実験の記録に {monitor} がありません。
               学習のスクリプトが記録する名前か確認してください (記録にある名前:{' '}
               {[...known].sort().join(', ')})
             </span>
@@ -290,8 +290,8 @@ function ProblemPicker({
   if (problems.length === 0) {
     return (
       <p className="text-xs text-ink-3">
-        default の config は監視する指標を書いていません. 問題の設定の段階で作った問題があれば,
-        その値を選んで入れられます.
+        default の config は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
+        その値を選んで入れられます。
       </p>
     )
   }
@@ -320,8 +320,8 @@ function ProblemPicker({
           ))}
         </select>
         <p id={hintId} className="text-[11px] text-ink-3">
-          default の config は監視する指標を書いていないので, 問題の設定の段階で作った問題
-          の学習で監視する指標と向きを選んで入れられます. 入れた後も上の欄で変えられます.
+          default の config は監視する指標を書いていないので、問題の設定の段階で作った問題
+          の学習で監視する指標と向きを選んで入れられます。入れた後も上の欄で変えられます。
         </p>
         {unusable.length > 0 && (
           <ul className="space-y-0.5 text-[11px] text-ink-3">

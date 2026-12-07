@@ -24,7 +24,7 @@ export function RequirementsPage() {
           />
         }
         title="追加の依存"
-        subtitle="標準では入らない機能 (強化学習の環境, MuJoCo, ROS 2, CUDA など) が入っているかと入れ方"
+        subtitle="標準では入らない機能 (強化学習の環境、MuJoCo、ROS 2、CUDA など) が入っているかと入れ方"
         actions={
           <>
             <Link
@@ -56,15 +56,15 @@ export function RequirementsPage() {
               {short(report.data.python)}
             </span>
             {' · '}
-            {formatDateTime(report.data.checked_at)}. 入れるときは, この Python
-            の環境でコマンドを実行します. 入れた後は「再確認」を押します.
+            {formatDateTime(report.data.checked_at)}。入れるときは、この Python
+            の環境でコマンドを実行します。入れた後は「再確認」を押します。
           </p>
           {recheck.error && <ErrorBox error={recheck.error} />}
           {report.data.error && (
             <ErrorBox error={report.data.error} live={false}>
               <p className="mt-1 text-xs text-ink-2">
-                確認できない間も学習は起動できます.
-                足りなければ学習のスクリプトが入れ方を示して止まります.
+                確認できない間も学習は起動できます。
+                足りなければ学習のスクリプトが入れ方を示して止まります。
               </p>
             </ErrorBox>
           )}
@@ -76,17 +76,17 @@ export function RequirementsPage() {
           <Card title="学習に必要な機能の書き方">
             <div className="space-y-2 text-sm text-ink-2">
               <p>
-                default の config の一番上に <code className="font-mono">requires</code> を書くと,
-                足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり,
-                次の一手が出ます.
+                default の config の一番上に <code className="font-mono">requires</code> を書くと、
+                足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり、
+                次の一手が出ます。
               </p>
               <pre className="rounded-md bg-surface-2 px-3 py-2 font-mono text-xs">
                 {'# configs/default/train.yaml\nrequires: [rl]'}
               </pre>
               <p className="text-xs text-ink-3">
-                学習ごとに変える場合は, default に <code className="font-mono">requires: []</code>{' '}
-                を書き, experiment の config の値で替えます (default に無い項目は experiment の
-                config に書けません).
+                学習ごとに変える場合は、default に <code className="font-mono">requires: []</code>{' '}
+                を書き、experiment の config の値で替えます (default に無い項目は experiment の
+                config に書けません)。
               </p>
             </div>
           </Card>

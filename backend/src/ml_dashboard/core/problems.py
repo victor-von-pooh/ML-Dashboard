@@ -94,7 +94,7 @@ def load_problem(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
     if version > PROBLEM_VERSION:
         skipped = (
             f"{path} は新しいバージョン (format_version {version}) の問題"
-            "なので読みません. 学習・評価の段階のアプリを新しくしてください"
+            "なので読みません。学習・評価の段階のアプリを新しくしてください。"
         )
         return None, skipped
     problem: dict[str, Any] = loaded
@@ -321,8 +321,8 @@ def unrecorded_problem(path: Path) -> tuple[str, str]:
         reason = f"{path} は問題のファイルの形ではありません"
         return name, reason
     reason = (
-        "学習のプロジェクトの記録がありません. 問題の設定の段階で"
-        "学習のプロジェクトを書き出してください"
+        "学習のプロジェクトの記録がありません。問題の設定の段階で"
+        "学習のプロジェクトを書き出してください。"
     )
 
     return name, reason
@@ -388,7 +388,7 @@ def problem_project(
         result = ProblemProject(
             id=problem_id, problem=name, problem_path=str(path),
             reason=(
-                f"記録したプロジェクト {place} が無いか, 学習のプロジェクト "
+                f"記録したプロジェクト {place} が無いか、学習のプロジェクト "
                 "(configs/default/train.yaml があるもの) では"
                 "ありません"
             )
@@ -509,7 +509,7 @@ def training_of(path: Path) -> ProblemTraining:
     mode = values.get("mode") if isinstance(values, dict) else None
     if monitor is None:
         reason = (
-            "学習しない (既製のモデルをそのまま使う) 問題なので, "
+            "学習しない (既製のモデルをそのまま使う) 問題なので、"
             "監視する指標がありません"
         )
         training = ProblemTraining(
@@ -521,8 +521,8 @@ def training_of(path: Path) -> ProblemTraining:
         training = ProblemTraining(
             problem=title, problem_path=str(path), project_path=project_path,
             reason=(
-                f"監視する指標か向きの形が違います ({monitor!r}, {mode!r}). "
-                "ML-Quest のバージョンを確認してください"
+                f"監視する指標か向きの形が違います ({monitor!r}、{mode!r})。"
+                "ML-Quest のバージョンを確認してください。"
             ),
             updated_at=updated_at
         )

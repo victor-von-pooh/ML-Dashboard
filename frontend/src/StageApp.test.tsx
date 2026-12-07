@@ -606,7 +606,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:r1': { value: fromRun, time: new Date().toISOString() } }),
     )
     renderStage('/train/projects/p1/launch?run=r1')
-    expect(await screen.findByText(/実験 r1 の設定を読めません\. 書き換えたか/)).toBeInTheDocument()
+    expect(await screen.findByText(/実験 r1 の設定を読めません。書き換えたか/)).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: '下書きの中身' })).toHaveValue('y: 2\n')
     const drafts = () =>
       JSON.parse(window.localStorage.getItem('ml-dashboard:drafts') ?? '{}') as Record<
@@ -748,7 +748,7 @@ describe('学習を開始の前に環境を作る', () => {
     const { calls, bodies } = stubEnvironment(() => 'succeeded')
     renderStage('/train/projects/p1/launch')
     expect(
-      await screen.findByText(/「学習を開始」を押すと,\s*環境を作ってから/),
+      await screen.findByText(/「学習を開始」を押すと、\s*環境を作ってから/),
     ).toBeInTheDocument()
     const start = screen.getByRole('button', { name: '学習を開始' })
     await waitFor(() => expect(start).toBeEnabled())
@@ -777,7 +777,7 @@ describe('学習を開始の前に環境を作る', () => {
     fireEvent.click(start)
     expect(
       await screen.findByText(
-        '環境を作れませんでした. 下の出力で原因を確認してください',
+        '環境を作れませんでした。下の出力で原因を確認してください',
         undefined,
         {
           timeout: 5000,
@@ -811,7 +811,7 @@ describe('学習を開始の前に環境を作る', () => {
     renderStage('/train/projects/p1/launch')
     expect(
       await screen.findByText(
-        '環境はできましたが, 学習を始められませんでした: config にエラーがあります: trainer.epochs',
+        '環境はできましたが、学習を始められませんでした: config にエラーがあります: trainer.epochs',
       ),
     ).toBeInTheDocument()
   })
@@ -836,8 +836,8 @@ describe('学習を開始の前に環境を作る', () => {
 
 describe('モデルの定義の形がデータセットと合わない', () => {
   const FINDINGS = [
-    '入力 x の形をデータセットの形 [バッチ, 6] にしてください (今は [8, 16]).',
-    '出力 logits の最後の次元の大きさを クラスの数 2 にしてください (今は 3).',
+    '入力 x の形をデータセットの形 [バッチ, 6] にしてください (今は [8, 16])。',
+    '出力 logits の最後の次元の大きさを クラスの数 2 にしてください (今は 3)。',
   ]
 
   /** 環境はそろい, 定義の形だけが合わない準備の結果を返す API */
@@ -896,7 +896,7 @@ describe('モデルの定義の形がデータセットと合わない', () => {
       /モデルの定義の形がデータセットと合いません このまま学習を始めると失敗します/,
     )
     for (const finding of FINDINGS) expect(within(notice).getByText(finding)).toBeVisible()
-    expect(within(notice).getByText('このまま学習を始めると失敗します.')).toBeVisible()
+    expect(within(notice).getByText('このまま学習を始めると失敗します。')).toBeVisible()
     // ML-Studio の下では, 段階の名前だけで次の一手を出す
     expect(
       within(notice).getByText(/^モデルの作成・選定の段階で「入力と出力を作る」を押し/),
@@ -929,7 +929,7 @@ describe('モデルの定義の形がデータセットと合わない', () => {
     const items = screen.getByRole('list', { name: '学習の準備の項目' })
     expect(within(items).getByText(/形がデータセットと合いません/)).toBeVisible()
     expect(within(items).getByText('不足', { exact: true })).toBeVisible()
-    expect(screen.queryByText('学習を始める準備ができています.')).toBeNull()
+    expect(screen.queryByText('学習を始める準備ができています。')).toBeNull()
     fireEvent.click(
       await within(items).findByRole('button', { name: 'モデルの作成・選定の段階へ' }),
     )
@@ -944,9 +944,9 @@ describe('モデルの定義の形がデータセットと合わない', () => {
   })
 
   it('学習の準備のカード: 確認していない理由を小さく出し, そろっているとする', async () => {
-    stubShape({ checked: false, findings: [], note: '形は確認していません (ML-EDA が無い).' })
+    stubShape({ checked: false, findings: [], note: '形は確認していません (ML-EDA が無い)。' })
     renderStage('/train/projects/p1', { project: 'sales', onStageChange: vi.fn() })
-    expect(await screen.findByText('形は確認していません (ML-EDA が無い).')).toBeVisible()
+    expect(await screen.findByText('形は確認していません (ML-EDA が無い)。')).toBeVisible()
     expect(screen.queryByRole('list', { name: 'モデルの定義の直す所' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'モデルの作成・選定の段階へ' })).toBeNull()
   })
@@ -1059,7 +1059,7 @@ describe('狭い画面の移動のメニュー', () => {
     { label: '殻の下', path: '/train', base: '/train', apiBase: '/api/train', embedded: true },
     { label: '単独', path: '/', base: '', apiBase: '/api', embedded: false },
   ])(
-    '$label でもメニューを開いて, ジョブの一覧とプロジェクトへ移れる',
+    '$label でもメニューを開いて、ジョブの一覧とプロジェクトへ移れる',
     async ({ path, base, apiBase, embedded }) => {
       stubApi(apiBase)
       renderStage(path, { basename: base, apiBase, embedded })
@@ -1249,7 +1249,7 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
     expect(
-      await screen.findByText('フォームにエラーのある欄があります. 直してから開始してください'),
+      await screen.findByText('フォームにエラーのある欄があります。直してから開始してください'),
     ).toBeInTheDocument()
     expect(launchDetails().open).toBe(true)
     expect(epochs).toHaveFocus()

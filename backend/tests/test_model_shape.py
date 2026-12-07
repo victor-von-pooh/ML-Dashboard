@@ -262,7 +262,7 @@ def test_input_width_mismatch(
     assert readiness["model_shape"]["checked"] is True
     assert readiness["model_shape"]["findings"] == [
         "入力 x の形をデータセットの形 [バッチ, 6] にしてください "
-        "(今は [8, 16])."
+        "(今は [8, 16])。"
     ]
     assert readiness["model_spec"]["exists"] is True
     assert readiness["ready"] is False
@@ -304,8 +304,8 @@ def test_class_count_mismatch(
     readiness = readiness_of(client, project_dir, python)
 
     assert readiness["model_shape"]["findings"] == [
-        "入力 mask はデータセットにありません.",
-        "出力 logits の最後の次元をクラスの数 (2) にしてください (今は 3).",
+        "入力 mask はデータセットにありません。",
+        "出力 logits の最後の次元をクラスの数 (2) にしてください (今は 3)。",
     ]
     assert readiness["ready"] is False
 
@@ -428,14 +428,14 @@ def test_compare_shapes() -> None:
     })
     assert check.checked is True
     assert check.findings == [
-        "出力 y を (件数, 1) か (件数,) の形にしてください (今は [8, 3, 1])."
+        "出力 y を (件数, 1) か (件数,) の形にしてください (今は [8, 3, 1])。"
     ]
 
     # 回帰は squeeze(-1) で読むので (件数,) も合い, 2 次元は最後の次元で
     # 比べる. 形を省いた入力は比べずに知らせる
     for shape, found in (
         ([8], []),
-        ([8, 3], ["出力 y の最後の次元を 1 にしてください (今は 3)."]),
+        ([8, 3], ["出力 y の最後の次元を 1 にしてください (今は 3)。"]),
     ):
         check = compare_shapes({
             "dataset": regression, "spec_inputs": {"x": None},
@@ -444,7 +444,7 @@ def test_compare_shapes() -> None:
         })
         assert check.findings == found
         assert check.note == (
-            "入力 x は形を書いていないので, 形は確認していません."
+            "入力 x は形を書いていないので、形は確認していません。"
         )
 
     # 分類の 2 次元でない出力と, 今の形の決まらない次元
@@ -455,9 +455,9 @@ def test_compare_shapes() -> None:
     })
     assert check.findings == [
         "入力 x の形をデータセットの形 [バッチ, 6] にしてください "
-        "(今は [バッチ, 16]).",
+        "(今は [バッチ, 16])。",
         "出力 logits を (件数, クラスの数 (2)) の形にしてください "
-        "(今は [4, 2, 1]).",
+        "(今は [4, 2, 1])。",
     ]
 
     # 次元の数の違いと, 推定できない出力の知らせ
@@ -467,11 +467,11 @@ def test_compare_shapes() -> None:
     })
     assert check.findings == [
         "入力 x の形をデータセットの形 [バッチ, 不定, 6] にしてください "
-        "(今は [8, 6])."
+        "(今は [8, 6])。"
     ]
     assert check.note == (
-        "出力 y の形を推定できないので, 大きさは確認していません: "
-        "壊れています."
+        "出力 y の形を推定できないので、大きさは確認していません: "
+        "壊れています。"
     )
 
     # テンソルでない出力と, 比べない条件 (出力が 2 つ)

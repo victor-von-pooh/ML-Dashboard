@@ -65,7 +65,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         className={clsx(state === 'failed' ? 'text-xs text-warning-text' : 'sr-only')}
       >
         {state === 'copied' && `${label} をコピーしました`}
-        {state === 'failed' && 'コピーできませんでした. 選んでコピーしてください'}
+        {state === 'failed' && 'コピーできませんでした。選んでコピーしてください'}
       </span>
     </>
   )
@@ -186,7 +186,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
           </div>
         )}
         {install.kind !== 'pip' && (
-          <p className="text-xs text-ink-2">pip では入りません. 公式の手順に従って入れます.</p>
+          <p className="text-xs text-ink-2">pip では入りません。公式の手順に従って入れます。</p>
         )}
         {url && (
           <a
@@ -197,7 +197,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
           >
             <ExternalLink className="size-3.5" aria-hidden />
             {install.kind === 'pip' ? '説明' : '公式の手順'}
-            <span className="sr-only"> ({requirement.name}, 新しいタブで開く)</span>
+            <span className="sr-only"> ({requirement.name}、新しいタブで開く)</span>
           </a>
         )}
       </div>

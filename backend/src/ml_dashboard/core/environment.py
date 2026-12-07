@@ -693,8 +693,8 @@ class EnvironmentJobs:
         with self.launch_lock:
             if training is not None and training(project.id):
                 raise RuntimeError(
-                    "学習が動いている間は環境に入れられません. 学習が"
-                    "終わるか止めてから入れてください"
+                    "学習が動いている間は環境に入れられません。学習が"
+                    "終わるか止めてから入れてください。"
                 )
             with self.lock:
                 if self.running(project.id):
@@ -707,8 +707,8 @@ class EnvironmentJobs:
                 raise ValueError("入れるものがありません")
             if readiness.commands != commands:
                 raise LookupError(
-                    "確認した後に入れるものが変わりました. 再確認して"
-                    "ください"
+                    "確認した後に入れるものが変わりました。再確認して"
+                    "ください。"
                 )
             job = EnvironmentJob(
                 project_id=project.id, status="running",

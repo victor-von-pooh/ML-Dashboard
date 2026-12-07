@@ -264,7 +264,7 @@ def launch_after(
         project = get_project(request, project_id)
         if needs_environment(check_readiness(project, refresh=True)):
             raise RuntimeError(
-                "環境のジョブは終わりましたが, まだ足りないものがあります"
+                "環境のジョブは終わりましたが、まだ足りないものがあります"
             )
         if isinstance(body, JobCreate):
             launched_id = create_job(request, project_id, body).id

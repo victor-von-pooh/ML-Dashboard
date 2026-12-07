@@ -5,7 +5,7 @@ import { formatShare } from './policy'
 /** 軌跡を記録した評価 (ML-Found の trajectories/<名前>.json の source) */
 export function describeSource(source: string | null | undefined): string {
   if (source === 'evaluation_loader') return '学習中の検証'
-  if (source === 'evaluate_policy') return '方策パッケージの, 安全上の制約を付けた評価'
+  if (source === 'evaluate_policy') return '方策パッケージの、安全上の制約を付けた評価'
   return source ?? '不明'
 }
 
@@ -34,7 +34,7 @@ export function describeTarget(
 ): string {
   if (policy === 'uniform') return '一様 (全ての行動を同じ確率で選ぶ)'
   const action = best == null ? '記録で最も多い行動' : `記録で最も多い行動 ${best}`
-  return `ε-greedy (ε = ${epsilon}. 行動の数を n として, ${action} を 1 - ε + ε / n, 他の行動を ε / n で選ぶ)`
+  return `ε-greedy (ε = ${epsilon}、行動の数を n として、${action} を 1 - ε + ε / n、他の行動を ε / n で選ぶ)`
 }
 
 export interface EstimateRow {
@@ -51,25 +51,25 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
       key: 'value',
       label: '重み付きの重点サンプリング',
       value: estimate.value,
-      note: '重みの和で割ります. ばらつきが小さく, 少し偏ります',
+      note: '重みの和で割ります。ばらつきが小さく、少し偏ります',
     },
     {
       key: 'ordinary',
       label: '普通の重点サンプリング',
       value: estimate.ordinary,
-      note: 'エピソードの数で割ります. 偏りませんが, ばらつきが大きくなります',
+      note: 'エピソードの数で割ります。偏りませんが、ばらつきが大きくなります',
     },
     {
       key: 'per_decision',
       label: 'ステップごとの重点サンプリング',
       value: estimate.per_decision,
-      note: '各ステップの報酬に, そのステップまでの重みを掛けます',
+      note: '各ステップの報酬に、そのステップまでの重みを掛けます',
     },
     {
       key: 'behavior_value',
       label: '記録の方策の平均',
       value: estimate.behavior_value,
-      note: '記録した報酬の和の平均 (重みを掛けない). 比べる基準',
+      note: '記録した報酬の和の平均 (重みを掛けない)。比べる基準',
     },
   ]
 }
@@ -79,11 +79,11 @@ export function estimateWarnings(estimate: PolicyEstimate): string[] {
   const warnings: string[] = []
   if (estimate.value == null) {
     warnings.push(
-      '全てのエピソードの重みが 0 なので, 重み付きの重点サンプリングの値は決まりません. 見積もる方策に近い方策で記録した軌跡が必要です.',
+      '全てのエピソードの重みが 0 なので、重み付きの重点サンプリングの値は決まりません。見積もる方策に近い方策で記録した軌跡が必要です。',
     )
   } else if (estimate.low_ess) {
     warnings.push(
-      `有効なサンプルの数 ${formatMetric(estimate.effective_sample_size)} がエピソードの数 ${estimate.episodes} に比べて少ないので, 見積もりは当てになりません (一部のエピソードの重みが大きく, 最も大きい重みの割合は ${formatShare(estimate.max_weight_share)}).`,
+      `有効なサンプルの数 ${formatMetric(estimate.effective_sample_size)} がエピソードの数 ${estimate.episodes} に比べて少ないので、見積もりは当てになりません (一部のエピソードの重みが大きく、最も大きい重みの割合は ${formatShare(estimate.max_weight_share)})。`,
     )
   }
   if (
@@ -92,7 +92,7 @@ export function estimateWarnings(estimate: PolicyEstimate): string[] {
     estimate.zero_weight_episodes > 0
   ) {
     warnings.push(
-      `ε = 0 では, 記録で最も多い行動${estimate.best_action == null ? '' : ` (${estimate.best_action})`} の他をとったエピソードの重みが 0 になります (${estimate.zero_weight_episodes} / ${estimate.episodes} エピソード).`,
+      `ε = 0 では、記録で最も多い行動${estimate.best_action == null ? '' : ` (${estimate.best_action})`} の他をとったエピソードの重みが 0 になります (${estimate.zero_weight_episodes} / ${estimate.episodes} エピソード)。`,
     )
   }
   return warnings

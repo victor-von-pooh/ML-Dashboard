@@ -316,8 +316,8 @@ export function EvaluationColumnPicker({
           className="mb-2 h-8 w-full rounded-md border border-line bg-surface px-2 text-xs outline-none focus:border-accent"
         />
         <p className="mb-1 text-[11px] text-ink-3">
-          テストデータでの評価値 (グループ分けのようにテストデータを分けない課題では,
-          全ての行で求めた値). {limit} 列まで並べられます
+          テストデータでの評価値 (グループ分けのようにテストデータを分けない課題では、
+          全ての行で求めた値)。{limit} 列まで並べられます
         </p>
         <ul className="max-h-64 overflow-auto" aria-label="評価の列">
           {shown.map((column) => {

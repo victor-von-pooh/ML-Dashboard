@@ -109,7 +109,7 @@ const END_LABELS: Record<PolicyEndShare['end'], string> = {
   max_steps: 'ステップ数の上限',
   stop: '安全上の制約で停止',
   handover: '安全上の制約で引き継ぎ',
-  other: 'その他 (知らない値, 値なし)',
+  other: 'その他 (知らない値、値なし)',
 }
 
 /** 終え方の説明 */

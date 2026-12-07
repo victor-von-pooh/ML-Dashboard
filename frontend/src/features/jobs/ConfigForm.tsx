@@ -229,7 +229,7 @@ export function ParamField({
   // 既定が null の欄は, 薄い文字の「-」だけでなく, 空のままなら既定のままになることを文で出す
   const noDefault =
     spec.kind !== 'bool' && spec.default === null
-      ? '既定の値はありません (空のままなら書き込まず, 既定のままにします)'
+      ? '既定の値はありません (空のままなら書き込まず、既定のままにします)'
       : ''
   const help = [spec.description, error ? '' : range, noDefault].filter(Boolean).join(' · ')
 
@@ -370,7 +370,7 @@ export function ClassSection({
       {spec?.description && <p className="text-xs text-ink-3">{spec.description}</p>}
       {name && !spec && (
         <p className="text-xs text-ink-3">
-          自作のクラスは引数が分からないので, YAML の欄で書いてください.
+          自作のクラスは引数が分からないので、YAML の欄で書いてください。
         </p>
       )}
       {kind === 'scheduler' && name && (
@@ -504,7 +504,7 @@ export function ConfigForm({
       onChangeRef.current(latest.current)
       setEditError(null)
     } catch (error) {
-      setEditError(`YAML として読めないので, フォームから書き換えられません: ${String(error)}`)
+      setEditError(`YAML として読めないので、フォームから書き換えられません: ${String(error)}`)
     }
   }, [])
 
@@ -518,8 +518,8 @@ export function ConfigForm({
         <ErrorBox error={resolved.error} live={false} />
       ) : !config ? (
         <p className="text-sm text-ink-3">
-          config にエラーがあるのでフォームを表示できません. YAML の欄を直すか,
-          「確認する」で理由を見てください.
+          config にエラーがあるのでフォームを表示できません。YAML の欄を直すか、
+          「確認する」で理由を見てください。
         </p>
       ) : (
         <div className="space-y-6">
@@ -528,8 +528,8 @@ export function ConfigForm({
             <>
               <ErrorBox error={resolved.data?.error} live={false} />
               <p className="text-xs text-ink-3">
-                最後に読めた config を表示しています. YAML
-                の欄を直すまでフォームは書き換えられません.
+                最後に読めた config を表示しています。YAML
+                の欄を直すまでフォームは書き換えられません。
               </p>
             </>
           )}
@@ -562,7 +562,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し, その中からベストモデルを選びます (1 なら毎エポック). Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます"
+                hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し、その中からベストモデルを選びます (1 なら毎エポック)。Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます"
               />
             )}
             {/* 混合精度と勾配の蓄積を知らないバージョンの ML-Found の config では出さない */}
@@ -571,7 +571,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま). 使えるかは cpu では「確認する」で, cuda と mps では起動した学習の初めに分かります. mps では速さが少し上がるだけで, メモリを減らすのは勾配の蓄積の方です"
+                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま)。使えるかは cpu では「確認する」で、cuda と mps では起動した学習の初めに分かります。mps では速さが少し上がるだけで、メモリを減らすのは勾配の蓄積の方です"
               />
             )}
             {getIn(config, 'trainer.accumulate_grad_batches') !== undefined && (
@@ -581,7 +581,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ). 小さなバッチで大きなバッチと同じ更新にし, メモリを減らします. closure を使う Optimizer (LBFGS など) や, 複数の Optimizer (optimizers) では使えません"
+                hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ)。小さなバッチで大きなバッチと同じ更新にし、メモリを減らします。closure を使う Optimizer (LBFGS など) や、複数の Optimizer (optimizers) では使えません"
               />
             )}
           </div>
@@ -635,7 +635,7 @@ export function ConfigForm({
           ))}
           {editError && <ErrorBox error={editError} live={false} />}
           <p className="text-[11px] text-ink-3">
-            フォームで変えた値は YAML の欄にも書き込まれます. * は必須の引数です.
+            フォームで変えた値は YAML の欄にも書き込まれます。* は必須の引数です。
           </p>
         </div>
       )}

@@ -89,13 +89,13 @@ TRAJECTORIES_DIR = "trajectories"
 
 # 説明の無いか読めない軌跡を見積もらない理由
 NO_TRAJECTORY_INFO = (
-    "説明 (<名前>.json) が無いか読めない表は, 行動の空間が分からないので"
+    "説明 (<名前>.json) が無いか読めない表は行動の空間が分からないので"
     "見積もりません"
 )
 
 # evaluations/ がリンクの実験の注意 (評価の無い実験と見分けるため)
 EVALUATIONS_LINK_NOTICE = (
-    "evaluations/ がシンボリックリンクなので, 評価を読んでいません"
+    "evaluations/ がシンボリックリンクなので、評価を読んでいません"
 )
 
 # 出さなかった評価のファイルを注意に並べる数の上限と, 名前の長さの上限
@@ -420,7 +420,7 @@ def read_task(
         return None
     if data is None:
         notices.append(
-            "task.yaml を読めませんでした (YAML として読めないか, "
+            "task.yaml を読めませんでした (YAML として読めないか、"
             "辞書ではありません)"
         )
         return None
@@ -540,9 +540,9 @@ def skipped_notice(skipped: list[str]) -> Optional[str]:
     rest = len(skipped) - len(shown)
     notice = (
         f"evaluations/ の {len(skipped)} 個のファイルを出していません: "
-        + ", ".join(shown) + (f" ほか {rest} 個" if rest > 0 else "")
-        + ". 名前の決まりは, 中の name がファイルの名前と同じで, 英数字と "
-        "_ . @ - だけを使うことです"
+        + "、".join(shown) + (f" ほか {rest} 個" if rest > 0 else "")
+        + "。名前の決まりは中の name がファイルの名前と同じで、英数字と "
+        "_ . @ - だけを使うことです。"
     )
 
     return notice
@@ -1207,7 +1207,7 @@ def read_samples(run_dir: Path, notices: list[str]) -> list[Sample]:
     skipped = len(items) - len(samples)
     if skipped > 0:
         notices.append(
-            f"samples/index.json の {skipped} 個の見本は, ファイルが無いか "
+            f"samples/index.json の {skipped} 個の見本はファイルが無いか "
             "samples/ の外を指すので出していません"
         )
 
@@ -1333,8 +1333,8 @@ def trajectory_refusal(info: dict[str, Any]) -> Optional[str]:
     reason = None
     if not probed:
         reason = (
-            "記録した方策が行動を選んだ確率の列が無いので見積もれません. "
-            "確率で行動を選ぶ方策で記録した軌跡が必要です"
+            "記録した方策が行動を選んだ確率の列が無いので見積もれません。"
+            "確率で行動を選ぶ方策で記録した軌跡が必要です。"
         )
     elif not (
         isinstance(space, dict) and space.get("type") == "discrete"
@@ -1446,7 +1446,7 @@ def read_trajectory_info(folder: Path, name: str) -> TrajectoryInfo:
         reason=trajectory_refusal(info),
         notice=(
             f"説明のバージョン {version} は知っているバージョン "
-            f"{TRAJECTORY_FORMAT_VERSION} より新しい形の出力なので, "
+            f"{TRAJECTORY_FORMAT_VERSION} より新しい形の出力なので、"
             "一部が正しく表示されない場合があります"
             if version > TRAJECTORY_FORMAT_VERSION else None
         )
@@ -1523,8 +1523,8 @@ def read_results(
         import_ml_found()
     except Exception as error:
         results = RunResults(notices=[
-            "ML-Found を読み込めないので, task.yaml, evaluations/, samples/, "
-            "policy/, trajectories/ を出せません: "
+            "ML-Found を読み込めないので、task.yaml、evaluations/、samples/、"
+            "policy/、trajectories/ を出せません: "
             f"{type(error).__name__}: {error}"
         ], verdict=model_verdict(unknown(UNREADABLE)))
         return results
@@ -1644,7 +1644,7 @@ def parse_ascii_ply(text: str) -> tuple[int, list[list[float]]]:
     if form != "ascii" or header_end < 0:
         raise SampleCloudError("ascii の PLY ではありません")
     if vertices <= 0 or not {"x", "y", "z"} <= set(properties):
-        raise SampleCloudError("頂点の x, y, z がありません")
+        raise SampleCloudError("頂点の x、y、z がありません")
 
     # 決まった間隔で間引いた頂点 (頂点の要素は先頭にある前提)
     columns = [properties.index(axis) for axis in ("x", "y", "z")]
@@ -1741,7 +1741,7 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     size = path.stat().st_size
     if size > MAX_CLOUD_BYTES:
         raise SampleCloudError(
-            f"点群のファイルが大きすぎます ({size} バイト. 上限は "
+            f"点群のファイルが大きすぎます ({size} バイト、上限は "
             f"{MAX_CLOUD_BYTES} バイト)"
         )
     text = path.read_bytes().decode("utf-8", errors="replace")
@@ -1757,8 +1757,8 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     if item.get("newer_version") is True:
         reason = (
             "見本の一覧 (samples/index.json) のバージョンがこの画面の"
-            "知っているバージョンより新しいので, 値の決まりを読まず, "
-            "元の座標に戻せません. ファイルのままの座標で出します"
+            "知っているバージョンより新しいので、値の決まりを読まず、"
+            "元の座標に戻せません。ファイルのままの座標で出します。"
         )
     elif "scale" in given or "shift" in given:
         try:

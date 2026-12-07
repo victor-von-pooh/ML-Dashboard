@@ -51,7 +51,7 @@ const estimate: PolicyEstimate = {
   underflow_episodes: 0,
   low_ess: false,
   notes: [
-    '見積もる方策が選ばない行動 (確率 0) を, 記録した方策が 1 ステップでとりました. それらの 1 エピソードの重みは 0 です',
+    '見積もる方策が選ばない行動 (確率 0) を、記録した方策が 1 ステップでとりました。それらの 1 エピソードの重みは 0 です',
   ],
 }
 
@@ -87,7 +87,7 @@ describe('TrajectoriesTab', () => {
     fireEvent.change(screen.getByLabelText('割引率 γ (0 以上 1 以下)'), {
       target: { value: '0.9' },
     })
-    expect(screen.getByText(/ε = 0 では, 記録で最も多い行動の他/)).toBeInTheDocument()
+    expect(screen.getByText(/ε = 0 では、記録で最も多い行動の他/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '見積もる' }))
 
     const result = await screen.findByRole('region', { name: '見積もり valid_best' })

@@ -258,13 +258,13 @@ export function directionLabel(direction: Direction): string {
 const METRIC_LABELS: Record<string, MetricLabel> = {
   ari: {
     label: '調整ランド指数の平均',
-    note: '作り直したグループとの一致度. 1 は同じグループ, 0 は偶然と同じ',
+    note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ',
   },
   ari_min: { label: '調整ランド指数の最小', note: '作り直したグループとの一致度の最小値' },
-  silhouette: { label: 'シルエット係数', note: 'グループのまとまりの良さ. -1 から 1' },
+  silhouette: { label: 'シルエット係数', note: 'グループのまとまりの良さ。-1 から 1' },
   precision_at_k: {
     label: '上位 K 件の適合率',
-    note: '値の高い順の上位 K 件のうち, 当たり (異常の行など) の割合',
+    note: '値の高い順の上位 K 件のうち、当たり (異常の行など) の割合',
   },
   average_precision: {
     label: 'PR-AUC',
@@ -272,11 +272,11 @@ const METRIC_LABELS: Record<string, MetricLabel> = {
   },
   qini: {
     label: 'Qini の係数',
-    note: '効果の見積もりが高い順に並べたときの並びの良さ. 1 は理想の並び, 0 はランダムに割り当てた場合と同じ',
+    note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ',
   },
   uplift_at_k: {
     label: '上位 K 割の効果の差',
-    note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差',
+    note: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
   },
 }
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉
@@ -288,16 +288,16 @@ const COMPARE_SUFFIXES: [string, string][] = [
 const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
   group_stability: {
     k: { label: 'グループの数', note: null },
-    method: { label: '作り直し方', note: 'seed は種を変え, sample は標本を変えます' },
+    method: { label: '作り直し方', note: 'seed は種を変え、sample は標本を変えます' },
     repeats: { label: '作り直した回数', note: null },
   },
   group_summary: {
-    group: { label: 'グループ', note: 'グループの番号. 「全体」は全ての行' },
+    group: { label: 'グループ', note: 'グループの番号。「全体」は全ての行' },
     rows: { label: '行の数', note: null },
     share: { label: '割合', note: '全ての行に対する行の割合' },
     stability: {
       label: '安定性',
-      note: '作り直したグループのうち, 最も重なるグループとの Jaccard 係数の平均',
+      note: '作り直したグループのうち、最も重なるグループとの Jaccard 係数の平均',
     },
   },
 }
@@ -313,7 +313,7 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     /^anomaly_scores_[^_]+$/,
     '異常スコアの分布',
     {
-      quantile: { label: '分位', note: '0 から 1. 0.95 は異常スコアの低い方から 95 % の位置' },
+      quantile: { label: '分位', note: '0 から 1。0.95 は異常スコアの低い方から 95 % の位置' },
       score: ANOMALY_SCORE,
     },
   ],
@@ -326,7 +326,7 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       column: { label: '最も外れた列', note: '異常スコアのうち最も大きい分の列' },
       column_share: {
         label: 'その列が占める割合',
-        note: '異常スコアのうち最も外れた列が占める割合. 0 から 1',
+        note: '異常スコアのうち最も外れた列が占める割合。0 から 1',
       },
     },
   ],
@@ -339,11 +339,11 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       k: { label: '上位の件数 K', note: '上位 K 件の適合率の K' },
       precision_at_k: {
         label: '上位 K 件の適合率',
-        note: '異常スコアの高い K 行のうち異常の行の割合. 異常の割合が小さいと低く出ます',
+        note: '異常スコアの高い K 行のうち異常の行の割合。異常の割合が小さいと低く出ます',
       },
       average_precision: {
         label: 'PR-AUC',
-        note: '異常スコアの順に並べた適合率と再現率の曲線の下の面積. 異常の行を上位に並べられているほど 1 に近く, ランダムな順では異常の割合',
+        note: '異常スコアの順に並べた適合率と再現率の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合',
       },
     },
   ],
@@ -356,15 +356,15 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     /^qini_curve_[^_]+$/,
     'Qini の曲線',
     {
-      rows: { label: '上位の行の数', note: '効果の見積もりが高い順に並べたときの, 上位の行の数' },
-      fraction: { label: '上位の行の割合', note: '0 から 1. 0.3 は上位 30 %' },
+      rows: { label: '上位の行の数', note: '効果の見積もりが高い順に並べたときの、上位の行の数' },
+      fraction: { label: '上位の行の割合', note: '0 から 1。0.3 は上位 30 %' },
       qini: {
         label: 'Qini の値',
-        note: '上位の行で処置によって増えた結果 (対照群の行の数を処置群に合わせたうえでの, 結果の和の差)',
+        note: '上位の行で処置によって増えた結果 (対照群の行の数を処置群に合わせたうえでの、結果の和の差)',
       },
       random: {
         label: 'ランダムに割り当てた場合の線',
-        note: '効果の見積もりを使わず, ランダムに割り当てた場合の直線',
+        note: '効果の見積もりを使わず、ランダムに割り当てた場合の直線',
       },
     },
   ],
@@ -375,22 +375,22 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: null },
       treated: { label: '処置群の行の数', note: '処置した (クーポンを配った) 行' },
       control: { label: '対照群の行の数', note: '処置しなかった行' },
-      k: { label: '上位の割合 K', note: '0 から 1. 0.3 は上位 30 %' },
+      k: { label: '上位の割合 K', note: '0 から 1。0.3 は上位 30 %' },
       qini: {
         label: 'Qini の係数',
-        note: '効果の見積もりが高い順に並べたときの並びの良さ. 1 は理想の並び, 0 はランダムに割り当てた場合と同じ. 負はランダムより悪いことを表します',
+        note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。負はランダムより悪いことを表します',
       },
       uplift_at_k: {
         label: '上位 K 割の効果の差',
-        note: '効果の見積もりの高い順の上位 K 割の行での, 処置群と対照群の結果の平均の差. 上位に処置群か対照群の行が無ければ「-」',
+        note: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。上位に処置群か対照群の行が無ければ「-」',
       },
       effect: {
         label: '全体の効果の差',
-        note: '分割の全ての行での, 処置群と対照群の結果の平均の差 (ランダムに割り当てた場合の効果)',
+        note: '分割の全ての行での、処置群と対照群の結果の平均の差 (ランダムに割り当てた場合の効果)',
       },
       estimated: {
         label: '効果の見積もりの平均',
-        note: '分割の全ての行での, 効果の見積もりの平均',
+        note: '分割の全ての行での、効果の見積もりの平均',
       },
     },
   ],
@@ -404,18 +404,18 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     '販売数の予測の誤差と見込みの利益',
     {
       rows: { label: '行の数', note: null },
-      products: { label: '商品の数', note: '値段を選ぶ商品の数. 商品の id の列が無ければ行の数' },
+      products: { label: '商品の数', note: '値段を選ぶ商品の数。商品の id の列が無ければ行の数' },
       mae: {
         label: '販売数の平均絶対誤差',
-        note: '記録の値段で予測した販売数と, 記録の販売数の差の絶対値の平均 (単位は販売数)',
+        note: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
       },
       rmse: {
         label: '販売数の二乗平均平方根誤差',
-        note: '記録の値段で予測した販売数と, 記録の販売数の差の二乗平均の平方根. 大きく外れた予測を重く数えます',
+        note: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます',
       },
       elasticity: {
         label: '値段の弾力性の平均',
-        note: '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均. -2 は 2 % 減ります. 良し悪しの向きはありません',
+        note: '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均。-2 は 2 % 減ります。良し悪しの向きはありません',
       },
       elasticity_counted: {
         label: '弾力性を数えた商品の数',
@@ -427,20 +427,20 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       current_profit: {
         label: '今の値段での見込みの利益',
-        note: '今の値段での, 商品ごとの 1 行あたりの見込みの利益の和',
+        note: '今の値段での、商品ごとの 1 行あたりの見込みの利益の和',
       },
       profit_gain: {
         label: '見込みの利益の差',
-        note: '選んだ値段での見込みの利益から, 今の値段での見込みの利益を引いた値. 0 以上',
+        note: '選んだ値段での見込みの利益から、今の値段での見込みの利益を引いた値。0 以上',
       },
       profit_ratio: {
         label: '見込みの利益の比',
-        note: '選んだ値段での見込みの利益を, 今の値段での見込みの利益で割った値. 100 % は変化なし. 今の利益が 0 以下なら「-」',
+        note: '選んだ値段での見込みの利益を、今の値段での見込みの利益で割った値。100 % は変化なし。今の利益が 0 以下なら「-」',
       },
       changed: { label: '値段を変える商品の数', note: '選んだ変える割合が 0 % でない商品の数' },
       max_change: {
         label: '値段を変える幅の上限',
-        note: '値段を変える割合の絶対値の上限 (ガードレール指標). 超える候補は選びません',
+        note: '値段を変える割合の絶対値の上限 (ガードレール指標)。超える候補は選びません',
       },
     },
   ],
@@ -455,11 +455,11 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     {
       level: {
         label: '水準',
-        note: '学んだ分位点の水準. 0.9 は需要がこの数を超えない見込みが 90 %',
+        note: '学んだ分位点の水準。0.9 は需要がこの数を超えない見込みが 90 %',
       },
       loss: {
         label: '分位点の損失',
-        note: 'この水準の分位点の予測と予測期間の需要から求めた分位点損失 (pinball loss) の, 行の平均',
+        note: 'この水準の分位点の予測と予測期間の需要から求めた分位点損失 (pinball loss) の、行の平均',
       },
     },
   ],
@@ -471,31 +471,31 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       products: { label: '商品の数', note: null },
       mae: {
         label: '需要の平均絶対誤差',
-        note: '0.5 の分位点の予測と, 予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
+        note: '0.5 の分位点の予測と、予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
       },
       pinball_loss: {
         label: '分位点の損失の平均',
-        note: '学んだ全ての水準の分位点の損失 (pinball loss) の平均. 水準ごとの値は demand_levels の表',
+        note: '学んだ全ての水準の分位点の損失 (pinball loss) の平均。水準ごとの値は demand_levels の表',
       },
       order_cost: {
         label: '選んだ発注の数での損',
-        note: '水準 τ の分位点から在庫を引いた発注の数での, 実際の需要での損の和 (品切れの損 × 足りない数 + 売れ残りの損 × 余った数)',
+        note: '水準 τ の分位点から在庫を引いた発注の数での、実際の需要での損の和 (品切れの損 × 足りない数 + 売れ残りの損 × 余った数)',
       },
       baseline_cost: {
         label: '前の期間と同じ数の発注での損',
-        note: '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの, 実際の需要での損の和',
+        note: '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの、実際の需要での損の和',
       },
       order_cost_saving: {
         label: '発注の数の損の差',
-        note: '前の期間と同じ数の発注での損から, 選んだ発注の数での損を引いた値. 0 より大きければ損が減ります',
+        note: '前の期間と同じ数の発注での損から、選んだ発注の数での損を引いた値。0 より大きければ損が減ります',
       },
       order_cost_ratio: {
         label: '発注の数の損の比',
-        note: '選んだ発注の数での損を, 前の期間と同じ数を発注した場合の損で割った値. 100 % は変化なし. 前の期間の損が 0 なら「-」',
+        note: '選んだ発注の数での損を、前の期間と同じ数を発注した場合の損で割った値。100 % は変化なし。前の期間の損が 0 なら「-」',
       },
       capped: {
         label: '上限に当たった行の数',
-        note: '発注の数の上限 (ガードレール指標) を超えたため, 上限で切った行の数',
+        note: '発注の数の上限 (ガードレール指標) を超えたため、上限で切った行の数',
       },
       level: {
         label: '発注に使う水準 τ',

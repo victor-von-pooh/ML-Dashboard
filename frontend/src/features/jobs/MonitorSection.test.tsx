@@ -34,7 +34,7 @@ const PRETRAINED: ProblemTraining = {
   project_path: null,
   monitor: null,
   mode: null,
-  reason: '学習しない (既製のモデルをそのまま使う) 問題なので, 監視する指標がありません',
+  reason: '学習しない (既製のモデルをそのまま使う) 問題なので、監視する指標がありません',
   updated_at: null,
 }
 
@@ -143,7 +143,7 @@ describe('MonitorSection (監視する指標)', () => {
     expect(screen.getByLabelText('向き')).toHaveValue('min')
     expect(screen.getByLabelText('問題から')).toHaveValue(SALES.problem_path)
     expect(screen.getByLabelText('監視する指標')).toHaveAccessibleDescription(
-      /問題「総菜を作る量」で選んだ指標から決めた, 監視する指標と向きです/,
+      /問題「総菜を作る量」で選んだ指標から決めた、監視する指標と向きです/,
     )
     // 渡せない問題の設定は選べず, 理由が出る
     expect(screen.getByRole('option', { name: '写真の仕分け (使えません)' })).toBeDisabled()

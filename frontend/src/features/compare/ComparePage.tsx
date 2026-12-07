@@ -226,7 +226,7 @@ export function ComparePage() {
           <Link to={backUrl} className="text-accent-text hover:underline">
             実験の一覧
           </Link>
-          で 2 つ以上の実験にチェックを入れて「比較」を押します.
+          で 2 つ以上の実験にチェックを入れて「比較」を押します。
         </EmptyState>
       </>
     )
@@ -338,9 +338,9 @@ export function ComparePage() {
 
         {grouped && (
           <p className="-mt-4 text-xs text-ink-3">
-            {modelGroups.length} 種類のモデルの定義で分けて並べています. 選んだ実験は
-            名前から詳細を開き, その実験 (重みとコピーした定義 model_spec.yaml)
-            を推論の段階で使います. プロジェクトの default の model.spec は変わりません.
+            {modelGroups.length} 種類のモデルの定義で分けて並べています。選んだ実験は
+            名前から詳細を開き、その実験 (重みとコピーした定義 model_spec.yaml)
+            を推論の段階で使います。プロジェクトの default の model.spec は変わりません。
           </p>
         )}
 
@@ -415,7 +415,7 @@ export function ComparePage() {
             </div>
             {noAxis.length > 0 && (
               <p className="mb-3 text-xs text-ink-3">
-                横軸の {axis} が無い (かエポックごとに増え続けない) ので, 出していない実験:{' '}
+                横軸の {axis} が無い (かエポックごとに増え続けない) ので、出していない実験:{' '}
                 {noAxis.join(', ')}
               </p>
             )}
@@ -447,7 +447,7 @@ export function ComparePage() {
                   )}
                   {sparse.length > 0 && (
                     <p className="mt-1 text-[11px] text-ink-3">
-                      検証したエポックだけを点で示し, 間を線でつないだ実験: {sparse.join(', ')}
+                      検証したエポックだけを点で示し、間を線でつないだ実験: {sparse.join(', ')}
                     </p>
                   )}
                   {identical.map((names) => (
@@ -477,7 +477,7 @@ export function ComparePage() {
         {!loading && ready.length > 1 && (
           <Card name="config の違い" title={`config の違い (${configKeys.length})`} padded={false}>
             {configKeys.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-ink-3">全ての実験で config が同じです.</p>
+              <p className="px-4 py-6 text-sm text-ink-3">全ての実験で config が同じです。</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

@@ -88,7 +88,7 @@ describe('RequirementCard', () => {
           kind: 'module',
           name: 'gymnasium',
           ok: false,
-          error: 'バージョン 0.29.1 は古い. 1.0 以上が必要',
+          error: 'バージョン 0.29.1 は古い。1.0 以上が必要',
           version: '0.29.1',
           min_version: '1.0',
         },
@@ -150,14 +150,14 @@ describe('describeMissing', () => {
     expect(onlyOld.summary).toBe('rl のバージョンが古いので開始できません')
     expect(onlyOld.title).toBe('バージョンの古い追加の依存があるので開始できません')
     expect(onlyOld.text).toBe(
-      'config の requires に書いた機能のうち, rl は入っているバージョンが古いです (gymnasium 0.29.1, 1.0 以上が必要です).',
+      'config の requires に書いた機能のうち、rl は入っているバージョンが古いです (gymnasium 0.29.1, 1.0 以上が必要です)。',
     )
     const both = describeMissing([ros2, old])
-    expect(both.summary).toBe('ros2 が足りず, rl のバージョンが古いので開始できません')
+    expect(both.summary).toBe('ros2 が足りず、rl のバージョンが古いので開始できません')
     expect(both.title).toBe('足りないかバージョンの古い追加の依存があるので開始できません')
     // 混ざった時も機能の名前は 1 回だけ, 言い回しはバックエンドの起動を止める文とそろえる
     expect(both.text).toBe(
-      'config の requires に書いた機能のうち, ros2 がプロジェクトの Python に入っておらず, rl は入っているバージョンが古いです (gymnasium 0.29.1, 1.0 以上が必要です).',
+      'config の requires に書いた機能のうち、ros2 がプロジェクトの Python に入っておらず、rl は入っているバージョンが古いです (gymnasium 0.29.1, 1.0 以上が必要です)。',
     )
   })
 })

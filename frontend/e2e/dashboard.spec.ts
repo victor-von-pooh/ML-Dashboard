@@ -60,7 +60,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await page.getByRole('button', { name: /^低下/ }).click()
   const search = page.getByPlaceholder(/絞り込/).first()
   await search.fill('accuracy_diff>1')
-  await expect(page.getByText('条件に合う実験はありません.')).toBeVisible()
+  await expect(page.getByText('条件に合う実験はありません。')).toBeVisible()
   await search.fill('')
   await expect(rows).toHaveCount(2)
 
@@ -155,7 +155,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
   await page.goto(`/projects/${bareId}/launch`)
   await openLaunchDetails(page)
   await expect(
-    page.getByText(/「学習を開始」を押すと,\s*環境を作ってから学習を始めます/),
+    page.getByText(/「学習を開始」を押すと、\s*環境を作ってから学習を始めます/),
   ).toBeVisible()
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   expect((await request.delete(`/api/projects/${bareId}`)).ok()).toBe(true)
@@ -432,7 +432,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   await page.goto(`/projects/${projectId}/runs/${newest.id}`)
   await expect(page.getByRole('tab', { name: /学習曲線/ })).toBeVisible()
   await expect(
-    page.getByText(/valid\/acc は記録のあるエポック .* を点で示し, 間を線でつないでいます/),
+    page.getByText(/valid\/acc は記録のあるエポック .* を点で示し、\s*間を線でつないでいます/),
   ).toBeVisible()
   await expect(page.getByText(`エポック ${detail.best.epoch} (max)`)).toBeVisible()
 })

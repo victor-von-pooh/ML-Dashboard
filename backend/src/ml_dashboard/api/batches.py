@@ -547,8 +547,8 @@ def refuse_active(request: Request, project_id: str) -> None:
         raise HTTPException(
             409,
             "このプロジェクトには進めている途中の候補のまとまり "
-            f"({active.id}) があります. 終わるか取りやめてから作って"
-            "ください"
+            f"({active.id}) があります。終わるか取りやめてから作って"
+            "ください。"
         )
 
 
@@ -602,7 +602,7 @@ def create_batch(
     if read_default_spec(default_path) is None:
         raise HTTPException(
             400,
-            "default の config に model.spec が無いので, 学習のスクリプトは"
+            "default の config に model.spec が無いので、学習のスクリプトは"
             "定義を替えても同じモデルで学習します"
         )
     candidates = build_candidates(project, body, default)
@@ -681,9 +681,9 @@ def stop_batch(
         raise HTTPException(
             409,
             "別のサーバーのプロセス (" + found.owner.hostname
-            + ") が進めているまとまりなので, そのプロセスで取りやめて"
-            "ください. 持ち主が応答しない場合は, 確認してから強制して"
-            "取りやめられます"
+            + ") が進めているまとまりなので、そのプロセスで取りやめて"
+            "ください。持ち主が応答しない場合は、確認してから強制して"
+            "取りやめられます。"
         )
     projects = project_map(request)
     jobs = get_jobs(request)
@@ -740,15 +740,15 @@ def delete_batch(request: Request, batch_id: str) -> None:
     except BatchActiveError as error:
         raise HTTPException(
             409,
-            "進めている途中のまとまりは消せません. 終わるか取りやめてから"
-            "消してください (別のプロセスが進めているまとまりは, その"
-            "プロセスが終わりを記録してから消せます)"
+            "進めている途中のまとまりは消せません。終わるか取りやめてから"
+            "消してください (別のプロセスが進めているまとまりはその"
+            "プロセスが終わりを記録してから消せます)。"
         ) from error
     except OSError as error:
         raise HTTPException(
             500,
-            f"候補のまとまりの記録を消せませんでした ({error}). 保存先の "
-            f"batches/{batch_id} の権限を確認してください"
+            f"候補のまとまりの記録を消せませんでした ({error})。保存先の "
+            f"batches/{batch_id} の権限を確認してください。"
         ) from error
     if not removed:
         raise HTTPException(

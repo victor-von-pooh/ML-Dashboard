@@ -177,7 +177,7 @@ describe('ParamField と ClassSection の値の無い表示', () => {
     const input = screen.getByLabelText('eta_min')
     expect(input).toHaveAttribute('placeholder', '-')
     expect(input).toHaveAccessibleDescription(
-      '既定の値はありません (空のままなら書き込まず, 既定のままにします)',
+      '既定の値はありません (空のままなら書き込まず、既定のままにします)',
     )
   })
 

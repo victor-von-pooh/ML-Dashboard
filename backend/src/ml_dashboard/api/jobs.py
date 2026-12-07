@@ -574,7 +574,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
                 else f"{total} (学習全体のステップ数)"
             )
     notes = [
-        f"{cfg.scheduler.name} の {name} は, 学習を始めるときに"
+        f"{cfg.scheduler.name} の {name} は学習を始めるときに"
         f" {sources.get(name, name)} にします"
         for name in missing
     ]
@@ -638,7 +638,7 @@ def check_one_cycle_epochs(cfg: Any) -> tuple[Optional[str], Optional[str]]:
     )
     if total < planned:
         error = (
-            message + " (学習の途中で総ステップ数を超えるので, "
+            message + " (学習の途中で総ステップ数を超えるので、"
             "学習を始める前に失敗します)"
         )
         return error, None
@@ -1690,8 +1690,8 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     if state not in RERUNNABLE_STATES:
         raise HTTPException(
             409,
-            "動いているジョブは, 再実行できません. 終わってから"
-            "試してください"
+            "動いているジョブは再実行できません。終わってから"
+            "試してください。"
         )
     # 記録した default が無くなった場合は, スクリプトから選ぶ形に戻す設定
     default_config = job.default_config
@@ -1922,7 +1922,7 @@ def plan_model_spec(
                 path=path, text=changed, original=original,
                 note=(
                     f"モデルの定義はこの実験にコピーした定義 ({path}) を"
-                    "使います (config の model.spec を書き換えました. 今の"
+                    "使います (config の model.spec を書き換えました。今の"
                     f"プロジェクトの {current_text} とは違うことがあります)"
                 )
             )
@@ -2019,7 +2019,7 @@ def plan_relaunch(
     if newer_than(path, reference):
         notes.append(
             f"experiment の config ({source.experiment}) はこの実験の後に"
-            "書き換えられています. 今の中身を使います"
+            "書き換えられています。今の中身を使います。"
         )
 
     # 起動の前の確認は, 実験が元にした default (無ければスクリプトから)
@@ -2034,7 +2034,7 @@ def plan_relaunch(
     else:
         notes.append(
             f"実験が元にした default の config ({source.default}) が "
-            "configs/default に無いので, 起動の前の確認は"
+            "configs/default に無いので、起動の前の確認は"
             "スクリプトから選んだ default で行います"
         )
     plan = RelaunchPlan(

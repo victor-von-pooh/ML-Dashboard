@@ -53,7 +53,7 @@ function TextSample({ url, sample }: { url: string; sample: Sample }) {
       </pre>
       {cut && (
         <p className="text-xs text-ink-3">
-          先頭の {MAX_TEXT_CHARS.toLocaleString()} 文字だけを出しています.{' '}
+          先頭の {MAX_TEXT_CHARS.toLocaleString()} 文字だけを出しています。{' '}
           <DownloadLink url={url} sample={sample} />
         </p>
       )}
@@ -179,8 +179,8 @@ function PointCloudSample({
             label={`${sample.name} の点群を上から見た図${viewing ? ` (${COORDINATE_LABELS[viewing]})` : ''}`}
           />
           <figcaption className="text-xs text-ink-3">
-            上から見た図 ({axisLabel('x', units)} を横, {axisLabel('y', units)} を縦.{' '}
-            {viewing && `${COORDINATE_LABELS[viewing]}. `}
+            上から見た図 ({axisLabel('x', units)} を横、{axisLabel('y', units)} を縦。{' '}
+            {viewing && `${COORDINATE_LABELS[viewing]}。`}
             {data.vertices > shown.length
               ? `${data.vertices.toLocaleString()} 点を ${shown.length.toLocaleString()} 点に間引いて描画`
               : `${shown.length.toLocaleString()} 点`}
@@ -386,8 +386,8 @@ export function SamplesTab({
         ))}
       </div>
       <p className="text-xs text-ink-3">
-        画像の見本のエポックごとの推移は「画像の推移」のタブでも見られます. samples/
-        の直下の番号付きの画像 (samples/epoch_010.png など) は「画像の推移」のタブにあります.
+        画像の見本のエポックごとの推移は「画像の推移」のタブでも見られます。samples/
+        の直下の番号付きの画像 (samples/epoch_010.png など) は「画像の推移」のタブにあります。
       </p>
     </div>
   )

@@ -1868,8 +1868,8 @@ def test_rerun_only_finished_jobs(
     refused = client.post(f"/api/jobs/{created['id']}/rerun")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "動いているジョブは, 再実行できません. 終わってから"
-        "試してください"
+        "動いているジョブは再実行できません。終わってから"
+        "試してください。"
     )
     assert count() == 1
 
@@ -2989,7 +2989,7 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["warnings"] == []
-    assert "epochs は, 学習を始めるときに trainer.epochs" in (
+    assert "epochs は学習を始めるときに trainer.epochs" in (
         result["notes"][0]
     )
     assert "学習用データのバッチ数" in result["notes"][1]
@@ -3023,7 +3023,7 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["notes"] == [
-        "CosineAnnealingLR の T_max は, 学習を始めるときに"
+        "CosineAnnealingLR の T_max は学習を始めるときに"
         " trainer.epochs × 学習用データのバッチ数 (学習全体のステップ数) に"
         "します"
     ]
@@ -3469,7 +3469,7 @@ def test_relaunch_model_spec(
     (project_dir / "models" / "base.yaml").write_bytes(content)
     result = plan(status="missing")
     assert any(
-        "記録と同じ中身です. 外部の重みのファイルは比べていません" in note
+        "記録と同じ中身です。外部の重みのファイルは比べていません" in note
         for note in result["notes"]
     )
     (project_dir / "models" / "base.yaml").write_bytes(b"layers: []\n")

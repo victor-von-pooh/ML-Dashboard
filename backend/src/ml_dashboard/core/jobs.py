@@ -1086,7 +1086,7 @@ class JobManager:
                     # 別のユーザーのプロセスには送れないので, 理由を返却
                     raise JobSignalError(
                         "プロセスに割り込む権限がありません (別のユーザーの"
-                        "プロセス). 端末で止めてください"
+                        "プロセス)。端末で止めてください。"
                     ) from error
                 if force:
                     job.force_count += 1

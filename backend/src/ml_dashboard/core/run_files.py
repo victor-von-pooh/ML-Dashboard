@@ -109,7 +109,7 @@ def open_plain(path: Path, limit: Optional[int]) -> Iterator[BinaryIO]:
             raise RunFileError(f"ファイルではありません: {path.name}")
         if limit is not None and opened.st_size > limit:
             raise RunFileError(
-                f"大きすぎるので読みません ({opened.st_size} バイト, 上限 "
+                f"大きすぎるので読みません ({opened.st_size} バイト、上限 "
                 f"{limit} バイト): {path.name}"
             )
         # 普通のファイルは待たないので, 以後は普通に読む

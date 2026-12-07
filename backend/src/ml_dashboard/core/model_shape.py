@@ -389,13 +389,13 @@ def input_findings(
         shape = spec_inputs.get(name)
         if name in spec_inputs and not isinstance(shape, list):
             notes.append(
-                f"入力 {name} は形を書いていないので, 形は確認していません."
+                f"入力 {name} は形を書いていないので、形は確認していません。"
             )
             continue
         if not isinstance(shape, list):
             found.append(
                 f"データセットの入力 {name} {shape_text(dims)} が定義に"
-                "ありません."
+                "ありません。"
             )
             continue
         same = len(shape) == len(dims) and all(
@@ -405,10 +405,10 @@ def input_findings(
         if not same:
             found.append(
                 f"入力 {name} の形をデータセットの形 {shape_text(dims)} に"
-                f"してください (今は {shape_text(shape)})."
+                f"してください (今は {shape_text(shape)})。"
             )
     found += [
-        f"入力 {name} はデータセットにありません."
+        f"入力 {name} はデータセットにありません。"
         for name in spec_inputs if name not in names
     ]
 
@@ -460,14 +460,14 @@ def output_findings(
     shape = value.get("shape") if isinstance(value, dict) else None
     kind = value.get("kind") if isinstance(value, dict) else None
     if reason is not None or not isinstance(value, dict):
-        note = (f"出力 {name} の形を推定できないので, 大きさは確認して"
-                f"いません: {reason or '形を推定できません'}.")
+        note = (f"出力 {name} の形を推定できないので、大きさは確認して"
+                f"いません: {reason or '形を推定できません'}。")
         return [], note
     if kind != "tensor" or not isinstance(shape, list) or not shape:
         why = (f"出力がテンソルではありません (種類 {kind})"
                if kind != "tensor"
                else "出力がバッチの次元が無いテンソルです (形 [])")
-        note = f"出力 {name} の大きさは確認していません: {why}."
+        note = f"出力 {name} の大きさは確認していません: {why}。"
         return [], note
     # 回帰と時系列の予測の雛形は squeeze(-1) で読むので, (件数,) も合う
     classify = task == "classification"
@@ -480,13 +480,13 @@ def output_findings(
         # 数字だけの値は前にも空白 (クラスの数は語で始まるので詰める)
         target = f"{expected} " if classify else f" {expected} "
         message = (f"出力 {name} の最後の次元を{target}にしてください "
-                   f"(今は {shape[-1]}).")
+                   f"(今は {shape[-1]})。")
     elif classify:
         message = (f"出力 {name} を (件数, {expected}) の形にしてください "
-                   f"(今は {shape_text(shape)}).")
+                   f"(今は {shape_text(shape)})。")
     else:
         message = (f"出力 {name} を (件数, {expected}) か (件数,) の形に"
-                   f"してください (今は {shape_text(shape)}).")
+                   f"してください (今は {shape_text(shape)})。")
 
     return [message], None
 
@@ -515,7 +515,7 @@ def compare_shapes(payload: Mapping[str, Any]) -> ModelShapeCheck:
     ) or not isinstance(spec_outputs, list):
         check = ModelShapeCheck(
             checked=False,
-            note=f"形は確認していません ({error or '結果の形が違います'})."
+            note=f"形は確認していません ({error or '結果の形が違います'})。"
         )
         return check
     inputs = dataset.get("inputs")
@@ -569,8 +569,8 @@ def run_shape_check(
     except OSError as error:
         check = ModelShapeCheck(
             checked=False,
-            note=f"プロジェクトの Python を動かせないため, 形は確認して"
-            f"いません ({error})."
+            note=f"プロジェクトの Python を動かせないため、形は確認して"
+            f"いません ({error})。"
         )
         return check
     try:
@@ -579,8 +579,8 @@ def run_shape_check(
         stop_group(process)
         check = ModelShapeCheck(
             checked=False,
-            note=f"形の確認が {CHECK_TIMEOUT} 秒で終わらなかったため, 形は"
-            "確認していません."
+            note=f"形の確認が {CHECK_TIMEOUT} 秒で終わらなかったため、形は"
+            "確認していません。"
         )
         return check
 
@@ -633,7 +633,7 @@ def check_model_shape(
     if not Path(python).is_file():
         check = ModelShapeCheck(
             checked=False,
-            note="学習の環境が無いため, 形は確認していません."
+            note="学習の環境が無いため、形は確認していません。"
         )
         return check
 
@@ -645,8 +645,8 @@ def check_model_shape(
     except OSError:
         check = ModelShapeCheck(
             checked=False,
-            note="データセットの dataset.yaml を読めないため, 形は確認して"
-            "いません."
+            note="データセットの dataset.yaml を読めないため、形は確認して"
+            "いません。"
         )
         return check
     key = (
