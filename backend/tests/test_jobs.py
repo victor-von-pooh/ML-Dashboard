@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -34,6 +35,7 @@ from ml_dashboard.app import cookie_name, create_app
 from ml_dashboard.core import jobs as core_jobs
 from ml_dashboard.core.model_spec import find_model_spec_copy, run_of_copy
 from ml_dashboard.core.models import RunModelSpec
+from ml_dashboard.core.settings import get_max_jobs
 
 from conftest import api_app, write_run
 from test_api import register, wait_started
@@ -1915,6 +1917,152 @@ def test_rerun_only_finished_jobs(
 
     # 存在しないジョブは今まで通り 404
     assert client.post("/api/jobs/missing/rerun").status_code == 404
+
+
+def test_job_limit(client: TestClient, project_dir: Path) -> None:
+    """
+    動いている学習が上限に達していれば, 起動と再実行が 409 で何も
+    起動せず, 空けば起動できることを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    api_app(client).state.max_jobs = 1
+    (project_dir / "train.py").write_text(FAKE_TRAIN)
+    project_id = register(client, project_dir)
+    body = {"script": "train.py", "config_text": "trainer:\n  epochs: 5\n"}
+    first = client.post(f"/api/projects/{project_id}/jobs", json=body).json()
+    wait_for(client, first["id"], "run_id", ...)
+
+    # 上限に達した間は, 起動を断り, ジョブの記録も残さない
+    refused = client.post(f"/api/projects/{project_id}/jobs", json=body)
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "同時に動かせる学習は 1 本までです。"
+        "動いている学習が終わるのを待つか、学習を止めてから始めてください。"
+    )
+    assert len(client.get("/api/jobs").json()) == 1
+
+    # 止めて終わった後は, 再実行できる (終わったジョブは数えない)
+    client.post(f"/api/jobs/{first['id']}/stop", json={"force": False})
+    wait_for(client, first["id"], "status", "finished")
+    # 実験の場所は秒までの時刻なので, 前の実験とぶつからないよう秒を変える
+    time.sleep(1.1)
+    again = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert again.status_code == 201
+    wait_for(client, again.json()["id"], "run_id", ...)
+
+    # 別のジョブが動いている間は, 終わったジョブの再実行も断る
+    refused = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert refused.status_code == 409
+    assert "同時に動かせる学習は 1 本までです。" in refused.json()["detail"]
+    assert len(client.get("/api/jobs").json()) == 2
+
+    # 上限を上げれば起動できる
+    api_app(client).state.max_jobs = 2
+    time.sleep(1.1)
+    third = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert third.status_code == 201
+    for job_id in (again.json()["id"], third.json()["id"]):
+        client.post(f"/api/jobs/{job_id}/stop", json={"force": True})
+        wait_for(client, job_id, "status", "finished")
+
+
+def test_max_jobs_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    上限の既定の値と環境変数での変更, 正しくない値のエラーを確認する関数
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        pytest の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.delenv("ML_DASHBOARD_MAX_JOBS", raising=False)
+    assert get_max_jobs() == 2
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "4")
+    assert get_max_jobs() == 4
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "")
+    assert get_max_jobs() == 2
+    for value in ("0", "-1", "many", "1.5"):
+        monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", value)
+        with pytest.raises(ValueError, match="ML_DASHBOARD_MAX_JOBS"):
+            get_max_jobs()
+
+
+def test_job_limit_counts(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    上限の数え方が, 記録が running のジョブ (state が unknown のものを含む)
+    だけで, 終わったジョブと環境のジョブを数えないことを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    app = api_app(client)
+    app.state.max_jobs = 2
+    records = [
+        SimpleNamespace(id="a", status="running"),
+        SimpleNamespace(id="b", status="finished"),
+        SimpleNamespace(id="c", status="running"),
+    ]
+    monkeypatch.setattr(
+        core_jobs.JobManager, "list_jobs", lambda *args: list(records)
+    )
+    assert jobs.active_job_ids(app) == ["a", "c"]
+    assert jobs.limit_reached(app)
+
+    # 終わったジョブだけの場合と, 環境のジョブだけが動く場合は数えない
+    records[:] = [records[1]]
+    app.state.environments.starting.add("some-project")
+    assert jobs.active_job_ids(app) == []
+    assert not jobs.limit_reached(app)
+
+
+def test_max_jobs_setting_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    環境変数が正しくなければ, アプリを作るときにエラーになることを確認する
+    関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "0")
+    with pytest.raises(ValueError, match="ML_DASHBOARD_MAX_JOBS"):
+        create_app(tmp_path / "home", token="t")
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "3")
+    app = create_app(tmp_path / "home", token="t")
+    assert api_app(TestClient(app)).state.max_jobs == 3
 
 
 def test_registry_and_required_params(

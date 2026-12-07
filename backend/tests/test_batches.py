@@ -1,5 +1,6 @@
 import hashlib
 import os
+import shutil
 import threading
 import time
 from datetime import datetime
@@ -9,6 +10,7 @@ from typing import Any, Optional
 import pytest
 from fastapi.testclient import TestClient
 
+from ml_dashboard.api.batches import BatchRunner
 from ml_dashboard.core import batches as batches_module
 from ml_dashboard.core.batches import BatchManager, is_active
 from ml_dashboard.core.model_candidates import (
@@ -16,6 +18,7 @@ from ml_dashboard.core.model_candidates import (
     list_model_specs,
     run_key,
     spec_name,
+    spec_sha256,
 )
 from ml_dashboard.core.models import (
     BatchCandidate,
@@ -24,6 +27,7 @@ from ml_dashboard.core.models import (
     RunSource,
 )
 
+from conftest import api_app
 from test_api import register, wait_started
 
 # 起動の目印のファイルを作ってから眠り続ける学習のスクリプト
@@ -527,6 +531,80 @@ def test_batch_conflict_and_stop(
     # 形の違う ID と無い ID は 404
     assert client.post("/api/batches/NOT-AN-ID/stop").status_code == 404
     assert client.post("/api/batches/0123456789ab/stop").status_code == 404
+
+
+def test_batch_job_limit(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    動いている学習が上限に達していれば, まとまりを作れず, 作った後は
+    次の候補が空くのを待つことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    other_dir = tmp_path / "other"
+    shutil.copytree(project_dir, other_dir)
+    make_specs(project_dir, SLEEP_TRAIN)
+    (other_dir / "train.py").write_text(SLEEP_TRAIN)
+    project_id = register(client, project_dir)
+    other_id = register(client, other_dir)
+    app = api_app(client)
+    app.state.max_jobs = 1
+    job = client.post(
+        f"/api/projects/{other_id}/jobs",
+        json={"script": "train.py", "config_text": "{}\n"}
+    ).json()
+    wait_started(other_dir / "started")
+
+    # 上限に達した間は, まとまりを作れない
+    body = {
+        "script": "train.py", "config_text": "{}\n",
+        "specs": ["models/a.yaml", "models/b.yaml"]
+    }
+    refused = client.post(f"/api/projects/{project_id}/batches", json=body)
+    assert refused.status_code == 409
+    assert "同時に動かせる学習は 1 本までです。" in refused.json()["detail"]
+    assert client.get("/api/batches").json() == []
+
+    # 別のプロジェクトの学習で上限に達した間は, 次の候補を待つ
+    sha256 = spec_sha256(project_dir / "models" / "a.yaml")
+    batch = app.state.batches.create(project_id, "train.py", None, [
+        (BatchCandidate(path="models/a.yaml", name="a", sha256=sha256),
+         "{}\n")
+    ])
+    runner = BatchRunner(app, batch)
+    assert runner.busy() == [job["id"]]
+    launched: list[Optional[str]] = []
+    thread = threading.Thread(
+        target=lambda: launched.append(
+            app.state.batches.launch_next(batch.id, 0, runner)
+        )
+    )
+    thread.start()
+    time.sleep(0.5)
+    assert launched == []
+    assert app.state.batches.load(batch.id).waiting_for == [job["id"]]
+
+    # 学習が終わって空くと, 待っていた候補が起動する
+    client.post(f"/api/jobs/{job['id']}/stop", json={"force": True})
+    thread.join(timeout=30)
+    assert not thread.is_alive()
+    assert launched[0] is not None
+    started = app.state.batches.load(batch.id).candidates[0]
+    assert started.state == "running"
+    assert started.job_id == launched[0]
+    client.post(f"/api/jobs/{launched[0]}/stop", json={"force": True})
 
 
 def test_batch_refuses(client: TestClient, project_dir: Path) -> None:

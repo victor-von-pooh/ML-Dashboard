@@ -8,6 +8,47 @@ HOME_ENV = "ML_DASHBOARD_HOME"
 PATHFINDER_HOME_ENV = "ML_PATHFINDER_HOME"
 
 
+# 同時に動かせる学習の数の上限を変える環境変数
+MAX_JOBS_ENV = "ML_DASHBOARD_MAX_JOBS"
+
+# 同時に動かせる学習の数の既定の上限
+DEFAULT_MAX_JOBS = 2
+
+
+def get_max_jobs() -> int:
+    """
+    同時に動かせる学習の数の上限を取得する関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    limit: int
+        上限 (1 以上). 環境変数が無いか空なら既定の値
+
+    Raises
+    ----------
+    ValueError
+        環境変数が 1 以上の整数でない場合
+    """
+    value = os.environ.get(MAX_JOBS_ENV, "").strip()
+    if not value:
+        return DEFAULT_MAX_JOBS
+    try:
+        limit = int(value)
+    except ValueError:
+        limit = 0
+    if limit < 1:
+        raise ValueError(
+            f"環境変数 {MAX_JOBS_ENV} は 1 以上の整数で指定してください: "
+            f"{value}"
+        )
+
+    return limit
+
+
 def get_data_dir() -> Path:
     """
     ダッシュボード自身のデータを置くディレクトリを取得する関数
