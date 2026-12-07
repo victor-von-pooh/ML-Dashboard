@@ -1824,7 +1824,7 @@ def read_results(
 
 def model_verdict(verdict: QuestVerdict) -> Verdict:
     """
-    ML-Quest の判定を, 応答の型の判定にする関数
+    ML-Quest の判定を, 応答の型 (Verdict) に写す関数
 
     Parameters
     ----------
