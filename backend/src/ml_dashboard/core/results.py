@@ -8,6 +8,15 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Literal, Optional
 
+from ml_quest.verdict import (
+    NOT_RECORDED,
+    UNREADABLE,
+    VERDICT_EVALUATIONS,
+    unknown,
+    verdict_of,
+)
+from ml_quest.verdict import Verdict as QuestVerdict
+
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import (
@@ -41,13 +50,6 @@ from ml_dashboard.core.runs import (
     is_run_dir,
     make_run_id,
     resolve_run_file,
-)
-from ml_dashboard.core.verdict import (
-    NOT_RECORDED,
-    UNREADABLE,
-    VERDICT_EVALUATIONS,
-    unknown,
-    verdict_of,
 )
 
 LOGGER = logging.getLogger(__name__)
@@ -1789,7 +1791,7 @@ def read_results(
                 [EVALUATIONS_LINK_NOTICE]
                 if (run_dir / EVALUATIONS_DIR).is_symlink() else []
             ),
-            verdict=unknown(NOT_RECORDED)
+            verdict=model_verdict(unknown(NOT_RECORDED))
         )
         return results
 
@@ -1801,7 +1803,7 @@ def read_results(
             "ML-Found を読み込めないので, task.yaml, evaluations/, samples/, "
             "policy/, trajectories/ を出せません: "
             f"{type(error).__name__}: {error}"
-        ], verdict=unknown(UNREADABLE))
+        ], verdict=model_verdict(unknown(UNREADABLE)))
         return results
 
     outcomes: list[PolicyOutcome] = []
@@ -1818,6 +1820,25 @@ def read_results(
     )
 
     return results
+
+
+def model_verdict(verdict: QuestVerdict) -> Verdict:
+    """
+    ML-Quest の判定を, 応答の型の判定にする関数
+
+    Parameters
+    ----------
+    verdict: QuestVerdict
+        ml_quest.verdict の判定
+
+    Returns
+    ----------
+    model: Verdict
+        同じ項目を持つ応答の判定
+    """
+    model = Verdict(**verdict.to_dict())
+
+    return model
 
 
 def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
@@ -1838,10 +1859,10 @@ def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
         判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
-        verdict = verdict_of(evaluations)
+        verdict = model_verdict(verdict_of(evaluations))
     except Exception:
         LOGGER.warning("実験の判定を求められません", exc_info=True)
-        verdict = unknown(UNREADABLE)
+        verdict = model_verdict(unknown(UNREADABLE))
 
     return verdict
 
@@ -2056,11 +2077,11 @@ def read_verdict(run_dir: Path) -> Verdict:
         if path.name.casefold() in names
     ]
     if not files:
-        return unknown(NOT_RECORDED)
+        return model_verdict(unknown(NOT_RECORDED))
     try:
         checked, _ = load_checked_evaluations(run_dir, files)
     except Exception:
-        return unknown(UNREADABLE)
+        return model_verdict(unknown(UNREADABLE))
     evaluations = [
         evaluation for evaluation in (
             to_evaluation(data) for _, data in checked

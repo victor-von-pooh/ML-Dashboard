@@ -962,17 +962,13 @@ source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
     { name = "ml-found" },
+    { name = "ml-quest" },
     { name = "omegaconf" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform != 'linux'" },
     { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform == 'linux'" },
     { name = "uvicorn" },
-]
-
-[package.optional-dependencies]
-problem = [
-    { name = "ml-quest" },
 ]
 
 [package.dev-dependencies]
@@ -987,7 +983,7 @@ dev = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "ml-found", editable = "../ML-Found" },
-    { name = "ml-quest", marker = "extra == 'problem'", editable = "../ML-Quest" },
+    { name = "ml-quest", editable = "../ML-Quest" },
     { name = "omegaconf", specifier = ">=2.3" },
     { name = "pydantic", specifier = ">=2.9" },
     { name = "pyyaml", specifier = ">=6.0" },
@@ -995,7 +991,6 @@ requires-dist = [
     { name = "torch", marker = "sys_platform == 'linux'", specifier = ">=2.2", index = "https://download.pytorch.org/whl/cpu" },
     { name = "uvicorn", specifier = ">=0.32" },
 ]
-provides-extras = ["problem"]
 
 [package.metadata.requires-dev]
 dev = [

@@ -12,6 +12,9 @@ requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",
     "ml-found",
+    # 結果の良し悪しの判定 (ml_quest.verdict) と, 問題の設定から学習の
+    # 監視する指標と向きを受け取る
+    "ml-quest",
     "omegaconf>=2.3",
     "pydantic>=2.9",
     # ML-Pathfinder の問題の設定を読む
@@ -20,11 +23,6 @@ dependencies = [
     "torch>=2.2",
     "uvicorn>=0.32"
 ]
-
-[project.optional-dependencies]
-# 問題の設定から学習の監視する指標と向きを受け取る場合 (問題の設定は, その
-# 約束を持つ ML-Quest を通して読む. 無くても他の機能は使える)
-problem = ["ml-quest"]
 
 [project.scripts]
 ml-dashboard = "ml_dashboard.cli:main"

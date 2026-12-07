@@ -68,7 +68,7 @@ ML-Found が実験ごとに残すフォルダ (`history.csv`, `config.yaml`, `tr
 ```bash
 git clone --recursive https://github.com/victor-von-pooh/ML-Dashboard.git
 cd ML-Dashboard
-make setup   # submodule, Python と Node.js の依存 (問題の設定を読む ML-Quest も. 外す場合は make setup EXTRAS=)
+make setup   # submodule, Python と Node.js の依存 (結果の良し悪しの判定と問題の設定を読む ML-Quest も)
 make demo    # demo のプロジェクトで config を変えた 4 つの実験を作る (CPU で十数秒)
 make serve   # 画面をビルドして http://127.0.0.1:8765 で起動 (Ctrl-C で止める)
 ```
@@ -102,7 +102,7 @@ make screenshots    # README の画面の図 (7 枚) と, 操作ガイドにあ�
 | `frontend/` | 画面 (TypeScript, React, Vite, ECharts). `e2e/` は e2e テスト, `src/api/schema.d.ts` は OpenAPI から生成した型 |
 | `demo/` | 動作の確認と e2e テストに使う ML-Found のプロジェクト |
 | `ML-Found/` | submodule (学習のライブラリ) |
-| `ML-Quest/` | submodule (問題の設定のライブラリ. 任意の依存. 学習で監視する指標と向きを受け取るのに使う) |
+| `ML-Quest/` | submodule (問題の設定のライブラリ. 結果の良し悪しの判定と, 学習で監視する指標と向きを受け取るのに使う) |
 | `docs/` | 操作ガイド, 設計, README の画面の例 (`images/`) |
 
 ## ライセンス
