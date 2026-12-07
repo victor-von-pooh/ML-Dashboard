@@ -141,16 +141,16 @@ describe('ModelTab のパラメータの無いモデル', () => {
     render(<ModelTab run={{ ...runWith([], null), optimizer: null }} />)
     expect(
       screen.getAllByText(
-        'このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.',
+        'このモデルは学習で更新する重みが無いので、Optimizer と Scheduler は使いません。',
       ),
     ).toHaveLength(2)
     expect(screen.getByText('Net()')).toBeInTheDocument()
-    expect(screen.queryByText('ログに記録がありません.')).toBeNull()
+    expect(screen.queryByText('ログに記録がありません。')).toBeNull()
   })
 
   it('optimizers を書かない実験は, ログに記録が無い旨のままにする', () => {
     render(<ModelTab run={{ ...runWith(null, null), optimizer: null }} />)
-    expect(screen.getAllByText('ログに記録がありません.')).toHaveLength(2)
+    expect(screen.getAllByText('ログに記録がありません。')).toHaveLength(2)
     expect(screen.queryByText(/学習で更新する重みが無い/)).toBeNull()
   })
 })

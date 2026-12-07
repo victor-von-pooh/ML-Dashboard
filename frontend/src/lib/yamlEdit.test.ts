@@ -76,22 +76,22 @@ describe('checkParamValue', () => {
     const momentum = { kind: 'float', minimum: 0, maximum: 1 }
     expect(checkParamValue(momentum, 0.9)).toBeNull()
     expect(checkParamValue(momentum, 1)).toBeNull()
-    expect(checkParamValue(momentum, -0.1)).toBe('0 以上 1 以下の値にしてください')
-    expect(checkParamValue(momentum, 1.5)).toBe('0 以上 1 以下の値にしてください')
-    expect(checkParamValue({ kind: 'int', minimum: 1 }, 2.5)).toBe('整数にしてください')
+    expect(checkParamValue(momentum, -0.1)).toBe('0 以上 1 以下の値にしてください。')
+    expect(checkParamValue(momentum, 1.5)).toBe('0 以上 1 以下の値にしてください。')
+    expect(checkParamValue({ kind: 'int', minimum: 1 }, 2.5)).toBe('整数にしてください。')
     expect(checkParamValue({ kind: 'float', minimum: 0 }, [0.1, -1])).toBe(
-      '0 以上の値にしてください',
+      '0 以上の値にしてください。',
     )
     expect(checkParamValue({ kind: 'str', minimum: 0 }, 'min')).toBeNull()
     expect(checkParamValue({ kind: 'required', minimum: 1 }, 'auto')).toBeNull()
     expect(checkParamValue({ kind: 'none' }, null)).toBeNull()
     expect(checkParamValue({ kind: 'float', minimum: 0 }, Infinity)).toBe(
-      '0 以上の値にしてください',
+      '0 以上の値にしてください。',
     )
-    expect(checkParamValue({ kind: 'float', minimum: 0 }, NaN)).toBe('0 以上の値にしてください')
+    expect(checkParamValue({ kind: 'float', minimum: 0 }, NaN)).toBe('0 以上の値にしてください。')
     expect(checkParamValue({ kind: 'float' }, Infinity)).toBeNull()
     expect(checkParamValue({ kind: 'list', minimum: 0, maximum: 1 }, [null, 0.9])).toBe(
-      '数で書いてください',
+      '数で書いてください。',
     )
     expect(checkParamValue({ kind: 'list' }, ['a', 0.9])).toBeNull()
     expect(
@@ -99,16 +99,16 @@ describe('checkParamValue', () => {
     ).toBeNull()
     expect(checkParamValue({ kind: 'float', minimum: 0 }, '???')).toBeNull()
     expect(checkParamValue({ kind: 'float', minimum: 0 }, null)).toBeNull()
-    expect(checkParamValue({ kind: 'float', minimum: 0 }, '0.001')).toBe('数で書いてください')
+    expect(checkParamValue({ kind: 'float', minimum: 0 }, '0.001')).toBe('数で書いてください。')
   })
 
   it('端を含まない範囲は端の値もエラーにする', () => {
     const factor = { kind: 'float', minimum: 0, maximum: 1, exclusive_maximum: true }
     expect(checkParamValue(factor, 0)).toBeNull()
     expect(checkParamValue(factor, 0.999)).toBeNull()
-    expect(checkParamValue(factor, 1)).toBe('0 以上 1 未満の値にしてください')
+    expect(checkParamValue(factor, 1)).toBe('0 以上 1 未満の値にしてください。')
     const start = { kind: 'float', minimum: 0, maximum: 1, exclusive_minimum: true }
-    expect(checkParamValue(start, 0)).toBe('0 より大きく 1 以下の値にしてください')
+    expect(checkParamValue(start, 0)).toBe('0 より大きく 1 以下の値にしてください。')
     expect(checkParamValue(start, 1)).toBeNull()
   })
 })
@@ -121,7 +121,7 @@ describe('describeRange', () => {
       '0 より大きい',
     )
     expect(checkParamValue({ kind: 'float', minimum: 0, exclusive_minimum: true }, 0)).toBe(
-      '0 より大きい値にしてください',
+      '0 より大きい値にしてください。',
     )
     expect(describeRange({ kind: 'float' })).toBe('')
   })

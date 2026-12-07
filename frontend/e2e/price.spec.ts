@@ -47,7 +47,7 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
     note.getByText('値段を変える幅の上限 (ガードレール指標)', { exact: true }),
   ).toBeVisible()
   await expect(note.getByText('10 %', { exact: true })).toBeVisible()
-  await expect(note.getByText(/今の値段を 1 % 上げたときに, 予測した販売数が何 %/)).toBeVisible()
+  await expect(note.getByText(/今の値段を 1 % 上げたときに、予測した販売数が何 %/)).toBeVisible()
   await expect(note.getByText(/利益は \(値段 − 原価\) × 販売数/)).toBeVisible()
   await expect(note.getByText(/予測した販売数から求めた値/)).toBeVisible()
 

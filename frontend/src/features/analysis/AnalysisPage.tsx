@@ -153,7 +153,7 @@ export function AnalysisPage() {
         />
       }
       title={title}
-      subtitle="config の項目を変えたときに結果がどう変わったかを, 実験をまたいで見ます"
+      subtitle="config の項目を変えたときに結果がどう変わったかを、実験をまたいで見ます"
     />
   )
 
@@ -193,7 +193,7 @@ export function AnalysisPage() {
       )}
       {varying.length === 0 ? (
         <EmptyState icon={ChartScatter} title="比べられる項目がありません">
-          同じ名前の実験で config の値が違うものが 2 つ以上あると, 値と結果の関係を表示します.
+          同じ名前の実験で config の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
         </EmptyState>
       ) : (
         <div className="space-y-6">
@@ -204,7 +204,7 @@ export function AnalysisPage() {
               onChange={(value) => update('x', value)}
               options={varying.map((item) => ({
                 id: item.key,
-                label: `${item.key} (${item.values} 通り${item.complete ? '' : ', 一部の実験だけ'}${item.noise ? ', 記録や環境' : ''})`,
+                label: `${item.key} (${item.values} 通り${item.complete ? '' : '、一部の実験だけ'}${item.noise ? '、記録や環境' : ''})`,
               }))}
             />
             <Select
@@ -280,8 +280,8 @@ export function AnalysisPage() {
                 label={`${xKey} と ${metricLabel} の散布図`}
               />
               <p className="mt-2 text-[11px] text-ink-3">
-                点を押すとその実験を開きます. 最も良い実験は色を変えています (
-                {higherIsBetter ? '大きいほど良い' : '小さいほど良い'}).
+                点を押すとその実験を開きます。最も良い実験は色を変えています (
+                {higherIsBetter ? '大きいほど良い' : '小さいほど良い'})。
               </p>
             </Card>
 
@@ -326,13 +326,13 @@ export function AnalysisPage() {
 
           <Card title="結果への影響が大きい項目" padded={false}>
             <p className="px-4 pt-3 text-xs text-ink-3">
-              値ごとの最良の {metricLabel} の差が大きい順. 他の項目も同時に変えた実験が混ざり, 1
-              つの実験で決まる値もあるので, 目安として見てください. いつも一緒に変えた項目は 1
-              行にまとめ, 乱数シードや記録の設定は後ろに並べます.
+              値ごとの最良の {metricLabel} の差が大きい順。他の項目も同時に変えた実験が混ざり、1
+              つの実験で決まる値もあるので、目安として見てください。いつも一緒に変えた項目は 1
+              行にまとめ、乱数シードや記録の設定は後ろに並べます。
             </p>
             {ranking.length === 0 ? (
               <p className="px-4 py-4 text-sm text-ink-3">
-                値を変えて結果が変わった項目はありません.
+                値を変えて結果が変わった項目はありません。
               </p>
             ) : (
               <div className="overflow-x-auto">

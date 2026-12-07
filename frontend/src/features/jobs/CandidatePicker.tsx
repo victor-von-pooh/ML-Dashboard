@@ -53,8 +53,8 @@ export function CandidatePicker({
       <div className="space-y-2 text-sm">
         <p id={hintId} className="text-xs text-ink-3">
           今の config の model.spec: <span className="font-mono break-all">{shown}</span>.{' '}
-          {MIN_CANDIDATES} つ以上選ぶと, 同じスクリプトと config で定義ごとに 1 つずつ,
-          選んだ順に学習します ({MAX_CANDIDATES} 個まで).
+          {MIN_CANDIDATES} つ以上選ぶと、同じスクリプトと config で定義ごとに 1 つずつ、
+          選んだ順に学習します ({MAX_CANDIDATES} 個まで)。
         </p>
         {data.notice && <p className="text-xs text-ink-3">{data.notice}</p>}
         {data.specs.length > 0 && (
@@ -110,7 +110,7 @@ export function CandidatePicker({
               ? `選ばなければ今の config の ${shown} で 1 つ学習します`
               : `選ばなければ default の ${shown} で 1 つ学習します`
             : `選んだ候補: ${chosen.length} 個`}
-          {full && ` (${MAX_CANDIDATES} 個まで選びました. 他の候補は外してから選べます)`}
+          {full && ` (${MAX_CANDIDATES} 個まで選びました、他の候補は外してから選べます)`}
         </p>
       </div>
     </Card>
@@ -136,11 +136,11 @@ export function ActiveBatchNotice({ id, batch }: { id: string; batch: BatchInfo 
           <Link to="/jobs" className="underline">
             ジョブ
           </Link>
-          ). 終わるまで新しいまとまりは作れません. 普通の起動はできますが,
-          まとまりの次の候補は学習中のジョブが終わるのを待ちます.
+          )。終わるまで新しいまとまりは作れません。普通の起動はできますが、
+          まとまりの次の候補は学習中のジョブが終わるのを待ちます。
         </p>
         {waiting.includes(ENVIRONMENT_MARK) && (
-          <p className="text-xs">次の候補は学習の準備 (環境のジョブ) を待っています.</p>
+          <p className="text-xs">次の候補は学習の準備 (環境のジョブ) を待っています。</p>
         )}
         {jobs.length > 0 && (
           <p className="flex flex-wrap gap-1 text-xs">

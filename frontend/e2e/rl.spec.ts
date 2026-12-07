@@ -27,7 +27,7 @@ test.beforeAll(async ({ request }) => {
 test('強化学習の指標を学習曲線で見て, 方策の守りを確かめる', async ({ page, request }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN_ID}`)
   // source.yaml の無い実験は, 再実行の理由に条件だけを出す
-  await expect(page.getByText(/source\.yaml\) が記録されていない実験です$/)).toBeVisible()
+  await expect(page.getByText(/source\.yaml\) が記録されていない実験です。$/)).toBeVisible()
 
   // 報酬, 歩数, 違反, 成功はただの指標として曲線に並び, valid/reward を監視する
   for (const metric of ['reward', 'length', 'violations', 'success']) {
@@ -94,15 +94,15 @@ test('記録した軌跡から方策の良さを見積もり, 当てにならな
   await expect(table.getByRole('row').nth(3)).toContainText('2.186')
   await expect(table.getByRole('row').nth(4)).toContainText('2.667')
   await expect(result.getByText('7.429 / 12')).toBeVisible()
-  await expect(result.getByText('ありません.')).toBeVisible()
+  await expect(result.getByText('ありません。')).toBeVisible()
 
   // ε = 0 の ε-greedy: 行動 1 の他をとった 11 エピソードの重みが 0 で, 有効なサンプルの数も少ない
   await page.getByLabel('記録で最も多い行動の ε-greedy').check()
   await page.getByLabel('ε (0 以上 1 以下)').fill('0')
-  await expect(page.getByText(/^ε = 0 では, 記録で最も多い行動の他/)).toBeVisible()
+  await expect(page.getByText(/^ε = 0 では、記録で最も多い行動以外/)).toBeVisible()
   await page.getByRole('button', { name: '見積もる' }).click()
   await expect(
-    result.getByText(/記録で最も多い行動 \(1\) の他をとったエピソードの重みが 0/),
+    result.getByText(/記録で最も多い行動 \(1\) 以外をとったエピソードの重みが 0/),
   ).toContainText('(11 / 12 エピソード)')
   await expect(
     result.getByText(/有効なサンプルの数 1 がエピソードの数 12 に比べて少ない/),

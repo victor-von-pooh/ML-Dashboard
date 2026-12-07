@@ -174,10 +174,10 @@ def build_candidates(
         raise HTTPException(
             400,
             f"候補は {MIN_CANDIDATES} 個から {MAX_CANDIDATES} 個まで選んで"
-            "ください"
+            "ください。"
         )
     if len(set(body.specs)) != len(body.specs):
-        raise HTTPException(400, "同じ候補を 2 回選んでいます")
+        raise HTTPException(400, "同じ候補を 2 回選んでいます。")
     listing = {
         spec.path: spec for spec in list_model_specs(Path(project.path)).specs
     }
@@ -208,8 +208,12 @@ def build_candidates(
             changed
         ))
     if errors:
+        # 各エラーを 1 文として閉じる (既に文の終わりの記号があれば足さない)
+        ends = ("。", "？", "！", ".", "?", "!")
+        trimmed = [error.rstrip() for error in errors]
+        closed = [e if e.endswith(ends) else e + "。" for e in trimmed]
         raise HTTPException(
-            400, "候補の config にエラーがあります: " + " / ".join(errors)
+            400, "候補の config にエラーがあります: " + " ".join(closed)
         )
 
     return candidates
@@ -281,7 +285,7 @@ class BatchRunner:
         """
         project = app_projects(self.app).get(self.batch.project_id)
         if project is None:
-            raise ValueError("プロジェクトの登録が外されています")
+            raise ValueError("プロジェクトの登録が外されています。")
 
         return project
 
@@ -547,8 +551,8 @@ def refuse_active(request: Request, project_id: str) -> None:
         raise HTTPException(
             409,
             "このプロジェクトには進めている途中の候補のまとまり "
-            f"({active.id}) があります. 終わるか取りやめてから作って"
-            "ください"
+            f"({active.id}) があります。終わるか取りやめてから作って"
+            "ください。"
         )
 
 
@@ -584,7 +588,7 @@ def create_batch(
         )
     if request.app.state.environments.running(project.id):
         raise HTTPException(
-            409, "学習の準備で環境に入れている間は学習を起動できません"
+            409, "学習の準備で環境に入れている間は学習を起動できません。"
         )
     refuse_active(request, project.id)
     if limit_reached(request.app):
@@ -602,8 +606,8 @@ def create_batch(
     if read_default_spec(default_path) is None:
         raise HTTPException(
             400,
-            "default の config に model.spec が無いので, 学習のスクリプトは"
-            "定義を替えても同じモデルで学習します"
+            "default の config に model.spec が無いので、学習のスクリプトは"
+            "定義を替えても同じモデルで学習します。"
         )
     candidates = build_candidates(project, body, default)
 
@@ -668,7 +672,7 @@ def stop_batch(
     """
     if not is_batch_id(batch_id):
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
     # 他のプロセスが進めているまとまりは, そのプロセスのロックの外から
     # 書き換えないので断る (持ち主が居なければ取りやめられる)
@@ -681,9 +685,9 @@ def stop_batch(
         raise HTTPException(
             409,
             "別のサーバーのプロセス (" + found.owner.hostname
-            + ") が進めているまとまりなので, そのプロセスで取りやめて"
-            "ください. 持ち主が応答しない場合は, 確認してから強制して"
-            "取りやめられます"
+            + ") が進めているまとまりなので、そのプロセスで取りやめて"
+            "ください。持ち主が応答しない場合は、確認したうえで強制的に"
+            "取りやめることもできます。"
         )
     projects = project_map(request)
     jobs = get_jobs(request)
@@ -692,7 +696,7 @@ def stop_batch(
     )
     if batch is None:
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
     info = to_batch_info(request, batch)
 
@@ -727,7 +731,7 @@ def delete_batch(request: Request, batch_id: str) -> None:
     """
     if not is_batch_id(batch_id):
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
 
     # 持ち主の居ないまとまりは, ジョブの状態から読み直して保存してから消す
@@ -740,19 +744,19 @@ def delete_batch(request: Request, batch_id: str) -> None:
     except BatchActiveError as error:
         raise HTTPException(
             409,
-            "進めている途中のまとまりは消せません. 終わるか取りやめてから"
-            "消してください (別のプロセスが進めているまとまりは, その"
-            "プロセスが終わりを記録してから消せます)"
+            "進めている途中のまとまりは消せません。終わるか取りやめてから"
+            "消してください (別のプロセスが進めているまとまりはその"
+            "プロセスが終わりを記録してから消せます)。"
         ) from error
     except OSError as error:
         raise HTTPException(
             500,
-            f"候補のまとまりの記録を消せませんでした ({error}). 保存先の "
-            f"batches/{batch_id} の権限を確認してください"
+            f"候補のまとまりの記録を消せませんでした ({error})。保存先の "
+            f"batches/{batch_id} の権限を確認してください。"
         ) from error
     if not removed:
         raise HTTPException(
-            404, f"候補のまとまり {batch_id} が見つかりません"
+            404, f"候補のまとまり {batch_id} が見つかりません。"
         )
 
 

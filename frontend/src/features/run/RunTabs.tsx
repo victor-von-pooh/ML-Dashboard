@@ -78,7 +78,7 @@ export function ConfigTab({ run }: { run: RunDetail }) {
       >
         {run.source && <SourceLine source={run.source} />}
         {changed.size === 0 ? (
-          <p className="px-4 py-6 text-sm text-ink-3">default のまま学習しました.</p>
+          <p className="px-4 py-6 text-sm text-ink-3">default のまま学習しました。</p>
         ) : (
           // 長い値 (リストや入れ子) はカードの中で折り返す
           <table className="w-full table-fixed text-sm">
@@ -242,7 +242,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
 
 // パラメータの無いモデルの実験の, Optimizer と Scheduler の欄の文
 const NO_PARAMS_TEXT =
-  'このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.'
+  'このモデルは学習で更新する重みが無いので、Optimizer と Scheduler は使いません。'
 
 export function ModelTab({ run }: { run: RunDetail }) {
   const blocks: [string, string | null | undefined][] = [
@@ -266,7 +266,7 @@ export function ModelTab({ run }: { run: RunDetail }) {
               {text}
             </pre>
           ) : (
-            <p className="text-sm text-ink-3">ログに記録がありません.</p>
+            <p className="text-sm text-ink-3">ログに記録がありません。</p>
           )}
           {title === 'Scheduler' && scheduler?.scheduler && scheduler.scheduler_params && (
             <section aria-label="Scheduler の主な引数" className="mt-3 border-t border-line pt-3">
@@ -306,7 +306,7 @@ export function EnvTab({ run, projectId }: { run: RunDetail; projectId: string }
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
       <div className="space-y-4">
         {run.env.length === 0 && (
-          <p className="text-sm text-ink-3">ログに環境の情報がありません.</p>
+          <p className="text-sm text-ink-3">ログに環境の情報がありません。</p>
         )}
         {run.env.map((section) => (
           <Card key={section.title} title={section.title} padded={false} landmark={false}>
@@ -434,7 +434,7 @@ export function LogTab({ entries }: { entries: LogEntry[] }) {
             </div>
           )
         })}
-        {visible.length === 0 && <p className="px-4 py-6 text-ink-3">該当する行はありません.</p>}
+        {visible.length === 0 && <p className="px-4 py-6 text-ink-3">該当する行はありません。</p>}
       </div>
     </Card>
   )
@@ -560,7 +560,7 @@ function SourceLine({ source }: { source: NonNullable<RunDetail['source']> }) {
   if (source.script) items.push(['スクリプト', source.script])
   if (source.experiment) items.push(['experiment', source.experiment])
   if (source.overrides && source.overrides.length > 0) {
-    items.push(['上書き', source.overrides.join(', ')])
+    items.push(['上書き', source.overrides.join('、')])
   }
   if (source.model_spec) items.push(['モデルの定義', describeModelSpec(source.model_spec)])
   if (items.length === 0) return null

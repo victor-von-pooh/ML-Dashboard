@@ -187,8 +187,8 @@ describe('PolicyTab', () => {
         ]}
       />,
     )
-    expect(screen.getByText('エピソードの行が無いので, 割合を出せません.')).toBeInTheDocument()
-    expect(screen.getByText('その他 (知らない値, 値なし)')).toBeInTheDocument()
+    expect(screen.getByText('エピソードの行が無いので、割合を出せません。')).toBeInTheDocument()
+    expect(screen.getByText('その他 (知らない値、値なし)')).toBeInTheDocument()
     expect(screen.queryByRole('region', { name: '学習の成功の割合' })).toBeNull()
   })
 })

@@ -41,7 +41,7 @@ afterEach(cleanup)
 describe('ProjectsPage', () => {
   it('フォルダが見つからないプロジェクトにだけ「場所を変える」を出す', () => {
     hooks.projects = [
-      project('moved', 'フォルダ /work/moved が見つかりません'),
+      project('moved', 'フォルダ /work/moved が見つかりません。'),
       project('broken', 'config を読めません: configs/default/train.yaml'),
       project('ok', null),
     ]
@@ -53,7 +53,7 @@ describe('ProjectsPage', () => {
       </QueryClientProvider>,
     )
     // 見つからない文のプロジェクトは, 文と場所を変えるボタンを出す
-    const moved = screen.getByText('フォルダ /work/moved が見つかりません').closest('div')!
+    const moved = screen.getByText('フォルダ /work/moved が見つかりません。').closest('div')!
     expect(within(moved).getByRole('button', { name: 'moved の場所を変える' })).toBeVisible()
     // 他のエラーメッセージとエラーの無いプロジェクトには出さない
     expect(screen.getByText('config を読めません: configs/default/train.yaml')).toBeVisible()

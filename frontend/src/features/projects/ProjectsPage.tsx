@@ -84,8 +84,8 @@ function ProjectCard({ project }: { project: ProjectInfo }) {
             <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span className="break-all">{project.error}</span>
           </p>
-          {/* フォルダが見つからない場合だけ (移した場合. API の文は「フォルダ <場所> が見つかりません」) */}
-          {/^フォルダ .+ が見つかりません$/s.test(project.error) && (
+          {/* フォルダが見つからない場合だけ (移した場合. API の文は「フォルダ <場所> が見つかりません。」) */}
+          {/^フォルダ .+ が見つかりません。?$/s.test(project.error) && (
             <Button
               variant="secondary"
               onClick={onMove}

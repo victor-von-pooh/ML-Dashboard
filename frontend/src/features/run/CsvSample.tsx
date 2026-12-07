@@ -116,7 +116,7 @@ function CsvGrid({
       </div>
       <p className="text-xs text-ink-3">
         {table.rows.length > MAX_CSV_ROWS
-          ? `${table.rows.length.toLocaleString()} 行のうち, 先頭の ${MAX_CSV_ROWS.toLocaleString()} 行を出しています`
+          ? `${table.rows.length.toLocaleString()} 行のうち、先頭の ${MAX_CSV_ROWS.toLocaleString()} 行を出しています`
           : `${table.rows.length.toLocaleString()} 行`}
         {' · '}
         {table.columns.length.toLocaleString()} 列
@@ -245,8 +245,8 @@ export function CsvCompare({
         <CompareSide sample={rightSample} projectId={projectId} runId={runId} columns={columns} />
       </div>
       <p className="mt-2 text-xs text-ink-3">
-        同じ名前の見本は最後のエポックのものを並べます. 列は左の表の順に揃え,
-        片方の表に無い列と空の値は「-」にします.
+        同じ名前の見本は最後のエポックのものを並べます。列は左の表の順に揃え、
+        片方の表に無い列と空の値は「-」にします。
       </p>
     </Card>
   )

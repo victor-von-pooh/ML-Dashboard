@@ -713,7 +713,7 @@ function RunsPage({ projectId }: { projectId: string }) {
               </div>
             )}
             {all.length > 0 && visible.length === 0 && (
-              <p className="py-10 text-center text-sm text-ink-3">条件に合う実験はありません.</p>
+              <p className="py-10 text-center text-sm text-ink-3">条件に合う実験はありません。</p>
             )}
           </Card>
 

@@ -133,7 +133,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
     const tag = tagInput.replace(/\s+/g, ' ').trim()
     if (!tag || saved.tags.includes(tag)) return setTagInput('')
     if (saved.tags.length >= MAX_TAGS) {
-      setTagError(`タグは ${MAX_TAGS} 個までです`)
+      setTagError(`タグは ${MAX_TAGS} 個までです。`)
       return
     }
     setTagError(null)

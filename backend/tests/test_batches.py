@@ -135,7 +135,7 @@ def test_model_spec_list(project_dir: Path, tmp_path: Path) -> None:
     None
     """
     # models/ が無いプロジェクトは理由だけ
-    assert list_model_specs(project_dir).notice == "models/ がありません"
+    assert list_model_specs(project_dir).notice == "models/ がありません。"
 
     make_specs(project_dir)
     models = project_dir / "models"
@@ -375,7 +375,9 @@ def test_delete_batch(
     assert client.delete(f"/api/batches/{batch['id']}").status_code == 404
     gone = client.delete("/api/batches/NOT-AN-ID")
     assert gone.status_code == 404
-    assert gone.json()["detail"] == "候補のまとまり NOT-AN-ID が見つかりません"
+    assert gone.json()["detail"] == (
+        "候補のまとまり NOT-AN-ID が見つかりません。"
+    )
 
     # 待つ候補のあるまとまりは, 別のプロセスが進めていても消さない
     manager = BatchManager(tmp_path / "home")
@@ -640,6 +642,10 @@ def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
         response = post(specs)
         assert response.status_code == 400
         assert message in response.json()["detail"], specs
+
+    # 候補ごとのエラーは 1 文ずつ「。」で閉じ, 「。。」にしない
+    detail = post(["models/a.yaml", "models/none.yaml"]).json()["detail"]
+    assert detail.endswith("。") and "。。" not in detail
 
     # model が辞書でない config と, 出力先を変える config
     response = post(["models/a.yaml", "models/b.yaml"], "model: 3\n")

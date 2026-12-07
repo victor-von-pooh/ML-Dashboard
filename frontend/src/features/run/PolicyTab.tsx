@@ -32,9 +32,9 @@ function DeploymentNote() {
     >
       <ShieldAlert className="mt-0.5 size-4 shrink-0 text-warning-text" aria-hidden />
       <p>
-        実機での実行はこのアプリの範囲外です. この段階では方策を動かさず, 重みも配布しません.
-        方策を使ってよいか (配備) と安全上の制約の範囲は,
-        この画面で中身を確認したうえで人が承認します.
+        実機での実行はこのアプリの範囲外です。この段階では方策を動かさず、重みも配布しません。
+        方策を使ってよいか (配備) と安全上の制約の範囲は
+        この画面で中身を確認したうえで人が承認します。
       </p>
     </div>
   )
@@ -163,7 +163,7 @@ function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
         </p>
       </div>
       {outcome.episodes === 0 ? (
-        <p className="text-sm text-ink-2">エピソードの行が無いので, 割合を出せません.</p>
+        <p className="text-sm text-ink-2">エピソードの行が無いので、割合を出せません。</p>
       ) : (
         <>
           <p className="inline-flex items-center gap-1 text-sm font-medium">
@@ -224,8 +224,8 @@ function OutcomesCard({
       <div className="space-y-4">
         {outcomes.length === 0 ? (
           <p className="text-sm text-ink-2">
-            安全上の制約を付けた評価がありません. 学習のスクリプトで <code>evaluate_policy</code>{' '}
-            の行を <code>save_evaluation</code> で残すと, 終え方ごとの割合をここに出します.
+            安全上の制約を付けた評価がありません。学習のスクリプトで <code>evaluate_policy</code>{' '}
+            の行を <code>save_evaluation</code> で残すと、終え方ごとの割合をここに出します。
           </p>
         ) : (
           outcomes.map((outcome) => <OutcomeTable key={outcome.name} outcome={outcome} />)
@@ -253,7 +253,7 @@ function OutcomesCard({
               </dl>
             ) : (
               <p className="mt-1 text-sm text-ink-2">
-                指標の推移に {SUCCESS_COLUMN} がありません (環境が成功を知らせない学習).
+                指標の推移に {SUCCESS_COLUMN} がありません (環境が成功を知らせない学習)。
               </p>
             )}
           </section>
@@ -279,9 +279,9 @@ export function PolicyTab({
     return (
       <div className="space-y-4">
         <DeploymentNote />
-        <ErrorBox error={policy.error ?? 'policy.json を読めません'} live={false}>
+        <ErrorBox error={policy.error ?? 'policy.json を読めません。'} live={false}>
           <p className="mt-1 text-xs text-ink-2">
-            安全上の制約を読み違えないように, 読めない方策パッケージの中身は表示しません.
+            安全上の制約を読み違えないように、読めない方策パッケージの中身は表示しません。
           </p>
         </ErrorBox>
       </div>
@@ -334,7 +334,7 @@ export function PolicyTab({
             </dd>
           </dl>
           <p className="mt-3 text-xs text-ink-3">
-            重みは sha256 を確認するだけで, 読み込みもダウンロードもしません.
+            重みは sha256 を確認するだけで、読み込みもダウンロードもしません。
           </p>
         </Card>
       </div>
@@ -344,8 +344,8 @@ export function PolicyTab({
       <Card title="外れたときの動き">
         <p className="text-sm font-medium">{describeFallback(guards.fallback)}</p>
         <p className="mt-1 text-xs text-ink-3">
-          観測が止める条件の範囲の外のとき, 観測やモデルの出力が数でないときや形が違うとき,
-          モデルの計算が失敗したときに, 安全上の制約の決まりでこの動きにします.
+          観測が、止める条件で決めた範囲の外にあるとき、観測やモデルの出力が数でないとき、
+          形が違うとき、モデルの計算が失敗したときは、安全上の制約の決まりに従ってこの動きにします。
         </p>
       </Card>
 

@@ -19,7 +19,7 @@ MAX_MODEL_SPEC_BYTES = 16 * 1024 * 1024
 
 # 写した定義を使えずに起動しないときの文の頭 (画面が見分ける)
 COPY_REFUSED = (
-    "model.spec が指す, 実験にコピーした定義を使えないので起動しません"
+    "model.spec が指す、実験にコピーした定義を使えないので起動しません"
 )
 
 # 写した定義の入れ子の深さの上限 (深い入れ子で長く止まらないため) と,
@@ -117,7 +117,7 @@ def load_definition(content: bytes) -> tuple[Any, Optional[str]]:
         for event in yaml.parse(content, Loader=yaml.SafeLoader):
             if isinstance(event, yaml.AliasEvent):
                 return None, (
-                    f"{name} が YAML の別名 (*) を使うので, 確認せずに"
+                    f"{name} が YAML の別名 (*) を使うので、確認せずに"
                     "使いません"
                 )
             # 深すぎる入れ子は, 最後まで読まずに打ち切り
@@ -126,7 +126,7 @@ def load_definition(content: bytes) -> tuple[Any, Optional[str]]:
                 if depth > MAX_DEFINITION_DEPTH:
                     return None, (
                         f"{name} の入れ子が {MAX_DEFINITION_DEPTH} 段を"
-                        "超えるので, YAML として読めません"
+                        "超えるので、YAML として読めません"
                     )
             elif isinstance(event, CLOSE_EVENTS):
                 depth -= 1
@@ -220,7 +220,7 @@ def find_model_spec_copy(
         linked = True
     if linked:
         return None, (
-            "実験のフォルダの途中にシンボリックリンクがあるので, "
+            "実験のフォルダの途中にシンボリックリンクがあるので、"
             "コピーした定義を新しい実験にコピーし直せません"
         )
 
@@ -228,7 +228,7 @@ def find_model_spec_copy(
     path = (relative / MODEL_SPEC_FILE).as_posix()
     if "${" in path or path.startswith("~"):
         return None, (
-            "コピーした定義の場所が ${ を含むか ~ で始まるので, config に"
+            "コピーした定義の場所が ${ を含むか ~ で始まるので、config に"
             "書けません"
         )
 
@@ -251,7 +251,7 @@ def find_model_spec_copy(
     if weights:
         return None, (
             f"コピーの場所 ({path}) からは外部の重みのファイル "
-            f"(weights.path: {weights[0]}) を辿れないため, コピーした定義を"
+            f"(weights.path: {weights[0]}) を辿れないため、コピーした定義を"
             "使えません (weights.path は定義のファイルのフォルダから辿るため)"
         )
 
@@ -317,17 +317,17 @@ def compare_current(
     same = matches_current(project_dir, current, sha256)
     if same is None:
         message = (
-            "記録と比べられないので, この実験の後に書き換えていれば違うモデル"
+            "記録と比べられないので、この実験の後に書き換えていれば違うモデル"
             "になります"
         )
     elif same:
         message = (
-            "定義のファイルは記録と同じ中身です. 外部の重みのファイルは"
+            "定義のファイルは記録と同じ中身で、外部の重みのファイルは"
             "比べていません"
         )
     else:
         message = (
-            "定義のファイルが記録 (sha256) と違う中身なので, 違うモデルに"
+            "定義のファイルが記録 (sha256) と違う中身なので、違うモデルに"
             "なります"
         )
 
@@ -430,11 +430,13 @@ def load_mapping(text: str) -> DictConfig:
     loaded = OmegaConf.create(text) if text.strip() else OmegaConf.create({})
     if not isinstance(loaded, DictConfig):
         raise ValueError(
-            "experiment の config が「項目: 値」の形ではありません"
+            "experiment の config が「項目: 値」の形ではありません。"
         )
     model = loaded.get("model")
     if model is not None and not isinstance(model, DictConfig):
-        raise ValueError("experiment の config の model が辞書ではありません")
+        raise ValueError(
+            "experiment の config の model が辞書ではありません。"
+        )
 
     return loaded
 
@@ -556,7 +558,7 @@ def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
         reason: Optional[str] = "その実験がありません (消した実験のコピー)"
     elif source is None or source.model_spec is None:
         reason = (
-            "その実験に, コピーした定義の記録 (source.yaml の model_spec) が"
+            "その実験に、コピーした定義の記録 (source.yaml の model_spec) が"
             "ありません"
         )
     else:

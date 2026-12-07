@@ -12,13 +12,13 @@ export function EnvironmentPanel({ state }: { state: EnvironmentFirstState }) {
     if (!needed) return null
     return switchOnly ? (
       <p className="text-xs text-ink-3">
-        学習に使う Python がまだプロジェクトの .venv ではありません. 「学習を開始」を押すと, .venv
-        の Python に付け替えてから学習を始めます (何も入れません).
+        学習に使う Python がまだプロジェクトの .venv ではありません。「学習を開始」を押すと、.venv
+        の Python に付け替えてから学習を始めます (何も入れません)。
       </p>
     ) : (
       <p className="text-xs text-ink-3">
-        学習に使う環境 (プロジェクトの .venv) がまだそろっていません. 「学習を開始」を押すと,
-        環境を作ってから学習を始めます. 初回は数分かかることがあります.
+        学習に使う環境 (プロジェクトの .venv) がまだそろっていません。「学習を開始」を押すと、
+        環境を作ってから学習を始めます。初回は数分かかることがあります。
       </p>
     )
   }
@@ -28,16 +28,16 @@ export function EnvironmentPanel({ state }: { state: EnvironmentFirstState }) {
         <p role="status" className="flex items-center gap-2 text-ink-2">
           <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
           {pending
-            ? '学習に使う環境ができました. 学習を始めています.'
+            ? '学習に使う環境ができました。学習を始めています。'
             : ours || launches
-              ? '学習に使う環境を作っています. 終わると学習を始めます. この画面を離れても始まります.'
-              : '環境のジョブが動いています. 終わるまで学習を開始できません. 終わったら「学習を開始」を押してください.'}
+              ? '学習に使う環境を作っています。終わると学習を始めます。この画面を離れても始まります。'
+              : '環境のジョブが動いています。終わるまで学習を開始できません。終わったら「学習を開始」を押してください。'}
         </p>
       )}
       {failure !== null && (
         <ErrorBox error={failure}>
           <p className="mt-1 text-xs text-ink-2">
-            直してから, もう一度「学習を開始」を押すと環境を作り直します.
+            直してから、もう一度「学習を開始」を押すと環境を作り直します。
           </p>
         </ErrorBox>
       )}

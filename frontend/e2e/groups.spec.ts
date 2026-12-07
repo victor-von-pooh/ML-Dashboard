@@ -28,7 +28,7 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
   const chart = page.getByRole('img', { name: 'silhouette のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
-  await expect(card.getByText('シルエット係数 (グループのまとまりの良さ. -1 から 1)')).toBeVisible()
+  await expect(card.getByText('シルエット係数 (グループのまとまりの良さ。-1 から 1)')).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })

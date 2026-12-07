@@ -94,7 +94,7 @@ def read_requires_status(
             400, f"学習のスクリプトが見つかりません: {body.script}"
         )
     if len(body.text.encode()) > MAX_CONFIG_BYTES:
-        raise HTTPException(400, "config が大きすぎます")
+        raise HTTPException(400, "config が大きすぎます。")
     default = resolve_default(project, body.default_config)
     default_path = default or default_config_for(project_dir, body.script)
 

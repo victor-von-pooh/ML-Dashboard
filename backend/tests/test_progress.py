@@ -468,8 +468,8 @@ def test_next(
     assert body["state"] == "none"
     assert body["next"] == {
         "label": "学習を開始",
-        "detail": "開くと学習のプロジェクトを登録し, "
-        "学習を始める画面へ移ります",
+        "detail": "開くと学習のプロジェクトを登録し、"
+        "学習を始める画面へ移ります。",
         "path": None
     }
 
@@ -479,8 +479,8 @@ def test_next(
     step = get(client)["next"]
     assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert step["detail"] == (
-        "学習に使う環境がまだありません. "
-        "「学習を開始」で環境を作ってから始めます"
+        "学習に使う環境がまだありません。"
+        "「学習を開始」で環境を作ってから始めます。"
     )
     assert ".venv" not in step["detail"]
 
@@ -561,8 +561,8 @@ def test_next_red_verdict(
     assert body["state"] == "done"
     assert body["next"] == {
         "label": "直し方を見る",
-        "detail": "最新の学習が比べる相手を明らかに下回りました. "
-        "直し方を確認してから進みます",
+        "detail": "最新の学習が比べる相手を明らかに下回りました。"
+        "直し方を確認してから進みます。",
         "path": f"/projects/{project_id}/runs/{run_id}"
     }
 
@@ -611,7 +611,7 @@ def test_next_failed_job(
     python.write_text("")
     manager = api_app(client).state.jobs
     launch = f"/projects/{project_id}/launch"
-    lead = "前の学習が失敗しました. "
+    lead = "前の学習が失敗しました。"
     # ファイルを書いた後に終わったジョブ (直していない失敗)
     ended = "2200-01-01T00:00:00+09:00"
 
@@ -638,7 +638,8 @@ def test_next_failed_job(
     assert body["state"] == "none"
     assert body["next"] == {
         "label": "失敗した学習を確認する",
-        "detail": lead + "ジョブの出力でエラーを確認してから, 学習し直します",
+        "detail": lead
+        + "ジョブの出力でエラーを確認してから、学習し直します。",
         "path": f"/jobs/{failed}",
     }
 
@@ -654,7 +655,7 @@ def test_next_failed_job(
         f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
     )
     assert step["detail"] == (
-        lead + "実験の記録でエラーを確認してから, 学習し直します"
+        lead + "実験の記録でエラーを確認してから、学習し直します。"
     )
 
     # 失敗の後にモデルの定義かデータセットが変わっていれば (直した),

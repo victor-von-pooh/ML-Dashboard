@@ -139,7 +139,7 @@ def get_project(request: Request, project_id: str) -> Project:
     project = get_store(request).get(project_id)
     if project is None:
         raise HTTPException(
-            404, f"プロジェクト {project_id} が見つかりません"
+            404, f"プロジェクト {project_id} が見つかりません。"
         )
 
     return project
@@ -484,14 +484,14 @@ def get_progress(
         found = read_progress_problem(problems_dir, problem)
     except ProblemMissingError as error:
         raise HTTPException(
-            404, "問題が見つかりません"
+            404, "問題が見つかりません。"
         ) from error
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
     except (OSError, RuntimeError) as error:
         LOGGER.warning("問題を読めません", exc_info=error)
         raise HTTPException(
-            422, "問題を読めません (権限を確認してください)"
+            422, "問題を読めません (権限を確認してください)。"
         ) from error
     try:
         result = progress_of(
@@ -503,8 +503,8 @@ def get_progress(
     except (OSError, RuntimeError) as error:
         LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
         raise HTTPException(
-            422, "学習のプロジェクトを調べられません (権限と, 循環した"
-            "リンクが無いことを確認してください)"
+            422, "学習のプロジェクトを調べられません (権限と、循環した"
+            "リンクが無いことを確認してください)。"
         ) from error
 
     return result
@@ -541,7 +541,7 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     result = problem_project(problems_dir, problem_id, registered)
     if result is None:
         raise HTTPException(
-            404, f"問題 {problem_id} が見つかりません"
+            404, f"問題 {problem_id} が見つかりません。"
         )
 
     return result
@@ -589,11 +589,11 @@ def register_problem_project(
     result = problem_project(problems_dir, problem_id, registered)
     if result is None:
         raise HTTPException(
-            404, f"問題 {problem_id} が見つかりません"
+            404, f"問題 {problem_id} が見つかりません。"
         )
     if result.project_path is None:
         raise HTTPException(
-            409, result.reason or "学習のプロジェクトの記録がありません"
+            409, result.reason or "学習のプロジェクトの記録がありません。"
         )
     try:
         project = store.add(result.project_path, reuse=True)
@@ -685,7 +685,7 @@ def move_project(
         raise HTTPException(400, str(error)) from error
     if project is None:
         raise HTTPException(
-            404, f"プロジェクト {project_id} が見つかりません"
+            404, f"プロジェクト {project_id} が見つかりません。"
         )
     info = to_info(project)
 
@@ -712,7 +712,7 @@ def delete_project(request: Request, project_id: str) -> None:
     """
     if not get_store(request).remove(project_id):
         raise HTTPException(
-            404, f"プロジェクト {project_id} が見つかりません"
+            404, f"プロジェクト {project_id} が見つかりません。"
         )
 
     # 同じ ID を後から別のプロジェクトが使っても引き継がないようにメモも削除
@@ -1046,8 +1046,8 @@ def get_file(
     if is_withheld_weights(run_dir, path):
         raise HTTPException(
             403,
-            "方策パッケージがある実験の重みは, "
-            "この段階からは配布しません",
+            "方策パッケージがある実験の重みは"
+            "この段階からは配布しません。",
         )
 
     # 実験のファイルの中のスクリプトが API を呼べないように,

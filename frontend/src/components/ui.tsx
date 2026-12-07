@@ -72,10 +72,10 @@ const STATUS: Record<JobStatus, { label: string; icon: LucideIcon; className: st
 const STATUS_HINT: Record<JobStatus, string> = {
   completed: '最後まで学習しました',
   running: '学習中です',
-  finishing: '学習を終え, 評価や推論パッケージの書き出しなど, 学習後の処理をしています',
-  stopped: '中断の要求 (STOP, 登録した関数) か Ctrl-C で止めました',
+  finishing: '学習を終え、評価や推論パッケージの書き出しなど、学習後の処理をしています',
+  stopped: '中断の要求 (STOP、登録した関数) か Ctrl-C で止めました',
   failed: '正しく終わりませんでした',
-  unknown: '途中で止まったか, 結果が残っていません',
+  unknown: '途中で止まったか、結果が残っていません',
 }
 
 /**
@@ -127,7 +127,7 @@ export function DirectionBadge({ value }: { value: ColumnDirection }) {
       title={
         value.guessed
           ? '指標の名前から推測した向き'
-          : '学習の設定の, 監視する指標の向き (trainer.mode)'
+          : '学習の設定の、監視する指標の向き (trainer.mode)'
       }
     >
       <Icon className="size-3" aria-hidden />

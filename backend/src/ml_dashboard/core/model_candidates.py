@@ -149,7 +149,7 @@ def spec_problem(project_dir: Path, path: Path) -> Optional[str]:
     # config の参照 (${) とホームの展開 (~) に読まれる場所
     text = relative.as_posix()
     if "${" in text or text.startswith("~"):
-        return "場所が ${ を含むか ~ で始まるので, config に書けません"
+        return "場所が ${ を含むか ~ で始まるので、config に書けません"
 
     # 普通のファイルで, ML-Found が写せる大きさまで
     try:
@@ -159,7 +159,7 @@ def spec_problem(project_dir: Path, path: Path) -> Optional[str]:
     if not stat.S_ISREG(found.st_mode):
         return "ファイルではありません (ディレクトリなど)"
     if found.st_size > MAX_SPEC_BYTES:
-        return "16 MiB を超えるので, 実験にコピーできません"
+        return "16 MiB を超えるので、実験にコピーできません"
     problem = None
 
     return problem
@@ -215,10 +215,10 @@ def list_model_specs(project_dir: Path) -> ModelSpecList:
     folder = project_dir / MODELS_DIR
     if folder.is_symlink():
         return ModelSpecList(
-            notice="models/ がシンボリックリンクなので, 定義を選べません"
+            notice="models/ がシンボリックリンクなので、定義を選べません。"
         )
     if not folder.is_dir():
-        return ModelSpecList(notice="models/ がありません")
+        return ModelSpecList(notice="models/ がありません。")
 
     # 候補にできるファイルだけ中身を読んでハッシュを求める
     specs: list[ModelSpecInfo] = []

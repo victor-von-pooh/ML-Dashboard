@@ -325,7 +325,7 @@ describe('指標の良い向き', () => {
 
   it('群分けの指標と列に日本語の説明を添える', () => {
     expect(metricNote('valid/silhouette')).toBe(
-      'シルエット係数 (グループのまとまりの良さ. -1 から 1)',
+      'シルエット係数 (グループのまとまりの良さ。-1 から 1)',
     )
     expect(metricNote('ari_min')).toBe(
       '調整ランド指数の最小 (作り直したグループとの一致度の最小値)',
@@ -339,7 +339,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('rows', 'group_summary')).toEqual({ label: '行の数', note: null })
     expect(metricLabel('group', 'group_summary')).toEqual({
       label: 'グループ',
-      note: 'グループの番号. 「全体」は全ての行',
+      note: 'グループの番号。「全体」は全ての行。',
     })
     expect(metricLabel('ari_diff')).toEqual({
       label: '調整ランド指数の平均 (比べる相手との差)',

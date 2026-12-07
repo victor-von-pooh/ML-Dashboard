@@ -272,7 +272,7 @@ def to_report(
             python=python, checked_at=checked_at, ml_found=False,
             error=(
                 "プロジェクトの Python で ML-Found の describe_requirements "
-                "を読み込めません (ML-Found が無いか, describe_requirements "
+                "を読み込めません (ML-Found が無いか、describe_requirements "
                 f"が無いバージョン): {payload['error']}"
             )
         )
@@ -286,11 +286,11 @@ def to_report(
     ]
     error = None
     if not items:
-        error = "ML-Found の登録簿の結果に機能がありません"
+        error = "ML-Found の登録簿の結果に機能がありません。"
     elif len(requirements) < len(items):
         error = (
             "ML-Found の登録簿の結果の形が違います "
-            f"({len(items) - len(requirements)} 個の項目を読めません)"
+            f"({len(items) - len(requirements)} 個の項目を読めません)。"
         )
     report = RequirementReport(
         python=python, checked_at=checked_at, requirements=requirements,
@@ -365,7 +365,7 @@ def run_check(python: str, project_dir: Path) -> RequirementReport:
         report = RequirementReport(
             python=python, checked_at=checked_at,
             error=f"プロジェクトの Python での確認が {CHECK_TIMEOUT} 秒で"
-            "終わりませんでした"
+            "終わりませんでした。"
         )
         return report
 
@@ -532,7 +532,7 @@ def describe_next_step(requirement: Requirement) -> str:
             step += f" (ML-Found の追加の依存なら {install.extra_command})"
     elif install.url:
         step = (
-            f"{requirement.name}: pip では入らないので, 公式の手順 "
+            f"{requirement.name}: pip では入らないので、公式の手順 "
             f"{install.url} に従って入れてください"
         )
     else:
@@ -641,16 +641,16 @@ def describe_missing(status: RequiresStatus) -> str:
     old = [item for item in status.missing if is_old_version(item)]
     parts = []
     if absent:
-        names = ", ".join(item.name for item in absent)
+        names = "、".join(item.name for item in absent)
         parts.append(f"{names} がインストールされていません")
     if old:
-        names = ", ".join(item.name for item in old)
+        names = "、".join(item.name for item in old)
         details = "; ".join(describe_old_version(item) for item in old)
         parts.append(f"{names} は入っているバージョンが古いです ({details})")
-    steps = ". ".join(describe_next_step(item) for item in status.missing)
+    steps = "。".join(describe_next_step(item) for item in status.missing)
     message = (
-        f"config の requires に書いた機能のうち, {'. '.join(parts)} "
-        f"(プロジェクトの Python: {status.python}). 次の一手: {steps}"
+        f"config の requires に書いた機能のうち、{'。'.join(parts)} "
+        f"(プロジェクトの Python: {status.python})。次の手順: {steps}"
     )
 
     return message
@@ -673,15 +673,15 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     warnings = []
     if status.unknown:
         warnings.append(
-            "requires の " + ", ".join(status.unknown) + " は確認できる"
-            "機能の一覧に無いので, 入っているかを確認していません"
+            "requires の " + "、".join(status.unknown) + " は確認できる"
+            "機能の一覧に無いので、入っているかを確認していません"
         )
     unchecked = [
         name for name in status.unchecked if name not in status.unknown
     ]
     if unchecked:
         warnings.append(
-            "requires の " + ", ".join(unchecked) + " は入っているかを"
+            "requires の " + "、".join(unchecked) + " は入っているかを"
             "確認できませんでした"
         )
     if status.check_error is not None:

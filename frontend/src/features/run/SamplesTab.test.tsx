@@ -97,7 +97,7 @@ describe('SamplesTab', () => {
       expect.stringContaining('/samples/cloud?path=samples%2Fcloud%2Ffinal.ply'),
       expect.anything(),
     )
-    expect(screen.getByText(/x \(m\) を横, y \(m\) を縦/)).toBeInTheDocument()
+    expect(screen.getByText(/x \(m\) を横、y \(m\) を縦/)).toBeInTheDocument()
 
     const group = screen.getByRole('group', { name: 'cloud の点群の座標' })
     fireEvent.click(within(group).getByRole('button', { name: '正規化した座標' }))
@@ -108,7 +108,7 @@ describe('SamplesTab', () => {
     expect(
       screen.getByRole('img', { name: 'cloud の点群を上から見た図 (正規化した座標)' }),
     ).toBeInTheDocument()
-    expect(screen.getByText(/x を横, y を縦/)).toBeInTheDocument()
+    expect(screen.getByText(/x を横、y を縦/)).toBeInTheDocument()
   })
 
   it('新しいバージョンの一覧の点群は, 元の座標に戻せない理由を出し, 切り替えを出さない', async () => {
@@ -120,7 +120,7 @@ describe('SamplesTab', () => {
       ],
       original: null,
       units: null,
-      reason: '見本の一覧 (samples/index.json) のバージョンが新しいので, 元の座標に戻せません',
+      reason: '見本の一覧 (samples/index.json) のバージョンが新しいので、元の座標に戻せません',
     })
     const samples = [
       sample('cloud', 'point_cloud', 'samples/cloud/final.ply', { newer_version: true }),

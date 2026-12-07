@@ -99,7 +99,7 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
     """
     # 404 にするのは形の違う識別子, 保存場所の外, 無いもの, リンクの
     # problem.yaml だけ (読めない場所 (OSError, RuntimeError) は上へ)
-    missing = ProblemMissingError("問題が見つかりません")
+    missing = ProblemMissingError("問題が見つかりません。")
     if not ID_PATTERN.fullmatch(problem_id):
         raise missing
     place = root / problem_id
@@ -115,17 +115,17 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
         problem = yaml.safe_load(text)
     except (UnicodeDecodeError, yaml.YAMLError) as error:
         raise ProblemBrokenError(
-            "問題のファイルを読めません (YAML の書き方を確認してください)"
+            "問題のファイルを読めません (YAML の書き方を確認してください)。"
         ) from error
     version = problem.get("format_version") if isinstance(
         problem, dict
     ) else None
     if not isinstance(version, int) or isinstance(version, bool):
-        raise ProblemBrokenError("問題のファイルの形ではありません")
+        raise ProblemBrokenError("問題のファイルの形ではありません。")
     if version > PROBLEM_VERSION:
         raise ProblemBrokenError(
             f"新しいバージョン (format_version {version}) の問題なので"
-            "読みません. 学習・評価の段階のアプリを更新してください"
+            "読みません。学習・評価の段階のアプリを更新してください。"
         )
     # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
     try:
@@ -161,7 +161,7 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
     except ValueError as error:
         raise ProblemBrokenError(
             "問題のバージョンを読めません (ML-Quest のバージョンを"
-            "確認してください)"
+            "確認してください)。"
         ) from error
     for name in needs:
         needs[name] = found[name]["needed"] is not False
@@ -346,13 +346,13 @@ def blocked_progress(
         return StageProgress(
             state="blocked", back="problem",
             summary="学習のプロジェクトの記録がありません (問題の設定の段階で"
-            "学習のプロジェクトを書き出してください)"
+            "学習のプロジェクトを書き出してください)。"
         )
     if cfg is None:
         return StageProgress(
             state="blocked", back="problem",
             summary="学習のプロジェクトの default の config を読めません "
-            "(問題の設定の段階で書き出し直してください)"
+            "(問題の設定の段階で書き出し直してください)。"
         )
     if needs["data"]:
         dataset = read_config_path(cfg, DATASET_KEY, place)
@@ -360,7 +360,7 @@ def blocked_progress(
             return StageProgress(
                 state="blocked", back="data",
                 summary="データセットがありません (データの分析の段階で"
-                "書き出してください)"
+                "書き出してください)。"
             )
     if needs["model"]:
         target, placeholder = read_model_target(cfg, place)
@@ -368,7 +368,7 @@ def blocked_progress(
             return StageProgress(
                 state="blocked", back="model",
                 summary="モデルの定義がありません (モデルの作成・選定の段階で"
-                "保存してください)"
+                "保存してください)。"
             )
 
     return None
@@ -443,7 +443,7 @@ def stale_progress(
     run_dir = latest_completed(place)
     if run_dir is None:
         return StageProgress(
-            state="none", summary="完了した実験がまだありません"
+            state="none", summary="完了した実験がまだありません。"
         )
 
     # 比べるものごとの, 同じか違うか比べられないか (目印が無いものは比べない)
@@ -453,14 +453,14 @@ def stale_progress(
     if same.get("data") is False:
         return StageProgress(
             state="stale", back="data",
-            summary="最新の完了した実験より後に, データセットが変わりました "
-            "(学習し直してください)"
+            summary="最新の完了した実験より後に、データセットが変わりました "
+            "(学習し直してください)。"
         )
     if same.get("model") is False:
         return StageProgress(
             state="stale", back="model",
-            summary="最新の完了した実験より後に, モデルの定義が変わりました "
-            "(学習し直してください)"
+            summary="最新の完了した実験より後に、モデルの定義が変わりました "
+            "(学習し直してください)。"
         )
 
     # 目印が無くて新しさが分からないもの (config に書いたものだけ)
@@ -639,7 +639,7 @@ def failure_step(
     latest = jobs.latest
     if latest is None or not job_failed(latest):
         return None
-    lead = "前の学習が失敗しました. "
+    lead = "前の学習が失敗しました。"
 
     # 実験があれば stale と同じ目印で比べ, 変わっていれば直したものとする
     if jobs.run_dir is not None and latest.run_id:
@@ -648,7 +648,7 @@ def failure_step(
             return None
         return NextStep(
             label="失敗した学習を確認する",
-            detail=lead + "実験の記録でエラーを確認してから, 学習し直します",
+            detail=lead + "実験の記録でエラーを確認してから、学習し直します。",
             path=f"/projects/{latest.project_id}/runs/"
             f"{quote(latest.run_id, safe='/')}"
         )
@@ -656,7 +656,7 @@ def failure_step(
         return None
     step = NextStep(
         label="失敗した学習を確認する",
-        detail=lead + "ジョブの出力でエラーを確認してから, 学習し直します",
+        detail=lead + "ジョブの出力でエラーを確認してから、学習し直します。",
         path=f"/jobs/{latest.id}"
     )
 
@@ -693,8 +693,8 @@ def next_step(
     if project is None:
         return NextStep(
             label="学習を開始",
-            detail="開くと学習のプロジェクトを登録し, "
-            "学習を始める画面へ移ります"
+            detail="開くと学習のプロジェクトを登録し、"
+            "学習を始める画面へ移ります。"
         )
 
     # 作れる環境 (プロジェクトの .venv) が無ければ, 起動の画面の「学習を
@@ -705,8 +705,8 @@ def next_step(
     if managed and not Path(python).is_file():
         return NextStep(
             label="学習を開始",
-            detail="学習に使う環境がまだありません. "
-            "「学習を開始」で環境を作ってから始めます",
+            detail="学習に使う環境がまだありません。"
+            "「学習を開始」で環境を作ってから始めます。",
             path=path
         )
 
@@ -720,15 +720,15 @@ def next_step(
     if progress.state == "none":
         return NextStep(
             label="学習を開始",
-            detail="学習の前提はそろっていますが, "
-            "完了した実験がまだありません",
+            detail="学習の前提はそろっていますが、"
+            "完了した実験がまだありません。",
             path=path,
         )
     changed = "データセット" if progress.back == "data" else "モデルの定義"
 
     return NextStep(
         label="学習を開始",
-        detail=f"最新の実験の後に{changed}が変わりました", path=path
+        detail=f"最新の実験の後に{changed}が変わりました。", path=path
     )
 
 
@@ -767,13 +767,13 @@ def red_step(
     if level != "bad":
         return None
     detail = (
-        "最新の学習が比べる相手を明らかに下回りました. "
-        "直し方を確認してから進みます"
+        "最新の学習が比べる相手を明らかに下回りました。"
+        "直し方を確認してから進みます。"
     )
     if project is None:
         return NextStep(
             label="直し方を見る",
-            detail=detail + ". 開くと学習のプロジェクトを登録します"
+            detail=detail + "開くと学習のプロジェクトを登録します。"
         )
     step = NextStep(
         label="直し方を見る", detail=detail,
@@ -812,7 +812,7 @@ def progress_of(
     if not needs["train"]:
         return StageProgress(
             state="skip",
-            summary="この問題では学習・評価の段階は不要です"
+            summary="この問題では学習・評価の段階は不要です。"
         )
 
     # 記録の場所の ML-Found のプロジェクトの有無 (登録は問わない)
@@ -822,9 +822,9 @@ def progress_of(
         if not is_project_dir(place):
             return StageProgress(
                 state="blocked", back="problem",
-                summary="記録した学習のプロジェクトが無いか, configs/default/"
+                summary="記録した学習のプロジェクトが無いか、configs/default/"
                 "train.yaml がありません (問題の設定の段階で書き出して"
-                "ください)"
+                "ください)。"
             )
         try:
             cfg = OmegaConf.load(place / DEFAULT_CONFIG)
@@ -839,7 +839,7 @@ def progress_of(
     found = jobs(place)
     if found.running:
         return StageProgress(
-            state="running", summary="学習中か, 終了処理中です"
+            state="running", summary="学習中か、終了処理中です。"
         )
 
     progress = stale_progress(place, cfg, needs)

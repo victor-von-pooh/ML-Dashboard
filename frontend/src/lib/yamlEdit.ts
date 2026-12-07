@@ -116,10 +116,10 @@ export function checkParamValue(spec: RangeSpec, value: unknown): string | null 
       const deferred =
         typeof item === 'string' && (item.startsWith('${') || item === '???' || item === 'auto')
       const empty = item == null && !Array.isArray(value)
-      if (hasRange && spec.kind !== 'str' && !deferred && !empty) return '数で書いてください'
+      if (hasRange && spec.kind !== 'str' && !deferred && !empty) return '数で書いてください。'
       continue
     }
-    if (spec.kind === 'int' && !Number.isInteger(item)) return '整数にしてください'
+    if (spec.kind === 'int' && !Number.isInteger(item)) return '整数にしてください。'
     // 無限大と NaN は, 範囲を持つ引数では範囲の外 (ML-Found と同じ扱い)
     const belowMinimum =
       (hasRange && !Number.isFinite(item)) ||
@@ -130,7 +130,7 @@ export function checkParamValue(spec: RangeSpec, value: unknown): string | null 
     if (belowMinimum || aboveMaximum) {
       const range = describeRange(spec)
       // 「より大きい」で終わる場合は, そのまま「値」につなげる
-      return `${range}${range.endsWith('い') ? '' : 'の'}値にしてください`
+      return `${range}${range.endsWith('い') ? '' : 'の'}値にしてください。`
     }
   }
   return null

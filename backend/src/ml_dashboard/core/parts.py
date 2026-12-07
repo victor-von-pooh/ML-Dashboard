@@ -24,8 +24,8 @@ CURRENT_PART: ContextVar[Optional[str]] = ContextVar(
 
 # 段に分けた問題を, 段を選ばずに開いたときの文
 CHOOSE_PART = (
-    "段に分けた問題です. ML-Studio の上部のバーの「段」の欄で段を選んで"
-    "から開いてください"
+    "段に分けた問題です。ML-Studio の上部バーにある「段」の欄で段を選んで"
+    "から開いてください。"
 )
 
 
@@ -147,8 +147,8 @@ def scoped(problem: Any, part: Optional[str]) -> Any:
         raise PartError(CHOOSE_PART)
     if part not in names:
         raise PartError(
-            f"問題に「{part}」という段がありません. ML-Studio の"
-            "「段」の欄で段を選び直してください"
+            f"問題に「{part}」という段がありません。ML-Studio の"
+            "「段」の欄で段を選び直してください。"
         )
     projected = ml_quest.part_problem(problem, part)
 

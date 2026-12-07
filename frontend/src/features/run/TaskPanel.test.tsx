@@ -38,7 +38,7 @@ describe('TaskPanel', () => {
     show(task())
     expect(screen.getByText('予測する (predict)')).toBeInTheDocument()
     expect(screen.getByText('撮影ごとの物の表面の点群')).toBeInTheDocument()
-    expect(screen.getByText('この処理との一致を測り, この処理を超えられない')).toBeInTheDocument()
+    expect(screen.getByText('この処理との一致を測り、この処理を超えられない')).toBeInTheDocument()
     expect(screen.getByText('再構成の処理')).toBeInTheDocument()
     expect(screen.getByText(/"voxel": 0.01/)).toBeInTheDocument()
     // 元にした実験はダッシュボードの実験へのリンク

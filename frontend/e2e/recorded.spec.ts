@@ -38,7 +38,7 @@ test('問題の設定の段階で書き出したプロジェクトを, 場所を
   await list.getByRole('button', { name: 'exported を登録' }).click()
   await expect(dialog.getByRole('status')).toHaveText('exported を登録しました')
   await expect(dialog).toContainText(
-    '書き出したプロジェクトのうち, まだ登録していないものはありません',
+    '書き出したプロジェクトのうち、まだ登録していないものはありません',
   )
 
   // 閉じるとプロジェクトの一覧にある
@@ -65,7 +65,7 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   await expect(monitor).toHaveValue('valid/mae')
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('min')
   await expect(monitor).toHaveAccessibleDescription(
-    /問題「e2e の売上」で選んだ指標から決めた, 監視する指標と向きです/,
+    /問題「e2e の売上」で選んだ指標から決めた、監視する指標と向きです/,
   )
   const editor = page.getByRole('textbox', { name: 'config の中身' })
   await expect(editor).toHaveValue(/monitor: valid\/mae/)

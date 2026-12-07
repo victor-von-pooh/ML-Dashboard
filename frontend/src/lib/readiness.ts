@@ -182,7 +182,7 @@ export function readinessItems(readiness: ProjectReadiness, inStudio = false): R
         ? {
             ...item,
             state: 'notice',
-            text: 'まだありません。定義を置くまでは、学習のスクリプトにある仮のモデルで学習します',
+            text: 'まだありません。定義を置くまでは、学習のスクリプトにある仮のモデルで学習します。',
             hint: `問題に合うモデルにするには、${hint}`,
           }
         : item,

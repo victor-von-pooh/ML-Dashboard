@@ -241,7 +241,7 @@ def resolve_run_dir(output_dirs: list[Path], run_id: str) -> Path:
             if is_run_dir(run_dir, output_dir):
                 return run_dir
 
-    raise RunNotFoundError(f"実験 {run_id} が見つかりません")
+    raise RunNotFoundError(f"実験 {run_id} が見つかりません。")
 
 
 def parse_started_at(run_dir: Path) -> str:
@@ -429,7 +429,7 @@ def read_model_summary(
         ) as file:
             for record in csv.DictReader(file):
                 if any(record.get(name) is None for name in SUMMARY_COLUMNS):
-                    raise ValueError("model_summary.csv の列が足りません")
+                    raise ValueError("model_summary.csv の列が足りません。")
                 total += 1
                 if len(rows) >= limit:
                     continue
@@ -1269,19 +1269,19 @@ class RunData:
         notices = []
         if (self.run_dir / "run.json").is_file() and not self.status:
             notices.append(
-                "run.json を読めません (壊れているか空です). 状態とエポック数"
-                "はログと指標の記録から判断しています"
+                "run.json を読めません (壊れているか空です)。状態とエポック数"
+                "はログと指標の記録から判断しています。"
             )
         if (self.run_dir / "config.yaml").is_file() and not self.config:
             notices.append(
-                "config.yaml を読めません. config の差分と分析には出ません"
+                "config.yaml を読めません。config の差分と分析には出ません。"
             )
         newer = self.newer_formats()
         if newer:
             notices.append(
-                f"{', '.join(newer)} は, この段階が知っているバージョンより"
-                "新しい形の出力です. 一部が正しく表示されない場合が"
-                "あります (学習・評価の段階のアプリを更新してください)"
+                f"{'、'.join(newer)} はこの段階が知っているバージョンより"
+                "新しい形の出力です。一部が正しく表示されない場合が"
+                "あります (学習・評価の段階のアプリを更新してください)。"
             )
 
         return notices
@@ -1711,12 +1711,12 @@ def resolve_run_file(run_dir: Path, relative: str) -> Path:
     path = run_dir
     for part in parts:
         if part in ("", ".", "..") or Path(part).is_absolute():
-            raise RunNotFoundError(f"ファイル {relative} が見つかりません")
+            raise RunNotFoundError(f"ファイル {relative} が見つかりません。")
         path = path / part
         if path.is_symlink():
-            raise RunNotFoundError(f"ファイル {relative} が見つかりません")
+            raise RunNotFoundError(f"ファイル {relative} が見つかりません。")
     if not parts or not path.is_file():
-        raise RunNotFoundError(f"ファイル {relative} が見つかりません")
+        raise RunNotFoundError(f"ファイル {relative} が見つかりません。")
 
     return path
 

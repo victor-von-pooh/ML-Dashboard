@@ -352,7 +352,7 @@ function LaunchForm({
 
   const selectConfig = (path: string) => {
     setFormError(null)
-    if (edited && !window.confirm('書き換えた内容を捨てて, 別の config に切り替えますか')) return
+    if (edited && !window.confirm('書き換えた内容を捨てて、別の config に切り替えますか')) return
     setChosenPath(path)
     setDraft(null)
     // 捨てた書き換えは, 新しい config を読む間に外されても下書きに残さない
@@ -371,7 +371,7 @@ function LaunchForm({
       switching &&
       edited &&
       !window.confirm(
-        `書き換えた内容を捨てて, ${next} と ${matched.replace('configs/experiment/', '')} に切り替えますか`,
+        `書き換えた内容を捨てて、${next} と ${matched.replace('configs/experiment/', '')} に切り替えますか`,
       )
     )
       return
@@ -418,7 +418,7 @@ function LaunchForm({
       '[aria-invalid="true"]:not(:disabled)',
     )
     if (invalid) {
-      setFormError('フォームにエラーのある欄があります. 直してから開始してください')
+      setFormError('フォームにエラーのある欄があります。直してから開始してください。')
       // 閉じた「詳しく」の中の欄には移れないので, 先に開く
       if (detailsRef.current) detailsRef.current.open = true
       setDetailsOpen(true)
@@ -519,15 +519,15 @@ function LaunchForm({
           <TriangleAlert className="size-4 shrink-0 text-warning-text" aria-hidden />
           <span role="status" className="min-w-0 flex-1">
             {stale.value.configPath === RUN_CONFIG ? (
-              <>実験 {runId} の設定を読めません. </>
+              <>実験 {runId} の設定を読めません。</>
             ) : (
               <>
                 下書きの config (
                 <span className="font-mono break-all">{stale.value.configPath}</span>)
-                がありません.{' '}
+                がありません。{' '}
               </>
             )}
-            書き換えたかが分からないので, 下書きを戻していません (
+            config を書き換えたかどうかが分からないので、下書きは戻していません (
             <span className="tabular-nums">{new Date(stale.time).toLocaleString()}</span>)
           </span>
           <Button
@@ -650,7 +650,7 @@ function LaunchForm({
         className="mb-4 rounded-xl border border-line bg-surface"
       >
         <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2">
-          詳しく (スクリプト, config, エポック数, 計算の精度, モデルの定義の候補)
+          詳しく (スクリプト、config、エポック数、計算の精度、モデルの定義の候補)
         </summary>
         <div className="grid grid-cols-1 items-start gap-4 border-t border-line p-4 lg:grid-cols-2">
           <div className="space-y-4">
@@ -662,7 +662,7 @@ function LaunchForm({
                   </label>
                   {scripts.length === 0 && (
                     <p className="mb-1 text-xs text-critical-text">
-                      train で始まる Python のファイル (train.py など) が見つかりません.
+                      train で始まる Python のファイル (train.py など) が見つかりません。
                     </p>
                   )}
                   <select
@@ -684,8 +684,8 @@ function LaunchForm({
                   </label>
                   {configs.length === 0 && (
                     <p className="mb-1 text-xs text-ink-3">
-                      configs/experiment に yaml がありません. 右の欄に書くか, 空のまま default
-                      で起動します.
+                      configs/experiment に yaml がありません。右の欄に書くか、空のまま default
+                      で起動します。
                     </p>
                   )}
                   <select
@@ -759,7 +759,7 @@ function LaunchForm({
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-good-text">
                       <CheckCircle2 className="size-4" aria-hidden />
-                      読み込めました. default との差分 {Object.keys(validate.data.diff).length} 項目
+                      読み込めました。default との差分 {Object.keys(validate.data.diff).length} 項目
                     </p>
                     {validate.data.default_config && (
                       <p className="mb-2 text-xs text-ink-3">
@@ -878,7 +878,7 @@ function LaunchForm({
         </p>
         {usingCandidates && (
           <p id={singleNoteId} className="text-xs text-ink-3">
-            「学習を開始」は選んだ候補を使わず, 今の config で 1 つだけ学習します.
+            「学習を開始」は選んだ候補を使わず、今の config で 1 つだけ学習します。
           </p>
         )}
         <Button
@@ -914,8 +914,8 @@ function LaunchForm({
         )}
         {edited && (
           <p className="text-xs text-ink-3">
-            書き換えた config はこの段階の保存先に保存して渡します.
-            プロジェクトのファイルは変えません.
+            書き換えた config はこの段階の保存先に保存して渡します。
+            プロジェクトのファイルは変えません。
           </p>
         )}
       </div>
@@ -960,30 +960,30 @@ function LaunchSummary({
             <span className="font-mono">{script}</span>
             {' を '}
             <span className="font-mono break-all">{config}</span>
-            {' の設定で学習します.'}
+            {' の設定で学習します。'}
             {model && (
               <>
                 {' モデルの定義は '}
                 <span className="font-mono break-all">{model}</span>
-                {' です.'}
+                {' です。'}
               </>
             )}
           </p>
         ) : (
           <p className="text-critical-text">
-            学習のスクリプトがありません. train で始まる Python のファイル (train.py など)
-            をプロジェクトに置いてください.
+            学習のスクリプトがありません。train で始まる Python のファイル (train.py など)
+            をプロジェクトに置いてください。
           </p>
         )}
         {autoFilled ? (
           <p className="text-xs text-ink-3">
-            監視する指標は, 問題「{autoFilled.problem}」の設定から{' '}
-            <span className="font-mono">{autoFilled.monitor}</span> を入れました.
+            監視する指標は問題「{autoFilled.problem}」の設定から{' '}
+            <span className="font-mono">{autoFilled.monitor}</span> を入れました。
           </p>
         ) : (
-          edited && <p className="text-xs text-ink-3">config は画面で書き換えています.</p>
+          edited && <p className="text-xs text-ink-3">config は画面で書き換えています。</p>
         )}
-        <p className="text-xs text-ink-3">変えるときは「詳しく」を開いてください.</p>
+        <p className="text-xs text-ink-3">変えるときは「詳しく」を開いてください。</p>
       </div>
     </Card>
   )
@@ -1026,7 +1026,7 @@ function ShapeNotice({
     >
       <div className="space-y-2 text-xs">
         <p id={id} className="text-ink-2">
-          このまま学習を始めると失敗します.
+          このまま学習を始めると失敗します。
         </p>
         <ul className="list-disc space-y-0.5 pl-5" aria-label="モデルの定義の直す所">
           {findings.map((finding, index) => (
@@ -1073,7 +1073,7 @@ function RequiresNotice({
     : described
       ? described.summary
       : error
-        ? 'config の requires にエラーがあるので開始できません'
+        ? 'config の requires にエラーがあるので開始できません。'
         : ''
   const link = (
     <Link to={`/projects/${projectId}/requirements`} className="text-accent-text hover:underline">
@@ -1109,7 +1109,7 @@ function RequiresNotice({
         >
           <div className="space-y-3">
             <p className="text-xs text-ink-2">
-              {described.text} 次の一手で入れてから「再確認」を押します ({link}).
+              {described.text} 次の手順で入れてから「再確認」を押します ({link})。
             </p>
             {missing.map((requirement) => (
               <RequirementCard key={requirement.name} requirement={requirement} />
@@ -1124,7 +1124,7 @@ function RequiresNotice({
       {unknown.length > 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の {unknown.join(', ')} は確認できる機能の一覧に無いので, 確認していません
+          requires の {unknown.join('、')} は確認できる機能の一覧に無いので、確認していません
         </p>
       )}
       {checkError && (
@@ -1169,7 +1169,7 @@ function RunSourceNotice({
     return (
       <div className="mb-4">
         <ErrorBox error={error}>
-          <p className="mt-1">実験 {runId} の設定を読めませんでした.</p>
+          <p className="mt-1">実験 {runId} の設定を読めませんでした。</p>
         </ErrorBox>
       </div>
     )
@@ -1192,7 +1192,7 @@ function RunSourceNotice({
           実験 {runLink} のスクリプトと experiment の config を入れました
           {defaultConfig && (
             <>
-              . 起動の前の確認は実験が元にした default (
+              。起動の前の確認は実験が元にした default (
               <span className="font-mono">{defaultConfig}</span>) で行います
             </>
           )}
@@ -1203,7 +1203,7 @@ function RunSourceNotice({
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">
             {copyRefused
-              ? 'コピーした定義が使えなくなったので起動していません. 「今の定義で起動する」を押すか, 実験の詳細から開き直してください'
+              ? 'コピーした定義が使えなくなったので起動していません。「今の定義で起動する」を押すか、実験の詳細から開き直してください。'
               : copyNote}
           </span>
           <Button variant="ghost" icon={RotateCcw} onClick={onRestoreSpec}>

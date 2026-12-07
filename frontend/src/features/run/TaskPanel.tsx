@@ -60,7 +60,7 @@ function Origin({ task }: { task: RunTask }) {
       >
         <p className="flex items-start gap-1.5 font-semibold">
           <Info className="mt-0.5 size-4 shrink-0 text-accent-text" aria-hidden />
-          この処理との一致を測り, この処理を超えられない
+          この処理との一致を測り、この処理を超えられない
         </p>
         <dl className="mt-2 grid gap-1 pl-5.5">
           <div className="flex gap-2">

@@ -150,7 +150,7 @@ def run_check_process(
             except subprocess.TimeoutExpired:
                 raise ValueError(
                     f"自作のクラスの確認が {CHECK_TIMEOUT} 秒で"
-                    "終わりませんでした"
+                    "終わりませんでした。"
                 ) from None
             finally:
                 # 自作のモジュールが起こして残った孫のプロセスも停止

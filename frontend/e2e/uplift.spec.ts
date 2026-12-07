@@ -46,7 +46,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(note.getByText('上位 30 %', { exact: true })).toBeVisible()
   await expect(note.getByText('配る数の上限', { exact: true })).toBeVisible()
   await expect(note.getByText('500 件')).toBeVisible()
-  await expect(note.getByText(/処置群は処置した行, 対照群は処置しなかった行/)).toBeVisible()
+  await expect(note.getByText(/処置群は処置した行、\s*対照群は処置しなかった行/)).toBeVisible()
   await expect(note.getByText(/正解の効果は顧客ごとには分かりません/)).toBeVisible()
 
   // Qini の係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
@@ -73,7 +73,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(curve.getByText('Qini の曲線', { exact: true })).toBeVisible()
   await expect(
     curve.getByRole('img', {
-      name: 'qini_curve_test の曲線 (横軸 fraction. 系列: Qini の値 (qini), ランダムに割り当てた場合の線 (random))',
+      name: 'qini_curve_test の曲線 (横軸 fraction、系列: Qini の値 (qini)、ランダムに割り当てた場合の線 (random))',
     }),
   ).toBeVisible()
 })

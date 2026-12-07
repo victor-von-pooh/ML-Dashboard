@@ -94,7 +94,7 @@ export function SchedulerParams({
 }) {
   if (!params) return null
   if (Object.keys(params).length === 0) {
-    return <p className="text-xs text-ink-3">主な引数はありません.</p>
+    return <p className="text-xs text-ink-3">主な引数はありません。</p>
   }
   return <ParamRows label={scheduler} params={params} />
 }

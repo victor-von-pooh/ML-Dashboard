@@ -58,15 +58,15 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
             候補のまとまり: {batch.project_name ?? batch.project_id} / {batch.script} (
             {batch.candidates.length} 個の定義)
           </h3>
-          <p className="truncate font-mono text-xs text-ink-2" title={names.join(', ')}>
-            {names.join(', ')}
+          <p className="truncate font-mono text-xs text-ink-2" title={names.join('、')}>
+            {names.join('、')}
           </p>
           <p className="tabular-nums text-xs text-ink-3">
             作成 {formatDateTime(batch.created_at)} · {batchState(batch)}
           </p>
           {!batch.owned && !batch.finished && (
             <p className="text-xs text-warning-text">
-              このサーバーのプロセスが進めていないまとまりです (持ち主: {batch.owner.hostname}, pid{' '}
+              このサーバーのプロセスが進めていないまとまりです (持ち主: {batch.owner.hostname}、pid{' '}
               {batch.owner.pid})
             </p>
           )}
@@ -101,8 +101,8 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
           )}
           {!batch.finished && !batch.owned && (
             <p id={stopReasonId} className="max-w-64 text-xs text-ink-3">
-              取りやめは, 進めているプロセス ({batch.owner.hostname}) のサーバーの画面で行います.
-              そのプロセスが応答しない場合は, 強制して取りやめられます
+              取りやめは進めているプロセス ({batch.owner.hostname}) のサーバーの画面で行います。
+              そのプロセスが応答しない場合は、確認したうえで強制的に取りやめることもできます。
             </p>
           )}
           {!batch.finished && !batch.owned && (
@@ -114,7 +114,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    `持ち主のサーバー (${batch.owner.hostname}, pid ${batch.owner.pid}) が応答しない場合だけ使います. 動いている場合は, そのプロセスの記録と食い違います.\n待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか`,
+                    `持ち主のサーバー (${batch.owner.hostname}、pid ${batch.owner.pid}) が応答しない場合だけ使います。動いている場合は、そのプロセスの記録と食い違います。\n待っている候補を取りやめ、学習中の候補をエポックの区切りで止めますか`,
                   )
                 ) {
                   stop.mutate({ batchId: batch.id, force: true })
@@ -131,7 +131,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    '待っている候補を取りやめ, 学習中の候補をエポックの区切りで止めますか',
+                    '待っている候補を取りやめ、学習中の候補をエポックの区切りで止めますか',
                   )
                 ) {
                   stop.mutate({ batchId: batch.id, force: false })
@@ -146,7 +146,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
       {(waitingEnvironment || waitingJobs.length > 0) && (
         <p className="mt-2 flex flex-wrap items-center gap-1 text-xs text-ink-2">
           <Clock className="size-3.5" aria-hidden />
-          次の候補は,{' '}
+          次の候補は{' '}
           {[
             waitingEnvironment ? '学習の準備 (環境のジョブ)' : null,
             waitingJobs.length > 0 ? '学習中のジョブ' : null,
@@ -204,7 +204,11 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
                   学習した定義がまとまりを作ったときの中身と違います
                 </span>
               )}
-              {candidate.reason && <span className="text-xs text-ink-3">({candidate.reason})</span>}
+              {candidate.reason && (
+                <span className="text-xs text-ink-3">
+                  ({candidate.reason.replace(/。\s*$/, '')})
+                </span>
+              )}
             </li>
           )
         })}

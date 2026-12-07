@@ -1411,7 +1411,7 @@ def test_force_stop(client: TestClient, project_dir: Path) -> None:
 
     missing = client.get("/api/jobs/zzzz")
     assert missing.status_code == 404
-    assert missing.json()["detail"] == "ジョブ zzzz が見つかりません"
+    assert missing.json()["detail"] == "ジョブ zzzz が見つかりません。"
     traversal = client.get("/api/jobs/..%2F..")
     assert traversal.status_code == 404
 
@@ -1868,8 +1868,8 @@ def test_rerun_only_finished_jobs(
     refused = client.post(f"/api/jobs/{created['id']}/rerun")
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
-        "動いているジョブは, 再実行できません. 終わってから"
-        "試してください"
+        "動いているジョブは再実行できません。終わってから"
+        "試してください。"
     )
     assert count() == 1
 
@@ -2989,7 +2989,7 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["warnings"] == []
-    assert "epochs は, 学習を始めるときに trainer.epochs" in (
+    assert "epochs は学習を始めるときに trainer.epochs" in (
         result["notes"][0]
     )
     assert "学習用データのバッチ数" in result["notes"][1]
@@ -3023,9 +3023,9 @@ def test_validate_notes_filled_scheduler(
     ).json()
     assert result["ok"] is True
     assert result["notes"] == [
-        "CosineAnnealingLR の T_max は, 学習を始めるときに"
+        "CosineAnnealingLR の T_max は学習を始めるときに"
         " trainer.epochs × 学習用データのバッチ数 (学習全体のステップ数) に"
-        "します"
+        "します。"
     ]
 
     # warmup の割合を書いた場合は, auto は残りで, 回数に直すこともお知らせ
@@ -3469,9 +3469,15 @@ def test_relaunch_model_spec(
     (project_dir / "models" / "base.yaml").write_bytes(content)
     result = plan(status="missing")
     assert any(
-        "記録と同じ中身です. 外部の重みのファイルは比べていません" in note
+        "記録と同じ中身で、外部の重みのファイルは比べていません" in note
         for note in result["notes"]
     )
+    assert (
+        "モデルの定義は今のプロジェクトの models/base.yaml から組み立てます "
+        "(定義のファイルは記録と同じ中身で、外部の重みのファイルは"
+        "比べていません): この実験はモデルの定義をコピーしていません "
+        "(定義のファイルがありません)"
+    ) in result["notes"]
     (project_dir / "models" / "base.yaml").write_bytes(b"layers: []\n")
     result = plan(status="missing")
     assert any("違うモデルになります" in note for note in result["notes"])

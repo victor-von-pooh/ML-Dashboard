@@ -142,12 +142,12 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   await page.getByRole('tab', { name: /モデル/ }).click()
   await expect(
     page.getByText(
-      'このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.',
+      'このモデルは学習で更新する重みが無いので、Optimizer と Scheduler は使いません。',
     ),
   ).toHaveCount(2)
   await expect(
     page
-      .getByText('このモデルは学習で更新する重みが無いので, Optimizer と Scheduler は使いません.')
+      .getByText('このモデルは学習で更新する重みが無いので、Optimizer と Scheduler は使いません。')
       .first(),
   ).toBeVisible()
 })

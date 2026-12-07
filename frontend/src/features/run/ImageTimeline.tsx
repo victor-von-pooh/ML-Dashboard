@@ -180,8 +180,8 @@ export function ImageTimeline({
         ))}
       </div>
       <p className="text-xs text-ink-3">
-        番号の付いた画像 (例: samples/epoch_010.png) だけを並べています. best.png
-        のような番号の無い画像はファイルのタブにあります.
+        番号の付いた画像 (例: samples/epoch_010.png) だけを並べています。best.png
+        のような番号の無い画像はファイルのタブにあります。
       </p>
     </div>
   )
