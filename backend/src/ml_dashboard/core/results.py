@@ -4,11 +4,11 @@ import math
 import os
 import re
 import stat
-import threading
 import unicodedata
 from pathlib import Path
 from typing import Any, Literal, Optional
 
+from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import (
     Better,
@@ -1489,46 +1489,23 @@ def read_samples(run_dir: Path, notices: list[str]) -> list[Sample]:
     return samples
 
 
-class DigestCache:
-    def __init__(self) -> None:
-        # 重みのパスごとの, ファイルの見分け (大きさ, 更新と変更の時刻,
-        # inode) と sha256
-        self.entries: dict[str, tuple[tuple[int, ...], str]] = {}
-        self.lock = threading.Lock()
+def weights_digest(path: Path) -> str:
+    """
+    重みのファイルの sha256 を求める関数
 
-    def digest(self, path: Path) -> str:
-        """
-        ファイルの sha256 を, 同じファイルなら覚えた値で返す関数
+    Parameters
+    ----------
+    path: Path
+        重みのファイル
 
-        Parameters
-        ----------
-        path: Path
-            重みのファイル
+    Returns
+    ----------
+    digest: str
+        16 進の小文字 64 文字
+    """
+    from ml_found.rl import file_sha256
 
-        Returns
-        ----------
-        digest: str
-            16 進の小文字 64 文字
-        """
-        from ml_found.rl import file_sha256
-
-        # 同じファイルなら, 大きな重みの読み直しは省略
-        file_stat = path.stat()
-        identity = (
-            file_stat.st_size, file_stat.st_mtime_ns, file_stat.st_ctime_ns,
-            file_stat.st_ino
-        )
-        key = str(path)
-        with self.lock:
-            found = self.entries.get(key)
-        if found is not None and found[0] == identity:
-            digest = found[1]
-            return digest
-        digest = str(file_sha256(path))
-        with self.lock:
-            self.entries[key] = (identity, digest)
-
-        return digest
+    return str(file_sha256(path))
 
 
 # プロセスの中で共有する, 重みの sha256
@@ -1581,7 +1558,7 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
     if is_plain_file(weights):
         try:
             size = weights.stat().st_size
-            digest = DIGEST_CACHE.digest(weights)
+            digest = DIGEST_CACHE.digest(weights, weights_digest)
         except OSError:
             size, digest = None, None
         if digest is not None:

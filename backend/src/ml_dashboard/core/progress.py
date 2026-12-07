@@ -20,6 +20,7 @@ import yaml
 from omegaconf import OmegaConf
 from omegaconf.errors import OmegaConfBaseException
 
+from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.environment import (
     DATASET_KEY,
     model_target_ready,
@@ -244,6 +245,55 @@ def latest_completed(project_dir: Path) -> Optional[Path]:
     return run_dir
 
 
+# プロセスの中で共有する, データセットのファイルの sha256
+DATASET_DIGESTS = DigestCache()
+
+
+def install_hash_cache(dataset_mark: Any) -> None:
+    """
+    ML-Found の hash_file を, 変わらない間はキャッシュを返すものに替える関数
+
+    場所の決め方 (リンク, 末尾の区切り, ディレクトリの dataset.yaml) は
+    ML-Found の read_dataset_mark に任せ, 重いファイルの読み込みだけを
+    キャッシュする. 求められなかった場合 (読めない, 無い) はキャッシュしない
+
+    Parameters
+    ----------
+    dataset_mark: Any
+        ml_found.experiment.dataset_mark のモジュール
+
+    Returns
+    ----------
+    None
+    """
+    original = getattr(dataset_mark, "hash_file", None)
+    if original is None or getattr(original, "cached", False):
+        return
+
+    def hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
+        # 普通のファイルでなければ, キャッシュせずに ML-Found の判定
+        try:
+            if not path.is_file():
+                plain: tuple[Optional[str], Optional[str]] = original(path)
+                return plain
+            digest = DATASET_DIGESTS.digest(path, compute)
+        except OSError:
+            fallback: tuple[Optional[str], Optional[str]] = original(path)
+            return fallback
+
+        return digest, None
+
+    def compute(path: Path) -> str:
+        sha256, reason = original(path)
+        if sha256 is None:
+            raise OSError(reason)
+
+        return str(sha256)
+
+    hash_file.cached = True  # type: ignore[attr-defined]
+    dataset_mark.hash_file = hash_file
+
+
 def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     """
     今の data.dataset のデータセットのハッシュ値 (sha256) を, ML-Found と同じ
@@ -264,11 +314,12 @@ def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     # 取り方は実験の source.yaml に残す ML-Found と同じ関数
     try:
         import_ml_found()
-        from ml_found.experiment.dataset_mark import read_dataset_mark
+        from ml_found.experiment import dataset_mark
     except ImportError:
         return None
 
-    record = read_dataset_mark(cfg, project_dir)
+    install_hash_cache(dataset_mark)
+    record = dataset_mark.read_dataset_mark(cfg, project_dir)
     if record is None or record.get("status") != "hashed":
         return None
     sha256: Optional[str] = record.get("sha256")

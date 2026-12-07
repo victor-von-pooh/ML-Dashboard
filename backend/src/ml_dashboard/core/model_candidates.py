@@ -31,8 +31,8 @@ MAX_SPEC_BYTES = 16 * 1024 * 1024
 # コピーの記録を辿る回数の上限 (コピーから起動し直した実験の元の定義)
 MAX_ORIGIN_HOPS = 10
 
-# 読んだ定義の sha256 の覚え (場所から, (i-node, 大きさ, 更新の時刻) と
-# sha256) と, 覚える数の上限
+# 読んだ定義の sha256 のキャッシュ (場所から, (i-node, 大きさ, 更新の時刻) と
+# sha256) と, キャッシュする数の上限
 MAX_SHA_CACHE = 1000
 SPEC_SHA_CACHE: dict[str, tuple[tuple[int, int, int], Optional[str]]] = {}
 
@@ -64,7 +64,7 @@ def spec_name(path: str) -> str:
 
 def spec_sha256(path: Path) -> Optional[str]:
     """
-    定義のファイルの sha256 を, 変わらない間は覚えた値で求める関数
+    定義のファイルの sha256 を, 変わらない間はキャッシュした値で求める関数
 
     Parameters
     ----------
@@ -98,7 +98,7 @@ def spec_sha256(path: Path) -> Optional[str]:
 
 def forget_sha_cache() -> None:
     """
-    覚えた sha256 が上限を超えたら, 消えたファイルと古いものを捨てる関数
+    キャッシュが上限を超えたら, 消えたファイルと古いものを捨てる関数
 
     Parameters
     ----------
@@ -116,7 +116,7 @@ def forget_sha_cache() -> None:
         if not os.path.lexists(path):
             SPEC_SHA_CACHE.pop(path, None)
 
-    # まだ多ければ, 先に覚えたものから破棄
+    # まだ多ければ, 先にキャッシュしたものから破棄
     while len(SPEC_SHA_CACHE) > MAX_SHA_CACHE:
         SPEC_SHA_CACHE.pop(next(iter(SPEC_SHA_CACHE)))
 
