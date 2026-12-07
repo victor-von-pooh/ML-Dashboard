@@ -3819,7 +3819,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 動いている学習の数が上限に達している */
+            /** @description 学習の準備で環境に入れているか, 動いている学習が上限に達している */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -3929,7 +3929,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 動いている学習の数が上限に達している */
+            /** @description 学習の準備で環境に入れているか, ジョブが動いているか, 動いている学習が上限に達している */
             409: {
                 headers: {
                     [name: string]: unknown;

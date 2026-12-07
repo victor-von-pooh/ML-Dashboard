@@ -12,6 +12,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any, Optional
 from urllib.parse import quote
 
@@ -1946,7 +1947,7 @@ def test_job_limit(client: TestClient, project_dir: Path) -> None:
     assert refused.status_code == 409
     assert refused.json()["detail"] == (
         "同時に動かせる学習は 1 本までです。"
-        "動いている学習が終わるか止めてから始めてください。"
+        "動いている学習が終わるのを待つか、学習を止めてから始めてください。"
     )
     assert len(client.get("/api/jobs").json()) == 1
 
@@ -1998,6 +1999,70 @@ def test_max_jobs_setting(monkeypatch: pytest.MonkeyPatch) -> None:
         monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", value)
         with pytest.raises(ValueError, match="ML_DASHBOARD_MAX_JOBS"):
             get_max_jobs()
+
+
+def test_job_limit_counts(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    上限の数え方が, 記録が running のジョブ (state が unknown のものを含む)
+    だけで, 終わったジョブと環境のジョブを数えないことを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    app = api_app(client)
+    app.state.max_jobs = 2
+    records = [
+        SimpleNamespace(id="a", status="running"),
+        SimpleNamespace(id="b", status="finished"),
+        SimpleNamespace(id="c", status="running"),
+    ]
+    monkeypatch.setattr(
+        core_jobs.JobManager, "list_jobs", lambda *args: list(records)
+    )
+    assert jobs.active_job_ids(app) == ["a", "c"]
+    assert jobs.limit_reached(app)
+
+    # 終わったジョブだけの場合と, 環境のジョブだけが動く場合は数えない
+    records[:] = [records[1]]
+    app.state.environments.starting.add("some-project")
+    assert jobs.active_job_ids(app) == []
+    assert not jobs.limit_reached(app)
+
+
+def test_max_jobs_setting_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    環境変数が正しくなければ, アプリを作るときにエラーになることを確認する
+    関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "0")
+    with pytest.raises(ValueError, match="ML_DASHBOARD_MAX_JOBS"):
+        create_app(tmp_path / "home", token="t")
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "3")
+    app = create_app(tmp_path / "home", token="t")
+    assert api_app(TestClient(app)).state.max_jobs == 3
 
 
 def test_registry_and_required_params(

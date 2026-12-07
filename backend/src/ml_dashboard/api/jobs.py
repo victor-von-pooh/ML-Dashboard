@@ -84,12 +84,18 @@ INSTALLING: dict[int | str, dict[str, str]] = {
 
 # 再実行を断る場合の応答 (環境の準備中か, ジョブが動いている)
 RERUN_REFUSED: dict[int | str, dict[str, str]] = {
-    409: {"description": "学習の準備で環境に入れているか, ジョブが動いている"}
+    409: {
+        "description": "学習の準備で環境に入れているか, ジョブが動いているか, "
+        "動いている学習が上限に達している"
+    }
 }
 
-# 同時に動かせる学習の数が上限に達している場合の応答
-LIMIT_REACHED: dict[int | str, dict[str, str]] = {
-    409: {"description": "動いている学習の数が上限に達している"}
+# 起動を断る場合の応答 (環境の準備中か, 動いている学習が上限に達している)
+LAUNCH_REFUSED: dict[int | str, dict[str, str]] = {
+    409: {
+        "description": "学習の準備で環境に入れているか, "
+        "動いている学習が上限に達している"
+    }
 }
 
 # もう一度起動できるジョブの状態 (終わったジョブ)
@@ -347,7 +353,7 @@ def limit_error(app: Any) -> HTTPException:
     error = HTTPException(
         409,
         f"同時に動かせる学習は {app.state.max_jobs} 本までです。"
-        "動いている学習が終わるか止めてから始めてください。"
+        "動いている学習が終わるのを待つか、学習を止めてから始めてください。"
     )
 
     return error
@@ -1439,7 +1445,7 @@ def validate_config(
 
 @router.post(
     "/projects/{project_id}/jobs", status_code=201,
-    responses=NOT_FOUND | BAD_REQUEST | INSTALLING | LIMIT_REACHED
+    responses=NOT_FOUND | BAD_REQUEST | LAUNCH_REFUSED
 )
 def create_job(
     request: Request, project_id: str, body: JobCreate
@@ -1653,7 +1659,7 @@ def get_job(request: Request, job_id: str) -> JobInfo:
 
 @router.post(
     "/jobs/{job_id}/rerun", status_code=201,
-    responses=NOT_FOUND | BAD_REQUEST | RERUN_REFUSED | LIMIT_REACHED
+    responses=NOT_FOUND | BAD_REQUEST | RERUN_REFUSED
 )
 def rerun_job(request: Request, job_id: str) -> JobInfo:
     """

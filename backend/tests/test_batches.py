@@ -18,6 +18,7 @@ from ml_dashboard.core.model_candidates import (
     list_model_specs,
     run_key,
     spec_name,
+    spec_sha256,
 )
 from ml_dashboard.core.models import (
     BatchCandidate,
@@ -577,15 +578,33 @@ def test_batch_job_limit(
     assert client.get("/api/batches").json() == []
 
     # 別のプロジェクトの学習で上限に達した間は, 次の候補を待つ
+    sha256 = spec_sha256(project_dir / "models" / "a.yaml")
     batch = app.state.batches.create(project_id, "train.py", None, [
-        (BatchCandidate(path="models/a.yaml", name="a", sha256="0" * 64),
+        (BatchCandidate(path="models/a.yaml", name="a", sha256=sha256),
          "{}\n")
     ])
     runner = BatchRunner(app, batch)
     assert runner.busy() == [job["id"]]
-    app.state.max_jobs = 2
-    assert runner.busy() == []
+    launched: list[Optional[str]] = []
+    thread = threading.Thread(
+        target=lambda: launched.append(
+            app.state.batches.launch_next(batch.id, 0, runner)
+        )
+    )
+    thread.start()
+    time.sleep(0.5)
+    assert launched == []
+    assert app.state.batches.load(batch.id).waiting_for == [job["id"]]
+
+    # 学習が終わって空くと, 待っていた候補が起動する
     client.post(f"/api/jobs/{job['id']}/stop", json={"force": True})
+    thread.join(timeout=30)
+    assert not thread.is_alive()
+    assert launched[0] is not None
+    started = app.state.batches.load(batch.id).candidates[0]
+    assert started.state == "running"
+    assert started.job_id == launched[0]
+    client.post(f"/api/jobs/{launched[0]}/stop", json={"force": True})
 
 
 def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
