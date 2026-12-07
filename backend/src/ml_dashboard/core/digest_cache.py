@@ -2,7 +2,7 @@
 ファイルのハッシュ値を, 変わらない間はキャッシュした値で返す仕組み
 
 大きなファイルを何度も読み直さないためのキャッシュ. 値が古くならないよう,
-ファイルの見分け (装置, inode, 大きさ, 更新と変更の時刻) が全て同じ間だけ
+ファイルの識別情報 (デバイス, inode, 大きさ, 更新と変更の時刻) が全て同じ間だけ
 使う
 """
 
@@ -13,17 +13,17 @@ from collections import OrderedDict
 from collections.abc import Callable
 from pathlib import Path
 
-# キャッシュする場所の数の上限
+# キャッシュするパスの数の上限
 MAX_ENTRIES = 1000
 
 # 更新か変更の時刻が今にこれより近いファイルはキャッシュしない時間 (ナノ秒)
-# 時計の刻みの内に続けて書き換えると, 見分けが変わらないため
+# タイムスタンプの精度の範囲で続けて書き換えると, 識別情報が変わらないため
 RACY_NS = 2_000_000_000
 
 
 class DigestCache:
     def __init__(self, limit: int = MAX_ENTRIES) -> None:
-        # 場所ごとの, ファイルの見分けとハッシュ値 (古い順)
+        # パスごとの, ファイルの識別情報とハッシュ値 (古い順)
         self.entries: OrderedDict[str, tuple[tuple[int, ...], str]] = (
             OrderedDict()
         )
@@ -35,7 +35,7 @@ class DigestCache:
         """
         ファイルのハッシュ値を, 同じファイルならキャッシュした値で返す関数
 
-        見分けはリンクを辿った先のファイルのもの. 変更の時刻 (ctime) は
+        識別情報はリンクを辿った先のファイルのもの. 変更の時刻 (ctime) は
         書き込みで必ず進み, 更新の時刻を戻しても変えられないので, 大きさと
         更新の時刻が同じ書き換えも見分けられる. 更新か変更の時刻が今に近い
         (RACY_NS 以内の) ファイルはキャッシュせず, 毎回求める
@@ -53,7 +53,8 @@ class DigestCache:
         digest: str
             ハッシュ値
         """
-        # 求める前の見分け (求めている間の書き換えは次の読みで見つかる)
+        # 求める前の識別情報
+        # (求めている間の書き換えは, 次に呼んだときに見つかる)
         found = path.stat()
         identity = (
             found.st_dev, found.st_ino, found.st_size, found.st_mtime_ns,

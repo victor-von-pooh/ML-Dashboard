@@ -894,13 +894,13 @@ def test_digest_cache_recent_file(tmp_path: Path) -> None:
         calls.append(target.read_text())
         return calls[-1]
 
-    # 同じ大きさの書き換えが時計の刻みの内に続いても, 新しい値
+    # 同じ大きさの書き換えがタイムスタンプの精度の範囲で続いても, 新しい値
     assert cache.digest(path, compute) == "a"
     path.write_text("b")
     assert cache.digest(path, compute) == "b"
     assert not cache.entries
 
-    # 十分に古くなった後のキャッシュ (ctime は戻せないので窓を差し替え)
+    # 十分に古くなった後のキャッシュ (ctime は戻せないので racy_ns を 0 にする)
     cache.racy_ns = 0
     assert cache.digest(path, compute) == "b"
     assert cache.digest(path, compute) == "b"
@@ -1139,7 +1139,7 @@ def test_dataset_sha_cache(
 
     from ml_dashboard.core import digest_cache, progress
 
-    # 読んだ回数の計数 (ML-Found の読み込みを包む前に差し替え)
+    # 読み込んだ回数 (ML-Found の読み込みをラップする前に差し替える)
     original = dataset_mark.hash_file
     reads: list[Path] = []
 
@@ -1160,7 +1160,7 @@ def test_dataset_sha_cache(
         dataset=sha("a")
     )
 
-    # 変わらない間の読みは 1 度だけ
+    # 変わらない間は 1 回しか読み込まない
     for _ in range(3):
         assert get(client)["state"] == "done"
     assert len(reads) == 1

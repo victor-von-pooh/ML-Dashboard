@@ -271,7 +271,7 @@ def install_hash_cache(dataset_mark: Any) -> None:
         return
 
     def hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
-        # 普通のファイルでなければ, キャッシュせずに ML-Found の判定
+        # 普通のファイルでなければ, キャッシュせずに ML-Found の判定に任せる
         try:
             if not path.is_file():
                 plain: tuple[Optional[str], Optional[str]] = original(path)
