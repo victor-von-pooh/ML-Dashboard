@@ -90,6 +90,7 @@ def test_results_verdict_errors(
         raise OverflowError
 
     monkeypatch.setattr(results, "verdict_of", broken)
+    monkeypatch.setattr(results, "read_quest_verdict", broken)
     response = client.get(url)
     assert response.status_code == 200
     assert response.json()["verdict"]["reason"] == UNREADABLE

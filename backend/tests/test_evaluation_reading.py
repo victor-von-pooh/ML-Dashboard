@@ -4,6 +4,7 @@ from pathlib import Path
 
 from ml_found import load_evaluations
 from ml_found.experiment import MAX_EVALUATION_BYTES
+from ml_quest.verdict_files import MAX_EVALUATION_BYTES as QUEST_MAX_BYTES
 
 from ml_dashboard.core.results import evaluation_files, load_plain_evaluations
 
@@ -100,3 +101,19 @@ def test_same_rules_as_ml_found(tmp_path: Path) -> None:
     (linked / "evaluations").symlink_to(folder)
     assert load_evaluations(linked) == []
     assert dashboard_names(linked) == []
+
+
+def test_max_evaluation_bytes_matches_ml_found() -> None:
+    """
+    ML-Quest の読む大きさの上限が ML-Found の値と同じことを確かめる関数
+    (ML-Quest は ML-Found に依存しないので値を写して持つ)
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    assert QUEST_MAX_BYTES == MAX_EVALUATION_BYTES

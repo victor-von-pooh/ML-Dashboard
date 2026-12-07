@@ -3,6 +3,8 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
+from ml_quest.verdict_files import to_cell
+
 from ml_dashboard.core.models import (
     Better,
     Evaluation,
@@ -20,7 +22,6 @@ from ml_dashboard.core.results import (
     is_plain_dir,
     load_checked_evaluations,
     skipped_notice,
-    to_cell,
     to_evaluation,
 )
 
