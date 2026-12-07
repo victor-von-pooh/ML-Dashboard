@@ -870,6 +870,43 @@ def test_new_version(client: TestClient, pathfinder_home: Path) -> None:
     assert client.get(URL, params={"problem": NAME}).status_code == 422
 
 
+def test_digest_cache_recent_file(tmp_path: Path) -> None:
+    """
+    書き換えたばかりのファイルはキャッシュせず, 毎回求めることを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.digest_cache import DigestCache
+
+    cache = DigestCache()
+    path = tmp_path / "a.txt"
+    path.write_text("a")
+    calls: list[str] = []
+
+    def compute(target: Path) -> str:
+        calls.append(target.read_text())
+        return calls[-1]
+
+    # 同じ大きさの書き換えが時計の刻みの内に続いても, 新しい値
+    assert cache.digest(path, compute) == "a"
+    path.write_text("b")
+    assert cache.digest(path, compute) == "b"
+    assert not cache.entries
+
+    # 十分に古くなった後のキャッシュ (ctime は戻せないので窓を差し替え)
+    cache.racy_ns = 0
+    assert cache.digest(path, compute) == "b"
+    assert cache.digest(path, compute) == "b"
+    assert len(calls) == 3
+
+
 @pytest.mark.skipif(os.geteuid() == 0, reason="root は権限を無視する")
 def test_permission(
     client: TestClient, pathfinder_home: Path, project: Path
@@ -1073,6 +1110,113 @@ def test_found_not_importable(
     monkeypatch.setattr(progress, "import_ml_found", fail)
     body = get(client)
     assert body["state"] == "done" and "データセット" in body["summary"]
+
+
+def test_dataset_sha_cache(
+    client: TestClient, pathfinder_home: Path, project: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    データセットのファイルを, 変わらない間は読み直さず, 書き換えると新しい値に
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    pathfinder_home: Path
+        保存場所
+    project: Path
+        プロジェクト
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    from ml_found.experiment import dataset_mark
+
+    from ml_dashboard.core import digest_cache, progress
+
+    # 読んだ回数の計数 (ML-Found の読み込みを包む前に差し替え)
+    original = dataset_mark.hash_file
+    reads: list[Path] = []
+
+    def counting(path: Path) -> tuple[Optional[str], Optional[str]]:
+        reads.append(path)
+        return original(path)
+
+    monkeypatch.setattr(dataset_mark, "hash_file", counting)
+    monkeypatch.setattr(digest_cache, "RACY_NS", 0)
+    monkeypatch.setattr(progress, "DATASET_DIGESTS", progress.DigestCache())
+
+    put_problem(pathfinder_home, project)
+    set_config(project, "data:\n  dataset: table.csv\n")
+    table = project / "table.csv"
+    table.write_text("a")
+    finish(
+        project / "outputs" / "demo" / "2026-11-08" / "10-00-00",
+        dataset=sha("a")
+    )
+
+    # 変わらない間の読みは 1 度だけ
+    for _ in range(3):
+        assert get(client)["state"] == "done"
+    assert len(reads) == 1
+
+    # 大きさと更新の時刻が同じ書き換えでも新しい値 (古いと判定)
+    before = table.stat()
+    table.write_text("b")
+    os.utime(table, ns=(before.st_atime_ns, before.st_mtime_ns))
+    body = get(client)
+    assert (body["state"], body["back"]) == ("stale", "data")
+    assert len(reads) == 2
+
+    # 元の中身に戻せば古くない
+    table.write_text("a")
+    assert get(client)["state"] == "done"
+    assert len(reads) == 3
+
+
+def test_digest_cache_limit(tmp_path: Path) -> None:
+    """
+    キャッシュする数が上限を超えたら, 消えたファイルと古いものを捨てることを
+    確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.digest_cache import DigestCache
+
+    cache = DigestCache(limit=3)
+    cache.racy_ns = 0
+    paths = []
+    for index in range(5):
+        path = tmp_path / f"{index}.txt"
+        path.write_text(str(index))
+        paths.append(path)
+
+    # 消えたファイルの分の破棄
+    for path in paths[:3]:
+        cache.digest(path, lambda target: target.name)
+    paths[1].unlink()
+    cache.digest(paths[3], lambda target: target.name)
+    assert [Path(key).name for key in cache.entries] == [
+        "0.txt", "2.txt", "3.txt"
+    ]
+
+    # 消えたファイルが無ければ古い順の破棄
+    cache.digest(paths[4], lambda target: target.name)
+    assert [Path(key).name for key in cache.entries] == [
+        "2.txt", "3.txt", "4.txt"
+    ]
 
 
 @pytest.mark.skipif(os.geteuid() == 0, reason="root は権限を無視する")
