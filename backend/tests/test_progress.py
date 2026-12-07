@@ -1,9 +1,9 @@
 import hashlib
 import os
-import sys
 from pathlib import Path
 from typing import Any, Optional
 
+import ml_quest
 import pytest
 import yaml
 from fastapi.testclient import TestClient
@@ -216,7 +216,6 @@ def test_skip(
     ----------
     None
     """
-    ml_quest = pytest.importorskip("ml_quest")
     put_problem(pathfinder_home, None)
     needs = {
         "data": {"needed": True}, "model": {"needed": True},
@@ -235,10 +234,6 @@ def test_skip(
     response = client.get(URL, params={"problem": NAME})
     assert response.status_code == 422
     assert "読めない" not in response.text
-
-    # ML-Quest が入っていなくても要る物として扱う
-    monkeypatch.setitem(sys.modules, "ml_quest", None)
-    assert get(client)["state"] == "blocked"
 
 
 def test_blocked(
@@ -301,7 +296,6 @@ def test_blocked(
     assert get(client)["back"] == "data"
 
     # 要らない段階の物は, config に場所を書いていても前提にしない
-    ml_quest = pytest.importorskip("ml_quest")
     needs = {
         "data": {"needed": False}, "model": {"needed": True},
         "train": {"needed": True}

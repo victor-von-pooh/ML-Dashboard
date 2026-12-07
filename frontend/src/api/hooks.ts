@@ -275,7 +275,7 @@ export function useBlockedBack(problemId: string | null): StageKey | null {
   return asStageKey(progress.data.back)
 }
 
-/** 問題の設定ごとの学習で監視する指標と向き (ML-Quest が無い場合は読み直さない) */
+/** 問題の設定ごとの学習で監視する指標と向き */
 export function useProblemTrainings(enabled: boolean) {
   const api = useApi()
   return useQuery({

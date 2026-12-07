@@ -5,14 +5,13 @@ ML-Studio が選んだ段の名前を, 画面は全ての呼び出しのヘッ�
 URL エンコードした名前) で送る. このモジュールの middleware がそれを
 リクエストの間の値にし, 問題の設定を読む所は選んだ段だけを持つ問題の設定
 (ML-Quest の part_problem) にして, 段が 1 つの問題と同じに扱う. この段階は
-問題の設定を書き換えない. ML-Quest は任意の依存なので, 入っていなければ
-段の中の記録を上へ出すだけにする
+問題の設定を書き換えない
 """
-import importlib
 from contextvars import ContextVar
 from typing import Any, Optional
 from urllib.parse import unquote
 
+import ml_quest
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 # 段の名前を送るヘッダー
@@ -111,10 +110,6 @@ def part_names(problem: Any) -> list[Optional[str]]:
     return names
 
 
-# 段の中に置く項目 (ML-Quest の PART_SECTIONS)
-PART_SECTIONS = ("data", "information", "project")
-
-
 class PartError(ValueError):
     """
     段に分けた問題の段を選べないときの例外 (文は画面に出す)
@@ -137,8 +132,7 @@ def scoped(problem: Any, part: Optional[str]) -> Any:
     Returns
     ----------
     projected: Any
-        段が 1 つの問題の設定 (ML-Quest の part_problem. 入っていなければ
-        選んだ段だけを並びに残し, 段の中の記録を上へ出したもの)
+        段が 1 つの問題の設定 (ML-Quest の part_problem)
 
     Raises
     ----------
@@ -156,19 +150,6 @@ def scoped(problem: Any, part: Optional[str]) -> Any:
             f"問題に「{part}」という段がありません. ML-Studio の"
             "「段」の欄で段を選び直してください"
         )
-    try:
-        quest = importlib.import_module("ml_quest")
-        projected = quest.part_problem(problem, part)
-        return projected
-    except (ImportError, AttributeError):
-        pass
-    chosen = dict(problem["ml"]["parts"][names.index(part)])
-    chosen.pop("from", None)
-    projected = {key: value for key, value in problem.items()
-                 if key not in PART_SECTIONS}
-    for key in PART_SECTIONS:
-        if key in chosen:
-            projected[key] = chosen.pop(key)
-    projected["ml"] = {**problem["ml"], "parts": [chosen]}
+    projected = ml_quest.part_problem(problem, part)
 
     return projected

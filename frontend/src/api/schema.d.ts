@@ -3203,13 +3203,6 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemTrainings"];
                 };
             };
-            /** @description ML-Quest が入っていないか古い */
-            501: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
         };
     };
     read_project: {

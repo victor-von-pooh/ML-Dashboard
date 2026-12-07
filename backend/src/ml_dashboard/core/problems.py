@@ -4,15 +4,15 @@ ML-Pathfinder の保存場所の問題の設定から, 書き出した学習の�
 
 書き出したプロジェクトの一覧は ML-Quest に依らずに出すので, 記録の
 `project.path` と名前だけを読む. 知らない新しいバージョンは読まずに理由を返す.
-監視する指標と向きは, 任意の依存の ML-Quest の受け渡し (`handoff`) から
+監視する指標と向きは, ML-Quest の受け渡し (`handoff`) から
 受け取る (値の求め方は ML-Quest の約束のため)
 """
 
 from datetime import datetime
 from pathlib import Path
-from types import ModuleType
 from typing import Any, Optional
 
+import ml_quest
 import yaml
 
 from ml_dashboard.core.models import (
@@ -456,7 +456,7 @@ def resolved_path(value: str) -> str:
     return path
 
 
-def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
+def training_of(path: Path) -> ProblemTraining:
     """
     問題の設定 1 件の, 学習で監視する指標と向きを ML-Quest で求める関数
 
@@ -464,8 +464,6 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     ----------
     path: Path
         problem.yaml
-    quest: ModuleType
-        ML-Quest のモジュール (load_problem と handoff を持つもの)
 
     Returns
     ----------
@@ -477,7 +475,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     # 場合の名前はディレクトリの名前
     updated_at = modified_at(path)
     try:
-        problem = quest.load_problem(path)
+        problem = ml_quest.load_problem(path)
     except Exception as error:
         training = ProblemTraining(
             problem=path.parent.name, problem_path=str(path),
@@ -489,7 +487,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     try:
         # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
         problem = scoped(problem, CURRENT_PART.get())
-        stages = quest.handoff(problem)
+        stages = ml_quest.handoff(problem)
     except Exception as error:
         training = ProblemTraining(
             problem=title, problem_path=str(path),
@@ -537,7 +535,7 @@ def training_of(path: Path, quest: ModuleType) -> ProblemTraining:
     return training
 
 
-def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
+def problem_trainings(root: Path) -> ProblemTrainings:
     """
     保存場所の問題の設定ごとに, 学習で監視する指標と向きを集める関数
 
@@ -545,8 +543,6 @@ def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
     ----------
     root: Path
         ML-Pathfinder の保存場所の problems
-    quest: ModuleType
-        ML-Quest のモジュール
 
     Returns
     ----------
@@ -556,7 +552,7 @@ def problem_trainings(root: Path, quest: ModuleType) -> ProblemTrainings:
     """
     # 渡せないものも理由と一緒に並べる (選べない理由が分かるように)
     files, error = problem_files(root)
-    problems = [training_of(file, quest) for file in files]
+    problems = [training_of(file) for file in files]
     problems.sort(key=updated_of, reverse=True)
     result = ProblemTrainings(
         root=str(root), problems=problems, error=error

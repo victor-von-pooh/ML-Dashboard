@@ -250,8 +250,7 @@ def test_create_api_problems_dir(
     expected = pathfinder_home.resolve() / "problems"
     assert default.get("/problems/projects").json()["root"] == str(expected)
 
-    # 監視する指標と向きも同じ保存場所から (ML-Quest が無ければ飛ばす)
-    pytest.importorskip("ml_quest")
+    # 監視する指標と向きも同じ保存場所から
     training = client.get("/api/train/problems/training").json()
     assert training["root"] == str(problems_dir)
 

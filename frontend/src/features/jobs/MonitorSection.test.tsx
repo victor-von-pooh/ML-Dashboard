@@ -48,13 +48,11 @@ function json(body: unknown, status = 200) {
   })
 }
 
-/** 問題の設定の一覧 (ML-Quest が無い場合は 501) と実験の一覧を返す fetch */
-function stubTrainings(problems: ProblemTraining[] | null, runs: RunStub[] = []) {
+/** 問題の設定の一覧と実験の一覧を返す fetch */
+function stubTrainings(problems: ProblemTraining[], runs: RunStub[] = []) {
   const fetchMock = vi.fn(async (url: string) => {
     if (String(url).includes('/runs')) return json(runs)
-    return problems === null
-      ? json({ detail: 'ML-Quest がインストールされていません' }, 501)
-      : json({ root: '/home/problems', problems, error: null })
+    return json({ root: '/home/problems', problems, error: null })
   })
   vi.stubGlobal('fetch', fetchMock)
   return fetchMock
@@ -202,18 +200,6 @@ describe('MonitorSection (監視する指標)', () => {
     expect(screen.getByLabelText('監視する指標')).toBeVisible()
     expect(screen.queryByLabelText('問題から')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalledWith('/api/problems/training', expect.anything())
-  })
-
-  it('ML-Quest が無ければ理由を出し, 欄はそのまま使える', async () => {
-    stubTrainings(null)
-    const state = setup({})
-    expect(
-      await screen.findByText(/問題の値は使えません: ML-Quest がインストールされていません/),
-    ).toBeVisible()
-    const input = screen.getByLabelText('監視する指標')
-    fireEvent.change(input, { target: { value: 'valid/acc' } })
-    fireEvent.blur(input)
-    expect(parse(state.text)).toEqual({ trainer: { monitor: 'valid/acc' } })
   })
 
   it('config に向きがあれば, 初めに入れるときは指標だけを書く', async () => {

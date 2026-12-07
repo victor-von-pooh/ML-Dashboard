@@ -198,7 +198,7 @@ export function createApi(base: string, part: string | null = null) {
     /** 学習・評価の段階の進みを問題の単位で読む (問題が無ければ 404, 壊れていれば 422) */
     getProgress: (problemId: string) =>
       call<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),
-    /** 問題の設定ごとの学習で監視する指標と向き (ML-Quest が無ければ 501) */
+    /** 問題の設定ごとの学習で監視する指標と向き */
     problemTrainings: () => call<ProblemTrainings>(`${base}/problems/training`),
     listRuns: (projectId: string) =>
       call<RunSummary[]>(`${base}/projects/${encodeURIComponent(projectId)}/runs`),

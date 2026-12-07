@@ -1,7 +1,5 @@
-import importlib
 import logging
 from pathlib import Path
-from types import ModuleType
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
@@ -82,12 +80,6 @@ LOGGER = logging.getLogger(__name__)
 
 # 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受け付けるパス
 RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
-
-# 任意の依存のライブラリの入れ方の案内
-SETUP_HINT = "make setup (backend で uv sync --extra problem)"
-
-# 任意の依存のライブラリの, 案内に出す名前
-LIBRARY_NAMES = {"ml_quest": "ML-Quest"}
 
 # 見つからない場合の応答の説明
 NOT_FOUND: dict[int | str, dict[str, str]] = {
@@ -612,51 +604,7 @@ def register_problem_project(
     return info
 
 
-def load_library(name: str, attribute: str) -> ModuleType:
-    """
-    任意の依存のライブラリを読み込む関数
-
-    Parameters
-    ----------
-    name: str
-        モジュールの名前 (ml_quest)
-    attribute: str
-        使う関数の名前 (古いバージョンで無い場合を見分けるため)
-
-    Returns
-    ----------
-    module: ModuleType
-        読み込んだモジュール
-
-    Raises
-    ----------
-    HTTPException
-        入っていない場合と, 使う関数の無い古いバージョンの場合は 501
-    """
-    # 入っていなければ入れ方, 古ければ入れ直し方の案内
-    label = LIBRARY_NAMES.get(name, name)
-    try:
-        module = importlib.import_module(name)
-    except ImportError as error:
-        raise HTTPException(
-            501,
-            f"{label} がインストールされていません. {SETUP_HINT} で入れ"
-            "てから起動し直してください"
-        ) from error
-    if not hasattr(module, attribute):
-        raise HTTPException(
-            501,
-            f"{label} が古く, {attribute} がありません. {SETUP_HINT} で入れ"
-            "直してから起動し直してください"
-        )
-
-    return module
-
-
-@router.get(
-    "/problems/training",
-    responses={501: {"description": "ML-Quest が入っていないか古い"}}
-)
+@router.get("/problems/training")
 def list_problem_trainings(request: Request) -> ProblemTrainings:
     """
     ML-Pathfinder の問題の設定ごとの, 学習で監視する指標と向きを返す関数
@@ -672,11 +620,9 @@ def list_problem_trainings(request: Request) -> ProblemTrainings:
         問題の設定ごとの監視する指標と向きか, 渡せない理由 (更新の新しい
         順)
     """
-    # 値は ML-Quest の受け渡しから受け取る (無ければ 501 で, 他の機能は
-    # そのまま使える)
-    quest = load_library("ml_quest", "handoff")
+    # 値は ML-Quest の受け渡しから受け取る
     problems_dir: Path = request.app.state.problems_dir
-    result = problem_trainings(problems_dir, quest)
+    result = problem_trainings(problems_dir)
 
     return result
 
