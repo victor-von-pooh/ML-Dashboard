@@ -643,6 +643,10 @@ def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
         assert response.status_code == 400
         assert message in response.json()["detail"], specs
 
+    # 候補ごとのエラーは 1 文ずつ「。」で閉じ, 「。。」にしない
+    detail = post(["models/a.yaml", "models/none.yaml"]).json()["detail"]
+    assert detail.endswith("。") and "。。" not in detail
+
     # model が辞書でない config と, 出力先を変える config
     response = post(["models/a.yaml", "models/b.yaml"], "model: 3\n")
     assert response.status_code == 400

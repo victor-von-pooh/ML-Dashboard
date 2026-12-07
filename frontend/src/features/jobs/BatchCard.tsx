@@ -205,7 +205,9 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
                 </span>
               )}
               {candidate.reason && (
-                <span className="text-xs text-ink-3">({candidate.reason.replace(/。$/, '')})</span>
+                <span className="text-xs text-ink-3">
+                  ({candidate.reason.replace(/。\s*$/, '')})
+                </span>
               )}
             </li>
           )

@@ -208,7 +208,10 @@ def build_candidates(
             changed
         ))
     if errors:
-        closed = [e if e.endswith("。") else e + "。" for e in errors]
+        # 各エラーを 1 文として閉じる (既に文の終わりの記号があれば足さない)
+        ends = ("。", "？", "！", ".", "?", "!")
+        trimmed = [error.rstrip() for error in errors]
+        closed = [e if e.endswith(ends) else e + "。" for e in trimmed]
         raise HTTPException(
             400, "候補の config にエラーがあります: " + " ".join(closed)
         )
