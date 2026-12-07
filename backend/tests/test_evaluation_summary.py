@@ -6,6 +6,7 @@ from typing import Any, Optional
 
 import pytest
 from fastapi.testclient import TestClient
+from ml_quest.verdict_files import evaluation_problem
 
 from ml_dashboard.core import evaluation_summary as summary_module
 from ml_dashboard.core.evaluation_summary import (
@@ -18,12 +19,10 @@ from ml_dashboard.core.models import Evaluation
 from ml_dashboard.core.results import (
     EVALUATIONS_LINK_NOTICE,
     evaluation_files,
-    evaluation_problem,
     load_checked_evaluations,
     load_plain_evaluations,
     read_better,
     read_evaluations,
-    read_plain_file,
     shown_name,
     skip_entry,
     skipped_notice,
@@ -917,94 +916,6 @@ def test_detail_has_evaluations(
 NO_FIFO = pytest.mark.skipif(
     not hasattr(os, "mkfifo"), reason="FIFO を作れない環境"
 )
-
-
-@NO_FIFO
-@pytest.mark.parametrize("use_dir_fd", [True, False])
-def test_read_plain_file(tmp_path: Path, use_dir_fd: bool) -> None:
-    """
-    評価のファイルを開くときに, リンク, FIFO, 上限を超えるファイルを
-    読まないことを, dir_fd を使う場合と使わない場合で確かめる関数
-
-    Parameters
-    ----------
-    tmp_path: Path
-        pytest が用意する一時ディレクトリ
-    use_dir_fd: bool
-        dir_fd を使うか
-
-    Returns
-    ----------
-    None
-    """
-    (tmp_path / "plain.json").write_bytes(b"12345")
-    (tmp_path / "link.json").symlink_to(tmp_path / "plain.json")
-    os.mkfifo(tmp_path / "fifo.json")
-    dir_fd = (
-        os.open(tmp_path, os.O_RDONLY | os.O_DIRECTORY)
-        if use_dir_fd else None
-    )
-    try:
-        plain = tmp_path / "plain.json"
-        assert read_plain_file(plain, dir_fd, 5) == b"12345"
-        # 上限 + 1 バイトまでで止め, 超えれば読まない
-        assert read_plain_file(plain, dir_fd, 4) is None
-        assert read_plain_file(tmp_path / "link.json", dir_fd, 5) is None
-        # FIFO は書く側を待たずに, 普通のファイルでないとして読まない
-        assert read_plain_file(tmp_path / "fifo.json", dir_fd, 5) is None
-        assert read_plain_file(tmp_path / "missing.json", dir_fd, 5) is None
-    finally:
-        if dir_fd is not None:
-            os.close(dir_fd)
-
-
-def test_read_plain_file_swapped(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """
-    dir_fd を使わない場合に, 確かめた後に別のファイルに替わると読まない
-    ことを確かめる関数
-
-    Parameters
-    ----------
-    tmp_path: Path
-        pytest が用意する一時ディレクトリ
-    monkeypatch: pytest.MonkeyPatch
-        pytest が用意する差し替えのツール
-
-    Returns
-    ----------
-    None
-    """
-    (tmp_path / "plain.json").write_bytes(b"12345")
-    (tmp_path / "other.json").write_bytes(b"secret")
-    # 開くときだけ別のファイル (確かめた後に置き換えられた場合)
-    real_open = os.open
-
-    def swapped(path: Any, flags: int, *args: Any, **kwargs: Any) -> int:
-        """
-        求めたパスの代わりに other.json を開く関数
-
-        Parameters
-        ----------
-        path: Any
-            求めたパス (使わない)
-        flags: int
-            開く旗
-        *args: Any
-            os.open の残りの引数
-        **kwargs: Any
-            os.open の名前付きの引数
-
-        Returns
-        ----------
-        fd: int
-            開いたファイル
-        """
-        return real_open(tmp_path / "other.json", flags, *args, **kwargs)
-
-    monkeypatch.setattr(os, "open", swapped)
-    assert read_plain_file(tmp_path / "plain.json", None, 100) is None
 
 
 def test_load_plain_evaluations_dir(

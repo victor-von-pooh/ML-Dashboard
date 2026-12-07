@@ -5,11 +5,11 @@ from pathlib import Path
 from typing import Any, Optional
 
 import yaml
+from ml_quest.verdict_files import read_plain_file
 from omegaconf import DictConfig, OmegaConf
 
 from ml_dashboard.core.models import RunModelSpec
 from ml_dashboard.core.projects import ProjectError, get_output_dirs
-from ml_dashboard.core.results import read_plain_file
 from ml_dashboard.core.runs import DATE_PATTERN, TIME_PATTERN, read_source
 
 # 実験に写したモデルの定義のファイルと, 読む大きさの上限 (ML-Found の

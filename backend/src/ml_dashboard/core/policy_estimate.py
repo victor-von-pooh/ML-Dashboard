@@ -3,10 +3,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Any, Optional
 
+from ml_quest.verdict_files import EVALUATION_NAME
+
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import PolicyEstimate, TargetPolicy
 from ml_dashboard.core.results import (
-    EVALUATION_NAME,
     TRAJECTORIES_DIR,
     is_plain_dir,
     is_plain_file,

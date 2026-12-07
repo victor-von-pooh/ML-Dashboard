@@ -2,7 +2,6 @@ import json
 import logging
 import math
 import os
-import re
 import stat
 import unicodedata
 from pathlib import Path
@@ -11,17 +10,28 @@ from typing import Any, Literal, Optional
 from ml_quest.verdict import (
     NOT_RECORDED,
     UNREADABLE,
-    VERDICT_EVALUATIONS,
     unknown,
     verdict_of,
 )
 from ml_quest.verdict import Verdict as QuestVerdict
+from ml_quest.verdict_files import (
+    EVALUATION_NAME,
+    MAX_EVALUATION_BYTES,
+    MAX_EVALUATION_ROWS,
+    can_use_dir_fd,
+    dir_identity,
+    evaluation_problem,
+    has_evaluation_shape,
+    open_plain_dir,
+    read_plain_file,
+    to_cell,
+)
+from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import (
     Better,
-    CellValue,
     Evaluation,
     PolicyEnd,
     PolicyEndShare,
@@ -74,9 +84,6 @@ SAMPLES_INDEX = "index.json"
 POLICY_DIR = "policy"
 POLICY_SPEC = "policy.json"
 
-# 1 つの評価で返す行の上限 (多い場合は先頭だけ)
-MAX_EVALUATION_ROWS = 2000
-
 # 評価の軌跡の表と説明 (ML-Found の docs/FORMAT.md の「trajectories」)
 TRAJECTORIES_DIR = "trajectories"
 
@@ -94,20 +101,6 @@ EVALUATIONS_LINK_NOTICE = (
 # 出さなかった評価のファイルを注意に並べる数の上限と, 名前の長さの上限
 MAX_SKIPPED_SHOWN = 10
 MAX_SHOWN_NAME = 80
-
-# 評価の名前の決まり (ML-Found の docs/FORMAT.md. 一覧の列の名前を
-# <評価の名前>:<列> にするので, : を含む名前も除く)
-EVALUATION_NAME = re.compile(r"[A-Za-z0-9_@-][A-Za-z0-9_.@-]*")
-
-# 評価のファイルを, リンクを辿らず (O_NOFOLLOW) 待たずに (O_NONBLOCK) 開く旗.
-# 旗の無い環境では 0
-FILE_FLAGS = (
-    os.O_RDONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
-    | getattr(os, "O_BINARY", 0)
-)
-DIR_FLAGS = (
-    os.O_RDONLY | getattr(os, "O_DIRECTORY", 0) | getattr(os, "O_NOFOLLOW", 0)
-)
 
 # 評価の種類 (曲線は横軸の列がある場合だけ)
 EVALUATION_KINDS = ("table", "curve")
@@ -468,135 +461,6 @@ def read_task(
     return task
 
 
-def to_cell(value: Any) -> CellValue:
-    """
-    評価の表の値を, 画面に返せる値にする関数
-
-    Parameters
-    ----------
-    value: Any
-        JSON の値
-
-    Returns
-    ----------
-    cell: CellValue
-        数, 文字, 真偽値, None. nan と無限大は None, 辞書や並びは文字
-    """
-    cell: CellValue
-    if value is None or isinstance(value, (bool, int, str)):
-        cell = value
-    elif isinstance(value, float):
-        cell = value if math.isfinite(value) else None
-    else:
-        cell = json.dumps(value, ensure_ascii=False, default=str)
-
-    return cell
-
-
-def has_evaluation_shape(data: dict[str, Any]) -> bool:
-    """
-    評価のファイルの中身の形 (名前, 列, 行) を確かめる関数
-
-    行は作らないので, 出さない評価の形を軽く確かめるのにも使う
-
-    Parameters
-    ----------
-    data: dict[str, Any]
-        evaluations/<名前>.json の中身
-
-    Returns
-    ----------
-    shaped: bool
-        名前 (空でない文字), 列 (文字のリスト), 行 (辞書のリスト) を
-        持つかどうか
-    """
-    columns = data.get("columns")
-    rows = data.get("rows")
-    shaped = (
-        text_or_none(data.get("name")) is not None
-        and isinstance(columns, list)
-        and all(isinstance(column, str) for column in columns)
-        and isinstance(rows, list)
-        and all(isinstance(row, dict) for row in rows)
-    )
-
-    return shaped
-
-
-def same_file(first: Path, second: Path) -> bool:
-    """
-    2 つのパスが同じ普通のファイルを指すかを判定する関数
-
-    Parameters
-    ----------
-    first: Path
-        1 つ目のパス
-    second: Path
-        2 つ目のパス
-
-    Returns
-    ----------
-    same: bool
-        どちらもリンクでない普通のファイルで, デバイスと i-node が同じか
-    """
-    try:
-        first_stat = first.lstat()
-        second_stat = second.lstat()
-    except OSError:
-        return False
-    same = (
-        stat.S_ISREG(first_stat.st_mode)
-        and (first_stat.st_dev, first_stat.st_ino)
-        == (second_stat.st_dev, second_stat.st_ino)
-    )
-
-    return same
-
-
-def evaluation_problem(
-    folder: Optional[Path], stem: str, data: dict[str, Any]
-) -> Optional[str]:
-    """
-    評価のファイルの形と名前の問題を返す関数
-
-    評価のタブと一覧で同じ評価を出すため, どちらもこの関数で確かめる
-
-    Parameters
-    ----------
-    folder: Optional[Path]
-        evaluations/ (大文字と小文字を区別しない保存場所で, 名前の大文字と
-        小文字だけが違う同じファイルを確かめるため. None なら確かめない)
-    stem: str
-        ファイルの名前 (.json を除く)
-    data: dict[str, Any]
-        evaluations/<名前>.json の中身
-
-    Returns
-    ----------
-    problem: Optional[str]
-        形が違う, 中の name がファイルの名前と違う, 名前が決まりに合わない
-        のどれか. 問題が無ければ None
-    """
-    if not has_evaluation_shape(data):
-        return "形が違います"
-    name: str = data["name"]
-
-    # 大文字と小文字だけが違い, 同じファイルを指す名前 (大文字と小文字を
-    # 区別しない保存場所で書き直した場合) は同じ名前とみなす
-    same = name == stem or (
-        folder is not None and name.casefold() == stem.casefold()
-        and EVALUATION_NAME.fullmatch(name) is not None
-        and same_file(folder / f"{stem}.json", folder / f"{name}.json")
-    )
-    problem: Optional[str] = None
-    if not same:
-        problem = "中の name がファイルの名前と違います"
-    elif EVALUATION_NAME.fullmatch(name) is None:
-        problem = "名前が決まりに合っていません"
-
-    return problem
-
-
 def shown_name(name: str) -> str:
     """
     注意の文に出すファイルの名前を整える関数
@@ -700,9 +564,6 @@ def skip_reason(path: Path) -> str:
     reason: str
         リンク, 普通のファイルでない, 大きすぎる, 読めない のどれか
     """
-    import_ml_found()
-    from ml_found.experiment import MAX_EVALUATION_BYTES
-
     try:
         link_stat = path.lstat()
     except OSError:
@@ -1024,140 +885,6 @@ def evaluation_files(run_dir: Path) -> list[Path]:
     return files
 
 
-def read_plain_file(
-    path: Path, dir_fd: Optional[int], limit: int
-) -> Optional[bytes]:
-    """
-    普通のファイルを, 上限の大きさまで読む関数
-
-    確かめてから読むまでの間にリンクや FIFO に置き換えられても外を読まず
-    止まらないように, リンクを辿らず (O_NOFOLLOW), 待たずに (O_NONBLOCK)
-    開き, 開いたものが普通のファイルかを確かめてから読む. dir_fd を使えない
-    環境では, lstat で確かめたファイルと開いたファイルが同じかも比べる
-
-    Parameters
-    ----------
-    path: Path
-        ファイルのパス
-    dir_fd: Optional[int]
-        開いた親のディレクトリ (使えない環境では None)
-    limit: int
-        読む大きさの上限 (バイト)
-
-    Returns
-    ----------
-    content: Optional[bytes]
-        中身. リンク, 普通でないファイル, 上限を超えるファイル, 読めない
-        ファイルは None
-    """
-    # 開く先 (dir_fd があれば名前, 無ければ lstat で確かめたパス)
-    expected: Optional[tuple[int, int]] = None
-    try:
-        if dir_fd is not None:
-            fd = os.open(path.name, FILE_FLAGS, dir_fd=dir_fd)
-        else:
-            link_stat = path.lstat()
-            if not stat.S_ISREG(link_stat.st_mode):
-                return None
-            expected = (link_stat.st_dev, link_stat.st_ino)
-            fd = os.open(path, FILE_FLAGS)
-    except (OSError, NotImplementedError):
-        return None
-
-    # 上限 + 1 バイトまでの読み込み (超えれば None)
-    chunks: list[bytes] = []
-    total = 0
-    try:
-        opened = os.fstat(fd)
-        if not stat.S_ISREG(opened.st_mode) or (
-            expected is not None
-            and (opened.st_dev, opened.st_ino) != expected
-        ):
-            return None
-        while total <= limit:
-            chunk = os.read(fd, min(1024 * 1024, limit + 1 - total))
-            if not chunk:
-                break
-            chunks.append(chunk)
-            total += len(chunk)
-    except OSError:
-        return None
-    finally:
-        os.close(fd)
-    content = b"".join(chunks) if total <= limit else None
-
-    return content
-
-
-def can_use_dir_fd() -> bool:
-    """
-    ディレクトリをリンクを辿らずに開き, dir_fd から開けるかを判定する関数
-
-    Parameters
-    ----------
-    None
-
-    Returns
-    ----------
-    usable: bool
-        os.open が dir_fd を使え, O_NOFOLLOW があるか (Windows などは偽)
-    """
-    usable = os.open in os.supports_dir_fd and hasattr(os, "O_NOFOLLOW")
-
-    return usable
-
-
-def dir_identity(folder: Path) -> Optional[tuple[int, int]]:
-    """
-    リンクでないディレクトリのデバイスと i-node を返す関数
-
-    Parameters
-    ----------
-    folder: Path
-        ディレクトリ
-
-    Returns
-    ----------
-    identity: Optional[tuple[int, int]]
-        デバイスと i-node. リンクか, ディレクトリでないか, 無ければ None
-    """
-    try:
-        folder_stat = folder.lstat()
-    except OSError:
-        return None
-    identity = (
-        (folder_stat.st_dev, folder_stat.st_ino)
-        if stat.S_ISDIR(folder_stat.st_mode) else None
-    )
-
-    return identity
-
-
-def open_plain_dir(folder: Path) -> Optional[int]:
-    """
-    ディレクトリをリンクを辿らずに開く関数
-
-    Parameters
-    ----------
-    folder: Path
-        ディレクトリ
-
-    Returns
-    ----------
-    dir_fd: Optional[int]
-        開いたディレクトリ. dir_fd を使えない環境と開けない場合は None
-    """
-    dir_fd: Optional[int] = None
-    if not can_use_dir_fd():
-        return dir_fd
-    try:
-        dir_fd = os.open(folder, DIR_FLAGS)
-    except (OSError, NotImplementedError):
-        dir_fd = None
-
-    return dir_fd
-
-
 def load_plain_evaluations(
     run_dir: Path, files: list[Path]
 ) -> tuple[list[tuple[str, dict[str, Any]]], list[str]]:
@@ -1185,10 +912,6 @@ def load_plain_evaluations(
     skipped: list[str]
         読まなかったファイルの名前と理由
     """
-    # 上限は ML-Found の load_evaluations と同じ値
-    import_ml_found()
-    from ml_found.experiment import MAX_EVALUATION_BYTES
-
     # evaluations/ もリンクを辿らずに開き, 中のファイルはその dir_fd から.
     # dir_fd を使えない環境では, evaluations/ の入れ替わりをデバイスと
     # i-node で確かめる
@@ -1843,9 +1566,9 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
 
 def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
     """
-    評価から判定し, 思わないエラーでは判定できないにする関数
+    評価から判定し, 予期しないエラーでは判定できないにする関数
 
-    判定は補助の情報なので, どんなエラーでも実験の画面と進みの応答を止めず,
+    判定は補助の情報なので, どんなエラーでも実験の画面と進捗の応答を止めず,
     警告のログだけに残す
 
     Parameters
@@ -2059,6 +1782,10 @@ def read_verdict(run_dir: Path) -> Verdict:
     実験の判定の数の評価 (evaluations/trivial_<分割>.json) だけを読んで
     結果の良し悪しを判定する関数
 
+    読み方と判定は ml_quest.verdict_files の read_verdict が行う. 判定は補助の
+    情報なので, 予期しないエラーでも実験の画面と進捗の応答を止めず, 警告の
+    ログだけに残す
+
     Parameters
     ----------
     run_dir: Path
@@ -2069,24 +1796,10 @@ def read_verdict(run_dir: Path) -> Verdict:
     verdict: Verdict
         判定. 評価を読めなければ判定できない
     """
-    # 判定に使う名前のファイルだけを, 評価のタブと同じ決まりで読む
-    # (大文字と小文字を区別しない保存場所の名前も, 評価のタブと同じく拾う)
-    names = {f"{name}.json".casefold() for name, _ in VERDICT_EVALUATIONS}
-    files = [
-        path for path in evaluation_files(run_dir)
-        if path.name.casefold() in names
-    ]
-    if not files:
-        return model_verdict(unknown(NOT_RECORDED))
     try:
-        checked, _ = load_checked_evaluations(run_dir, files)
+        verdict = model_verdict(read_quest_verdict(run_dir))
     except Exception:
-        return model_verdict(unknown(UNREADABLE))
-    evaluations = [
-        evaluation for evaluation in (
-            to_evaluation(data) for _, data in checked
-        ) if evaluation is not None
-    ]
-    verdict = safe_verdict(evaluations)
+        LOGGER.warning("実験の判定を求められません", exc_info=True)
+        verdict = model_verdict(unknown(UNREADABLE))
 
     return verdict

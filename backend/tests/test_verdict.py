@@ -55,7 +55,7 @@ def test_results_verdict_errors(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    極端に大きい行の数を判定しないことと, 判定の思わないエラーで実験の
+    極端に大きい行の数を判定しないことと, 判定の予期しないエラーで実験の
     任意のファイルの API が 500 にならないことを確かめる関数
 
     Parameters
@@ -85,11 +85,12 @@ def test_results_verdict_errors(
     assert response.json()["verdict"]["reason"] == TOO_LARGE
     assert read_verdict(run_dir).reason == TOO_LARGE
 
-    # 判定の思わないエラーは, 判定できないにする
+    # 判定の予期しないエラーは, 判定できないにする
     def broken(*_: Any) -> None:
         raise OverflowError
 
     monkeypatch.setattr(results, "verdict_of", broken)
+    monkeypatch.setattr(results, "read_quest_verdict", broken)
     response = client.get(url)
     assert response.status_code == 200
     assert response.json()["verdict"]["reason"] == UNREADABLE
