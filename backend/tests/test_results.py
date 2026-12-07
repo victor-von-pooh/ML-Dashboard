@@ -5,9 +5,9 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 from ml_found.experiment import task as found_task
+from ml_quest.verdict import NOT_RECORDED
 
 from ml_dashboard.core import results as results_module
-from ml_dashboard.core.verdict import NOT_RECORDED
 
 from conftest import write_run
 from test_api import register
