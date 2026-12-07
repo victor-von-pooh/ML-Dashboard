@@ -1,9 +1,7 @@
 import os
-import sys
-import types
 from pathlib import Path
 
-import pytest
+import ml_quest as quest
 import yaml
 from fastapi.testclient import TestClient
 from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
@@ -134,7 +132,6 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     None
     """
     # 保存場所が無ければ空
-    quest = pytest.importorskip("ml_quest")
     home = tmp_path / "pathfinder"
     url = "/api/problems/training"
     response = client.get(url)
@@ -188,39 +185,6 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     assert "既製のモデル" in problems[1]["reason"]
     assert "後続の段階に渡せません" in problems[2]["reason"]
     assert "読めません" in problems[3]["reason"]
-
-
-def test_problem_trainings_without_quest(
-    client: TestClient, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """
-    ML-Quest が無いか古い場合は 501 で入れ方を案内し, 書き出した
-    プロジェクトの一覧は今までどおり読めることを確かめる関数
-
-    Parameters
-    ----------
-    client: TestClient
-        API を呼ぶクライアント
-    monkeypatch: pytest.MonkeyPatch
-        モジュールの差し替え
-
-    Returns
-    ----------
-    None
-    """
-    # 入っていない (読み込みが ImportError になる)
-    monkeypatch.setitem(sys.modules, "ml_quest", None)
-    response = client.get("/api/problems/training")
-    assert response.status_code == 501
-    assert "ML-Quest がインストールされていません" in response.json()["detail"]
-    assert "uv sync --extra problem" in response.json()["detail"]
-    assert client.get("/api/problems/projects").status_code == 200
-
-    # handoff の無い古いバージョン
-    monkeypatch.setitem(sys.modules, "ml_quest", types.ModuleType("ml_quest"))
-    response = client.get("/api/problems/training")
-    assert response.status_code == 501
-    assert "handoff がありません" in response.json()["detail"]
 
 
 def test_problem_project(

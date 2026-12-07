@@ -9,7 +9,6 @@ ML-ModelControl が無いので, 入れる先の Python (学習のスクリプ�
 比べ方と文は ML-CreateArchitecture の保存の確認とそろえる
 """
 
-import importlib
 import subprocess
 import threading
 import time
@@ -17,6 +16,8 @@ from collections.abc import Mapping
 from pathlib import Path
 from types import MappingProxyType
 from typing import Any, Optional
+
+import ml_quest
 
 from ml_dashboard.core.jobs import child_env
 from ml_dashboard.core.models import ModelShapeCheck
@@ -313,22 +314,14 @@ def is_column_project(project_dir: Path) -> bool:
     ----------
     column: bool
         problem.yaml を ML-Quest で読めて, skeleton_type が column の場合は
-        True (問題が無い, ML-Quest が無いか古い, 読めない場合は False)
+        True (問題が無いか読めない場合は False)
     """
     # 問題の無いプロジェクトは自作の学習スクリプトがあり得るので対象外
     path = project_dir / PROBLEM_FILE
     if not path.is_file():
         return False
     try:
-        quest = importlib.import_module("ml_quest")
-    except Exception:
-        return False
-    load_problem = getattr(quest, "load_problem", None)
-    skeleton_type = getattr(quest, "skeleton_type", None)
-    if load_problem is None or skeleton_type is None:
-        return False
-    try:
-        kind = skeleton_type(load_problem(path))
+        kind = ml_quest.skeleton_type(ml_quest.load_problem(path))
     except Exception:
         return False
     column = bool(kind == COLUMN_SKELETON)

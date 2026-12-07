@@ -4,6 +4,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
+import ml_quest as quest
 import pytest
 import yaml
 from fastapi.testclient import TestClient
@@ -11,9 +12,6 @@ from fastapi.testclient import TestClient
 from ml_dashboard.core.model_shape import SHAPE_CACHE, compare_shapes
 from ml_dashboard.core.models import ModelShapeCheck
 from ml_dashboard.core.requirements import REPORT_CACHE
-
-# 骨組みの型の判定に ML-Quest (追加の依存 problem) を使う
-quest = pytest.importorskip("ml_quest")
 
 # データセットとモデルの定義を持つ default の config
 SHAPE_CONFIG = """\

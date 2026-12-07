@@ -6,7 +6,6 @@ ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問�
 役割から組み立てない
 """
 
-import importlib
 import logging
 import re
 from collections.abc import Callable
@@ -16,6 +15,7 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import quote
 
+import ml_quest
 import yaml
 from omegaconf import OmegaConf
 from omegaconf.errors import OmegaConfBaseException
@@ -148,25 +148,16 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
     Returns
     ----------
     needs: dict[str, bool]
-        data, model, train ごとの要否. ML-Quest が入っていない (任意の
-        依存) か古い場合は全て要る
+        data, model, train ごとの要否
 
     Raises
     ----------
     ProblemBrokenError
         バージョンを読めない問題 (stage_needs の ValueError)
     """
-    # 決められない場合は要る物 (進める物を隠さないため)
     needs = {"data": True, "model": True, "train": True}
     try:
-        module = importlib.import_module("ml_quest")
-    except ImportError:
-        return needs
-    function = getattr(module, "stage_needs", None)
-    if function is None:
-        return needs
-    try:
-        found = function(problem)
+        found = ml_quest.stage_needs(problem)
     except ValueError as error:
         raise ProblemBrokenError(
             "問題のバージョンを読めません (ML-Quest のバージョンを"
