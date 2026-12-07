@@ -339,7 +339,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('rows', 'group_summary')).toEqual({ label: '行の数', note: null })
     expect(metricLabel('group', 'group_summary')).toEqual({
       label: 'グループ',
-      note: 'グループの番号。「全体」は全ての行',
+      note: 'グループの番号。「全体」は全ての行。',
     })
     expect(metricLabel('ari_diff')).toEqual({
       label: '調整ランド指数の平均 (比べる相手との差)',

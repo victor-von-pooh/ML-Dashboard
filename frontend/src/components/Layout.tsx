@@ -272,7 +272,7 @@ export function Layout() {
                 role="status"
                 className="mb-4 flex flex-wrap items-center gap-3 text-sm text-ink-2"
               >
-                <p>開いている学習のプロジェクトは選んだ問題のものではありません</p>
+                <p>開いている学習のプロジェクトは選んだ問題のものではありません。</p>
                 <Button onClick={() => void navigate('/')}>プロジェクトの画面へ</Button>
               </div>
             )}

@@ -51,13 +51,13 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
       key: 'value',
       label: '重み付きの重点サンプリング',
       value: estimate.value,
-      note: '重みの和で割ります。ばらつきが小さく、少し偏ります',
+      note: '重みの和で割ります。ばらつきが小さく、少し偏ります。',
     },
     {
       key: 'ordinary',
       label: '普通の重点サンプリング',
       value: estimate.ordinary,
-      note: 'エピソードの数で割ります。偏りませんが、ばらつきが大きくなります',
+      note: 'エピソードの数で割ります。偏りませんが、ばらつきが大きくなります。',
     },
     {
       key: 'per_decision',
@@ -69,7 +69,7 @@ export function comparisonRows(estimate: PolicyEstimate): EstimateRow[] {
       key: 'behavior_value',
       label: '記録の方策の平均',
       value: estimate.behavior_value,
-      note: '記録した報酬の和の平均 (重みを掛けない)。比べる基準',
+      note: '記録した報酬の和の平均 (重みを掛けない)。比べる基準。',
     },
   ]
 }
@@ -92,7 +92,7 @@ export function estimateWarnings(estimate: PolicyEstimate): string[] {
     estimate.zero_weight_episodes > 0
   ) {
     warnings.push(
-      `ε = 0 では、記録で最も多い行動${estimate.best_action == null ? '' : ` (${estimate.best_action})`} の他をとったエピソードの重みが 0 になります (${estimate.zero_weight_episodes} / ${estimate.episodes} エピソード)。`,
+      `ε = 0 では、記録で最も多い行動${estimate.best_action == null ? '' : ` (${estimate.best_action})`} 以外をとったエピソードの重みが 0 になります (${estimate.zero_weight_episodes} / ${estimate.episodes} エピソード)。`,
     )
   }
   return warnings

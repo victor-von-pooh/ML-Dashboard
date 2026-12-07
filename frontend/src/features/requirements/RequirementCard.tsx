@@ -171,7 +171,7 @@ export function RequirementCard({ requirement }: { requirement: Requirement }) {
 
       <div className="space-y-2">
         <h4 className="text-xs font-medium text-ink-3">
-          {requirement.available === true ? '入れ方' : '次の一手'}
+          {requirement.available === true ? '入れ方' : '次の手順'}
         </h4>
         {install.kind === 'pip' && install.command && (
           <CommandLine command={install.command} label={`${requirement.name} の pip のコマンド`} />

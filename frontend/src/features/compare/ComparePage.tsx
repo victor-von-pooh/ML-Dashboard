@@ -416,7 +416,7 @@ export function ComparePage() {
             {noAxis.length > 0 && (
               <p className="mb-3 text-xs text-ink-3">
                 横軸の {axis} が無い (かエポックごとに増え続けない) ので、出していない実験:{' '}
-                {noAxis.join(', ')}
+                {noAxis.join('、')}
               </p>
             )}
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -442,17 +442,17 @@ export function ComparePage() {
                   />
                   {missing.length > 0 && (
                     <p className="mt-1 text-[11px] text-ink-3">
-                      この指標が無い実験: {missing.join(', ')}
+                      この指標が無い実験: {missing.join('、')}
                     </p>
                   )}
                   {sparse.length > 0 && (
                     <p className="mt-1 text-[11px] text-ink-3">
-                      検証したエポックだけを点で示し、間を線でつないだ実験: {sparse.join(', ')}
+                      検証したエポックだけを点で示し、間を線でつないだ実験: {sparse.join('、')}
                     </p>
                   )}
                   {identical.map((names) => (
                     <p key={names.join()} className="mt-1 text-[11px] text-ink-3">
-                      線が重なっている実験: {names.join(', ')} (全ての点で同じ値)
+                      線が重なっている実験: {names.join('、')} (全ての点で同じ値)
                     </p>
                   ))}
                 </Card>

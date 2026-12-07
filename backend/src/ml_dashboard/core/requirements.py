@@ -650,7 +650,7 @@ def describe_missing(status: RequiresStatus) -> str:
     steps = "。".join(describe_next_step(item) for item in status.missing)
     message = (
         f"config の requires に書いた機能のうち、{'。'.join(parts)} "
-        f"(プロジェクトの Python: {status.python})。次の一手: {steps}"
+        f"(プロジェクトの Python: {status.python})。次の手順: {steps}"
     )
 
     return message

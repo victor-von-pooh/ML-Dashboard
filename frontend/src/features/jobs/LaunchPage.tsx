@@ -527,7 +527,7 @@ function LaunchForm({
                 がありません。{' '}
               </>
             )}
-            書き換えたかが分からないので、下書きを戻していません (
+            config を書き換えたかどうかが分からないので、下書きは戻していません (
             <span className="tabular-nums">{new Date(stale.time).toLocaleString()}</span>)
           </span>
           <Button
@@ -1109,7 +1109,7 @@ function RequiresNotice({
         >
           <div className="space-y-3">
             <p className="text-xs text-ink-2">
-              {described.text} 次の一手で入れてから「再確認」を押します ({link})。
+              {described.text} 次の手順で入れてから「再確認」を押します ({link})。
             </p>
             {missing.map((requirement) => (
               <RequirementCard key={requirement.name} requirement={requirement} />
@@ -1124,7 +1124,7 @@ function RequiresNotice({
       {unknown.length > 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の {unknown.join(', ')} は確認できる機能の一覧に無いので、確認していません
+          requires の {unknown.join('、')} は確認できる機能の一覧に無いので、確認していません
         </p>
       )}
       {checkError && (

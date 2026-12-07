@@ -99,10 +99,10 @@ test('記録した軌跡から方策の良さを見積もり, 当てにならな
   // ε = 0 の ε-greedy: 行動 1 の他をとった 11 エピソードの重みが 0 で, 有効なサンプルの数も少ない
   await page.getByLabel('記録で最も多い行動の ε-greedy').check()
   await page.getByLabel('ε (0 以上 1 以下)').fill('0')
-  await expect(page.getByText(/^ε = 0 では、記録で最も多い行動の他/)).toBeVisible()
+  await expect(page.getByText(/^ε = 0 では、記録で最も多い行動以外/)).toBeVisible()
   await page.getByRole('button', { name: '見積もる' }).click()
   await expect(
-    result.getByText(/記録で最も多い行動 \(1\) の他をとったエピソードの重みが 0/),
+    result.getByText(/記録で最も多い行動 \(1\) 以外をとったエピソードの重みが 0/),
   ).toContainText('(11 / 12 エピソード)')
   await expect(
     result.getByText(/有効なサンプルの数 1 がエピソードの数 12 に比べて少ない/),

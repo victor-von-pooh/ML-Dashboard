@@ -58,8 +58,8 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
             候補のまとまり: {batch.project_name ?? batch.project_id} / {batch.script} (
             {batch.candidates.length} 個の定義)
           </h3>
-          <p className="truncate font-mono text-xs text-ink-2" title={names.join(', ')}>
-            {names.join(', ')}
+          <p className="truncate font-mono text-xs text-ink-2" title={names.join('、')}>
+            {names.join('、')}
           </p>
           <p className="tabular-nums text-xs text-ink-3">
             作成 {formatDateTime(batch.created_at)} · {batchState(batch)}
@@ -102,7 +102,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
           {!batch.finished && !batch.owned && (
             <p id={stopReasonId} className="max-w-64 text-xs text-ink-3">
               取りやめは進めているプロセス ({batch.owner.hostname}) のサーバーの画面で行います。
-              そのプロセスが応答しない場合は、強制して取りやめられます
+              そのプロセスが応答しない場合は、確認したうえで強制的に取りやめることもできます。
             </p>
           )}
           {!batch.finished && !batch.owned && (
@@ -204,7 +204,9 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
                   学習した定義がまとまりを作ったときの中身と違います
                 </span>
               )}
-              {candidate.reason && <span className="text-xs text-ink-3">({candidate.reason})</span>}
+              {candidate.reason && (
+                <span className="text-xs text-ink-3">({candidate.reason.replace(/。$/, '')})</span>
+              )}
             </li>
           )
         })}

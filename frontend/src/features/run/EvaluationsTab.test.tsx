@@ -213,7 +213,7 @@ describe('EvaluationsTab', () => {
     expect(headers[5]).toBe('調整ランド指数の平均 (比べる相手との差)ari_diff (大きいほど良い)')
     expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute(
       'title',
-      '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ',
+      '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
     )
     // silhouette の列が表に無い差の列は数だけ
     const cells = within(screen.getAllByRole('row')[1]!).getAllByRole('cell')

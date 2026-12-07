@@ -58,7 +58,7 @@ export function describeMissing(missing: Requirement[]): {
 } {
   const absent = missing.filter((item) => !isOldVersion(item)).map((item) => item.name)
   const old = missing.filter(isOldVersion)
-  const oldNames = old.map((item) => item.name).join(', ')
+  const oldNames = old.map((item) => item.name).join('、')
   // 括弧の中は「名前 バージョン, 下限」だけ (機能の名前は括弧の前に 1 回だけ出す)
   const details = old.map(describeOldVersion).join('; ')
   if (old.length === 0) {
@@ -96,7 +96,7 @@ const FIRST_USE_DOWNLOADS: Record<string, string> = {
     '初めて使うときに、FID の特徴を取り出す Inception の学習済みの重み (約 91 MB) を ' +
     'GitHub から取り、PyTorch のキャッシュ (TORCH_HOME) に置きます。取り終えるまで学習が' +
     '止まったように見えます。ネットワークの無い計算機では、ネットワークのある所で一度' +
-    '使ってから、キャッシュの重みをコピーしておきます',
+    '使ってから、キャッシュの重みをコピーしておきます。',
 }
 
 /** 機能の名前のうち, 初めて使うときに大きなファイルを取るものと, その注意 */

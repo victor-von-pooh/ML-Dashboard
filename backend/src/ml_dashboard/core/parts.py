@@ -24,7 +24,7 @@ CURRENT_PART: ContextVar[Optional[str]] = ContextVar(
 
 # 段に分けた問題を, 段を選ばずに開いたときの文
 CHOOSE_PART = (
-    "段に分けた問題です。ML-Studio の上部のバーの「段」の欄で段を選んで"
+    "段に分けた問題です。ML-Studio の上部バーにある「段」の欄で段を選んで"
     "から開いてください。"
 )
 

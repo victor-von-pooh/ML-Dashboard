@@ -606,7 +606,9 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:r1': { value: fromRun, time: new Date().toISOString() } }),
     )
     renderStage('/train/projects/p1/launch?run=r1')
-    expect(await screen.findByText(/実験 r1 の設定を読めません。書き換えたか/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/実験 r1 の設定を読めません。config を書き換えたか/),
+    ).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: '下書きの中身' })).toHaveValue('y: 2\n')
     const drafts = () =>
       JSON.parse(window.localStorage.getItem('ml-dashboard:drafts') ?? '{}') as Record<

@@ -213,7 +213,7 @@ export function MonitorSection({
             <span className="min-w-0 break-all">
               前の実験の記録に {monitor} がありません。
               学習のスクリプトが記録する名前か確認してください (記録にある名前:{' '}
-              {[...known].sort().join(', ')})
+              {[...known].sort().join('、')})
             </span>
           </p>
         )}
@@ -240,8 +240,8 @@ export function MonitorSection({
         <p id={sourceId} className="flex items-start gap-1.5 text-xs text-ink-3">
           <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 break-all">
-            {note}{' '}
-            <span className="font-mono" title={source?.problem_path}>
+            {note}
+            <span className="ml-1 font-mono" title={source?.problem_path}>
               {source && short(source.problem_path)}
             </span>
           </span>
@@ -320,8 +320,8 @@ function ProblemPicker({
           ))}
         </select>
         <p id={hintId} className="text-[11px] text-ink-3">
-          default の config は監視する指標を書いていないので、問題の設定の段階で作った問題
-          の学習で監視する指標と向きを選んで入れられます。入れた後も上の欄で変えられます。
+          default の config は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
+          その学習で監視する指標と向きを選んで入れられます。入れた後も上の欄で変えられます。
         </p>
         {unusable.length > 0 && (
           <ul className="space-y-0.5 text-[11px] text-ink-3">

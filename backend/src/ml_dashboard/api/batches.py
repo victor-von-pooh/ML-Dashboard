@@ -208,8 +208,9 @@ def build_candidates(
             changed
         ))
     if errors:
+        closed = [e if e.endswith("。") else e + "。" for e in errors]
         raise HTTPException(
-            400, "候補の config にエラーがあります: " + " / ".join(errors)
+            400, "候補の config にエラーがあります: " + " ".join(closed)
         )
 
     return candidates
@@ -682,8 +683,8 @@ def stop_batch(
             409,
             "別のサーバーのプロセス (" + found.owner.hostname
             + ") が進めているまとまりなので、そのプロセスで取りやめて"
-            "ください。持ち主が応答しない場合は、確認してから強制して"
-            "取りやめられます。"
+            "ください。持ち主が応答しない場合は、確認したうえで強制的に"
+            "取りやめることもできます。"
         )
     projects = project_map(request)
     jobs = get_jobs(request)

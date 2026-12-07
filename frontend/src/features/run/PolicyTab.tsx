@@ -344,8 +344,8 @@ export function PolicyTab({
       <Card title="外れたときの動き">
         <p className="text-sm font-medium">{describeFallback(guards.fallback)}</p>
         <p className="mt-1 text-xs text-ink-3">
-          観測が止める条件の範囲の外のとき、観測やモデルの出力が数でないときや形が違うとき、
-          モデルの計算が失敗したときに、安全上の制約の決まりでこの動きにします。
+          観測が、止める条件で決めた範囲の外にあるとき、観測やモデルの出力が数でないとき、
+          形が違うとき、モデルの計算が失敗したときは、安全上の制約の決まりに従ってこの動きにします。
         </p>
       </Card>
 

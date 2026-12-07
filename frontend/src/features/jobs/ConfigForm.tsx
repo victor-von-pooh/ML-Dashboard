@@ -562,7 +562,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し、その中からベストモデルを選びます (1 なら毎エポック)。Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます"
+                hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し、その中からベストモデルを選びます (1 なら毎エポック)。Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます。"
               />
             )}
             {/* 混合精度と勾配の蓄積を知らないバージョンの ML-Found の config では出さない */}
@@ -571,7 +571,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま)。使えるかは cpu では「確認する」で、cuda と mps では起動した学習の初めに分かります。mps では速さが少し上がるだけで、メモリを減らすのは勾配の蓄積の方です"
+                hint="bf16 では順伝播と損失を bfloat16 で計算します (重みとチェックポイントは元の型のまま)。使えるかは cpu では「確認する」で、cuda と mps では起動した学習の初めに分かります。mps では速さが少し上がるだけで、メモリを減らすのは勾配の蓄積の方です。"
               />
             )}
             {getIn(config, 'trainer.accumulate_grad_batches') !== undefined && (
@@ -581,7 +581,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ)。小さなバッチで大きなバッチと同じ更新にし、メモリを減らします。closure を使う Optimizer (LBFGS など) や、複数の Optimizer (optimizers) では使えません"
+                hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ)。小さなバッチで大きなバッチと同じ更新にし、メモリを減らします。closure を使う Optimizer (LBFGS など) や、複数の Optimizer (optimizers) では使えません。"
               />
             )}
           </div>

@@ -184,9 +184,9 @@ export function TrajectoriesTab({
     <div className="space-y-4">
       <p className="flex items-start gap-2 text-sm text-ink-2">
         <Info className="mt-0.5 size-4 shrink-0 text-ink-3" aria-hidden />
-        記録した軌跡から、環境で動かさずに別の方策の良さ (エピソードの割り引いた報酬の和の期待値)
+        記録した軌跡から、環境で動かさずに別の方策の良さ (エピソードごとの割引報酬の和の期待値)
         を重点サンプリングで見積もります。行動を番号で選び、
-        記録した方策が行動を選んだ確率がある軌跡だけを使えます。
+        記録した方策が行動を選んだ確率を記録している軌跡だけを使えます。
       </p>
       <Card title="見積もる">
         <form
@@ -292,7 +292,7 @@ export function TrajectoriesTab({
               </div>
               {greedy && epsilon === 0 && (
                 <Warning>
-                  ε = 0 では、記録で最も多い行動の他をとったエピソードの重みが 0 になります。
+                  ε = 0 では、記録で最も多い行動以外をとったエピソードの重みが 0 になります。
                 </Warning>
               )}
               <Button type="submit" icon={Calculator} disabled={!canEstimate}>

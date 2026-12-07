@@ -3469,9 +3469,15 @@ def test_relaunch_model_spec(
     (project_dir / "models" / "base.yaml").write_bytes(content)
     result = plan(status="missing")
     assert any(
-        "記録と同じ中身です。外部の重みのファイルは比べていません" in note
+        "記録と同じ中身で、外部の重みのファイルは比べていません" in note
         for note in result["notes"]
     )
+    assert (
+        "モデルの定義は今のプロジェクトの models/base.yaml から組み立てます "
+        "(定義のファイルは記録と同じ中身で、外部の重みのファイルは"
+        "比べていません): この実験はモデルの定義をコピーしていません "
+        "(定義のファイルがありません)"
+    ) in result["notes"]
     (project_dir / "models" / "base.yaml").write_bytes(b"layers: []\n")
     result = plan(status="missing")
     assert any("違うモデルになります" in note for note in result["notes"])

@@ -52,7 +52,7 @@ describe('RequirementCard', () => {
     vi.stubGlobal('navigator', { clipboard: { writeText } })
     render(<RequirementCard requirement={rl} />)
     expect(screen.getByText('不足')).toBeInTheDocument()
-    expect(screen.getByText('次の一手')).toBeInTheDocument()
+    expect(screen.getByText('次の手順')).toBeInTheDocument()
     expect(screen.getByText('pip install "gymnasium>=1.0"')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /説明/ })).toHaveAttribute(
       'href',

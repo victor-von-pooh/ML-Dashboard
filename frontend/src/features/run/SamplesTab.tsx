@@ -179,8 +179,8 @@ function PointCloudSample({
             label={`${sample.name} の点群を上から見た図${viewing ? ` (${COORDINATE_LABELS[viewing]})` : ''}`}
           />
           <figcaption className="text-xs text-ink-3">
-            上から見た図 ({axisLabel('x', units)} を横、{axisLabel('y', units)} を縦。{' '}
-            {viewing && `${COORDINATE_LABELS[viewing]}。`}
+            上から見た図 ({axisLabel('x', units)} を横、{axisLabel('y', units)} を縦、{' '}
+            {viewing && `${COORDINATE_LABELS[viewing]}、`}
             {data.vertices > shown.length
               ? `${data.vertices.toLocaleString()} 点を ${shown.length.toLocaleString()} 点に間引いて描画`
               : `${shown.length.toLocaleString()} 点`}

@@ -24,7 +24,7 @@ export function RequirementsPage() {
           />
         }
         title="追加の依存"
-        subtitle="標準では入らない機能 (強化学習の環境、MuJoCo、ROS 2、CUDA など) が入っているかと入れ方"
+        subtitle="標準では入らない機能 (強化学習の環境、MuJoCo、ROS 2、CUDA など) が入っているかどうかと、入れ方"
         actions={
           <>
             <Link
@@ -78,7 +78,7 @@ export function RequirementsPage() {
               <p>
                 default の config の一番上に <code className="font-mono">requires</code> を書くと、
                 足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり、
-                次の一手が出ます。
+                次の手順が出ます。
               </p>
               <pre className="rounded-md bg-surface-2 px-3 py-2 font-mono text-xs">
                 {'# configs/default/train.yaml\nrequires: [rl]'}
