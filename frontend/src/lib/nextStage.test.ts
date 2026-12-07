@@ -146,7 +146,7 @@ describe('jobPhaseOf', () => {
     const latest = job({ id: 'new' })
     expect(jobPhaseOf([old, latest], 'p1', 'r')).toEqual({ phase: 'none', job: latest })
   })
-  it('同じ秒の秒までの時刻と小数付きの時刻が混ざっても新しい順に見る', () => {
+  it('秒までの時刻と小数付きの時刻が混ざっても新しい順に選ぶ', () => {
     const seconds = job({ id: 'seconds', created_at: '2026-11-28T10:00:05+09:00' })
     const fraction = job({
       id: 'fraction',

@@ -22,8 +22,13 @@ export function jobPhaseOf(
 ): { phase: Exclude<JobPhase, null>; job: JobInfo | null } {
   const own = jobs
     .filter((job) => job.project_id === projectId && job.run_id === runId)
-    // 文字列でなく時刻で比べる (秒までの時刻と小数付きの時刻が混ざっても順が崩れない)
-    .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at))
+    // 文字列でなく時刻で比べる (秒までの時刻と小数付きの時刻が混ざっても順が崩れない).
+    // 時刻を読めないときは, 前と同じ文字列の比較
+    .sort(
+      (a, b) =>
+        Date.parse(b.created_at) - Date.parse(a.created_at) ||
+        b.created_at.localeCompare(a.created_at),
+    )
   const job = own[0] ?? null
   if (!job) return { phase: 'none', job }
   if (job.status === 'running') return { phase: 'running', job }
