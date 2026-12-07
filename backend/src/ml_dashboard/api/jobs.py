@@ -87,6 +87,11 @@ RERUN_REFUSED: dict[int | str, dict[str, str]] = {
     409: {"description": "学習の準備で環境に入れているか, ジョブが動いている"}
 }
 
+# 同時に動かせる学習の数が上限に達している場合の応答
+LIMIT_REACHED: dict[int | str, dict[str, str]] = {
+    409: {"description": "動いている学習の数が上限に達している"}
+}
+
 # もう一度起動できるジョブの状態 (終わったジョブ)
 RERUNNABLE_STATES: frozenset[JobState] = frozenset(
     {"completed", "stopped", "failed"}
@@ -278,6 +283,74 @@ class RelaunchPlan(BaseModel):
     model_spec_original: Optional[str] = None
     # 実験の時と違うかもしれない点などのお知らせ
     notes: list[str] = []
+
+
+def active_job_ids(app: Any) -> list[str]:
+    """
+    動いている学習のジョブの ID を返す関数 (要求の外でも使う)
+
+    環境のジョブ (パッケージを入れる作業) は学習ではないので数えない
+
+    Parameters
+    ----------
+    app: Any
+        アプリ (FastAPI)
+
+    Returns
+    ----------
+    job_ids: list[str]
+        記録が running のジョブの ID (state が running, finishing,
+        unknown のもの)
+    """
+    projects = {project.id: project for project in app.state.store.load()}
+    job_ids = [
+        job.id for job in app.state.jobs.active_jobs(projects)
+    ]
+
+    return job_ids
+
+
+def limit_reached(app: Any) -> bool:
+    """
+    動いている学習の数が, 同時に動かせる上限に達しているかを返す関数
+
+    Parameters
+    ----------
+    app: Any
+        アプリ (FastAPI)
+
+    Returns
+    ----------
+    reached: bool
+        上限に達していれば True
+    """
+    limit: int = app.state.max_jobs
+    reached = len(active_job_ids(app)) >= limit
+
+    return reached
+
+
+def limit_error(app: Any) -> HTTPException:
+    """
+    上限に達した場合の 409 を作る関数
+
+    Parameters
+    ----------
+    app: Any
+        アプリ (FastAPI)
+
+    Returns
+    ----------
+    error: HTTPException
+        画面にそのまま出す理由を持つ 409
+    """
+    error = HTTPException(
+        409,
+        f"同時に動かせる学習は {app.state.max_jobs} 本までです。"
+        "動いている学習が終わるか止めてから始めてください。"
+    )
+
+    return error
 
 
 def get_jobs(request: Request) -> JobManager:
@@ -1366,7 +1439,7 @@ def validate_config(
 
 @router.post(
     "/projects/{project_id}/jobs", status_code=201,
-    responses=NOT_FOUND | BAD_REQUEST | INSTALLING
+    responses=NOT_FOUND | BAD_REQUEST | INSTALLING | LIMIT_REACHED
 )
 def create_job(
     request: Request, project_id: str, body: JobCreate
@@ -1394,6 +1467,8 @@ def create_job(
         raise HTTPException(
             409, "学習の準備で環境に入れている間は学習を起動できません"
         )
+    if limit_reached(request.app):
+        raise limit_error(request.app)
     if body.script not in list_scripts(Path(project.path)):
         raise HTTPException(
             400, f"学習のスクリプトが見つかりません: {body.script}"
@@ -1457,6 +1532,9 @@ def create_job(
                     409,
                     "学習の準備で環境に入れている間は学習を起動できません"
                 )
+            if limit_reached(request.app):
+                jobs.discard(job_id)
+                raise limit_error(request.app)
             job = jobs.start(
                 job_id, project, body.script, config_path,
                 body.default_config
@@ -1575,7 +1653,7 @@ def get_job(request: Request, job_id: str) -> JobInfo:
 
 @router.post(
     "/jobs/{job_id}/rerun", status_code=201,
-    responses=NOT_FOUND | BAD_REQUEST | RERUN_REFUSED
+    responses=NOT_FOUND | BAD_REQUEST | RERUN_REFUSED | LIMIT_REACHED
 )
 def rerun_job(request: Request, job_id: str) -> JobInfo:
     """

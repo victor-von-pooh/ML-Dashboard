@@ -1222,7 +1222,7 @@
             "description": "受け付けられないリクエスト"
           },
           "409": {
-            "description": "学習の準備で環境に入れている"
+            "description": "動いている学習の数が上限に達している"
           },
           "422": {
             "description": "Validation Error",
@@ -1337,7 +1337,7 @@
             "description": "受け付けられないリクエスト"
           },
           "409": {
-            "description": "学習の準備で環境に入れているか, ジョブが動いている"
+            "description": "動いている学習の数が上限に達している"
           },
           "422": {
             "description": "Validation Error",
@@ -1662,7 +1662,7 @@
             "description": "受け付けられないリクエスト"
           },
           "409": {
-            "description": "進めている途中のまとまりか, 環境のジョブがある"
+            "description": "進めている途中のまとまりか, 環境のジョブがあるか, 動いている学習が上限に達している"
           },
           "422": {
             "description": "Validation Error",
@@ -1741,7 +1741,7 @@
             "description": "プロジェクトか実験が見つからない"
           },
           "409": {
-            "description": "進めている途中のまとまりか, 環境のジョブがある"
+            "description": "進めている途中のまとまりか, 環境のジョブがあるか, 動いている学習が上限に達している"
           },
           "422": {
             "description": "Validation Error",

@@ -10,6 +10,8 @@ from ml_dashboard.api.jobs import (
     INSTALLING,
     describe,
     get_jobs,
+    limit_error,
+    limit_reached,
     project_map,
     require_valid,
     resolve_config,
@@ -59,7 +61,10 @@ ENVIRONMENT_MARK = "environment"
 
 # まとまりが進めている途中で断る応答
 CONFLICT: dict[int | str, dict[str, str]] = {
-    409: {"description": "進めている途中のまとまりか, 環境のジョブがある"}
+    409: {
+        "description": "進めている途中のまとまりか, 環境のジョブがあるか, "
+        "動いている学習が上限に達している"
+    }
 }
 
 
@@ -296,11 +301,15 @@ class BatchRunner:
         """
         if self.environments.running(self.batch.project_id):
             return [ENVIRONMENT_MARK]
+        active = self.jobs.active_jobs(app_projects(self.app))
         waiting = [
-            job.id for job in self.jobs.list_jobs(app_projects(self.app))
+            job.id for job in active
             if job.project_id == self.batch.project_id
-            and job.status == "running"
         ]
+
+        # 同時に動かせる上限に達している間は, 空くまで待つ
+        if not waiting and len(active) >= self.app.state.max_jobs:
+            waiting = [job.id for job in active]
 
         return waiting
 
@@ -578,6 +587,8 @@ def create_batch(
             409, "学習の準備で環境に入れている間は学習を起動できません"
         )
     refuse_active(request, project.id)
+    if limit_reached(request.app):
+        raise limit_error(request.app)
     if body.script not in list_scripts(Path(project.path)):
         raise HTTPException(
             400, f"学習のスクリプトが見つかりません: {body.script}"

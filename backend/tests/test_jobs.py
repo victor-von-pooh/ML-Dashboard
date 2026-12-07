@@ -34,6 +34,7 @@ from ml_dashboard.app import cookie_name, create_app
 from ml_dashboard.core import jobs as core_jobs
 from ml_dashboard.core.model_spec import find_model_spec_copy, run_of_copy
 from ml_dashboard.core.models import RunModelSpec
+from ml_dashboard.core.settings import get_max_jobs
 
 from conftest import api_app, write_run
 from test_api import register, wait_started
@@ -1915,6 +1916,88 @@ def test_rerun_only_finished_jobs(
 
     # 存在しないジョブは今まで通り 404
     assert client.post("/api/jobs/missing/rerun").status_code == 404
+
+
+def test_job_limit(client: TestClient, project_dir: Path) -> None:
+    """
+    動いている学習が上限に達していれば, 起動と再実行が 409 で何も
+    起動せず, 空けば起動できることを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    api_app(client).state.max_jobs = 1
+    (project_dir / "train.py").write_text(FAKE_TRAIN)
+    project_id = register(client, project_dir)
+    body = {"script": "train.py", "config_text": "trainer:\n  epochs: 5\n"}
+    first = client.post(f"/api/projects/{project_id}/jobs", json=body).json()
+    wait_for(client, first["id"], "run_id", ...)
+
+    # 上限に達した間は, 起動を断り, ジョブの記録も残さない
+    refused = client.post(f"/api/projects/{project_id}/jobs", json=body)
+    assert refused.status_code == 409
+    assert refused.json()["detail"] == (
+        "同時に動かせる学習は 1 本までです。"
+        "動いている学習が終わるか止めてから始めてください。"
+    )
+    assert len(client.get("/api/jobs").json()) == 1
+
+    # 止めて終わった後は, 再実行できる (終わったジョブは数えない)
+    client.post(f"/api/jobs/{first['id']}/stop", json={"force": False})
+    wait_for(client, first["id"], "status", "finished")
+    # 実験の場所は秒までの時刻なので, 前の実験とぶつからないよう秒を変える
+    time.sleep(1.1)
+    again = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert again.status_code == 201
+    wait_for(client, again.json()["id"], "run_id", ...)
+
+    # 別のジョブが動いている間は, 終わったジョブの再実行も断る
+    refused = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert refused.status_code == 409
+    assert "同時に動かせる学習は 1 本までです。" in refused.json()["detail"]
+    assert len(client.get("/api/jobs").json()) == 2
+
+    # 上限を上げれば起動できる
+    api_app(client).state.max_jobs = 2
+    time.sleep(1.1)
+    third = client.post(f"/api/jobs/{first['id']}/rerun")
+    assert third.status_code == 201
+    for job_id in (again.json()["id"], third.json()["id"]):
+        client.post(f"/api/jobs/{job_id}/stop", json={"force": True})
+        wait_for(client, job_id, "status", "finished")
+
+
+def test_max_jobs_setting(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    上限の既定の値と環境変数での変更, 正しくない値のエラーを確認する関数
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        pytest の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.delenv("ML_DASHBOARD_MAX_JOBS", raising=False)
+    assert get_max_jobs() == 2
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "4")
+    assert get_max_jobs() == 4
+    monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", "")
+    assert get_max_jobs() == 2
+    for value in ("0", "-1", "many", "1.5"):
+        monkeypatch.setenv("ML_DASHBOARD_MAX_JOBS", value)
+        with pytest.raises(ValueError, match="ML_DASHBOARD_MAX_JOBS"):
+            get_max_jobs()
 
 
 def test_registry_and_required_params(

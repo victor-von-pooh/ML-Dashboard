@@ -25,7 +25,11 @@ from ml_dashboard.core.model_spec import COPY_REFUSED_CODE, CopyRefusedError
 from ml_dashboard.core.notes import NoteStore
 from ml_dashboard.core.parts import PartMiddleware
 from ml_dashboard.core.projects import ProjectError, ProjectStore
-from ml_dashboard.core.settings import get_data_dir, get_problems_dir
+from ml_dashboard.core.settings import (
+    get_data_dir,
+    get_max_jobs,
+    get_problems_dir,
+)
 
 # ビルド済みの画面を置く場所 (パッケージの中)
 STATIC_DIR = (Path(__file__).parent / "static").resolve()
@@ -418,6 +422,7 @@ def create_api(
     app.state.environments = EnvironmentJobs(home, app.state.store)
     app.state.notes = NoteStore(home)
     app.state.problems_dir = problems_dir or get_problems_dir()
+    app.state.max_jobs = get_max_jobs()
 
     # 登録簿が壊れている場合と, 写した定義を使えない場合の応答
     app.add_exception_handler(ProjectError, project_error)

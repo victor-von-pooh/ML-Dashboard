@@ -1006,6 +1006,28 @@ class JobManager:
 
         return jobs
 
+    def active_jobs(self, project_of: dict[str, Project]) -> list[Job]:
+        """
+        動いているジョブを取得する関数
+
+        Parameters
+        ----------
+        project_of: dict[str, Project]
+            ID ごとの登録したプロジェクト
+
+        Returns
+        ----------
+        jobs: list[Job]
+            状態を更新した後に記録が running のジョブ (state が running,
+            finishing, unknown のもの)
+        """
+        active = [
+            job for job in self.list_jobs(project_of)
+            if job.status == "running"
+        ]
+
+        return active
+
     def stop(
         self, job_id: str, project_of: dict[str, Project], force: bool,
         now: bool = False
