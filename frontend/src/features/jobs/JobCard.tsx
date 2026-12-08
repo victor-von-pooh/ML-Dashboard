@@ -246,13 +246,13 @@ export function JobCard({
                 : job.config.split('/').slice(-3).join('/')}
           </p>
           {/* 同じスクリプトのジョブを見分けるための, 進んだエポックと config の違い.
-              進み具合のバーを出す間は, 予定のエポック数だけを出す. 終えたエポックの数は
+              進み具合のバーを出す間は, 終えたエポックの数を出さず, 予定のエポック数だけを出す. 終えたエポックの数は
               毎エポック増えるが, 進捗のファイルは一定の間隔でしか書かれない. 速い学習では
               2 つの数がずれて, どちらが今の進み具合か分からなくなるため */}
           {run && (
             <p className="tabular-nums truncate text-xs text-ink-2">
               {progressing
-                ? `全 ${run.planned_epochs ?? job.progress?.total_epochs} エポック`
+                ? `${run.planned_epochs ?? job.progress?.total_epochs} エポックの予定`
                 : `${run.epochs}${run.planned_epochs != null ? ` / ${run.planned_epochs}` : ''} エポック`}
               {' · '}
               {summarizeDiff(run.diff).slice(0, 3).join('、') || 'default との差分なし'}
