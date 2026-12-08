@@ -248,7 +248,7 @@ try {
   try {
     await page.goto(`/jobs/${job.id}`)
     await page
-      .getByText(/^[3-9] \/ 200 エポック/)
+      .getByText(/200 エポックのうち [3-9] エポック目/)
       .first()
       .waitFor({ timeout: 120_000 })
     await shoot(page, 'jobs.png')
