@@ -96,6 +96,8 @@ interface ApiState {
   verdict?: Verdict
   /** 結果を問題の言葉で書いたもの (省くと返さない) */
   brief?: RunBrief
+  /** 段ごとの進捗 (error は 500 で答える. 省くと段が 1 つの問題) */
+  parts?: { name: string; state: string; summary: string; selectable: boolean }[] | 'error'
 }
 
 /** API の頭 base の下に, state に合わせて答える fetch */
@@ -129,6 +131,10 @@ function stubApi(base: string, state: ApiState) {
         })
       if (path === `${run}/relaunch`) return Response.json({ reason: null })
     }
+    if (path === '/progress/parts')
+      return state.parts === 'error'
+        ? Response.json({ detail: 'error' }, { status: 500 })
+        : Response.json({ current: null, parts: state.parts ?? [] })
     if (path === '/projects/p1/notes') return Response.json({})
     if (path === '/projects/p1') return Response.json(PROJECT)
     if (path === '/projects') return Response.json([PROJECT])
@@ -305,6 +311,59 @@ describe('実験の詳細の次の段階への案内', () => {
       fireEvent.click(screen.getByRole('button', { name: '推論の段階へ' }))
       expect(onStageChange).toHaveBeenCalledWith('infer')
       expect(onStageChange).toHaveBeenCalledTimes(1)
+    })
+
+    it('段に分けた問題で学習が済んでいない段があれば, ボタンを出さず, その段の学習を案内する', async () => {
+      stubApi('/api/train', {
+        jobs: [],
+        bundle: true,
+        runGate: null,
+        parts: [
+          { name: '1 段目', state: 'done', summary: '', selectable: true },
+          { name: '傘', state: 'none', summary: '', selectable: true },
+        ],
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+        project: 'q1',
+      })
+      expect(
+        await screen.findByText(/「傘」の段の学習がまだ済んでいません/, {}, SLOW),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
+      expect(screen.queryByText(/次にすること: 推論の段階へ進みます/)).toBeNull()
+    })
+
+    it('段ごとの進捗を読めなければ, ボタンを出さず, 段ごとに学習が済んでいるかを確認する案内を出す', async () => {
+      stubApi('/api/train', { jobs: [], bundle: true, runGate: null, parts: 'error' })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+        project: 'q1',
+      })
+      expect(
+        await screen.findByText(/段ごとの学習の進捗を読めませんでした/, {}, { timeout: 10000 }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
+    })
+
+    it('全ての段の学習が済んでいれば, 推論の段階へのボタンを出す', async () => {
+      stubApi('/api/train', {
+        jobs: [],
+        bundle: true,
+        runGate: null,
+        parts: [
+          { name: '1 段目', state: 'done', summary: '', selectable: true },
+          { name: '傘', state: 'done', summary: '', selectable: true },
+        ],
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+        project: 'q1',
+      })
+      expect(await screen.findByRole('button', { name: '推論の段階へ' }, SLOW)).toBeInTheDocument()
     })
 
     it('nextStage が null ならボタンを出さず, 後ろに要る段階が無い文を出す', async () => {
