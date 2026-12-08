@@ -64,8 +64,9 @@ function RecordedProjects({
       {recorded.isPending && <Spinner />}
       {recorded.error && <ErrorBox error={recorded.error} live={false} />}
       {list?.error && <p className="text-xs text-critical-text">{list.error}</p>}
-      {list?.skipped.map((reason) => (
-        <p key={reason} className="text-xs text-warning-text">
+      {list?.skipped.map((reason, index) => (
+        // 同じ名前の問題は同じ文になるので, 順番をキーに含める
+        <p key={`${index}-${reason}`} className="text-xs text-warning-text">
           {reason}
         </p>
       ))}

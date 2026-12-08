@@ -310,18 +310,27 @@ def unrecorded_problem(path: Path) -> tuple[str, str]:
     name = path.parent.name
     try:
         problem = yaml.safe_load(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
-        reason = f"{path} を読めません: {error}"
+    except (OSError, UnicodeDecodeError, yaml.YAMLError):
+        reason = (
+            f"「{name}」の問題の設定を読めません (ファイルが壊れています)。"
+            "問題の設定の段階で作り直してください。"
+        )
         return name, reason
     if not isinstance(problem, dict):
-        reason = f"{path} は問題のファイルの形ではありません。"
+        reason = (
+            f"「{name}」は問題の設定の形ではありません。"
+            "問題の設定の段階で作り直してください。"
+        )
         return name, reason
     title = problem.get("name")
     if isinstance(title, str) and title:
         name = title
     version = problem.get("format_version")
     if not isinstance(version, int) or isinstance(version, bool):
-        reason = f"{path} は問題のファイルの形ではありません。"
+        reason = (
+            f"「{name}」は問題の設定の形ではありません。"
+            "問題の設定の段階で作り直してください。"
+        )
         return name, reason
     reason = (
         "学習のプロジェクトの記録がありません。問題の設定の段階で"
@@ -391,9 +400,8 @@ def problem_project(
         result = ProblemProject(
             id=problem_id, problem=name, problem_path=str(path),
             reason=(
-                f"記録したプロジェクト {place} が無いか、学習のプロジェクト "
-                "(configs/default/train.yaml があるもの) では"
-                "ありません。"
+                "記録した学習のプロジェクトが無いか、学習の設定ファイルが"
+                "ありません (問題の設定の段階で書き出し直してください)。"
             )
         )
         return result
@@ -479,10 +487,15 @@ def training_of(path: Path) -> ProblemTraining:
     updated_at = modified_at(path)
     try:
         problem = ml_quest.load_problem(path)
-    except Exception as error:
+    except Exception:
         training = ProblemTraining(
             problem=path.parent.name, problem_path=str(path),
-            reason=f"読めません: {error}", updated_at=updated_at
+            reason=(
+                "問題の設定を読めません (ファイルが壊れているか、新しい"
+                "バージョンのアプリで作った問題です)。問題の設定の段階で"
+                "確認してください。"
+            ),
+            updated_at=updated_at
         )
         return training
     name = problem.get("name") if isinstance(problem, dict) else None
@@ -524,8 +537,9 @@ def training_of(path: Path) -> ProblemTraining:
         training = ProblemTraining(
             problem=title, problem_path=str(path), project_path=project_path,
             reason=(
-                f"監視する指標か向きの形が違います ({monitor!r}、{mode!r})。"
-                "学習・評価の段階のアプリを更新してください。"
+                "監視する指標か、良くなる向き (小さいほど良いか、大きいほど"
+                "良いか) を読めません。問題の設定の段階で選び直してください。"
+                "直らなければ、学習・評価の段階のアプリを更新してください。"
             ),
             updated_at=updated_at
         )
