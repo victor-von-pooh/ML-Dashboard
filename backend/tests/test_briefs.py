@@ -194,7 +194,8 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
         "いつも傘を持っていかない場合は 670。"
     )
 
-    # 数のつじつまが合わない表と, 陽性のクラスが問題と違う表は出さない
+    # 数のつじつまが合わない表と, 陽性のクラスが問題と違う表は出さず,
+    # 出せない理由を出す
     for row in (
         {"rows": 547, "hit": 88, "miss": 46, "false_alarm": 2, "pass": 412,
          "positive": "1"},
@@ -202,7 +203,19 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
          "positive": "0"},
     ):
         write_evaluation(run_dir, "outcomes_test", [row], baseline=None)
-        assert client.get(url).json()["brief"]["lines"] == []
+        lines = client.get(url).json()["brief"]["lines"]
+        assert len(lines) == 1 and "数を出せません" in lines[0]
+
+    # テスト用の表で出せなければ, 検証用の表で出す
+    write_evaluation(
+        run_dir, "outcomes_valid",
+        [{"rows": 100, "hit": 20, "miss": 5, "false_alarm": 3,
+          "pass": 72, "positive": "1"}], baseline=None, split="valid"
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert lines[0] == (
+        "検証用の 100 日のうち、当たり 92 日、見逃し 5 日、空振り 3 日。"
+    )
 
 
 def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
