@@ -89,7 +89,7 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
               <tr key={row.name} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-4 py-1.5 text-left text-xs font-medium text-ink-2">
                   {row.name}
-                  {differs(row.values) && <span className="sr-only">、実験で</span>}
+                  {differs(row.values) && <span className="sr-only">、</span>}
                   {differs(row.values) && (
                     <span className="ml-1.5 whitespace-nowrap rounded-full bg-accent-soft px-1.5 text-[11px] text-accent-text">
                       違う

@@ -40,7 +40,7 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
         className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm"
         onSubmit={(event) => {
           event.preventDefault()
-          store(text)
+          if (!save.isPending) store(text)
         }}
       >
         <label htmlFor={inputId} className="text-ink-3">
@@ -52,7 +52,10 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
           maxLength={TITLE_LIMIT}
           onChange={(event) => setText(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Escape') setEditing(false)
+            if (event.key === 'Escape') {
+              save.reset()
+              setEditing(false)
+            }
           }}
           placeholder={suggestion ?? '例: rain の列を足した'}
           className="w-72 rounded-md border border-line bg-surface px-2 py-1 text-sm"
@@ -61,7 +64,13 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
         <Button type="submit" disabled={save.isPending}>
           保存
         </Button>
-        <Button type="button" onClick={() => setEditing(false)}>
+        <Button
+          type="button"
+          onClick={() => {
+            save.reset()
+            setEditing(false)
+          }}
+        >
           やめる
         </Button>
         {save.error && <ErrorBox error={save.error} />}

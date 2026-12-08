@@ -153,7 +153,7 @@ export function suggestedTitle(run: RunSummary, runs: RunSummary[]): string | nu
   const shown = changes.filter((change) => !(featuresChanged && change.kind === 'model'))
   if (shown.length === 0) return null
   let title = shown[0]!.text
-  if (title.length > TITLE_LIMIT) return `${title.slice(0, TITLE_LIMIT - 1)}…`
+  if (title.length > TITLE_LIMIT) return `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…`
   const second = shown[1]
   if (second && title.length + 1 + second.text.length <= TITLE_LIMIT) title += `、${second.text}`
   return title
