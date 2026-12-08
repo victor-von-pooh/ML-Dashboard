@@ -611,7 +611,7 @@ function NextStageNote({
   const { onStageChange, nextStage: next, project } = stage
   // 段に分けた問題では, 学習が済んでいない段が残る間は推論の段階へ進ませない (推論は全ての段の
   // 学習の結果を使うため. ジョブの画面の案内と同じ決まり). 段ごとの進捗は ML-Studio で問題を
-  // 選んでいるときだけ読み, 開いた後に読み終えるまでボタンを出さない
+  // 選んでいるときだけ読む. 画面を開いてから読み終えるまでは, ボタンを出さない
   const staged = onStageChange !== undefined && project !== null
   const parts = usePartsProgress(staged ? project : null)
   const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)

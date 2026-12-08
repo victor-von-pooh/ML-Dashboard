@@ -313,7 +313,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(onStageChange).toHaveBeenCalledTimes(1)
     })
 
-    it('段に分けた問題で学習が済んでいない段が残れば, ボタンを出さずその段を学習する案内を出す', async () => {
+    it('段に分けた問題で学習が済んでいない段があれば, ボタンを出さず, その段の学習を案内する', async () => {
       stubApi('/api/train', {
         jobs: [],
         bundle: true,
@@ -335,7 +335,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.queryByText(/次にすること: 推論の段階へ進みます/)).toBeNull()
     })
 
-    it('段ごとの進捗を読めなければ, ボタンを出さず段を確認する案内を出す', async () => {
+    it('段ごとの進捗を読めなければ, ボタンを出さず, 段ごとに学習が済んでいるかを確認する案内を出す', async () => {
       stubApi('/api/train', { jobs: [], bundle: true, runGate: null, parts: 'error' })
       renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
         onStageChange: vi.fn(),
