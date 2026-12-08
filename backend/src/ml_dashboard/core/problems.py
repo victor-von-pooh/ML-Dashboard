@@ -92,9 +92,12 @@ def load_problem(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
 
     # 知らない新しいバージョンは読み違えないように読まず, 理由を返す
     if version > PROBLEM_VERSION:
+        # 問題は名前 (無ければフォルダの名前) で示す. パスは読みにくいため
+        name = loaded.get("name")
+        label = name if isinstance(name, str) and name else path.parent.name
         skipped = (
-            f"{path} は新しいバージョン (format_version {version}) の問題"
-            "なので読みません。学習・評価の段階のアプリを新しくしてください。"
+            f"「{label}」は新しいバージョンのアプリで作った問題"
+            "なので読めません。学習・評価の段階のアプリを更新してください。"
         )
         return None, skipped
     problem: dict[str, Any] = loaded
@@ -522,7 +525,7 @@ def training_of(path: Path) -> ProblemTraining:
             problem=title, problem_path=str(path), project_path=project_path,
             reason=(
                 f"監視する指標か向きの形が違います ({monitor!r}、{mode!r})。"
-                "ML-Quest のバージョンを確認してください。"
+                "学習・評価の段階のアプリを更新してください。"
             ),
             updated_at=updated_at
         )

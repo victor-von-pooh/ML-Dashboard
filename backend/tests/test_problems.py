@@ -106,7 +106,8 @@ def test_recorded_projects(
         "updated_at": body["projects"][0]["updated_at"]
     }]
     assert body["projects"][0]["updated_at"]
-    assert len(body["skipped"]) == 1 and str(future) in body["skipped"][0]
+    assert len(body["skipped"]) == 1 and "「future」" in body["skipped"][0]
+    assert str(future) not in body["skipped"][0]
 
     # 登録すると一覧から外れる
     register(client, project_dir)
