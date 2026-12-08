@@ -23,8 +23,9 @@ LOGGER = logging.getLogger(__name__)
 # プロジェクトに置き, 学習のスクリプトが実験にコピーする)
 PROBLEM_FILE = "problem.yaml"
 
-# 読む問題の設定の大きさの上限 (問いの答えだけなので小さい)
-MAX_PROBLEM_BYTES = 1024 * 1024
+# 読む問題の設定のファイルの大きさの上限. 答えを並べただけで小さいので,
+# 学習中に何度も読み直しても軽いように低くする
+MAX_PROBLEM_BYTES = 256 * 1024
 
 # 五段活用の語尾から「ない」の前の仮名 (ML-Provide の terms.py と同じ.
 # 「る」は一段か五段か決められないので含めない)
@@ -42,8 +43,8 @@ POLITE = ("ます", "です")
 # 何期先かの言い方 (データの行の間隔の秒数から)
 LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
 
-# 見逃しと空振りの表と, 列ごとのずれの表の名前の頭 (ML-Quest の雛形が
-# evaluations/<頭><分割>.json に書く)
+# 見逃しと空振りの表と列ごとのずれの表の, ファイルの名前の前半 (ML-Quest の
+# 雛形が evaluations/<前半><分割>.json に書く)
 OUTCOMES_PREFIX = "outcomes_"
 TARGET_ERRORS_PREFIX = "target_errors_"
 
@@ -410,7 +411,7 @@ def count_of(row: dict[str, Any], key: str) -> Optional[int]:
 
 def number_text(value: float) -> str:
     """
-    損やずれの値を短く書く関数
+    損やずれの値を短く書く関数 (ML-Provide の short_text と同じ桁)
 
     Parameters
     ----------
@@ -420,12 +421,21 @@ def number_text(value: float) -> str:
     Returns
     ----------
     text: str
-        整数は 3 桁ごとに区切り, 他は小数 2 桁 (1,000 以上は整数)
+        1,000 以上は 3 桁ごとに区切った整数, 整数はそのまま, 0.001 未満は
+        指数の形, 他は有効数字 4 桁
     """
-    if value == int(value) or abs(value) >= 1000:
-        return f"{value:,.0f}"
+    size = abs(value)
+    if size >= 1000:
+        text = f"{round(value):,}"
+    elif value.is_integer():
+        text = str(int(value))
+    elif size < 1e-3:
+        mantissa, exponent = f"{value:.3e}".split("e")
+        text = f"{mantissa}e{int(exponent):+d}"
+    else:
+        text = f"{value:.4g}"
 
-    return f"{value:.2f}"
+    return text
 
 
 def outcome_lines(
@@ -449,17 +459,26 @@ def outcome_lines(
         要点の文 (表が無ければ, 記録していないことの 1 文)
     """
     if evaluation is None:
-        return ["この実験の学習では、見逃しと空振りの数を記録していません。"]
+        return [
+            "この実験は、見逃しと空振りの数を記録しない学習のスクリプトで"
+            "学習したので、数を出せません。"
+        ]
     row = evaluation.rows[0]
     found = [
         count_of(row, key)
         for key in ("rows", "hit", "miss", "false_alarm", "pass")
     ]
     counts = [value for value in found if value is not None]
+    # 数がそろわない表と, 陽性のクラスが問題と違う表は読み違えるので出さない
     if len(counts) != len(found):
         return []
     rows, hit, miss, false_alarm, passed = counts
-    unit = words["unit"] or "行"
+    shown = row.get("positive")
+    if hit + miss + false_alarm + passed != rows or (
+        shown is not None and str(shown).strip() != words["positive"]
+    ):
+        return []
+    unit = words["unit"] or "件"
     split = SPLIT_LABELS.get(evaluation.split or "", "")
     lines = [
         f"{split}の {rows:,} {unit}のうち、当たり {hit + passed:,} {unit}、"
@@ -477,8 +496,9 @@ def outcome_lines(
         always = (false_alarm + passed) * alarm_cost
         never = (hit + miss) * miss_cost
         lines.append(
-            f"見逃しと空振りの損は {number_text(actual)}。"
-            f"いつも{verb}場合は {number_text(always)}、"
+            f"見逃しと空振りの損は、問題で決めた損の重さで数えると合わせて "
+            f"{number_text(actual)}。同じ数え方で、いつも{verb}場合は "
+            f"{number_text(always)}、"
             f"いつも{negative}場合は {number_text(never)}。"
         )
 
@@ -504,7 +524,10 @@ def error_lines(
         要点の文 (表が無ければ, 記録していないことの 1 文)
     """
     if evaluation is None:
-        return ["この実験の学習では、正解の列ごとのずれを記録していません。"]
+        return [
+            "この実験は、予測する列ごとのずれを記録しない学習のスクリプトで"
+            "学習したので、列ごとのずれを出せません。"
+        ]
     later = f"{words['later']}の " if words["later"] else ""
     split = SPLIT_LABELS.get(evaluation.split or "", "")
     lines = []
@@ -515,11 +538,12 @@ def error_lines(
             continue
         trivial = finite(row.get("trivial_mae"))
         rival = (
-            f" (いつも学習用の平均を答えると {number_text(trivial)})"
-            if trivial is not None else ""
+            f" (学習用の行の平均をいつも答えると {number_text(trivial)} "
+            "ずれる)" if trivial is not None else ""
         )
         lines.append(
-            f"{later}{column} は、平均 {number_text(mae)} ずれる{rival}。"
+            f"{later}{column} の予測は、平均 {number_text(mae)} ずれる"
+            f"{rival}。"
         )
     if not lines:
         return []
@@ -528,7 +552,8 @@ def error_lines(
     )
     if len(lines) > 2:
         lines.append(
-            "学習曲線の mae は、これらの列のずれをまとめた平均です。"
+            "学習曲線の mae は、これらの列のずれを 1 つに平均した値です。"
+            "学習用と検証用の行で数えるので、上の数とは違います。"
         )
 
     return lines

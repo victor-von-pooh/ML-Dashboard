@@ -239,7 +239,14 @@ export function RunDetailPage() {
     <Stat
       label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
       value={formatMetric(data.best?.value)}
-      hint={data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : undefined}
+      hint={
+        [
+          data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : null,
+          brief?.title ? weightsHint : null,
+        ]
+          .filter(Boolean)
+          .join(' · ') || undefined
+      }
     />
   )
 
@@ -282,11 +289,10 @@ export function RunDetailPage() {
         {brief?.problem && (
           <>
             問題: {brief.problem}
-            {brief.part && <> (段: {brief.part})</>}
+            {brief.part && <> (「{brief.part}」の段)</>}
             {' · '}
           </>
         )}
-        {brief?.title && <>実験: {data.name} · </>}
         {formatDateTime(data.started_at)} · {data.id}
         {data.model && (
           <>
@@ -359,8 +365,8 @@ export function RunDetailPage() {
       <Card title="要点" className="mb-6">
         {brief && brief.lines.length > 0 && (
           <div className="mb-4 space-y-1 text-sm text-ink">
-            {brief.lines.map((line) => (
-              <p key={line}>{line}</p>
+            {brief.lines.map((line, index) => (
+              <p key={`${index}-${line}`}>{line}</p>
             ))}
           </div>
         )}
@@ -396,7 +402,6 @@ export function RunDetailPage() {
             <Stat
               label="パラメータ数"
               value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
-              hint={brief?.title ? weightsHint : undefined}
             />
             <Stat
               label="デバイス"

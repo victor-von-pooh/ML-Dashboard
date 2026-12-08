@@ -214,16 +214,16 @@ export function MetricCharts({
           縦軸を対数にする (正の値だけの指標)
         </label>
       </div>
-      {hiddenSteps && (
-        <p className="text-right text-[11px] text-ink-3">
-          更新ごとの学習率は横軸がエポックのときだけ重ねます
-        </p>
-      )}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{mainCharts.map(renderChart)}</div>
       {/* 学習率は学習の中の設定なので, 慣れた人だけが開けばよい */}
       {lrCharts.length > 0 && (
         <details>
           <summary className="cursor-pointer text-[13px] text-ink-3">学習率の推移</summary>
+          {hiddenSteps && (
+            <p className="mt-2 text-[11px] text-ink-3">
+              更新ごとの学習率は横軸がエポックのときだけ重ねます
+            </p>
+          )}
           <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
             {lrCharts.map(renderChart)}
           </div>

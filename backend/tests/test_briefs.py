@@ -173,7 +173,8 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     assert brief["problem"] == "3 日後に折り畳み傘を持っていくか"
     assert brief["part"] == "傘"
     assert brief["lines"] == [
-        "この実験の学習では、見逃しと空振りの数を記録していません。"
+        "この実験は、見逃しと空振りの数を記録しない学習のスクリプトで"
+        "学習したので、数を出せません。"
     ]
 
     # 表があれば, 数と損を行動の言葉で出す
@@ -188,9 +189,20 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     )
     assert "「傘を持っていかない」と答えた数" in lines[1]
     assert lines[2] == (
-        "見逃しと空振りの損は 232。いつも傘を持っていく場合は 414、"
+        "見逃しと空振りの損は、問題で決めた損の重さで数えると合わせて 232。"
+        "同じ数え方で、いつも傘を持っていく場合は 414、"
         "いつも傘を持っていかない場合は 670。"
     )
+
+    # 数のつじつまが合わない表と, 陽性のクラスが問題と違う表は出さない
+    for row in (
+        {"rows": 547, "hit": 88, "miss": 46, "false_alarm": 2, "pass": 412,
+         "positive": "1"},
+        {"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2, "pass": 412,
+         "positive": "0"},
+    ):
+        write_evaluation(run_dir, "outcomes_test", [row], baseline=None)
+        assert client.get(url).json()["brief"]["lines"] == []
 
 
 def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
@@ -218,7 +230,8 @@ def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
     brief = client.get(url).json()["brief"]
     assert brief["title"] == "3 日後の気温、湿度、気圧を予測する"
     assert brief["lines"] == [
-        "この実験の学習では、正解の列ごとのずれを記録していません。"
+        "この実験は、予測する列ごとのずれを記録しない学習のスクリプトで"
+        "学習したので、列ごとのずれを出せません。"
     ]
 
     # 表があれば列ごとに出し, 学習曲線の値がまとめた平均であることを添える
@@ -227,17 +240,18 @@ def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
         [
             {"column": "temp_mean", "mae": 1.4, "trivial_mae": 7.81,
              "rows": 547},
-            {"column": "humidity", "mae": 9.68, "trivial_mae": None,
+            {"column": "humidity", "mae": 0.0004, "trivial_mae": None,
              "rows": 547},
         ], baseline=None
     )
     lines = client.get(url).json()["brief"]["lines"]
     assert lines == [
-        "3 日後の temp_mean は、平均 1.40 ずれる "
-        "(いつも学習用の平均を答えると 7.81)。",
-        "3 日後の humidity は、平均 9.68 ずれる。",
+        "3 日後の temp_mean の予測は、平均 1.4 ずれる "
+        "(学習用の行の平均をいつも答えると 7.81 ずれる)。",
+        "3 日後の humidity の予測は、平均 4.000e-4 ずれる。",
         "ずれはテスト用の行で数えた平均で、データの列の値と同じ単位です。",
-        "学習曲線の mae は、これらの列のずれをまとめた平均です。",
+        "学習曲線の mae は、これらの列のずれを 1 つに平均した値です。"
+        "学習用と検証用の行で数えるので、上の数とは違います。",
     ]
 
 

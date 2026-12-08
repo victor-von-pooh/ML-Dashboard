@@ -419,13 +419,12 @@ describe('実験の詳細の次の段階への案内', () => {
         await screen.findByRole('heading', { name: /その日に傘が要るかを予測する/ }, SLOW),
       ).toBeInTheDocument()
       expect(screen.getByText(/問題: 3 日後に折り畳み傘を持っていくか/)).toBeInTheDocument()
-      expect(screen.getByText(/実験: demo/)).toBeInTheDocument()
       expect(screen.getByText(/見逃し 46 日/)).toBeInTheDocument()
       // デバイスと乱数シードは閉じた「学習の細部」の中
       const details = screen.getByText(/学習の細部/).closest('details')!
       expect(details).not.toHaveAttribute('open')
       expect(details).toContainElement(screen.getByText('デバイス'))
-      // 推論の段階の案内に内部の場所を出さない (詳しくの中だけ)
+      // 推論の段階の案内に内部の場所を出さない (「詳しく」の中だけ)
       expect(screen.getByText(/「実験の一覧から登録」で、この実験を選びます。/)).toBeInTheDocument()
     })
   })
