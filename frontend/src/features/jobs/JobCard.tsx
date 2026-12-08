@@ -361,15 +361,6 @@ export function JobCard({
           <ErrorBox error={stop.error} />
         </div>
       )}
-      {running && !finishing && (
-        <p className="mt-2 text-xs text-ink-3">
-          「エポックの区切りで止める」は今のエポックを終えて結果を保存してから止めます。
-          「エポックの途中で止める」は次のバッチを終えたところで (多くは数秒以内に) 止め、
-          途中のエポックを捨てて最後に終えたエポックの状態に戻します。ML-Found
-          が古いバージョンの場合は、エポックの区切りで止めます。
-          「すぐに止める」はプロセスに割り込むので、今のエポックの結果を残しません。
-        </p>
-      )}
       {detail && running && (
         <div className="mt-3">
           <WaitSteps current={jobWaitStep(job)} />
@@ -400,6 +391,20 @@ export function JobCard({
         </div>
       )}
       {running && !finishing && !job.progress && <PreparingNote job={job} />}
+      {/* 止め方の違いは, 進み具合の後ろに閉じて置く (学習中に最初に知りたいのは,
+          今どこまで進んだかで, 止め方ではないため) */}
+      {running && !finishing && (
+        <details className="mt-3 text-xs">
+          <summary className="cursor-pointer text-ink-2">3 つの止め方の違い</summary>
+          <p className="mt-2 text-ink-3">
+            「エポックの区切りで止める」は今のエポックを終えて結果を保存してから止めます。
+            「エポックの途中で止める」は次のバッチを終えたところで (多くは数秒以内に) 止め、
+            途中のエポックを捨てて最後に終えたエポックの状態に戻します。ML-Found
+            が古いバージョンの場合は、エポックの区切りで止めます。
+            「すぐに止める」はプロセスに割り込むので、今のエポックの結果を残しません。
+          </p>
+        </details>
+      )}
       {/* ジョブの詳細で失敗したときは, 「失敗の理由」の欄に出す */}
       {!running && run?.error && !(detail && status === 'failed') && (
         <p className="mt-3 text-xs text-critical-text">{run.error}</p>
