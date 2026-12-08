@@ -27,6 +27,8 @@ describe('formatMetric', () => {
     expect(formatMetric(0.966666)).toBe('0.9667')
     expect(formatMetric(0.0000185)).toBe('1.850e-5')
     expect(formatMetric(1234.56)).toBe('1234.6')
+    expect(formatMetric(548)).toBe('548')
+    expect(formatMetric(-120)).toBe('-120')
     expect(formatMetric(0)).toBe('0')
     expect(formatMetric(undefined)).toBe('-')
   })
