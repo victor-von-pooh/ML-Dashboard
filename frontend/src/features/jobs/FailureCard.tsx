@@ -21,12 +21,15 @@ export function FailureCard({
   job,
   output,
   loading,
+  outputError,
 }: {
   job: JobInfo
   /** 標準出力の末尾 */
   output: string
-  /** 標準出力を読んでいる途中か */
+  /** 失敗した後の標準出力を読んでいる途中か (学習中に読んだ古い出力で原因を決めないため) */
   loading: boolean
+  /** 標準出力を読めなかったか */
+  outputError: boolean
 }) {
   const { onStageChange } = useStage()
   const mainVariant = useMainVariant()
@@ -48,18 +51,22 @@ export function FailureCard({
       }
     >
       <div className="space-y-3 text-sm">
-        {loading ? (
-          <p className="text-ink-3">原因を調べています。</p>
-        ) : (
-          <>
-            <p className="font-semibold text-critical-text">{cause.title}</p>
-            <p className="text-ink">
-              {unknown
-                ? '下のエラーの文を読んで直してから、「同じ設定でやり直す」を押してください。一時的なエラーなら、そのままやり直すと通ることもあります。'
-                : `${cause.fix}直したら「同じ設定でやり直す」を押すと、同じ設定で学習し直します。`}
-            </p>
-          </>
-        )}
+        <div role="status" className="space-y-1">
+          {loading ? (
+            <p className="text-ink-3">原因を調べています。</p>
+          ) : (
+            <>
+              <p className="font-semibold text-critical-text">{cause.title}</p>
+              <p className="text-ink">
+                {unknown
+                  ? '下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「同じ設定でやり直す」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。'
+                  : cause.rerun
+                    ? `${cause.fix}直したら「同じ設定でやり直す」を押すと、同じ設定で学習し直します。`
+                    : cause.fix}
+              </p>
+            </>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           {stage && onStageChange && (
             <Button variant={mainVariant} onClick={() => onStageChange(stage)}>
@@ -98,7 +105,11 @@ export function FailureCard({
               aria-label="標準出力の最後の行"
               className="overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
             >
-              {loading ? '読み込み中' : tail || '(出力はありません)'}
+              {loading
+                ? '読み込み中'
+                : outputError
+                  ? '標準出力を読めませんでした。下の「詳しく」でもう一度読み込めます。'
+                  : tail || '(出力はありません)'}
             </pre>
             <p className="text-xs text-ink-3">全体は下の「詳しく」で読めます。</p>
           </div>

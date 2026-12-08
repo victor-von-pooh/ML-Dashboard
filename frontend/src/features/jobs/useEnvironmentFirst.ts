@@ -10,6 +10,9 @@ import {
 } from '../../api/hooks'
 import { environmentAction } from '../../lib/readiness'
 
+/** 環境のジョブが失敗か中断で終わったときの文 (原因を出力から決められなければこのまま出す) */
+export const ENVIRONMENT_FAILED = '環境を作れませんでした。下の出力で原因を確認してください。'
+
 /** 学習の前に環境を作る流れの様子 */
 export type EnvironmentFirstState = {
   /** 開始の前に環境を作るか */
@@ -76,7 +79,7 @@ export function useEnvironmentFirst(projectId: string) {
   const failure =
     error ??
     (status === 'failed' || status === 'interrupted'
-      ? '環境を作れませんでした。下の出力で原因を確認してください。'
+      ? ENVIRONMENT_FAILED
       : thenError !== null
         ? `環境はできましたが、学習を始められませんでした: ${thenError}`
         : null)

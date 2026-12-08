@@ -66,6 +66,12 @@ export function JobsPage() {
   )
 }
 
+/** 読んだ出力が, ジョブが終わる前のものか (終わった時刻が分からなければ, 前のものとみなさない) */
+function finishedAfter(finishedAt: string | null | undefined, readAt: number): boolean {
+  const finished = finishedAt ? Date.parse(finishedAt) : Number.NaN
+  return Number.isFinite(finished) && readAt < finished
+}
+
 /** 1 つのジョブの状態, 進捗, 失敗の理由と直し方. 標準出力は「詳しく」の中に置く */
 export function JobDetailPage() {
   const { jobId = '' } = useParams()
@@ -114,7 +120,11 @@ export function JobDetailPage() {
             <FailureCard
               job={job.data}
               output={output.data?.text ?? ''}
-              loading={output.isPending}
+              loading={
+                output.isPending ||
+                (output.isFetching && finishedAfter(job.data.finished_at, output.dataUpdatedAt))
+              }
+              outputError={output.isError}
             />
           )}
           <details

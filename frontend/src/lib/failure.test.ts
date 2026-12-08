@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { failureCause } from './failure'
+import { environmentFailureCause, failureCause } from './failure'
 
 /** 学習のジョブの出力だけで原因を決める */
 const fromOutput = (output: string, returnCode: number | null = 1) =>
@@ -26,8 +26,9 @@ describe('failureCause', () => {
 
   it('出力に手がかりが無く, 外から止められた終了コードならメモリの見込みを書く', () => {
     const cause = fromOutput('epoch 3', -9)
-    expect(cause.kind).toBe('memory')
-    expect(cause.title).toMatch(/多くはメモリが足りない/)
+    expect(cause.kind).toBe('killed')
+    expect(cause.title).toMatch(/メモリが足りなかったのかもしれません/)
+    expect(fromOutput('epoch 3', 137).kind).toBe('killed')
   })
 
   it('ML-Found が loss を nan で止めたエラーは, 欠損か無限大の原因にする', () => {
@@ -68,15 +69,44 @@ describe('failureCause', () => {
   })
 
   it('環境のジョブでネットワークにつながらないときは, もう一度「学習を開始」を押す案内にする', () => {
-    const cause = failureCause({
-      error: null,
-      output: 'error: Failed to fetch: `https://pypi.org/simple/torch/`\n  Caused by: dns error',
-      returnCode: 2,
-      environment: true,
-    })
+    const cause = environmentFailureCause(
+      'error: Failed to fetch: `https://pypi.org/simple/torch/`\n  Caused by: dns error',
+    )
     expect(cause.kind).toBe('network')
     expect(cause.title).toBe('ネットワークにつながらず、学習に使う環境を作れませんでした。')
     expect(cause.fix).toContain('もう一度「学習を開始」を押してください。')
+  })
+
+  it('環境のジョブでは, ネットワークのほかの原因を決めない', () => {
+    expect(environmentFailureCause("ModuleNotFoundError: No module named 'setuptools'").kind).toBe(
+      'unknown',
+    )
+    expect(environmentFailureCause('MemoryError').kind).toBe('unknown')
+  })
+
+  it('学習の途中の警告は, 末尾から離れていれば原因にしない', () => {
+    const output = [
+      'WARNING: CUDA out of memory, retrying with a smaller batch',
+      'Connection refused (retrying)',
+      ...Array.from({ length: 20 }, (_, i) => `epoch ${i}`),
+      'ValueError: 壊れた値',
+    ].join('\n')
+    expect(fromOutput(output).kind).toBe('unknown')
+  })
+
+  it('プロジェクトの中のモジュールが無いときは, パッケージの原因にしない', () => {
+    expect(fromOutput("ModuleNotFoundError: No module named 'models.custom'").kind).toBe('unknown')
+  })
+
+  it('メモリの原因は設定を変えるので, 同じ設定でやり直す案内を続けない', () => {
+    expect(fromOutput('MemoryError').rerun).toBe(false)
+    expect(fromOutput(`KeyError: "['rain'] not in index"`).rerun).toBe(true)
+  })
+
+  it('列の名前が数のときも, 1 つずつ括る', () => {
+    expect(fromOutput('KeyError: "[0, 1] not in index"').title).toBe(
+      'データに「0」、「1」の列がありません。',
+    )
   })
 
   it('手がかりが無ければ, 原因が分からないと書く', () => {
