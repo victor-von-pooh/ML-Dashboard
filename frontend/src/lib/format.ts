@@ -16,6 +16,8 @@ export function formatMetric(value: number | null | undefined): string {
   if (value === 0) return '0'
   const abs = Math.abs(value)
   if (abs >= 1e5 || abs < 1e-3) return value.toExponential(3)
+  // 整数 (件数など) は小数点を付けない. 548.0 と書くと, 件数か値かを見分けにくいため
+  if (Number.isInteger(value)) return String(value)
   if (abs >= 100) return value.toFixed(1)
   return value.toPrecision(4).replace(/\.?0+$/, '')
 }
