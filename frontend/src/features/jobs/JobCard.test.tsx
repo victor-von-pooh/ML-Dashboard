@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiContext, type Api, type JobInfo } from '../../api/client'
 import { StageContext, type StageValue } from '../../lib/stage'
-import { JobCard } from './JobCard'
+import { JobCard, ProgressBar } from './JobCard'
 
 function wrap(children: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -387,5 +387,14 @@ describe('JobCard', () => {
       release({ status: 'completed', files })
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })
+  })
+})
+
+describe('ProgressBar', () => {
+  it('読み上げの値を済んだ数の整数にする', () => {
+    render(<ProgressBar label="エポック" value={1.5} max={3} detail="2 / 3" />)
+    const bar = screen.getByRole('progressbar', { name: 'エポック' })
+    expect(bar).toHaveAttribute('aria-valuenow', '1')
+    expect(bar).toHaveAttribute('aria-valuetext', '2 / 3')
   })
 })
