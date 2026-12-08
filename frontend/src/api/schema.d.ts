@@ -2378,6 +2378,20 @@ export interface components {
             /** Python */
             python?: string | null;
         };
+        /** RunBrief */
+        RunBrief: {
+            /** Title */
+            title?: string | null;
+            /** Problem */
+            problem?: string | null;
+            /** Part */
+            part?: string | null;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: string[];
+        };
         /** RunDatasetMark */
         RunDatasetMark: {
             /** Path */
@@ -2626,6 +2640,7 @@ export interface components {
              */
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
+            brief?: components["schemas"]["RunBrief"] | null;
             /**
              * Notices
              * @default []

@@ -28,6 +28,12 @@ from ml_quest.verdict_files import (
 )
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
+from ml_dashboard.core.briefs import (
+    named_evaluations,
+    problem_words,
+    read_run_problem,
+    run_brief,
+)
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import (
@@ -38,6 +44,7 @@ from ml_dashboard.core.models import (
     PolicyGuards,
     PolicyOutcome,
     PolicySpace,
+    RunBrief,
     RunLink,
     RunPolicy,
     RunResults,
@@ -1506,6 +1513,9 @@ def read_results(
         何の実験か, 評価, 見本, 方策の一式, 守り付きの評価の割合.
         無い実験は空 (ML-Found を読み込まない)
     """
+    # 問題の言葉 (見出しと要点. 評価の無い実験も見出しは出す)
+    problem = read_run_problem(run_dir)
+
     # evaluations/ がリンクなだけの実験も, 評価の無い実験と見分けられる注意
     notices: list[str] = []
     if not has_results(run_dir):
@@ -1514,7 +1524,8 @@ def read_results(
                 [EVALUATIONS_LINK_NOTICE]
                 if (run_dir / EVALUATIONS_DIR).is_symlink() else []
             ),
-            verdict=model_verdict(unknown(NOT_RECORDED))
+            verdict=model_verdict(unknown(NOT_RECORDED)),
+            brief=safe_brief(problem, [])
         )
         return results
 
@@ -1539,10 +1550,38 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=safe_verdict(evaluations)
+        verdict=safe_verdict(evaluations, problem),
+        brief=safe_brief(problem, evaluations)
     )
 
     return results
+
+
+def safe_brief(
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
+) -> Optional[RunBrief]:
+    """
+    問題の言葉の見出しと要点を作り, 予期しないエラーでは出さない関数
+
+    Parameters
+    ----------
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    brief: Optional[RunBrief]
+        見出しと要点 (作れなければ None. 補助の情報なので画面を止めない)
+    """
+    try:
+        brief = run_brief(problem, evaluations)
+    except Exception:
+        LOGGER.warning("実験の要点を作れません", exc_info=True)
+        brief = None
+
+    return brief
 
 
 def model_verdict(verdict: QuestVerdict) -> Verdict:
@@ -1564,7 +1603,10 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     return model
 
 
-def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
+def safe_verdict(
+    evaluations: list[Evaluation],
+    problem: Optional[dict[str, Any]] = None
+) -> Verdict:
     """
     評価から判定し, 予期しないエラーでは判定できないにする関数
 
@@ -1575,6 +1617,9 @@ def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
     ----------
     evaluations: list[Evaluation]
         実験の評価
+    problem: Optional[dict[str, Any]] = None
+        実験にコピーした問題の設定 (比べる相手を行動の言葉で書くため.
+        無ければ None)
 
     Returns
     ----------
@@ -1582,7 +1627,10 @@ def safe_verdict(evaluations: list[Evaluation]) -> Verdict:
         判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
-        verdict = model_verdict(verdict_of(evaluations))
+        words = problem_words(problem) if problem is not None else None
+        verdict = model_verdict(
+            verdict_of(named_evaluations(evaluations, words))
+        )
     except Exception:
         LOGGER.warning("実験の判定を求められません", exc_info=True)
         verdict = model_verdict(unknown(UNREADABLE))

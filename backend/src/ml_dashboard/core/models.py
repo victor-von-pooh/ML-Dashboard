@@ -670,6 +670,16 @@ class Verdict(BaseModel):
     p_value: Optional[float] = None
 
 
+class RunBrief(BaseModel):
+    # 実験の結果を問題の言葉で書いたもの (実験にコピーした problem.yaml
+    # から). title は見出し (予測すること), problem は問題の名前, part は
+    # 段の名前, lines は要点の文 (当たり, 見逃し, 空振りや列ごとのずれ)
+    title: Optional[str] = None
+    problem: Optional[str] = None
+    part: Optional[str] = None
+    lines: list[str] = []
+
+
 class RunResults(BaseModel):
     # 実験の任意のファイル (task.yaml, evaluations/, samples/,
     # policy/policy.json, trajectories/). 無い実験は None と空のリスト
@@ -684,6 +694,8 @@ class RunResults(BaseModel):
     # 結果の良し悪しの判定 (evaluations/trivial_<分割>.json から. 無ければ
     # 判定できない)
     verdict: Optional[Verdict] = None
+    # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
+    brief: Optional[RunBrief] = None
     # 読めなかったファイルなど (画面に注意として出す)
     notices: list[str] = []
 
