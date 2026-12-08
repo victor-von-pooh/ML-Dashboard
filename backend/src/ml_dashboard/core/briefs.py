@@ -358,7 +358,10 @@ def named_evaluations(
     return named
 
 
-def pick(evaluations: list[Evaluation], prefix: str) -> Optional[Evaluation]:
+def pick(
+    evaluations: list[Evaluation], prefix: str,
+    splits: tuple[str, ...] = ("test", "valid")
+) -> Optional[Evaluation]:
     """
     名前の頭の合う表を, テスト用を先に選ぶ関数
 
@@ -368,14 +371,16 @@ def pick(evaluations: list[Evaluation], prefix: str) -> Optional[Evaluation]:
         実験の評価
     prefix: str
         名前の頭 (outcomes_ など)
+    splits: tuple[str, ...]
+        探す分割 (先にあるものから選ぶ)
 
     Returns
     ----------
     evaluation: Optional[Evaluation]
-        <頭>test か <頭>valid の, 分割の合う表 (無ければ None)
+        <頭><分割> の, 分割の合う表 (無ければ None)
     """
     by_name = {evaluation.name: evaluation for evaluation in evaluations}
-    for split in ("test", "valid"):
+    for split in splits:
         found = by_name.get(prefix + split)
         if (
             found is not None and found.split == split
@@ -505,6 +510,45 @@ def outcome_lines(
     return lines
 
 
+def outcomes_brief(
+    evaluations: list[Evaluation], words: dict[str, Any]
+) -> list[str]:
+    """
+    分類の要点の文を, テスト用の表を先に, 出せなければ検証用の表で返す関数
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    lines: list[str]
+        要点の文 (どの表でも出せなければ, その理由の 1 文)
+    """
+    tables = [
+        table for table in (
+            pick(evaluations, OUTCOMES_PREFIX, (split,))
+            for split in ("test", "valid")
+        )
+        if table is not None
+    ]
+    if not tables:
+        return outcome_lines(None, words)
+    for table in tables:
+        lines = outcome_lines(table, words)
+        if lines:
+            return lines
+
+    # 要点が黙って消えると, ユーザーが原因を探せないため理由を出す
+    return [
+        "記録した見逃しと空振りの数のつじつまが合わないか、陽性のクラスが"
+        "問題の設定と違うので、数を出せません。"
+    ]
+
+
 def error_lines(
     evaluation: Optional[Evaluation], words: dict[str, Any]
 ) -> list[str]:
@@ -587,7 +631,7 @@ def run_brief(
     lines: list[str] = []
     task = words["task"]
     if task == "classification" and words["positive"] is not None:
-        lines = outcome_lines(pick(evaluations, OUTCOMES_PREFIX), words)
+        lines = outcomes_brief(evaluations, words)
     elif task in ("regression", "forecasting"):
         lines = error_lines(pick(evaluations, TARGET_ERRORS_PREFIX), words)
     brief = RunBrief(
