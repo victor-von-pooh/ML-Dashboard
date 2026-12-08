@@ -133,6 +133,13 @@ describe('JobCard', () => {
     // 上の行は予定のエポック数だけ (終えたエポックの数をバーと並べない)
     expect(screen.getByText(/3 エポックの予定/)).toBeInTheDocument()
     expect(screen.queryByText(/1 \/ 3 エポック/)).not.toBeInTheDocument()
+    // 止め方の違いは, 進み具合の後ろに閉じて置く
+    const stopNote = screen.getByText('3 つの止め方の違い').closest('details')!
+    expect(stopNote).not.toHaveAttribute('open')
+    const sentence = screen.getByText(/学習しています/)
+    expect(
+      sentence.compareDocumentPosition(stopNote) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy()
   })
 
   it('予定のエポック数が記録に無ければ, 進捗のファイルの予定の数を出す', () => {
