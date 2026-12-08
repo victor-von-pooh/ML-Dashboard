@@ -378,6 +378,50 @@ def test_requires_blocks_start(
     assert json.dumps(passed["diff"]).count("requires") == 1
 
 
+def test_requires_without_python(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    学習に使う Python (プロジェクトの .venv) がまだ無い場合は, requires
+    を確かめず, 動かせないという注意も出さないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "configs" / "default" / "train.yaml").write_text(
+        "experiment:\n  name: demo\n  output_dir: outputs\nrequires: []\n"
+    )
+    # 登録した .venv の Python を, 環境を作り直す間のように消す
+    python = project_dir / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.symlink_to(sys.executable)
+    project_id = register_with(client, project_dir, str(python))
+    python.unlink()
+    base = f"/api/projects/{project_id}"
+
+    status = client.post(
+        f"{base}/requires",
+        json={"text": "requires: [ros2]", "script": "train.py"}
+    ).json()
+    assert status["requires"] == ["ros2"]
+    assert status["missing"] == [] and status["unknown"] == []
+    assert status["check_error"] is None and status["error"] is None
+
+    checked = client.post(
+        f"{base}/validate", json={"text": "requires: [ros2]"}
+    ).json()
+    assert not any("requires" in item for item in checked["warnings"])
+    assert "ros2" not in (checked["error"] or "")
+
+
 def test_unchecked_and_empty_registry() -> None:
     """
     入っているかを確かめられなかった機能の注意と, 空の登録簿の文を

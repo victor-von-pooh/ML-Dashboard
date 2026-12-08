@@ -1100,6 +1100,10 @@ def check_requires(
     names, error = read_requires(cfg)
     if error is not None or not names:
         return error, warnings
+    # 学習に使う Python がまだ無い場合は確かめない (環境を作った後の
+    # 起動で確かめる)
+    if not Path(project.python).is_file():
+        return error, warnings
     status = requires_status(
         names,
         check_requirements(project.python, Path(project.path), refresh)
