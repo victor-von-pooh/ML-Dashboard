@@ -21,6 +21,7 @@ import {
   type RunSummary,
 } from '../../api/client'
 import { useNotes, useProject, useRuns, useSaveNote } from '../../api/hooks'
+import { runTitle } from '../../lib/runChanges'
 import {
   Button,
   Card,
@@ -299,6 +300,7 @@ function RunsPage({ projectId }: { projectId: string }) {
         otherDefault(run, commonDefault) ?? '',
         run.model ? (labelOfModel.get(modelKey(run.model)) ?? '') : '',
         note?.note ?? '',
+        runTitle(run, all, note)?.text ?? '',
         ...(note?.tags ?? []),
       ]
         .join(' ')
@@ -686,6 +688,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                         run={run}
                         commonDefault={commonDefault}
                         note={notes.data?.[run.id]}
+                        title={runTitle(run, all, notes.data?.[run.id])}
                         onSaveNote={(note) => saveNote.mutate({ runId: run.id, note })}
                         projectId={projectId}
                         checked={selected.includes(run.id)}
@@ -804,6 +807,7 @@ function RunRow({
   run,
   commonDefault,
   note,
+  title,
   onSaveNote,
   projectId,
   checked,
@@ -818,6 +822,8 @@ function RunRow({
   /** 一覧で一番多い default (目印を付けない場合は null) */
   commonDefault: string | null
   note: RunNote | undefined
+  /** 付けた名前か名前の案 (どちらも無ければ null) */
+  title: { text: string; suggested: boolean } | null
   onSaveNote: (note: RunNote) => void
   projectId: string
   checked: boolean
@@ -858,6 +864,7 @@ function RunRow({
           starred={note?.starred ?? false}
           onToggle={() =>
             onSaveNote({
+              title: note?.title ?? '',
               note: note?.note ?? '',
               tags: note?.tags ?? [],
               starred: !(note?.starred ?? false),
@@ -874,9 +881,17 @@ function RunRow({
           to={`/projects/${projectId}/runs/${encodeRunId(run.id)}`}
           className="font-medium text-ink hover:text-accent-text"
         >
-          {run.name}
+          {title?.text ?? run.name}
         </Link>
-        <div className="tabular-nums text-xs text-ink-3">{formatDateTime(run.started_at)}</div>
+        <div className="tabular-nums text-xs text-ink-3">
+          {title && (
+            <>
+              {title.suggested && <span title="前の実験との違いから作った名前の案">(案) </span>}
+              {run.name} ·{' '}
+            </>
+          )}
+          {formatDateTime(run.started_at)}
+        </div>
         {note && (note.tags.length > 0 || note.note) && (
           <div className="mt-0.5 flex max-w-72 flex-wrap items-center gap-1">
             {note.tags.slice(0, 3).map((item) => (

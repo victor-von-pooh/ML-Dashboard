@@ -591,6 +591,13 @@ def test_notes(client: TestClient, project_dir: Path) -> None:
     long_tag = client.put(url, json={"tags": ["x" * 41]})
     assert long_tag.status_code == 422
 
+    # 名前だけでも残し, 空白は整える. 長すぎる名前は拒否
+    titled = client.put(url, json={"title": "  rain を\n入れた "})
+    assert titled.json()["title"] == "rain を 入れた"
+    notes = client.get(f"/api/projects/{project_id}/notes").json()
+    assert notes["demo/2026-11-08/10-00-00"]["title"] == "rain を 入れた"
+    assert client.put(url, json={"title": "x" * 61}).status_code == 422
+
 
 def test_notes_corrupt_file_and_remove(
     client: TestClient, project_dir: Path, tmp_path: Path

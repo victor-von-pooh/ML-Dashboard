@@ -2437,6 +2437,7 @@ export interface components {
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
+            inputs?: components["schemas"]["RunInputs"] | null;
             /** Path */
             path?: string | null;
             /** Config */
@@ -2509,6 +2510,13 @@ export interface components {
              */
             downloadable: boolean;
         };
+        /** RunInputs */
+        RunInputs: {
+            /** Features */
+            features?: string[] | null;
+            /** Steps */
+            steps?: components["schemas"]["RunStep"][] | null;
+        };
         /** RunLink */
         RunLink: {
             /** Project Id */
@@ -2541,6 +2549,11 @@ export interface components {
         };
         /** RunNote */
         RunNote: {
+            /**
+             * Title
+             * @default
+             */
+            title: string;
             /**
              * Note
              * @default
@@ -2660,6 +2673,16 @@ export interface components {
             model_spec?: components["schemas"]["RunModelSpec"] | null;
             dataset?: components["schemas"]["RunDatasetMark"] | null;
         };
+        /** RunStep */
+        RunStep: {
+            /** Op */
+            op: string;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+        };
         /** RunSummary */
         RunSummary: {
             /** Id */
@@ -2696,6 +2719,7 @@ export interface components {
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
+            inputs?: components["schemas"]["RunInputs"] | null;
         };
         /** RunTask */
         RunTask: {

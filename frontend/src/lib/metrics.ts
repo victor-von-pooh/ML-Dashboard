@@ -532,7 +532,55 @@ export function isAnomalyEvaluation(evaluation: string): boolean {
 }
 
 // 名前の形で引く評価 (異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注)
+// 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価) の列の日本語の名前.
+// 言い方は実験の詳細の要点と, 推論の段階の答え合わせ (当たり, 見逃し, 空振り) とそろえる
+const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+  [
+    /^trivial_[^_]+$/,
+    '比べる相手との比べ',
+    {
+      rows: { label: '比べた行の数', note: null },
+      correct: { label: 'モデルが当てた数', note: null },
+      trivial_correct: { label: '相手が当てた数', note: 'いつも同じ答えを返す相手が当てた数' },
+      trivial_answer: { label: '相手がいつも返す答え', note: null },
+      trivial_name: { label: '比べる相手', note: null },
+      trivial_rate: { label: '相手の正解率', note: '問題で答えた今のやり方の正解率' },
+      better_rows: { label: 'モデルのずれが小さい行の数', note: null },
+      worse_rows: { label: 'モデルのずれが大きい行の数', note: null },
+      error: { label: 'モデルのずれ', note: null },
+      trivial_error: { label: '相手のずれ', note: '問題で答えた今のやり方のずれ' },
+      error_name: { label: 'ずれの数え方', note: null },
+    },
+  ],
+  [
+    /^outcomes_[^_]+$/,
+    '当たり、見逃し、空振りの数',
+    {
+      rows: { label: '行の数', note: null },
+      hit: { label: '当たり (要る)', note: '行動が要る行に、行動すると答えた数' },
+      miss: { label: '見逃し', note: '行動が要る行に、行動しないと答えた数' },
+      false_alarm: { label: '空振り', note: '行動が要らない行に、行動すると答えた数' },
+      pass: { label: '当たり (要らない)', note: '行動が要らない行に、行動しないと答えた数' },
+      positive: { label: '行動が要るクラス', note: null },
+    },
+  ],
+  [
+    /^target_errors_[^_]+$/,
+    '予測する列ごとのずれ',
+    {
+      column: { label: '予測する列', note: null },
+      mae: { label: '平均のずれ', note: 'データの列の値と同じ単位' },
+      trivial_mae: {
+        label: '平均を答えた場合のずれ',
+        note: '学習用の行の平均をいつも答えた場合の平均のずれ',
+      },
+      rows: { label: '行の数', note: null },
+    },
+  ],
+]
+
 const PATTERN_EVALUATIONS = [
+  ...VERDICT_EVALUATIONS,
   ...ANOMALY_EVALUATIONS,
   ...UPLIFT_EVALUATIONS,
   ...PRICE_EVALUATIONS,

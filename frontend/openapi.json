@@ -5581,6 +5581,16 @@
               }
             ]
           },
+          "inputs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "path": {
             "anyOf": [
               {
@@ -5861,6 +5871,40 @@
         ],
         "title": "RunFile"
       },
+      "RunInputs": {
+        "properties": {
+          "features": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Features"
+          },
+          "steps": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RunStep"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Steps"
+          }
+        },
+        "type": "object",
+        "title": "RunInputs"
+      },
       "RunLink": {
         "properties": {
           "project_id": {
@@ -5954,6 +5998,12 @@
       },
       "RunNote": {
         "properties": {
+          "title": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Title",
+            "default": ""
+          },
           "note": {
             "type": "string",
             "maxLength": 20000,
@@ -6379,6 +6429,27 @@
         "type": "object",
         "title": "RunSource"
       },
+      "RunStep": {
+        "properties": {
+          "op": {
+            "type": "string",
+            "title": "Op"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "op"
+        ],
+        "title": "RunStep"
+      },
       "RunSummary": {
         "properties": {
           "id": {
@@ -6515,6 +6586,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RunModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunInputs"
               },
               {
                 "type": "null"

@@ -9,7 +9,7 @@ import { Button, Card, ErrorBox, FieldError } from '../../components/ui'
 import { readDraft, useDraftWriter } from '../../lib/draft'
 import { useStage } from '../../lib/stage'
 
-const EMPTY: RunNote = { note: '', tags: [], starred: false }
+const EMPTY: RunNote = { title: '', note: '', tags: [], starred: false }
 
 // タグの数の上限 (サーバーと同じ)
 const MAX_TAGS = 20
