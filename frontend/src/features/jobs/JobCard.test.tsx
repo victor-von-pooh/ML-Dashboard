@@ -117,6 +117,36 @@ describe('JobCard', () => {
     expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
   })
 
+  it('学習中は今の段階と進み具合を言葉で出す', () => {
+    const running = job({
+      state: 'running',
+      run: { status: 'running', epochs: 1, planned_epochs: 3, diff: {} },
+      remaining_sec: 42,
+      progress: { ...job().progress!, phase: 'train', stage: 'batch' },
+    } as Partial<JobInfo>)
+    render(wrap(<JobCard job={running} detail />))
+    expect(
+      screen.getByText('学習しています (3 / 3 エポック)。残りは約 42 秒です。'),
+    ).toBeInTheDocument()
+    const steps = screen.getByRole('list', { name: '学習までの段階' })
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('学習する')
+  })
+
+  it('学習が始まる前は, データを読み込んでいることを出す', () => {
+    const preparing = job({
+      state: 'running',
+      run: null,
+      progress: null,
+    } as Partial<JobInfo>)
+    render(wrap(<JobCard job={preparing} detail />))
+    expect(screen.getByText(/データを読み込んでいます/)).toHaveTextContent(
+      '学習が始まると、進み具合と残り時間が出ます。',
+    )
+    expect(screen.queryByText(/progress\.json/)).not.toBeInTheDocument()
+    const steps = screen.getByRole('list', { name: '学習までの段階' })
+    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('データを読む')
+  })
+
   it('終了処理で止まったジョブは「完了」にしない', () => {
     render(
       wrap(

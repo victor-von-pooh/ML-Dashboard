@@ -290,7 +290,14 @@ function ReadinessBody({
   )
 }
 
-export function JobLog({ job }: { job: EnvironmentJob }) {
+export function JobLog({
+  job,
+  quiet = false,
+}: {
+  job: EnvironmentJob
+  /** 動いている間も出力を閉じておくか (進み具合を別に出す画面で, コマンドの出力を慣れた人向けにするため) */
+  quiet?: boolean
+}) {
   const running = job.status === 'running'
   const failed = job.status === 'failed' || job.status === 'interrupted'
   const Icon = running ? Loader2 : failed ? XCircle : CheckCircle2
@@ -299,7 +306,7 @@ export function JobLog({ job }: { job: EnvironmentJob }) {
       <p role="status" className="sr-only">
         環境のジョブ: {JOB_STATUS[job.status]}
       </p>
-      <details open={running || failed} className="rounded-lg border border-line">
+      <details open={(running && !quiet) || failed} className="rounded-lg border border-line">
         <summary className="flex cursor-pointer items-center gap-2 px-3 py-2">
           <Icon
             className={clsx(
@@ -310,7 +317,10 @@ export function JobLog({ job }: { job: EnvironmentJob }) {
             )}
             aria-hidden
           />
-          <span>環境のジョブ: {JOB_STATUS[job.status]}</span>
+          <span>
+            環境のジョブ: {JOB_STATUS[job.status]}
+            {quiet && <span className="text-ink-3"> (コマンドの出力)</span>}
+          </span>
           {job.return_code != null && job.return_code !== 0 && (
             <span className="text-xs text-ink-3">(終了コード {job.return_code})</span>
           )}

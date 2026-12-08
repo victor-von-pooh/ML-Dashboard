@@ -18,8 +18,11 @@ import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
+import { useNow } from '../../lib/useNow'
+import { formatWait, jobWaitStep, progressSentence, secondsSince } from '../../lib/waitSteps'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
+import { WaitSteps } from './WaitSteps'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
 export function ProgressBar({
@@ -152,6 +155,18 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
         </Button>
       )}
     </div>
+  )
+}
+
+/** 学習が始まる前 (データを読んでいる間) の様子と待った時間 */
+function PreparingNote({ job }: { job: JobInfo }) {
+  const now = useNow(true)
+  const waited = secondsSince(job.created_at, now)
+  return (
+    <p className="mt-3 text-sm text-ink">
+      データを読み込んでいます{waited !== null ? ` (経過 ${formatWait(waited)})` : ''}
+      。学習が始まると、進み具合と残り時間が出ます。
+    </p>
   )
 }
 
@@ -332,6 +347,11 @@ export function JobCard({
           「すぐに止める」はプロセスに割り込むので、今のエポックの結果を残しません。
         </p>
       )}
+      {detail && running && (
+        <div className="mt-3">
+          <WaitSteps current={jobWaitStep(job)} />
+        </div>
+      )}
       {finishing && (
         <p className="mt-3 text-xs text-ink-2">
           学習を終えました。スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど)
@@ -348,16 +368,17 @@ export function JobCard({
         </p>
       )}
       {running && !finishing && job.progress && (
-        <div className="mt-4">
+        <div className="mt-4 space-y-3">
+          <p className="text-sm text-ink">
+            {progressSentence(job.progress)}
+            {job.remaining_sec != null
+              ? `残りは約 ${formatWait(job.remaining_sec)}です。`
+              : '残り時間は、もう少し進むと出ます。'}
+          </p>
           <ProgressBars progress={job.progress} remaining={job.remaining_sec} />
         </div>
       )}
-      {running && !finishing && !job.progress && (
-        <p className="mt-3 text-xs text-ink-3">
-          学習の準備中です (データの読み込みなど)。進捗は学習が progress.json
-          を書き始めると表示されます。
-        </p>
-      )}
+      {running && !finishing && !job.progress && <PreparingNote job={job} />}
       {/* ジョブの詳細で失敗したときは, 「失敗の理由」の欄に出す */}
       {!running && run?.error && !(detail && status === 'failed') && (
         <p className="mt-3 text-xs text-critical-text">{run.error}</p>
