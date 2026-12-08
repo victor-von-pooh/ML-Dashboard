@@ -54,8 +54,11 @@ export function ProgressBar({
         aria-label={label}
         aria-valuemin={0}
         aria-valuemax={max ?? undefined}
-        // 読み上げの値は済んだ数の整数 (エポックの途中の 1.5 などを読ませない)
-        aria-valuenow={max ? Math.min(max, Math.floor(value)) : undefined}
+        // 読み上げの値は済んだ数の整数 (今のエポックは含まない. 途中の 1.5 などを
+        // 読ませない). 0 から全体の数の間に収め, 数でない値は出さない
+        aria-valuenow={
+          max && Number.isFinite(value) ? Math.max(0, Math.min(max, Math.floor(value))) : undefined
+        }
         aria-valuetext={detail}
         className="h-2 overflow-hidden rounded-full bg-surface-2"
       >

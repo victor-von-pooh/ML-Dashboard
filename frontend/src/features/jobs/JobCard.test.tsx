@@ -397,4 +397,14 @@ describe('ProgressBar', () => {
     expect(bar).toHaveAttribute('aria-valuenow', '1')
     expect(bar).toHaveAttribute('aria-valuetext', '2 / 3')
   })
+
+  it('読み上げの値を 0 から全体の数の間に収め, 数でない値は出さない', () => {
+    const { rerender } = render(<ProgressBar label="バッチ" value={5} max={3} detail="" />)
+    const bar = screen.getByRole('progressbar', { name: 'バッチ' })
+    expect(bar).toHaveAttribute('aria-valuenow', '3')
+    rerender(<ProgressBar label="バッチ" value={-1} max={3} detail="" />)
+    expect(bar).toHaveAttribute('aria-valuenow', '0')
+    rerender(<ProgressBar label="バッチ" value={Number.NaN} max={3} detail="" />)
+    expect(bar).not.toHaveAttribute('aria-valuenow')
+  })
 })
