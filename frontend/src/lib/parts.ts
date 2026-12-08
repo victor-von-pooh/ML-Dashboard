@@ -76,8 +76,10 @@ export function remainingSentences(remaining: RemainingParts): string[] {
   if (remaining.stale.length > 0)
     sentences.push(`${quoteParts(remaining.stale)}の段の学習の結果が古くなっています。`)
   // 始められない段は, 何を直せば始められるかが分かるように, 段ごとに理由を続ける
-  const unexplained = remaining.blocked.filter((name) => !remaining.reasons[name])
-  for (const name of remaining.blocked) {
+  // 同じ名前の段が 2 つあっても, 同じ文を 2 回出さない
+  const blocked = [...new Set(remaining.blocked)]
+  const unexplained = blocked.filter((name) => !remaining.reasons[name])
+  for (const name of blocked) {
     const reason = remaining.reasons[name]
     if (reason) sentences.push(`「${name}」の段は、まだ学習を始められません。${reason}`)
   }
@@ -97,7 +99,7 @@ export function remainingSentences(remaining: RemainingParts): string[] {
         ? '学習し直してください'
         : first.state === 'blocked'
           ? remaining.reasons[first.name]
-            ? '足りないものを用意してから、学習してください'
+            ? '上の理由のとおりに直してから、学習してください'
             : 'その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください'
           : '学習してください'
     sentences.push(`まず上部のバーにある「段」の欄で「${first.name}」を選び、${action}。`)
