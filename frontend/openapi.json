@@ -198,6 +198,42 @@
         }
       }
     },
+    "/api/progress/parts": {
+      "get": {
+        "summary": "Get Parts Progress",
+        "description": "段に分けた問題の, 段ごとの学習・評価の段階の進みを返す関数\n\n学習を終えた画面が, 次に学習する段が残っているか (残っていれば次の段へ,\n無ければ推論の段階へ) を案内するために使う\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem: str\n    問題の識別子 (保存場所の直下のディレクトリの名前)\n\nReturns\n----------\nprogress: PartsProgress\n    current (ヘッダーで選んだ段) と, 段の順の進み (段が 1 つの問題\n    では空)\n\nRaises\n----------\nHTTPException\n    問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422",
+        "operationId": "get_parts_progress",
+        "parameters": [
+          {
+            "name": "problem",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Problem"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PartsProgress"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "問題が保存先に無い"
+          },
+          "422": {
+            "description": "問題か学習のプロジェクトを読めない"
+          }
+        }
+      }
+    },
     "/api/problems/{problem_id}/project": {
       "get": {
         "summary": "Read Problem Project",
@@ -3700,6 +3736,62 @@
           "maximum"
         ],
         "title": "ParamSpec"
+      },
+      "PartProgress": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "skip",
+              "blocked",
+              "running",
+              "stale",
+              "done",
+              "none"
+            ],
+            "title": "State"
+          },
+          "summary": {
+            "type": "string",
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "state",
+          "summary"
+        ],
+        "title": "PartProgress"
+      },
+      "PartsProgress": {
+        "properties": {
+          "current": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/PartProgress"
+            },
+            "type": "array",
+            "title": "Parts",
+            "default": []
+          }
+        },
+        "type": "object",
+        "title": "PartsProgress"
       },
       "PolicyEndShare": {
         "properties": {

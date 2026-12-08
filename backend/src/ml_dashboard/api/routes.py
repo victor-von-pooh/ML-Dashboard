@@ -1,6 +1,6 @@
 import logging
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
@@ -11,6 +11,8 @@ from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     History,
     LogEntry,
+    PartProgress,
+    PartsProgress,
     PolicyEstimate,
     ProblemProject,
     ProblemTrainings,
@@ -26,7 +28,7 @@ from ml_dashboard.core.models import (
     StageProgress,
     TargetPolicy,
 )
-from ml_dashboard.core.parts import CURRENT_PART
+from ml_dashboard.core.parts import CURRENT_PART, part_names
 from ml_dashboard.core.policy_estimate import (
     PolicyEstimateError,
     estimate_trajectory,
@@ -475,13 +477,43 @@ def get_progress(
     HTTPException
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
-    # 読めない場所は 422 (例外の文は出さない), 形のエラーは 500 のまま
     # 段に分けた問題では, ML-Studio が引数で渡した段で決める
     if part is not None:
         CURRENT_PART.set(part)
+    result = stage_progress(request, problem)
+
+    return result
+
+
+def read_problem_or_http(
+    request: Request, problem: str, whole: bool = False
+) -> dict[str, Any]:
+    """
+    進みを決める問題の設定を読み, 読めなければ HTTP のエラーにする関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem: str
+        問題の識別子
+    whole: bool = False
+        段に分けた問題を, 選んだ段に絞らずに読むか
+
+    Returns
+    ----------
+    found: dict[str, Any]
+        問題の設定
+
+    Raises
+    ----------
+    HTTPException
+        問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+    """
+    # 読めない場所は 422 (例外の文は出さない), 形のエラーは 500 のまま
     problems_dir: Path = request.app.state.problems_dir
     try:
-        found = read_progress_problem(problems_dir, problem)
+        found = read_progress_problem(problems_dir, problem, whole)
     except ProblemMissingError as error:
         raise HTTPException(
             404, "問題が見つかりません。"
@@ -493,6 +525,32 @@ def get_progress(
         raise HTTPException(
             422, "問題を読めません (権限を確認してください)。"
         ) from error
+
+    return found
+
+
+def stage_progress(request: Request, problem: str) -> StageProgress:
+    """
+    今の段 (CURRENT_PART) の, 学習・評価の段階の進みを決める関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem: str
+        問題の識別子
+
+    Returns
+    ----------
+    progress: StageProgress
+        進み
+
+    Raises
+    ----------
+    HTTPException
+        問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+    """
+    found = read_problem_or_http(request, problem)
     try:
         result = progress_of(
             found, lambda place: place_jobs(request, place),
@@ -508,6 +566,58 @@ def get_progress(
         ) from error
 
     return result
+
+
+@router.get(
+    "/progress/parts",
+    responses={
+        404: {"description": "問題が保存先に無い"},
+        422: {"description": "問題か学習のプロジェクトを読めない"},
+    },
+)
+def get_parts_progress(request: Request, problem: str) -> PartsProgress:
+    """
+    段に分けた問題の, 段ごとの学習・評価の段階の進みを返す関数
+
+    学習を終えた画面が, 次に学習する段が残っているか (残っていれば次の段へ,
+    無ければ推論の段階へ) を案内するために使う
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem: str
+        問題の識別子 (保存場所の直下のディレクトリの名前)
+
+    Returns
+    ----------
+    progress: PartsProgress
+        current (ヘッダーで選んだ段) と, 段の順の進み (段が 1 つの問題
+        では空)
+
+    Raises
+    ----------
+    HTTPException
+        問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+    """
+    current = CURRENT_PART.get()
+    whole = read_problem_or_http(request, problem, whole=True)
+    parts: list[PartProgress] = []
+    for name in part_names(whole):
+        # 名前の無い段は選べないので飛ばす
+        if name is None:
+            continue
+        token = CURRENT_PART.set(name)
+        try:
+            found = stage_progress(request, problem)
+        finally:
+            CURRENT_PART.reset(token)
+        parts.append(PartProgress(
+            name=name, state=found.state, summary=found.summary
+        ))
+    progress = PartsProgress(current=current, parts=parts)
+
+    return progress
 
 
 @router.get("/problems/{problem_id}/project", responses=NOT_FOUND)

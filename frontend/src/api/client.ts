@@ -15,6 +15,7 @@ export type ProblemTraining = Schemas['ProblemTraining']
 export type ProblemTrainings = Schemas['ProblemTrainings']
 export type ProblemProject = Schemas['ProblemProject']
 export type StageProgress = Schemas['StageProgress']
+export type PartsProgress = Schemas['PartsProgress']
 export type Verdict = Schemas['Verdict']
 export type RunBrief = Schemas['RunBrief']
 export type RunSummary = Schemas['RunSummary']
@@ -199,6 +200,9 @@ export function createApi(base: string, part: string | null = null) {
     /** 学習・評価の段階の進みを問題の単位で読む (問題が無ければ 404, 壊れていれば 422) */
     getProgress: (problemId: string) =>
       call<StageProgress>(`${base}/progress?problem=${encodeURIComponent(problemId)}`),
+    /** 段に分けた問題の, 段ごとの学習・評価の段階の進み (選んだ段はヘッダーで送る) */
+    getPartsProgress: (problemId: string) =>
+      call<PartsProgress>(`${base}/progress/parts?problem=${encodeURIComponent(problemId)}`),
     /** 問題の設定ごとの学習で監視する指標と向き */
     problemTrainings: () => call<ProblemTrainings>(`${base}/problems/training`),
     listRuns: (projectId: string) =>

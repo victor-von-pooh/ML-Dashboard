@@ -241,6 +241,69 @@ describe('JobCard', () => {
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })
 
+    it('判定が緑でも黄でも, 完了したジョブに実験の詳細と同じ判定を出す', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const getResults = vi.fn(async () => ({
+        verdict: {
+          level: 'unclear',
+          title: '比べる相手と差があるとは言えません',
+          text: 'いつも傘を持っていかない場合と比べました。',
+          chance: null,
+          reason: null,
+          split: 'test',
+          rows: 12,
+          p_value: 0.4,
+        },
+      }))
+      render(staged({ getRun, getResults, listJobs: listJobs() }, {}))
+      expect(
+        await screen.findByRole('heading', { name: '比べる相手と差があるとは言えません' }),
+      ).toBeInTheDocument()
+      expect(screen.getByText('いつも傘を持っていかない場合と比べました。')).toBeInTheDocument()
+    })
+
+    it('段に分けた問題で学習が済んでいない段が残れば, 推論の段階でなくその段へ案内する', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const getPartsProgress = vi.fn(async () => ({
+        current: '1 段目',
+        parts: [
+          { name: '1 段目', state: 'done', summary: '' },
+          { name: '傘', state: 'none', summary: '' },
+        ],
+      }))
+      const jobs = listJobs()
+      render(
+        staged(
+          { getRun, getPartsProgress, listJobs: jobs },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(await screen.findByText(/「傘」の段の学習がまだ済んでいません/)).toHaveTextContent(
+        '「段」の欄で「傘」を選び、学習してください。',
+      )
+      expect(getPartsProgress).toHaveBeenCalledWith('demo')
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+    })
+
+    it('段に分けた問題で全ての段の学習が済めば, 推論の段階へのボタンを出す', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const getPartsProgress = vi.fn(async () => ({
+        current: '傘',
+        parts: [
+          { name: '1 段目', state: 'done', summary: '' },
+          { name: '傘', state: 'done', summary: '' },
+        ],
+      }))
+      render(
+        staged(
+          { getRun, getPartsProgress, listJobs: listJobs() },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+      expect(screen.queryByText(/学習がまだ済んでいません/)).not.toBeInTheDocument()
+    })
+
     it('実験の詳細を読み込む間は出さず, 読み終えると出す', async () => {
       let release: (value: unknown) => void = () => {}
       const getRun = vi.fn(() => new Promise((resolve) => (release = resolve)))

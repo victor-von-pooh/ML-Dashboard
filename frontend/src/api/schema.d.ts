@@ -187,6 +187,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/progress/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Parts Progress
+         * @description 段に分けた問題の, 段ごとの学習・評価の段階の進みを返す関数
+         *
+         *     学習を終えた画面が, 次に学習する段が残っているか (残っていれば次の段へ,
+         *     無ければ推論の段階へ) を案内するために使う
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     problem: str
+         *         問題の識別子 (保存場所の直下のディレクトリの名前)
+         *
+         *     Returns
+         *     ----------
+         *     progress: PartsProgress
+         *         current (ヘッダーで選んだ段) と, 段の順の進み (段が 1 つの問題
+         *         では空)
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
+         */
+        get: operations["get_parts_progress"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems/{problem_id}/project": {
         parameters: {
             query?: never;
@@ -1896,6 +1937,28 @@ export interface components {
              */
             exclusive_maximum: boolean;
         };
+        /** PartProgress */
+        PartProgress: {
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "skip" | "blocked" | "running" | "stale" | "done" | "none";
+            /** Summary */
+            summary: string;
+        };
+        /** PartsProgress */
+        PartsProgress: {
+            /** Current */
+            current?: string | null;
+            /**
+             * Parts
+             * @default []
+             */
+            parts: components["schemas"]["PartProgress"][];
+        };
         /** PolicyEndShare */
         PolicyEndShare: {
             /**
@@ -3116,6 +3179,42 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StageProgress"];
+                };
+            };
+            /** @description 問題が保存先に無い */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 問題か学習のプロジェクトを読めない */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    get_parts_progress: {
+        parameters: {
+            query: {
+                problem: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartsProgress"];
                 };
             };
             /** @description 問題が保存先に無い */

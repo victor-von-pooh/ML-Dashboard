@@ -80,6 +80,20 @@ class StageProgress(BaseModel):
     next: Optional[NextStep] = None
 
 
+class PartProgress(BaseModel):
+    # 段に分けた問題の 1 つの段の, 学習・評価の段階の進み
+    name: str
+    state: Literal["skip", "blocked", "running", "stale", "done", "none"]
+    summary: str
+
+
+class PartsProgress(BaseModel):
+    # 段に分けた問題の段ごとの進み. current はリクエストで選んだ段 (選んで
+    # いなければ None). 段が 1 つの問題では parts は空
+    current: Optional[str] = None
+    parts: list[PartProgress] = []
+
+
 class ProblemProject(BaseModel):
     # ML-Pathfinder の問題の設定 1 件 (識別子で選んだもの) と, 記録した
     # 学習のプロジェクトとの対応
