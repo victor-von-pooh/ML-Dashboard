@@ -126,9 +126,9 @@ describe('JobCard', () => {
     } as Partial<JobInfo>)
     render(wrap(<JobCard job={running} detail />))
     expect(
-      screen.getByText('学習しています (3 / 3 エポック)。残りは約 42 秒です。'),
+      screen.getByText('学習しています (3 エポックのうち 3 エポック目)。残りは約 42 秒です。'),
     ).toBeInTheDocument()
-    const steps = screen.getByRole('list', { name: '学習までの段階' })
+    const steps = screen.getByRole('list', { name: '学習が終わるまでの流れ' })
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('学習する')
   })
 
@@ -143,7 +143,7 @@ describe('JobCard', () => {
       '学習が始まると、進み具合と残り時間が出ます。',
     )
     expect(screen.queryByText(/progress\.json/)).not.toBeInTheDocument()
-    const steps = screen.getByRole('list', { name: '学習までの段階' })
+    const steps = screen.getByRole('list', { name: '学習が終わるまでの流れ' })
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('データを読む')
   })
 

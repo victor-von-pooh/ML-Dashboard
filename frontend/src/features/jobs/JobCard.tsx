@@ -19,7 +19,13 @@ import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { useNow } from '../../lib/useNow'
-import { formatWait, jobWaitStep, progressSentence, secondsSince } from '../../lib/waitSteps'
+import {
+  formatWait,
+  jobWaitStep,
+  progressSentence,
+  remainingSentence,
+  secondsSince,
+} from '../../lib/waitSteps'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
@@ -158,15 +164,26 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
   )
 }
 
+// 学習が始まる前に, 進み具合が出ないことを添えるまでの秒
+const LONG_WAIT = 600
+
 /** 学習が始まる前 (データを読んでいる間) の様子と待った時間 */
 function PreparingNote({ job }: { job: JobInfo }) {
   const now = useNow(true)
   const waited = secondsSince(job.created_at, now)
   return (
-    <p className="mt-3 text-sm text-ink">
-      データを読み込んでいます{waited !== null ? ` (経過 ${formatWait(waited)})` : ''}
-      。学習が始まると、進み具合と残り時間が出ます。
-    </p>
+    <div className="mt-3 space-y-1 text-sm text-ink">
+      <p>
+        データを読み込んでいます{waited !== null ? ` (経過 ${formatWait(waited)})` : ''}
+        。学習が始まると、進み具合と残り時間が出ます。
+      </p>
+      {waited !== null && waited >= LONG_WAIT && (
+        <p className="text-xs text-ink-2">
+          10
+          分たっても進み具合が出ません。学習のスクリプトが進み具合を書かないか、止まっているかもしれません。下の「詳しく」で標準出力を確認してください。
+        </p>
+      )}
+    </div>
   )
 }
 
@@ -371,9 +388,7 @@ export function JobCard({
         <div className="mt-4 space-y-3">
           <p className="text-sm text-ink">
             {progressSentence(job.progress)}
-            {job.remaining_sec != null
-              ? `残りは約 ${formatWait(job.remaining_sec)}です。`
-              : '残り時間は、もう少し進むと出ます。'}
+            {remainingSentence(job.remaining_sec)}
           </p>
           <ProgressBars progress={job.progress} remaining={job.remaining_sec} />
         </div>
