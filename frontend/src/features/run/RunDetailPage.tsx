@@ -6,6 +6,7 @@ import {
   useHistory,
   useJobs,
   useLog,
+  usePartsProgress,
   useProject,
   useRelaunch,
   useResults,
@@ -28,6 +29,7 @@ import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
 import { validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
+import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus } from '../../lib/progress'
 import { nextStepText, STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import type { RunFile } from '../../api/client'
@@ -606,9 +608,17 @@ function NextStageNote({
   const short = useShortPath()
   const stage = useStage()
   const mainVariant = useMainVariant()
-  const { onStageChange, nextStage: next } = stage
+  const { onStageChange, nextStage: next, project } = stage
+  // 段に分けた問題では, 学習が済んでいない段が残る間は推論の段階へ進ませない (推論は全ての段の
+  // 学習の結果を使うため. ジョブの画面の案内と同じ決まり). 段ごとの進捗は ML-Studio で問題を
+  // 選んでいるときだけ読み, 開いた後に読み終えるまでボタンを出さない
+  const staged = onStageChange !== undefined && project !== null
+  const parts = usePartsProgress(staged ? project : null)
+  const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
+  const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
+  const blocked = !partsReady || sentences.length > 0
   // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
-  const target = onStageChange !== undefined && next ? next : null
+  const target = onStageChange !== undefined && next && !blocked ? next : null
   const usage = hasBundle
     ? '推論の段階の「実験の一覧から登録」で、この実験を選びます。'
     : '推論の段階の「学習の結果から作る」で、この実験のフォルダを選びます。'
@@ -619,27 +629,39 @@ function NextStageNote({
       : 'フォルダの重みと、コピーしたモデルの定義 (model_spec.yaml) を使います。') +
     (hasModel ? 'プロジェクトの default の config の model.spec は変わりません。' : '')
   return (
-    <details className="mb-4 text-xs text-ink-3" open={target !== null}>
-      <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>
-      <p className="mt-1">{nextStepText(stage, usage)}</p>
-      {target !== null && (
-        <Button variant={mainVariant} className="mt-2" onClick={() => onStageChange?.(target)}>
-          {STAGE_NAMES[target]}の段階へ
-        </Button>
-      )}
-      {path && (
-        <p className="mt-1 flex flex-wrap items-center gap-2">
-          <span>実験のフォルダ:</span>
-          <code className="font-mono break-all text-ink-2" title={path}>
-            {short(path)}
-          </code>
-          <CopyButton text={path} label="実験のフォルダの場所" />
+    <>
+      {partsReady && sentences.length > 0 && (
+        <p role="status" className="mb-2 text-sm text-ink">
+          次にすること: {sentences.join('')}
         </p>
       )}
-      <details className="mt-1">
-        <summary className="cursor-pointer">詳しく</summary>
-        <p className="mt-1">{detail}</p>
+      {staged && parts.isError && (
+        <p role="status" className="mb-2 text-sm text-ink-2">
+          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
+        </p>
+      )}
+      <details className="mb-4 text-xs text-ink-3" open={target !== null}>
+        <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>
+        <p className="mt-1">{blocked ? usage : nextStepText(stage, usage)}</p>
+        {target !== null && (
+          <Button variant={mainVariant} className="mt-2" onClick={() => onStageChange?.(target)}>
+            {STAGE_NAMES[target]}の段階へ
+          </Button>
+        )}
+        {path && (
+          <p className="mt-1 flex flex-wrap items-center gap-2">
+            <span>実験のフォルダ:</span>
+            <code className="font-mono break-all text-ink-2" title={path}>
+              {short(path)}
+            </code>
+            <CopyButton text={path} label="実験のフォルダの場所" />
+          </p>
+        )}
+        <details className="mt-1">
+          <summary className="cursor-pointer">詳しく</summary>
+          <p className="mt-1">{detail}</p>
+        </details>
       </details>
-    </details>
+    </>
   )
 }
