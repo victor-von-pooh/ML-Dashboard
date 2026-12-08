@@ -1,11 +1,11 @@
 """
 実験が学習に使った入力の列と前処理の手順を読む
 
-学習のスクリプトが推論パッケージに写したデータセットの説明
+学習のスクリプトが推論パッケージにコピーしたデータセットの説明
 (inference/dataset/dataset.yaml) と前処理のレシピ (recipe.yaml) を読む.
 プロジェクトのデータセットは書き出し直すと上書きされるので, 実験ごとに
-写したものから, 条件を変えた実験の違い (列を足した, 手順を変えた) を
-見分ける
+コピーしたものを読んで, 条件を変えた実験の違い (列を足した, 手順を
+変えた) を見分ける
 """
 
 from pathlib import Path
@@ -16,7 +16,7 @@ import yaml
 from ml_dashboard.core.models import RunInputs, RunStep
 from ml_dashboard.core.run_files import RunFileError, read_plain_text
 
-# 推論パッケージに写したデータセットの説明とレシピ (ML-Inference の約束)
+# 推論パッケージにコピーしたデータセットの説明とレシピ (ML-Inference の仕様)
 DATASET_FILE = Path("inference") / "dataset" / "dataset.yaml"
 RECIPE_FILE = Path("inference") / "dataset" / "recipe.yaml"
 
@@ -36,8 +36,8 @@ def read_mapping(path: Path) -> Optional[dict[str, Any]]:
     Returns
     ----------
     data: Optional[dict[str, Any]]
-        中身 (無い, リンク, 普通でない, 大きすぎる, 読めない, 辞書でない
-        ファイルは None)
+        中身. ファイルが無い, リンク, 普通のファイルでない, 大きすぎる,
+        読めない, 中身が辞書でないときは None
     """
     try:
         data = yaml.safe_load(read_plain_text(path, MAX_INPUT_BYTES))

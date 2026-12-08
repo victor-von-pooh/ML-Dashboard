@@ -281,7 +281,7 @@ class RunEvaluations(BaseModel):
 
 
 class RunStep(BaseModel):
-    # 前処理のレシピの 1 つの手順 (ML-EDA の手順の名前 op と, かける列.
+    # 前処理のレシピにある手順 1 つ (ML-EDA の手順名 op と, 対象の列.
     # 列を書かない手順は空)
     op: str
     columns: list[str] = []
@@ -289,7 +289,8 @@ class RunStep(BaseModel):
 
 class RunInputs(BaseModel):
     # 実験が学習に使った入力の列 (features) と前処理の手順 (steps). 推論
-    # パッケージに写したデータセットの説明とレシピから. 読めないものは None
+    # パッケージにコピーしたデータセットの説明とレシピから読む. 読めない
+    # ものは None
     features: Optional[list[str]] = None
     steps: Optional[list[RunStep]] = None
 

@@ -304,7 +304,7 @@ export function RunDetailPage() {
           </>
         )}
       </p>
-      <RunTitleField projectId={projectId} run={data} />
+      <RunTitleField key={data.id} projectId={projectId} run={data} />
       {verdict && (
         <VerdictCard
           verdict={verdict}

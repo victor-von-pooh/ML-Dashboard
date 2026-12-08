@@ -2,7 +2,7 @@ import type { RunDetail } from '../../api/client'
 import { Card } from '../../components/ui'
 import { changesBetween, stepText } from '../../lib/runChanges'
 
-/** 比べる実験 1 つ (表の見出しの名前と色と, 実験の詳細) */
+/** 比べる実験 1 つ分 (表の見出し, 色, 実験の詳細) */
 interface ChangeRun {
   id: string
   /** 表の見出しの名前 (定義で分けたときは定義の名前も添える) */
@@ -23,8 +23,8 @@ function modelText(run: RunDetail): string | null {
  * 比べる実験の, 何が違うかの欄
  *
  * 学習に使った列, 前処理の手順, モデルの定義, 学習の設定 (config の違いの数) を並べ, 始めた順に
- * 前の実験から変えたことを言葉で書く. config だけでは, データを書き出し直して列を変えた実験が
- * 「同じ」に見えるため
+ * 前の実験から変えたことを言葉で書く. config だけを比べると, データを書き出し直して列を変えた
+ * 実験が「同じ」に見えるので, それを補う
  */
 export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCount: number }) {
   const ordered = [...runs].sort((a, b) => a.run.started_at.localeCompare(b.run.started_at))
@@ -36,7 +36,7 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
       text: `${before.name} → ${item.name}: ${
         changes.length > 0
           ? `${changes.map((change) => change.text).join('、')}。`
-          : '変えたものは見つかりませんでした。'
+          : '分かる範囲では、違いは見つかりませんでした。'
       }`,
     }
   })
@@ -89,8 +89,9 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
               <tr key={row.name} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-4 py-1.5 text-left text-xs font-medium text-ink-2">
                   {row.name}
+                  {differs(row.values) && <span className="sr-only">、実験で</span>}
                   {differs(row.values) && (
-                    <span className="ml-1.5 rounded-full bg-accent-soft px-1.5 text-[11px] text-accent-text">
+                    <span className="ml-1.5 whitespace-nowrap rounded-full bg-accent-soft px-1.5 text-[11px] text-accent-text">
                       違う
                     </span>
                   )}

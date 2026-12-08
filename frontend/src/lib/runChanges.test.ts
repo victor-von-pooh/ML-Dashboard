@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RunSummary } from '../api/client'
-import { changesBetween, runTitle, stepText, suggestedTitle } from './runChanges'
+import { changesBetween, runTitle, stepText, suggestedTitle, TITLE_LIMIT } from './runChanges'
 
 /** 傘の段の実験 (入力の列, モデルの定義の sha256, config の差分を変えられる) */
 function run(
@@ -10,10 +10,12 @@ function run(
   features: string[] | null,
   sha = 'a'.repeat(64),
   diff: Record<string, unknown> = {},
+  status = 'completed',
 ): RunSummary {
   return {
     id,
     name: 'umbrella_classification',
+    status,
     started_at: started,
     diff,
     model: { name: 'model', path: 'models/model.yaml', sha256: sha, origin_known: true },
@@ -41,10 +43,10 @@ const RAIN = run(
 describe('実験の違いと名前の案', () => {
   it('入れた列を言葉にし, 列に合わせて変わったモデルの定義は名前の案に入れない', () => {
     expect(changesBetween(FIRST, RAIN).map((change) => change.text)).toEqual([
-      'rain を入れた',
+      'rain の列を足した',
       'モデルの定義を変えた',
     ])
-    expect(suggestedTitle(RAIN, [FIRST, RAIN])).toBe('rain を入れた')
+    expect(suggestedTitle(RAIN, [FIRST, RAIN])).toBe('rain の列を足した')
     // 最初の実験は比べる前の実験が無い
     expect(suggestedTitle(FIRST, [FIRST, RAIN])).toBeNull()
   })
@@ -71,9 +73,58 @@ describe('実験の違いと名前の案', () => {
       suggested: false,
     })
     expect(runTitle(RAIN, [FIRST, RAIN], undefined)).toEqual({
-      text: 'rain を入れた',
+      text: 'rain の列を足した',
       suggested: true,
     })
+  })
+
+  it('外した列と default に戻した項目を言葉にする', () => {
+    const back = run(
+      'u/2026-12-09/01-00-00',
+      '2026-12-09T01:00:00',
+      ['temp_mean', 'humidity'],
+      'a'.repeat(64),
+    )
+    const lr = { ...RAIN, diff: { 'optimizer.params.lr': 0.01 } } as RunSummary
+    expect(changesBetween(lr, back).map((change) => change.text)).toEqual([
+      'rain の列を外した',
+      'モデルの定義を変えた',
+      'optimizer.params.lr を default に戻した',
+    ])
+  })
+
+  it('失敗した実験は前の実験にしない', () => {
+    const failed = run(
+      'u/2026-12-08/22-00-00',
+      '2026-12-08T22:00:00',
+      null,
+      'a'.repeat(64),
+      {},
+      'failed',
+    )
+    expect(suggestedTitle(RAIN, [FIRST, failed, RAIN])).toBe('rain の列を足した')
+  })
+
+  it('名前の案を名前の上限に収める', () => {
+    const many = Array.from({ length: 20 }, (_, index) => `column_${index}`)
+    const wide = run('u/2026-12-09/02-00-00', '2026-12-09T02:00:00', [
+      ...FIRST.inputs!.features!,
+      ...many,
+    ])
+    const title = suggestedTitle(wide, [FIRST, wide])!
+    expect(title.length).toBe(TITLE_LIMIT)
+    expect(title.endsWith('…')).toBe(true)
+    const long = run(
+      'u/2026-12-09/03-00-00',
+      '2026-12-09T03:00:00',
+      RAIN.inputs!.features!,
+      'c'.repeat(64),
+      {
+        'data.columns': 'x'.repeat(50),
+      },
+    )
+    // 2 つ目の違いが入らなければ落とす
+    expect(suggestedTitle(long, [FIRST, RAIN, long])).toBe('モデルの定義を変えた')
   })
 
   it('入力の分からない実験は列と手順を比べない', () => {

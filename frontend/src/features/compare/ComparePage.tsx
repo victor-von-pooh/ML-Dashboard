@@ -88,7 +88,7 @@ export function ComparePage() {
     [params],
   )
   const timeLabel = useMemo(() => compareLabeler(runIds), [runIds])
-  // 付けた名前か名前の案があれば, 名前と時刻で見分ける (同じ実験の名前の実験を並べるため)
+  // 付けた名前か名前の案があれば, 名前と時刻で見分ける (experiment.name が同じ実験を並べるため)
   const notes = useNotes(projectId)
   const allRuns = useRuns(projectId)
   const shortLabel = (runId: string) => {

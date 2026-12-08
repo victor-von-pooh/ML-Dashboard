@@ -597,6 +597,14 @@ def test_notes(client: TestClient, project_dir: Path) -> None:
     notes = client.get(f"/api/projects/{project_id}/notes").json()
     assert notes["demo/2026-11-08/10-00-00"]["title"] == "rain を 入れた"
     assert client.put(url, json={"title": "x" * 61}).status_code == 422
+    # 上限は整えた後の長さで見る
+    spaced = client.put(url, json={"title": "x" * 58 + "\u3000" * 5 + "y"})
+    assert spaced.status_code == 200
+    assert spaced.json()["title"] == "x" * 58 + " y"
+    # 名前を空にすると, 他に何も無い記録は消える
+    client.put(url, json={"title": ""})
+    notes = client.get(f"/api/projects/{project_id}/notes").json()
+    assert "demo/2026-11-08/10-00-00" not in notes
 
 
 def test_notes_corrupt_file_and_remove(

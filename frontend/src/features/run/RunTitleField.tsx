@@ -4,18 +4,16 @@ import { useId, useState } from 'react'
 import type { RunNote, RunSummary } from '../../api/client'
 import { useNotes, useRuns, useSaveNote } from '../../api/hooks'
 import { Button, ErrorBox } from '../../components/ui'
-import { suggestedTitle } from '../../lib/runChanges'
+import { suggestedTitle, TITLE_LIMIT } from '../../lib/runChanges'
 
 const EMPTY: RunNote = { title: '', note: '', tags: [], starred: false }
 
-// 名前の長さの上限 (サーバーと同じ)
-const TITLE_LIMIT = 60
-
 /**
- * 実験の名前 (例: rain を入れた) を付ける欄
+ * 実験に名前 (例: rain の列を足した) を付ける欄
  *
- * 条件を変えた実験を, 一覧と比較で何を変えたかの名前で見分けるため. 付けていなければ, 同じ名前の
- * 前の実験との違いから作った名前の案を出し, 押せばそのまま付けられる
+ * 条件を変えた実験を, 一覧と比較で何を変えたかの名前で見分けるため. 付けていなければ,
+ * experiment.name が同じ前の実験との違いから作った名前の案を出し, 押せばそのまま付けられる.
+ * 実験を移るときは呼ぶ側で key を変え, 書きかけの名前を別の実験に持ち込まない
  */
 export function RunTitleField({ projectId, run }: { projectId: string; run: RunSummary }) {
   const notes = useNotes(projectId)
@@ -28,8 +26,11 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
   const [text, setText] = useState('')
 
   const store = (title: string) => {
-    save.mutate({ runId: run.id, note: { ...saved, title: title.replace(/\s+/g, ' ').trim() } })
-    setEditing(false)
+    // 保存できてから閉じる (失敗したら書いた名前を残して, もう一度保存できるように)
+    save.mutate(
+      { runId: run.id, note: { ...saved, title: title.replace(/\s+/g, ' ').trim() } },
+      { onSuccess: () => setEditing(false) },
+    )
   }
 
   if (!notes.data) return null
@@ -43,7 +44,7 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
         }}
       >
         <label htmlFor={inputId} className="text-ink-3">
-          実験の名前
+          名前
         </label>
         <input
           id={inputId}
@@ -53,7 +54,7 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
           onKeyDown={(event) => {
             if (event.key === 'Escape') setEditing(false)
           }}
-          placeholder={suggestion ?? '例: rain を入れた'}
+          placeholder={suggestion ?? '例: rain の列を足した'}
           className="w-72 rounded-md border border-line bg-surface px-2 py-1 text-sm"
           autoFocus
         />
@@ -63,12 +64,13 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
         <Button type="button" onClick={() => setEditing(false)}>
           やめる
         </Button>
+        {save.error && <ErrorBox error={save.error} />}
       </form>
     )
   }
   return (
     <div className="-mt-2 mb-4 flex flex-wrap items-center gap-2 text-sm">
-      <span className="text-ink-3">実験の名前:</span>
+      <span className="text-ink-3">名前:</span>
       {saved.title ? (
         <span className="font-medium">{saved.title}</span>
       ) : suggestion ? (
@@ -80,7 +82,7 @@ export function RunTitleField({ projectId, run }: { projectId: string; run: RunS
           </Button>
         </>
       ) : (
-        <span className="text-ink-3">付けていません</span>
+        <span className="text-ink-3">まだ付けていません</span>
       )}
       <button
         type="button"

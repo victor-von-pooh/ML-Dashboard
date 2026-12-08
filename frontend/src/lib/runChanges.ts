@@ -42,7 +42,7 @@ export function stepText(step: Step): string {
   return step.columns && step.columns.length > 0 ? `${name} (${step.columns.join('、')})` : name
 }
 
-/** 値を短い文字にする (config の差分の値) */
+/** 値を短い文字列にする (config の差分の値) */
 function valueText(value: unknown): string {
   if (value === undefined) return '-'
   if (typeof value === 'string') return value
@@ -58,7 +58,7 @@ function same(a: unknown, b: unknown): boolean {
 export interface RunChange {
   /** 違いの種類 (使った列, 前処理の手順, モデルの定義, 学習の設定) */
   kind: 'features' | 'steps' | 'model' | 'config'
-  /** 名前の案に使う短い言い方 (例: rain を入れた) */
+  /** 名前の案に使う短い言い方 (例: rain の列を足した) */
   text: string
 }
 
@@ -68,7 +68,7 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
 }
 
 /**
- * 前の実験 before から実験 after への違いを, 使う人の言葉で並べる
+ * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
  * 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順. 使った列が変われば,
  * 列の削除の手順の違いは数えない (同じことを 2 回言わないため). 分からないもの (読めない入力) は
@@ -82,9 +82,10 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   if (was && now) {
     const added = now.filter((name) => !was.includes(name))
     const removed = was.filter((name) => !now.includes(name))
-    if (added.length > 0) changes.push({ kind: 'features', text: `${added.join('、')} を入れた` })
+    if (added.length > 0)
+      changes.push({ kind: 'features', text: `${added.join(' と ')} の列を足した` })
     if (removed.length > 0)
-      changes.push({ kind: 'features', text: `${removed.join('、')} を外した` })
+      changes.push({ kind: 'features', text: `${removed.join(' と ')} の列を外した` })
     featuresChanged = added.length > 0 || removed.length > 0
   }
   const wasSteps = before.inputs?.steps
@@ -111,29 +112,38 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
       kind: 'config',
       text:
         after.diff[key] === undefined
-          ? `${key} を元に戻した`
+          ? `${key} を default に戻した`
           : `${key} を ${valueText(after.diff[key])} にした`,
     })
   }
   return changes
 }
 
-/** 同じ名前の実験のうち, run の直前に始めた実験 (無ければ null) */
+/**
+ * experiment.name が同じ実験のうち, run の直前に始めて完了した実験 (無ければ null)
+ *
+ * 失敗した実験と学習中の実験は, 使った列などを読めないことがあるので前の実験にしない
+ */
 export function previousRun(run: RunSummary, runs: RunSummary[]): RunSummary | null {
   let found: RunSummary | null = null
   for (const other of runs) {
     if (other.id === run.id || other.name !== run.name) continue
+    if (other.status !== 'completed') continue
     if (other.started_at >= run.started_at) continue
     if (!found || other.started_at > found.started_at) found = other
   }
   return found
 }
 
+/** 名前の長さの上限 (サーバーと同じ) */
+export const TITLE_LIMIT = 60
+
 /**
- * 名前を付けていない実験の名前の案 (前の実験との違いから. 違いが分からなければ null)
+ * 名前を付けていない実験への名前の案 (前の実験との違いから. 違いが分からなければ null)
  *
  * 学習の設定の違いは多くなりやすいので, 使った列と前処理の違いを先にし, 2 つまでにする.
- * 使った列が変わるとモデルの入力の幅も変わるので, そのときはモデルの定義の違いを案に入れない
+ * 使った列が変わるとモデルの入力の幅も変わるので, そのときはモデルの定義の違いを案に入れない.
+ * 名前の上限に入らない違いは落とし, 1 つ目も入らなければ末尾を「…」にして切る
  */
 export function suggestedTitle(run: RunSummary, runs: RunSummary[]): string | null {
   const before = previousRun(run, runs)
@@ -141,12 +151,12 @@ export function suggestedTitle(run: RunSummary, runs: RunSummary[]): string | nu
   const changes = changesBetween(before, run)
   const featuresChanged = changes.some((change) => change.kind === 'features')
   const shown = changes.filter((change) => !(featuresChanged && change.kind === 'model'))
-  return shown.length > 0
-    ? shown
-        .slice(0, 2)
-        .map((change) => change.text)
-        .join('、')
-    : null
+  if (shown.length === 0) return null
+  let title = shown[0]!.text
+  if (title.length > TITLE_LIMIT) return `${title.slice(0, TITLE_LIMIT - 1)}…`
+  const second = shown[1]
+  if (second && title.length + 1 + second.text.length <= TITLE_LIMIT) title += `、${second.text}`
+  return title
 }
 
 /** 一覧と比較に出す実験の名前 (付けた名前, 無ければ名前の案) と, 案かどうか */

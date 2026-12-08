@@ -19,29 +19,33 @@ MAX_TITLE = 60
 
 # 保存は全体の置き換え (省略した項目は既定値)
 class RunNote(BaseModel):
-    # title は利用者が付けた実験の名前 (例: rain を入れた). 空なら付けて
-    # いない
+    # title はユーザーが実験に付けた名前 (例: rain の列を足した). 空なら
+    # 付けていない
     title: str = Field(default="", max_length=MAX_TITLE)
     note: str = Field(default="", max_length=MAX_NOTE)
     tags: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
     starred: bool = False
 
-    @field_validator("title")
+    @field_validator("title", mode="before")
     @classmethod
-    def clean_title(cls, title: str) -> str:
+    def clean_title(cls, title: Any) -> Any:
         """
         名前の空白を 1 つにまとめ, 前後の空白を除く関数
 
+        長さの上限は整えた後の名前で見る (型の検査より先に呼ぶ)
+
         Parameters
         ----------
-        title: str
+        title: Any
             送られた名前
 
         Returns
         ----------
-        cleaned: str
-            整えた名前
+        cleaned: Any
+            整えた名前 (文字列でなければそのまま返し, 型の検査で弾く)
         """
+        if not isinstance(title, str):
+            return title
         cleaned = re.sub(r"\s+", " ", title).strip()
 
         return cleaned

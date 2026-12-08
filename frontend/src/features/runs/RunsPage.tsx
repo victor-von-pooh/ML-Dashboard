@@ -883,13 +883,13 @@ function RunRow({
         >
           {title?.text ?? run.name}
         </Link>
+        {title?.suggested && (
+          <span className="ml-1.5 text-xs text-ink-3" title="前の実験との違いから作った名前の案">
+            (名前の案)
+          </span>
+        )}
         <div className="tabular-nums text-xs text-ink-3">
-          {title && (
-            <>
-              {title.suggested && <span title="前の実験との違いから作った名前の案">(案) </span>}
-              {run.name} ·{' '}
-            </>
-          )}
+          {title && <>{run.name} · </>}
           {formatDateTime(run.started_at)}
         </div>
         {note && (note.tags.length > 0 || note.note) && (
