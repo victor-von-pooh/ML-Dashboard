@@ -1313,3 +1313,54 @@ def test_parts_progress(
     # 無い問題は 404
     assert client.get(url, params={"problem": "ffffffffffff"}).status_code \
         == 404
+
+
+def test_parts_progress_reads_once(
+    client: TestClient, project: Path, pathfinder_home: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    段ごとの進みが, 問題の設定を 1 度だけ読み, 同じ学習のプロジェクトの
+    ジョブの一覧を段の間で使い回すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+    monkeypatch: pytest.MonkeyPatch
+        読んだ回数を数えるための差し替え
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.api import routes
+
+    # 2 つの段に同じ学習のプロジェクトを記録した問題
+    name = ml_quest.find_example("scratch", "predict", "forecasting")
+    problem = ml_quest.add_part(ml_quest.example_problem(name), "判定")
+    for part in problem["ml"]["parts"]:
+        part["project"] = {"path": str(project)}
+    ml_quest.save_problem(problem, pathfinder_home / "problems" / NAME)
+
+    calls = {"problem": 0, "jobs": 0}
+    read, jobs = routes.read_progress_problem, routes.place_jobs
+
+    def count_read(*args: Any, **kwargs: Any) -> Any:
+        calls["problem"] += 1
+        return read(*args, **kwargs)
+
+    def count_jobs(*args: Any, **kwargs: Any) -> Any:
+        calls["jobs"] += 1
+        return jobs(*args, **kwargs)
+
+    monkeypatch.setattr(routes, "read_progress_problem", count_read)
+    monkeypatch.setattr(routes, "place_jobs", count_jobs)
+    response = client.get(URL + "/parts", params={"problem": NAME})
+    assert response.status_code == 200, response.text
+    assert len(response.json()["parts"]) == 2
+    assert calls == {"problem": 1, "jobs": 1}

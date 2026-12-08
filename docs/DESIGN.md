@@ -317,7 +317,7 @@ API と, 確認と画面の配信を, 2 つの FastAPI のアプリに分ける 
 | `POST /api/problems/{problem_id}/project` | 問題の設定が記録したプロジェクトを登録して返す. 登録済みならそのプロジェクトを返す. 開けない問題は 409, 登録できない場所 (Python が無いなど) は 400, 保存場所に無い識別子は 404 |
 | `GET /api/problems/{problem_id}/project` | 識別子の問題の設定 1 件と, 記録したプロジェクトの場所, 登録した ID, 開けない理由 (上の「ML-Pathfinder の問題の設定」). 保存場所に無い識別子は 404 |
 | `GET /api/progress?problem=<識別子>` | 学習・評価の段階の進捗 (`state`, `summary`, `back`, `next`. 「2. 使うライブラリと約束」の「学習・評価の段階の進捗」). 問題が無ければ 404, 読めなければ 422 |
-| `GET /api/progress/parts?problem=<識別子>` | 段に分けた問題の段ごとの進捗 (`current` は上部のバーの「段」の欄で選んだ段で, 問題に無い段なら null. `parts` は段の順の `name`, `state`, `summary`, `selectable` で, 段が 1 つの問題では空). 読めない段と名前の無い段は `blocked` にして理由を `summary` に入れ, ほかの段は返す. 名前の無い段は `selectable` を false にする. 完了したジョブの次にすることに使う. 問題が無ければ 404, 問題を読めなければ 422 |
+| `GET /api/progress/parts?problem=<識別子>` | 段に分けた問題の段ごとの進捗 (`current` は上部のバーの「段」の欄で選んだ段で, 問題に無い段なら null. `parts` は段の順の `name`, `state`, `summary`, `selectable` で, 段が 1 つの問題では空). 読めない段と名前の無い段は `blocked` にして理由を `summary` に入れ, ほかの段は返す. 名前の無い段は `selectable` を false にする. 問題の設定は 1 度だけ読み, 同じ学習のプロジェクトのジョブの一覧は段の間で使い回す (段の数に比例して遅くならないため). 完了したジョブの次にすることに使う. 問題が無ければ 404, 問題を読めなければ 422 |
 | `GET /api/problems/training` | 問題の設定ごとの学習で監視する指標と向き (ML-Quest の受け渡し) か, 渡せない理由 |
 | `GET /api/projects/{project_id}` | プロジェクトの詳細 |
 | `PATCH /api/projects/{project_id}` | プロジェクトのディレクトリを付け替える (メモとタグは残す) |
