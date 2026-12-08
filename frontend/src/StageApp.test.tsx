@@ -1269,7 +1269,7 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     expect(summary).toHaveTextContent('学習のスクリプトがありません')
   })
 
-  it('失敗したジョブは「失敗の理由」に標準出力の最後の行を出し, 標準出力の「詳しく」を開く', async () => {
+  it('失敗したジョブは「失敗の理由」に原因が分からないことと標準出力の最後の行を出し, やり直すボタンを置く', async () => {
     const inner = stubApi()
     const failed = {
       id: 'j1',
@@ -1313,7 +1313,64 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
       ),
     )
     expect(within(reason).getByLabelText('標準出力の最後の行')).not.toHaveTextContent('line 2')
+    expect(within(reason).getByText('原因が分かりませんでした。')).toBeInTheDocument()
+    // 原因が分からないときは末尾を開いて見せる
+    expect(
+      within(reason)
+        .getByText(/^エラーの文/)
+        .closest('details')!.open,
+    ).toBe(true)
+    // やり直すボタンは「失敗の理由」の中だけに置く
+    expect(screen.getAllByRole('button', { name: '同じ設定でやり直す' })).toHaveLength(1)
+    expect(within(reason).getByRole('button', { name: '同じ設定でやり直す' })).toBeInTheDocument()
+    // 標準出力の全体は閉じた「詳しく」に置く
     const details = screen.getByText(/^詳しく \(標準出力/).closest('details')!
-    expect(details.open).toBe(true)
+    expect(details.open).toBe(false)
+  })
+
+  it('列の無いデータで失敗したジョブは, 無い列と直す場所を出し, エラーの文を畳む', async () => {
+    const inner = stubApi()
+    const failed = {
+      id: 'j1',
+      project_id: 'p1',
+      project_name: 'sales',
+      script: 'train.py',
+      config: 'configs/experiment/train.yaml',
+      created_at: '2026-11-28T10:00:00+09:00',
+      pid: 1,
+      status: 'finished',
+      state: 'failed',
+      return_code: 1,
+      run_id: null,
+      run: null,
+      finished_at: '2026-11-28T10:01:00+09:00',
+      stop_requested: false,
+      force_count: 0,
+      attached: false,
+      hostname: 'host',
+      default_config: null,
+      remaining_sec: null,
+      problem_id: null,
+      progress: null,
+      config_text: null,
+    }
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/train/jobs/j1') return Response.json(failed)
+      if (url === '/api/train/jobs/j1/output')
+        return Response.json({ text: `KeyError: "['rain'] not in index"` })
+      return inner(input, init)
+    })
+    renderStage('/train/jobs/j1')
+    const reason = await screen.findByRole('region', { name: '失敗の理由' })
+    expect(
+      await within(reason).findByText('データに「rain」の列がありません。'),
+    ).toBeInTheDocument()
+    expect(within(reason).getByText(/データの分析の段階で/)).toBeInTheDocument()
+    expect(
+      within(reason)
+        .getByText(/^エラーの文/)
+        .closest('details')!.open,
+    ).toBe(false)
   })
 })

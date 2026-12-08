@@ -1,0 +1,120 @@
+import { OctagonX, RotateCcw } from 'lucide-react'
+import { useNavigate } from 'react-router'
+
+import { isCopyRefused, type JobInfo } from '../../api/client'
+import { useRerunJob } from '../../api/hooks'
+import { Button, Card, ErrorBox } from '../../components/ui'
+import { failureCause } from '../../lib/failure'
+import { lastLines } from '../../lib/output'
+import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
+
+// 「エラーの文」に出す標準出力の末尾の行の数
+const FAILURE_LINES = 10
+
+/**
+ * 失敗したジョブの原因, 直し方, 同じ設定でやり直すボタン
+ *
+ * 原因はエラーの文と標準出力の末尾から決める (lib/failure). 直す場所が前の段階なら, ML-Studio の
+ * 下でその段階へのボタンを添える. 原因が分からなければそう書き, 出力の末尾を開いて見せる
+ */
+export function FailureCard({
+  job,
+  output,
+  loading,
+  outputError,
+}: {
+  job: JobInfo
+  /** 標準出力の末尾 */
+  output: string
+  /** 失敗した後の標準出力を読んでいる途中か (学習中に読んだ古い出力で原因を決めないため) */
+  loading: boolean
+  /** 標準出力を読めなかったか */
+  outputError: boolean
+}) {
+  const { onStageChange } = useStage()
+  const mainVariant = useMainVariant()
+  const rerun = useRerunJob()
+  const navigate = useNavigate()
+  const error = job.run?.error ?? null
+  const cause = failureCause({ error, output, returnCode: job.return_code })
+  const unknown = cause.kind === 'unknown'
+  const stage = cause.stage
+  const tail = lastLines(output, FAILURE_LINES)
+
+  return (
+    <Card
+      title={
+        <span className="flex items-center gap-2 text-critical-text">
+          <OctagonX className="size-4" aria-hidden />
+          失敗の理由
+        </span>
+      }
+    >
+      <div className="space-y-3 text-sm">
+        <div role="status" className="space-y-1">
+          {loading ? (
+            <p className="text-ink-3">原因を調べています。</p>
+          ) : (
+            <>
+              <p className="font-semibold text-critical-text">{cause.title}</p>
+              <p className="text-ink">
+                {unknown
+                  ? '下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「同じ設定でやり直す」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。'
+                  : cause.rerun
+                    ? `${cause.fix}直したら「同じ設定でやり直す」を押すと、同じ設定で学習し直します。`
+                    : cause.fix}
+              </p>
+            </>
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          {stage && onStageChange && (
+            <Button variant={mainVariant} onClick={() => onStageChange(stage)}>
+              {STAGE_NAMES[stage]}の段階へ
+            </Button>
+          )}
+          <Button
+            variant={stage && onStageChange ? 'secondary' : mainVariant}
+            icon={RotateCcw}
+            disabled={rerun.isPending}
+            onClick={() =>
+              rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
+            }
+          >
+            同じ設定でやり直す
+          </Button>
+        </div>
+        {rerun.error && (
+          <ErrorBox error={rerun.error}>
+            {isCopyRefused(rerun.error) && (
+              <p className="mt-1">
+                今の定義で起動し直す場合は、{job.run && job.run_id ? '「実験を開く」から' : ''}
+                実験の詳細を開き、「この設定で再実行」で開き直してください。
+              </p>
+            )}
+          </ErrorBox>
+        )}
+        {/* 原因が分かれば畳み, 分からなければ開いて見せる */}
+        <details open={unknown && !loading} className="rounded-lg border border-line">
+          <summary className="cursor-pointer px-3 py-2 text-xs text-ink-2">
+            エラーの文 (標準出力の最後の {FAILURE_LINES} 行)
+          </summary>
+          <div className="space-y-2 border-t border-line p-3">
+            {error && <p className="text-xs text-critical-text">{error}</p>}
+            <pre
+              aria-label="標準出力の最後の行"
+              className="overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
+            >
+              {loading
+                ? '読み込み中'
+                : outputError
+                  ? '標準出力を読めませんでした。下の「詳しく」でもう一度読み込めます。'
+                  : tail || '(出力はありません)'}
+            </pre>
+            <p className="text-xs text-ink-3">全体は下の「詳しく」で読めます。</p>
+          </div>
+        </details>
+      </div>
+    </Card>
+  )
+}
