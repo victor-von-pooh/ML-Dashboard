@@ -139,6 +139,52 @@ export function MetricCharts({
     )
   }
 
+  // 学習率 (lr と名前付きの lr_<名前>) のグラフは畳んだ所に置く
+  const isLr = (name: string) => name === 'lr' || name.startsWith('lr_')
+  const mainCharts = charts.filter(({ group }) => !isLr(group.name))
+  const lrCharts = charts.filter(({ group }) => isLr(group.name))
+  const renderChart = ({ group, series, sparse, direction }: (typeof charts)[number]) => (
+    <Card
+      key={group.name}
+      landmark={false}
+      title={<MetricTitle name={group.name} />}
+      actions={
+        direction || (best && group.keys.includes(best.monitor)) ? (
+          <>
+            {direction && <DirectionBadge value={direction} />}
+            {best && group.keys.includes(best.monitor) && (
+              <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-text">
+                監視する指標
+              </span>
+            )}
+          </>
+        ) : undefined
+      }
+    >
+      <LineChart
+        series={series}
+        markers={markers}
+        logScale={logScale}
+        xLabel={axis}
+        integerX={integerX}
+        xMin={xMin}
+        label={
+          !byEpoch
+            ? `${group.name} の ${axis} に対する推移`
+            : steps(group.name).length > 0
+              ? `${group.name} のエポックごとの推移と、更新ごとの推移`
+              : `${group.name} のエポックごとの推移`
+        }
+      />
+      {sparse.length > 0 && (
+        <p className="mt-2 text-[11px] text-ink-3">
+          {sparse.join('、')} は記録のあるエポック (検証したエポックなど) を点で示し、
+          間を線でつないでいます
+        </p>
+      )}
+    </Card>
+  )
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-end gap-4">
@@ -173,49 +219,16 @@ export function MetricCharts({
           更新ごとの学習率は横軸がエポックのときだけ重ねます
         </p>
       )}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-        {charts.map(({ group, series, sparse, direction }) => (
-          <Card
-            key={group.name}
-            landmark={false}
-            title={<MetricTitle name={group.name} />}
-            actions={
-              direction || (best && group.keys.includes(best.monitor)) ? (
-                <>
-                  {direction && <DirectionBadge value={direction} />}
-                  {best && group.keys.includes(best.monitor) && (
-                    <span className="rounded-full bg-accent-soft px-2 py-0.5 text-[11px] font-medium text-accent-text">
-                      監視する指標
-                    </span>
-                  )}
-                </>
-              ) : undefined
-            }
-          >
-            <LineChart
-              series={series}
-              markers={markers}
-              logScale={logScale}
-              xLabel={axis}
-              integerX={integerX}
-              xMin={xMin}
-              label={
-                !byEpoch
-                  ? `${group.name} の ${axis} に対する推移`
-                  : steps(group.name).length > 0
-                    ? `${group.name} のエポックごとの推移と、更新ごとの推移`
-                    : `${group.name} のエポックごとの推移`
-              }
-            />
-            {sparse.length > 0 && (
-              <p className="mt-2 text-[11px] text-ink-3">
-                {sparse.join('、')} は記録のあるエポック (検証したエポックなど) を点で示し、
-                間を線でつないでいます
-              </p>
-            )}
-          </Card>
-        ))}
-      </div>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">{mainCharts.map(renderChart)}</div>
+      {/* 学習率は学習の中の設定なので, 慣れた人だけが開けばよい */}
+      {lrCharts.length > 0 && (
+        <details>
+          <summary className="cursor-pointer text-[13px] text-ink-3">学習率の推移</summary>
+          <div className="mt-3 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {lrCharts.map(renderChart)}
+          </div>
+        </details>
+      )}
     </div>
   )
 }

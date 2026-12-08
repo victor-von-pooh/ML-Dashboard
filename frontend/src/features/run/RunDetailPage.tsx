@@ -227,6 +227,21 @@ export function RunDetailPage() {
   const others = Object.entries(data.final_metrics).filter(
     ([key]) => (key.startsWith('valid/') || key.startsWith('train_eval/')) && key !== monitor,
   )
+  // 結果を問題の言葉で書いたもの (実験にコピーした問題の設定から. 無い実験は実験の名前と
+  // 指標の値で出す)
+  const brief = results.data?.brief ?? null
+  // 保存した重みがどのエポックか (要点が問題の言葉のときは, 学習の細部に置く)
+  const weightsHint =
+    data.final_weights && data.final_weights !== 'partial'
+      ? FINAL_WEIGHTS[data.final_weights]
+      : undefined
+  const bestStat = (
+    <Stat
+      label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
+      value={formatMetric(data.best?.value)}
+      hint={data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : undefined}
+    />
+  )
 
   return (
     <>
@@ -234,7 +249,7 @@ export function RunDetailPage() {
         breadcrumb={breadcrumb}
         title={
           <span className="flex items-center gap-3">
-            {data.name}
+            {brief?.title ?? data.name}
             <StatusBadge status={data.status} />
           </span>
         }
@@ -264,6 +279,14 @@ export function RunDetailPage() {
       )}
       {/* いつの, どの実験か (見出しの 1 行の説明の代わりに, 小さく添える) */}
       <p className="-mt-3 mb-4 text-[13px] text-ink-3 tabular-nums">
+        {brief?.problem && (
+          <>
+            問題: {brief.problem}
+            {brief.part && <> (段: {brief.part})</>}
+            {' · '}
+          </>
+        )}
+        {brief?.title && <>実験: {data.name} · </>}
         {formatDateTime(data.started_at)} · {data.id}
         {data.model && (
           <>
@@ -334,12 +357,15 @@ export function RunDetailPage() {
       )}
 
       <Card title="要点" className="mb-6">
+        {brief && brief.lines.length > 0 && (
+          <div className="mb-4 space-y-1 text-sm text-ink">
+            {brief.lines.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </div>
+        )}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-6">
-          <Stat
-            label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
-            value={formatMetric(data.best?.value)}
-            hint={data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : undefined}
-          />
+          {!brief?.title && bestStat}
           <Stat
             label="エポック"
             value={
@@ -357,33 +383,39 @@ export function RunDetailPage() {
           <Stat
             label={running ? '経過' : '学習時間'}
             value={formatDuration(running ? data.progress?.elapsed_sec : data.duration_sec)}
-            hint={
-              data.final_weights && data.final_weights !== 'partial'
-                ? FINAL_WEIGHTS[data.final_weights]
-                : undefined
-            }
-          />
-          <Stat
-            label="パラメータ数"
-            value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
-          />
-          <Stat
-            label="デバイス"
-            value={data.device ?? '-'}
-            hint={data.seed != null ? `seed ${data.seed}` : undefined}
-          />
-          <Stat
-            label={
-              monitor
-                ? `${running ? '最新' : '最終'} ${monitor}`
-                : running
-                  ? '最新エポック'
-                  : '最終エポック'
-            }
-            value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
-            hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
+            hint={brief?.title ? undefined : weightsHint}
           />
         </dl>
+        {/* 学習の中の値 (指標の名前, パラメータ数, デバイス, 乱数シード) は, 慣れた人だけが開けばよい */}
+        <details className="mt-4">
+          <summary className="cursor-pointer text-[13px] text-ink-3">
+            学習の細部 (指標の値、パラメータ数、デバイス、乱数シード)
+          </summary>
+          <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-4 md:grid-cols-3 xl:grid-cols-4">
+            {brief?.title && bestStat}
+            <Stat
+              label="パラメータ数"
+              value={data.parameter_count != null ? data.parameter_count.toLocaleString() : '-'}
+              hint={brief?.title ? weightsHint : undefined}
+            />
+            <Stat
+              label="デバイス"
+              value={data.device ?? '-'}
+              hint={data.seed != null ? `seed ${data.seed}` : undefined}
+            />
+            <Stat
+              label={
+                monitor
+                  ? `${running ? '最新' : '最終'} ${monitor}`
+                  : running
+                    ? '最新エポック'
+                    : '最終エポック'
+              }
+              value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
+              hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
+            />
+          </dl>
+        </details>
       </Card>
 
       {results.data?.task && (
@@ -570,10 +602,14 @@ function NextStageNote({
   const { onStageChange, nextStage: next } = stage
   // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
   const target = onStageChange !== undefined && next ? next : null
-  const usage =
+  const usage = hasBundle
+    ? '推論の段階の「実験の一覧から登録」で、この実験を選びます。'
+    : '推論の段階の「学習の結果から作る」で、この実験のフォルダを選びます。'
+  // 選ぶもの (重みとコピーしたモデルの定義) とプロジェクトの config への影響は, 慣れた人のために畳む
+  const detail =
     (hasBundle
-      ? 'この実験は推論パッケージ (inference/) があるので、推論の段階の「実験の一覧から登録」で登録できます。'
-      : '推論の段階の「学習の結果から作る」で、この実験のフォルダ (重み) と、コピーしたモデルの定義 (model_spec.yaml) を選びます。') +
+      ? '推論パッケージ (inference/) を学習のスクリプトが書き出しています。'
+      : 'フォルダの重みと、コピーしたモデルの定義 (model_spec.yaml) を使います。') +
     (hasModel ? 'プロジェクトの default の config の model.spec は変わりません。' : '')
   return (
     <details className="mb-4 text-xs text-ink-3" open={target !== null}>
@@ -593,6 +629,10 @@ function NextStageNote({
           <CopyButton text={path} label="実験のフォルダの場所" />
         </p>
       )}
+      <details className="mt-1">
+        <summary className="cursor-pointer">詳しく</summary>
+        <p className="mt-1">{detail}</p>
+      </details>
     </details>
   )
 }

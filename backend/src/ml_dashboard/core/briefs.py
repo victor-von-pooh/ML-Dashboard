@@ -1,0 +1,572 @@
+"""
+実験の結果を, 問題の言葉 (問題の名前, 予測すること, 行動の言い方) で書く
+
+学習のスクリプトが実験のディレクトリにコピーした問題の設定 (problem.yaml.
+段に分けた問題は 1 つの段だけのもの) を読み, 判定の比べる相手の名前と,
+見出しと要点の文を作る. 行動の言い方と答え合わせの文は推論の段階
+(ML-Provide の terms.py と briefs.py) とそろえる
+"""
+
+import logging
+import math
+from pathlib import Path
+from typing import Any, Optional
+
+from ml_quest.problem import active_value, load_problem
+from ml_quest.verdict import SPLIT_LABELS
+
+from ml_dashboard.core.models import Evaluation, RunBrief
+
+LOGGER = logging.getLogger(__name__)
+
+# 実験のディレクトリの問題の設定のコピー (ML-Quest の make_project が
+# プロジェクトに置き, 学習のスクリプトが実験にコピーする)
+PROBLEM_FILE = "problem.yaml"
+
+# 読む問題の設定の大きさの上限 (問いの答えだけなので小さい)
+MAX_PROBLEM_BYTES = 1024 * 1024
+
+# 五段活用の語尾から「ない」の前の仮名 (ML-Provide の terms.py と同じ.
+# 「る」は一段か五段か決められないので含めない)
+GODAN = {
+    "う": "わ", "く": "か", "ぐ": "が", "す": "さ", "つ": "た",
+    "ぬ": "な", "ぶ": "ば", "む": "ま",
+}
+
+# 行動の言い方の頭に書く助詞 (「に傘を持っていく」の「に」)
+PARTICLES = "にをへでと"
+
+# 丁寧の形は否定にしない
+POLITE = ("ます", "です")
+
+# 何期先かの言い方 (データの行の間隔の秒数から)
+LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
+
+# 見逃しと空振りの表と, 列ごとのずれの表の名前の頭 (ML-Quest の雛形が
+# evaluations/<頭><分割>.json に書く)
+OUTCOMES_PREFIX = "outcomes_"
+TARGET_ERRORS_PREFIX = "target_errors_"
+
+
+def verb_of(action: str) -> str:
+    """
+    行動の言い方から, 頭の助詞を除いた動詞の部分を返す関数
+
+    Parameters
+    ----------
+    action: str
+        行動の言い方 (助詞から書く. 例: に傘を持っていく)
+
+    Returns
+    ----------
+    verb: str
+        助詞を除いた部分 (例: 傘を持っていく). 除くと 1 文字しか残らない
+        言い方はそのまま
+    """
+    text = action.strip()
+    verb = text[1:] if text[:1] in PARTICLES and len(text) > 2 else text
+
+    return verb
+
+
+def is_sahen_base(char: str) -> bool:
+    """
+    「する」の前の 1 文字が, 漢字かカタカナ (サ変) かを返す関数
+
+    Parameters
+    ----------
+    char: str
+        1 文字
+
+    Returns
+    ----------
+    found: bool
+        漢字かカタカナ (長音の「ー」を含む) なら True
+    """
+    code = ord(char)
+    found = (
+        0x4E00 <= code <= 0x9FFF or char == "々" or 0x30A0 <= code <= 0x30FF
+    )
+
+    return found
+
+
+def negate(action: str) -> Optional[str]:
+    """
+    行動の言い方 (動詞の終止形) を, 行動しない言い方にする関数
+
+    ML-Provide の terms.py の negate と同じ決まり. 確実に作れるときだけ返す
+
+    Parameters
+    ----------
+    action: str
+        行動の言い方 (例: 傘を持っていく)
+
+    Returns
+    ----------
+    negative: Optional[str]
+        行動しない言い方 (例: 傘を持っていかない). 作れなければ None
+    """
+    text = action.strip()
+    negative: Optional[str] = None
+    if text.endswith(POLITE) or len(text) < 2:
+        negative = None
+    elif text.endswith("する"):
+        if len(text) > 2 and is_sahen_base(text[-3]):
+            negative = text[:-2] + "しない"
+    elif text.endswith("来る"):
+        negative = text[:-2] + "来ない"
+    elif text.endswith(("てくる", "でくる")):
+        negative = text[:-2] + "こない"
+    elif text[-1] in GODAN:
+        negative = text[:-1] + GODAN[text[-1]] + "ない"
+
+    return negative
+
+
+def clean_text(value: Any) -> Optional[str]:
+    """
+    空でない文字だけを, 前後の空白を除いて返す関数
+
+    Parameters
+    ----------
+    value: Any
+        値
+
+    Returns
+    ----------
+    text: Optional[str]
+        文字 (文字でないか空なら None)
+    """
+    text = value.strip() if isinstance(value, str) else None
+
+    return text or None
+
+
+def finite(value: Any) -> Optional[float]:
+    """
+    有限の数だけを float で返す関数 (真偽値は除く)
+
+    Parameters
+    ----------
+    value: Any
+        値
+
+    Returns
+    ----------
+    number: Optional[float]
+        有限の数 (他は None)
+    """
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return None
+    number = float(value)
+
+    return number if math.isfinite(number) else None
+
+
+def read_run_problem(run_dir: Path) -> Optional[dict[str, Any]]:
+    """
+    実験のディレクトリの問題の設定のコピーを読む関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    problem: Optional[dict[str, Any]]
+        問題の設定 (無い, リンク, 大きすぎる, 読めない, 新しいバージョン
+        なら None. 問題の言葉は補助の情報なので, 画面を止めない)
+    """
+    path = run_dir / PROBLEM_FILE
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        if path.stat().st_size > MAX_PROBLEM_BYTES:
+            return None
+        problem = load_problem(path)
+    except Exception:
+        LOGGER.info("実験の問題の設定を読めません: %s", path, exc_info=True)
+        return None
+
+    return problem if isinstance(problem, dict) else None
+
+
+def part_of(problem: dict[str, Any]) -> dict[str, Any]:
+    """
+    コピーした問題の設定の, 機械学習の段 (1 つだけ) を返す関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        問題の設定 (段が 1 つのコピー)
+
+    Returns
+    ----------
+    part: dict[str, Any]
+        段の答え (無いか形が違えば空)
+    """
+    ml = problem.get("ml")
+    parts = ml.get("parts") if isinstance(ml, dict) else None
+    part = parts[0] if isinstance(parts, list) and len(parts) == 1 else None
+
+    return part if isinstance(part, dict) else {}
+
+
+def later_text(problem: dict[str, Any]) -> Optional[str]:
+    """
+    答えが何期先かを, データの行の間隔の言葉で書く関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        問題の設定
+
+    Returns
+    ----------
+    text: Optional[str]
+        「3 日後」のような文 (日, 時間, 週の間隔でなければ「3 期先」.
+        何期先かが無ければ None)
+    """
+    horizon = active_value(problem, "ml.horizon")
+    if isinstance(horizon, bool) or not isinstance(horizon, int):
+        return None
+    interval = finite(active_value(problem, "data.interval_seconds"))
+    word = LATER_WORDS.get(int(interval)) if interval else None
+    text = f"{horizon} {word}" if word else f"{horizon} 期先"
+
+    return text
+
+
+def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
+    """
+    問題の設定から, 結果の文に使う言葉を集める関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        問題の設定 (実験にコピーしたもの)
+
+    Returns
+    ----------
+    words: dict[str, Any]
+        name (問題の名前), part (元の段の名前), what (予測すること), role,
+        task, positive (陽性のクラス), verb (行動の言い方. 助詞を除く),
+        negative (verb の否定. 作れなければ None), unit (数え方), later
+        (「3 日後」), miss_cost と false_alarm_cost (振り分けの損). 無い
+        ものは None
+    """
+    part = part_of(problem)
+    terms = {
+        key: clean_text(active_value(problem, f"action.terms.{key}"))
+        for key in ("action", "unit")
+    }
+    action = terms["action"]
+    if action and len(action) == 1 and action in PARTICLES:
+        action = None
+    verb = verb_of(action) if action else None
+    decision = active_value(problem, "action.decision")
+    decision = decision if isinstance(decision, dict) else {}
+    positive = active_value(problem, "ml.positive")
+    words = {
+        "name": clean_text(problem.get("name")),
+        "part": clean_text(problem.get("origin_part")),
+        "what": clean_text(part.get("what")),
+        "role": clean_text(part.get("role")),
+        "task": clean_text(active_value(problem, "ml.task")),
+        "positive": None if positive is None or isinstance(positive, bool)
+        else clean_text(str(positive)),
+        "verb": verb,
+        "negative": negate(verb) if verb else None,
+        "unit": terms["unit"],
+        "later": later_text(problem),
+        "miss_cost": finite(decision.get("miss_cost")),
+        "false_alarm_cost": finite(decision.get("false_alarm_cost")),
+    }
+
+    return words
+
+
+def answer_name(answer: Any, words: dict[str, Any]) -> Optional[str]:
+    """
+    いつも同じ答えを返す相手を, 行動の言葉の名前にする関数
+
+    Parameters
+    ----------
+    answer: Any
+        評価の trivial_answer (いつも返す答え)
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    name: Optional[str]
+        「いつも傘を持っていかない場合」のような名前 (陽性のクラスか行動の
+        言い方が無い, 答えが文字か整数でない場合は None)
+    """
+    positive, verb = words["positive"], words["verb"]
+    if positive is None or verb is None:
+        return None
+    if isinstance(answer, bool) or not isinstance(answer, (str, int)):
+        return None
+    if str(answer).strip() == positive:
+        return f"いつも{verb}場合"
+    negative = words["negative"]
+
+    return f"いつも{negative}場合" if negative else None
+
+
+def named_evaluations(
+    evaluations: list[Evaluation], words: Optional[dict[str, Any]]
+) -> list[Evaluation]:
+    """
+    判定の表の, いつも同じ答えを返す相手に, 行動の言葉の名前を付ける関数
+
+    判定の文 (ML-Quest の verdict) が「いつも「0」と答える」のように列の値
+    で書かないため. 名前を書いた相手と, 2 クラスの陽性が分からない問題は
+    そのまま
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+    words: Optional[dict[str, Any]]
+        problem_words の言葉 (問題が無ければ None)
+
+    Returns
+    ----------
+    evaluations: list[Evaluation]
+        trivial_<分割> の行に trivial_name を足した評価の並び
+    """
+    if not words or words["task"] != "classification":
+        return evaluations
+    named = []
+    for evaluation in evaluations:
+        if not evaluation.name.startswith("trivial_"):
+            named.append(evaluation)
+            continue
+        rows = []
+        for row in evaluation.rows:
+            name = None if row.get("trivial_name") else answer_name(
+                row.get("trivial_answer"), words
+            )
+            rows.append({**row, "trivial_name": name} if name else row)
+        named.append(evaluation.model_copy(update={"rows": rows}))
+
+    return named
+
+
+def pick(evaluations: list[Evaluation], prefix: str) -> Optional[Evaluation]:
+    """
+    名前の頭の合う表を, テスト用を先に選ぶ関数
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+    prefix: str
+        名前の頭 (outcomes_ など)
+
+    Returns
+    ----------
+    evaluation: Optional[Evaluation]
+        <頭>test か <頭>valid の, 分割の合う表 (無ければ None)
+    """
+    by_name = {evaluation.name: evaluation for evaluation in evaluations}
+    for split in ("test", "valid"):
+        found = by_name.get(prefix + split)
+        if (
+            found is not None and found.split == split
+            and found.kind == "table" and found.rows
+        ):
+            return found
+
+    return None
+
+
+def count_of(row: dict[str, Any], key: str) -> Optional[int]:
+    """
+    行の値を 0 以上の整数で返す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        評価の 1 行
+    key: str
+        列の名前
+
+    Returns
+    ----------
+    count: Optional[int]
+        0 以上の整数 (他は None)
+    """
+    value = finite(row.get(key))
+    if value is None or value < 0 or value != int(value):
+        return None
+
+    return int(value)
+
+
+def number_text(value: float) -> str:
+    """
+    損やずれの値を短く書く関数
+
+    Parameters
+    ----------
+    value: float
+        値
+
+    Returns
+    ----------
+    text: str
+        整数は 3 桁ごとに区切り, 他は小数 2 桁 (1,000 以上は整数)
+    """
+    if value == int(value) or abs(value) >= 1000:
+        return f"{value:,.0f}"
+
+    return f"{value:.2f}"
+
+
+def outcome_lines(
+    evaluation: Optional[Evaluation], words: dict[str, Any]
+) -> list[str]:
+    """
+    分類の当たり, 見逃し, 空振りの数と, 振り分けの損の文を返す関数
+
+    言い方は推論の段階の答え合わせ (ML-Provide の briefs.py) とそろえる
+
+    Parameters
+    ----------
+    evaluation: Optional[Evaluation]
+        outcomes_<分割> の表 (無ければ None)
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    lines: list[str]
+        要点の文 (表が無ければ, 記録していないことの 1 文)
+    """
+    if evaluation is None:
+        return ["この実験の学習では、見逃しと空振りの数を記録していません。"]
+    row = evaluation.rows[0]
+    found = [
+        count_of(row, key)
+        for key in ("rows", "hit", "miss", "false_alarm", "pass")
+    ]
+    counts = [value for value in found if value is not None]
+    if len(counts) != len(found):
+        return []
+    rows, hit, miss, false_alarm, passed = counts
+    unit = words["unit"] or "行"
+    split = SPLIT_LABELS.get(evaluation.split or "", "")
+    lines = [
+        f"{split}の {rows:,} {unit}のうち、当たり {hit + passed:,} {unit}、"
+        f"見逃し {miss:,} {unit}、空振り {false_alarm:,} {unit}。"
+    ]
+    verb, negative = words["verb"], words["negative"]
+    if verb and negative:
+        lines.append(
+            f"見逃しは、{verb}必要がある{unit}に「{negative}」と答えた数。"
+            f"空振りは、必要が無い{unit}に「{verb}」と答えた数。"
+        )
+    miss_cost, alarm_cost = words["miss_cost"], words["false_alarm_cost"]
+    if verb and negative and miss_cost is not None and alarm_cost is not None:
+        actual = miss * miss_cost + false_alarm * alarm_cost
+        always = (false_alarm + passed) * alarm_cost
+        never = (hit + miss) * miss_cost
+        lines.append(
+            f"見逃しと空振りの損は {number_text(actual)}。"
+            f"いつも{verb}場合は {number_text(always)}、"
+            f"いつも{negative}場合は {number_text(never)}。"
+        )
+
+    return lines
+
+
+def error_lines(
+    evaluation: Optional[Evaluation], words: dict[str, Any]
+) -> list[str]:
+    """
+    回帰と予測の, 正解の列ごとのずれの文を返す関数
+
+    Parameters
+    ----------
+    evaluation: Optional[Evaluation]
+        target_errors_<分割> の表 (無ければ None)
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    lines: list[str]
+        要点の文 (表が無ければ, 記録していないことの 1 文)
+    """
+    if evaluation is None:
+        return ["この実験の学習では、正解の列ごとのずれを記録していません。"]
+    later = f"{words['later']}の " if words["later"] else ""
+    split = SPLIT_LABELS.get(evaluation.split or "", "")
+    lines = []
+    for row in evaluation.rows:
+        column = clean_text(row.get("column"))
+        mae = finite(row.get("mae"))
+        if column is None or mae is None:
+            continue
+        trivial = finite(row.get("trivial_mae"))
+        rival = (
+            f" (いつも学習用の平均を答えると {number_text(trivial)})"
+            if trivial is not None else ""
+        )
+        lines.append(
+            f"{later}{column} は、平均 {number_text(mae)} ずれる{rival}。"
+        )
+    if not lines:
+        return []
+    lines.append(
+        f"ずれは{split}の行で数えた平均で、データの列の値と同じ単位です。"
+    )
+    if len(lines) > 2:
+        lines.append(
+            "学習曲線の mae は、これらの列のずれをまとめた平均です。"
+        )
+
+    return lines
+
+
+def run_brief(
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
+) -> Optional[RunBrief]:
+    """
+    実験の見出しと要点の文を, 問題の言葉で作る関数
+
+    Parameters
+    ----------
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    brief: Optional[RunBrief]
+        見出し, 問題の名前, 段の名前, 要点の文 (問題が無ければ None)
+    """
+    if problem is None:
+        return None
+    words = problem_words(problem)
+    what = words["what"]
+    title = (
+        f"{what}を予測する" if what and words["role"] == "predict" else what
+    )
+    lines: list[str] = []
+    task = words["task"]
+    if task == "classification" and words["positive"] is not None:
+        lines = outcome_lines(pick(evaluations, OUTCOMES_PREFIX), words)
+    elif task in ("regression", "forecasting"):
+        lines = error_lines(pick(evaluations, TARGET_ERRORS_PREFIX), words)
+    brief = RunBrief(
+        title=title, problem=words["name"], part=words["part"], lines=lines
+    )
+
+    return brief

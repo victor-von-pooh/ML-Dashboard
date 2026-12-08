@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { JobInfo, ProjectDetail, RunDetail, Verdict } from '../../api/client'
+import type { JobInfo, ProjectDetail, RunBrief, RunDetail, Verdict } from '../../api/client'
 import { StageApp, type StageAppProps } from '../../StageApp'
 
 const RUN_ID = 'demo/2026-11-28/10-00-00'
@@ -94,6 +94,8 @@ interface ApiState {
   runGate: Promise<void> | null
   /** 結果の良し悪しの判定 (省くと返さない) */
   verdict?: Verdict
+  /** 結果を問題の言葉で書いたもの (省くと返さない) */
+  brief?: RunBrief
 }
 
 /** API の頭 base の下に, state に合わせて答える fetch */
@@ -123,6 +125,7 @@ function stubApi(base: string, state: ApiState) {
           policy_outcomes: [],
           notices: [],
           verdict: state.verdict ?? null,
+          brief: state.brief ?? null,
         })
       if (path === `${run}/relaunch`) return Response.json({ reason: null })
     }
@@ -395,6 +398,35 @@ describe('実験の詳細の次の段階への案内', () => {
       })
       expect(screen.getByText('この実験は判定に使う数を記録していません')).toBeInTheDocument()
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+    })
+  })
+
+  describe('問題の言葉の見出しと要点', () => {
+    it('見出しを予測することにし, 要点の文を出し, 学習の中の値は畳む', async () => {
+      stubApi('/api', {
+        jobs: [],
+        bundle: true,
+        runGate: null,
+        brief: {
+          title: 'その日に傘が要るかを予測する',
+          problem: '3 日後に折り畳み傘を持っていくか',
+          part: '傘',
+          lines: ['テスト用の 548 日のうち、当たり 500 日、見逃し 46 日、空振り 2 日。'],
+        },
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`)
+      expect(
+        await screen.findByRole('heading', { name: /その日に傘が要るかを予測する/ }, SLOW),
+      ).toBeInTheDocument()
+      expect(screen.getByText(/問題: 3 日後に折り畳み傘を持っていくか/)).toBeInTheDocument()
+      expect(screen.getByText(/実験: demo/)).toBeInTheDocument()
+      expect(screen.getByText(/見逃し 46 日/)).toBeInTheDocument()
+      // デバイスと乱数シードは閉じた「学習の細部」の中
+      const details = screen.getByText(/学習の細部/).closest('details')!
+      expect(details).not.toHaveAttribute('open')
+      expect(details).toContainElement(screen.getByText('デバイス'))
+      // 推論の段階の案内に内部の場所を出さない (詳しくの中だけ)
+      expect(screen.getByText(/「実験の一覧から登録」で、この実験を選びます。/)).toBeInTheDocument()
     })
   })
 })
