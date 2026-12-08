@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { quoteParts, remainingParts, remainingSentences } from './parts'
 
-const part = (name: string, state: string, selectable = true) =>
-  ({ name, state, summary: '', selectable }) as never
+const part = (name: string, state: string, selectable = true, summary = '') =>
+  ({ name, state, summary, selectable }) as never
 
 describe('remainingParts', () => {
   it('済んだ段を除き, 状態ごとに分けて, 学習中でない最初の段を選ぶ', () => {
@@ -23,6 +23,7 @@ describe('remainingParts', () => {
       none: ['4 段目'],
       stale: ['傘'],
       blocked: ['7 段目'],
+      reasons: {},
       running: ['2 段目'],
       unnamed: [],
       first: { name: '傘', state: 'stale' },
@@ -73,6 +74,42 @@ describe('remainingParts', () => {
     expect(remaining.first).toBeNull()
     expect(remainingSentences(remaining)).toEqual([
       '「2 番目の段」には名前が無いので選べません。問題の設定の段階で名前を付けてください。',
+      '全ての段の学習が済むと、推論の段階へ進めます。',
+    ])
+  })
+
+  it('学習を始められない段は, サーバーの理由を続けて書く', () => {
+    const remaining = remainingParts({
+      current: '1 段目',
+      parts: [
+        part('1 段目', 'done'),
+        part(
+          '傘',
+          'blocked',
+          true,
+          'データセットがありません (データの分析の段階で書き出してください)。',
+        ),
+        part('3 段目', 'blocked', true, 'モデルの定義がありません'),
+        part('4 段目', 'blocked'),
+      ],
+    })
+    expect(remainingSentences(remaining)).toEqual([
+      '「傘」の段は、まだ学習を始められません。データセットがありません (データの分析の段階で書き出してください)。',
+      '「3 段目」の段は、まだ学習を始められません。モデルの定義がありません。',
+      '「4 段目」の段は、まだ学習を始められません。',
+      'まず上部のバーにある「段」の欄で「傘」を選び、上の理由のとおりに直してから、学習してください。',
+      '全ての段の学習が済むと、推論の段階へ進めます。',
+    ])
+  })
+
+  it('同じ名前の段は 1 回だけ書き, 理由の無い段は足りないものを用意する案内にする', () => {
+    const remaining = remainingParts({
+      current: '1 段目',
+      parts: [part('1 段目', 'done'), part('傘', 'blocked'), part('傘', 'blocked')],
+    })
+    expect(remainingSentences(remaining)).toEqual([
+      '「傘」の段は、まだ学習を始められません。',
+      'まず上部のバーにある「段」の欄で「傘」を選び、その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
   })
