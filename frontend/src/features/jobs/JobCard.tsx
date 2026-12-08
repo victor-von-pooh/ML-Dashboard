@@ -204,7 +204,8 @@ export function JobCard({
               実験を開く
             </Link>
           )}
-          {!running && (
+          {/* ジョブの詳細で失敗したときは, 「失敗の理由」の直し方の隣に出す */}
+          {!running && !(detail && status === 'failed') && (
             <Button
               icon={RotateCcw}
               disabled={rerun.isPending}

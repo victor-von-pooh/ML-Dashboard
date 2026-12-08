@@ -1,6 +1,7 @@
 import { Loader2 } from 'lucide-react'
 
 import { ErrorBox } from '../../components/ui'
+import { failureCause } from '../../lib/failure'
 import { JobLog } from '../projects/ReadinessCard'
 import type { EnvironmentFirstState } from './useEnvironmentFirst'
 
@@ -8,6 +9,16 @@ import type { EnvironmentFirstState } from './useEnvironmentFirst'
 export function EnvironmentPanel({ state }: { state: EnvironmentFirstState }) {
   const { needed, switchOnly, ours, launches, pending, job, failure } = state
   const running = job?.status === 'running' || pending || (ours && job?.status !== 'succeeded')
+  // 環境のジョブが失敗したときの原因 (ネットワークなど. 決められなければ今の文のまま)
+  const cause =
+    failure !== null && (job?.status === 'failed' || job?.status === 'interrupted')
+      ? failureCause({
+          error: null,
+          output: job.output,
+          returnCode: job.return_code,
+          environment: true,
+        })
+      : null
   if (!running && failure === null) {
     if (!needed) return null
     return switchOnly ? (
@@ -35,9 +46,11 @@ export function EnvironmentPanel({ state }: { state: EnvironmentFirstState }) {
         </p>
       )}
       {failure !== null && (
-        <ErrorBox error={failure}>
+        <ErrorBox error={cause && cause.kind !== 'unknown' ? cause.title : failure}>
           <p className="mt-1 text-xs text-ink-2">
-            直してから、もう一度「学習を開始」を押すと環境を作り直します。
+            {cause && cause.kind !== 'unknown'
+              ? cause.fix
+              : '直してから、もう一度「学習を開始」を押すと環境を作り直します。'}
           </p>
         </ErrorBox>
       )}

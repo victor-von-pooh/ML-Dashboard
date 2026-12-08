@@ -1,14 +1,13 @@
-import { OctagonX, Play, Terminal } from 'lucide-react'
+import { Play, Terminal } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useParams } from 'react-router'
 
 import { useBatches, useJob, useJobOutput, useJobs } from '../../api/hooks'
-import { Card, EmptyState, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
+import { EmptyState, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { batchLabels } from '../../lib/batches'
-import { lastLines } from '../../lib/output'
 import { BatchCard } from './BatchCard'
+import { FailureCard } from './FailureCard'
 import { JobCard } from './JobCard'
-import { LossGuide } from '../run/LossGuide'
 
 /** この段階から起動した学習の一覧 */
 export function JobsPage() {
@@ -67,10 +66,7 @@ export function JobsPage() {
   )
 }
 
-// 失敗したときに「失敗の理由」に出す標準出力の末尾の行の数
-const FAILURE_LINES = 10
-
-/** 1 つのジョブの状態, 進捗, 失敗の理由. 標準出力は「詳しく」の中に置く */
+/** 1 つのジョブの状態, 進捗, 失敗の理由と直し方. 標準出力は「詳しく」の中に置く */
 export function JobDetailPage() {
   const { jobId = '' } = useParams()
   const job = useJob(jobId)
@@ -79,14 +75,8 @@ export function JobDetailPage() {
   const consoleRef = useRef<HTMLPreElement>(null)
   const following = useRef(true)
   const failed = job.data?.state === 'failed'
-  // 標準出力を入れた「詳しく」を開いているか. 失敗したら理由を探せるように開く
-  const [outputOpen, setOutputOpen] = useState(failed)
-  // 見ている間に失敗に変わったら開く (描画の中で前の状態と比べて合わせる)
-  const [wasFailed, setWasFailed] = useState(failed)
-  if (failed !== wasFailed) {
-    setWasFailed(failed)
-    if (failed) setOutputOpen(true)
-  }
+  // 標準出力を入れた「詳しく」を開いているか (失敗したときの末尾は「失敗の理由」に出すので閉じておく)
+  const [outputOpen, setOutputOpen] = useState(false)
 
   // 学習が終わったら, 最後の出力を読むためにもう一度読み直す
   const wasRunning = useRef(false)
@@ -121,30 +111,11 @@ export function JobDetailPage() {
         <div className="space-y-4">
           <JobCard job={job.data} detail />
           {failed && (
-            <Card
-              title={
-                <span className="flex items-center gap-2 text-critical-text">
-                  <OctagonX className="size-4" aria-hidden />
-                  失敗の理由
-                </span>
-              }
-            >
-              <div className="space-y-2 text-sm">
-                {job.data.run?.error && <p className="text-critical-text">{job.data.run.error}</p>}
-                <LossGuide error={job.data.run?.error} />
-                <p className="text-xs text-ink-3">
-                  標準出力の最後の {FAILURE_LINES} 行です。全体は下の「詳しく」で読めます。
-                </p>
-                <pre
-                  aria-label="標準出力の最後の行"
-                  className="overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
-                >
-                  {output.isPending
-                    ? '読み込み中'
-                    : lastLines(output.data?.text ?? '', FAILURE_LINES) || '(出力はありません)'}
-                </pre>
-              </div>
-            </Card>
+            <FailureCard
+              job={job.data}
+              output={output.data?.text ?? ''}
+              loading={output.isPending}
+            />
           )}
           <details
             open={outputOpen}
