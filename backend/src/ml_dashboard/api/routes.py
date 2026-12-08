@@ -1,4 +1,5 @@
 import logging
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
 
@@ -28,7 +29,7 @@ from ml_dashboard.core.models import (
     StageProgress,
     TargetPolicy,
 )
-from ml_dashboard.core.parts import CURRENT_PART, part_names
+from ml_dashboard.core.parts import CURRENT_PART, PartError, part_names, scoped
 from ml_dashboard.core.policy_estimate import (
     PolicyEstimateError,
     estimate_trajectory,
@@ -551,11 +552,43 @@ def stage_progress(request: Request, problem: str) -> StageProgress:
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
     found = read_problem_or_http(request, problem)
+    result = progress_or_http(
+        found, lambda place: place_jobs(request, place),
+        lambda place: registered_project(request, place)
+    )
+
+    return result
+
+
+def progress_or_http(
+    found: dict[str, Any], jobs_of: Callable[[Path], PlaceJobs],
+    project_of: Callable[[Path], Optional[Project]]
+) -> StageProgress:
+    """
+    段が 1 つの問題の設定から進みを決め, 調べられなければ HTTP のエラーに
+    する関数
+
+    Parameters
+    ----------
+    found: dict[str, Any]
+        段が 1 つの問題の設定
+    jobs_of: Callable[[Path], PlaceJobs]
+        学習のプロジェクトの場所から, そのジョブを返す関数
+    project_of: Callable[[Path], Optional[Project]]
+        学習のプロジェクトの場所から, 登録したプロジェクトを返す関数
+
+    Returns
+    ----------
+    progress: StageProgress
+        進み
+
+    Raises
+    ----------
+    HTTPException
+        壊れた問題と, 調べられない学習のプロジェクトは 422
+    """
     try:
-        result = progress_of(
-            found, lambda place: place_jobs(request, place),
-            lambda place: registered_project(request, place)
-        )
+        result = progress_of(found, jobs_of, project_of)
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
     except (OSError, RuntimeError) as error:
@@ -602,6 +635,21 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
     """
     whole = read_problem_or_http(request, problem, whole=True)
     names = part_names(whole)
+    # 問題の設定とジョブの一覧は 1 度だけ読み, 段の間で使い回す (段ごとに
+    # 読み直すと, 段の数に比例して遅くなるため)
+    jobs: dict[Path, PlaceJobs] = {}
+    projects: dict[Path, Optional[Project]] = {}
+
+    def jobs_of(place: Path) -> PlaceJobs:
+        if place not in jobs:
+            jobs[place] = place_jobs(request, place)
+        return jobs[place]
+
+    def project_of(place: Path) -> Optional[Project]:
+        if place not in projects:
+            projects[place] = registered_project(request, place)
+        return projects[place]
+
     current = CURRENT_PART.get()
     if current not in names:
         current = None
@@ -617,9 +665,12 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
                 "名前を付けてください)。", selectable=False
             ))
             continue
-        token = CURRENT_PART.set(name)
         try:
-            found = stage_progress(request, problem)
+            try:
+                stage = dict(scoped(whole, name))
+            except PartError as error:
+                raise HTTPException(422, str(error)) from error
+            found = progress_or_http(stage, jobs_of, project_of)
             parts.append(PartProgress(
                 name=name, state=found.state, summary=found.summary
             ))
@@ -631,8 +682,6 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
             parts.append(PartProgress(
                 name=name, state="blocked", summary=detail
             ))
-        finally:
-            CURRENT_PART.reset(token)
     progress = PartsProgress(current=current, parts=parts)
 
     return progress
