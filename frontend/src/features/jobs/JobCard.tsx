@@ -4,11 +4,19 @@ import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
 import { encodeRunId, isCopyRefused, type JobInfo, type Progress } from '../../api/client'
-import { useJobs, useRerunJob, useResults, useRun, useStopJob } from '../../api/hooks'
+import {
+  useJobs,
+  usePartsProgress,
+  useRerunJob,
+  useResults,
+  useRun,
+  useStopJob,
+} from '../../api/hooks'
 import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
+import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
@@ -84,16 +92,23 @@ export function ProgressBars({
 }
 
 /**
- * 完了したジョブの実験が次の段階 (推論) で使えるとき, その段階へ進むボタン. ML-Studio に載せたとき次の段階が
- * あるときだけ出す (選んだ問題のまま開く). 実験の詳細の案内と同じ条件で決める. 実験の判定が赤なら,
- * 実験の詳細と同じ判定のカード (直し方を見る, 承知の上で進む) を出し, 承知の上で進むまでボタンを出さない
+ * 完了したジョブの結果と次にすること
+ *
+ * 実験の詳細と同じ判定のカードを出し, 結果が良かったかを実験を開かずに読めるようにする. 次にする
+ * ことは, 段に分けた問題でまだ学習が済んでいない段があれば, その段を選んで学習する案内にする
+ * (推論の段階は全ての段の学習の結果を使うため). 無ければ, 実験が次の段階 (推論) で使えるなら,
+ * その段階へ進むボタンを出す (ML-Studio に載せていて, 次の段階がある場合だけ. 実験の詳細の案内と
+ * 同じ条件). 判定が赤なら, 承知の上で進むまで次にすることを出さない
  */
-function JobNextStage({ projectId, runId }: { projectId: string; runId: string }) {
-  const { onStageChange, nextStage: next } = useStage()
+function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) {
+  const { onStageChange, nextStage: next, project } = useStage()
   const mainVariant = useMainVariant()
   const run = useRun(projectId, runId)
-  // 結果の良し悪しの判定 (読む間はボタンを出さない. 読めなければ判定が無いものとして出す)
+  // 結果の良し悪しの判定 (読む間は何も出さない. 読めなければ判定が無いものとして出す)
   const results = useResults(projectId, runId)
+  // 段ごとの進捗 (ML-Studio で問題を選んでいるときだけ読む)
+  const staged = onStageChange !== undefined && project !== null
+  const parts = usePartsProgress(staged ? project : null)
   const [proceeded, setProceeded] = useState(false)
   // 同じ実験で別のジョブが動いているか終了処理で止まっていれば出さない (実験の詳細と同じ判定).
   // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
@@ -103,17 +118,35 @@ function JobNextStage({ projectId, runId }: { projectId: string; runId: string }
     : jobs.data
       ? jobPhaseOf(jobs.data, projectId, runId).phase
       : null
-  if (onStageChange === undefined || !next || !run.data) return null
-  if (!nextStage({ ...run.data, job: phase }).show) return null
-  if (results.isPending) return null
+  if (!run.data || results.isPending) return null
   const verdict = run.data.status === 'completed' ? (results.data?.verdict ?? null) : null
-  const red = verdict?.level === 'bad'
+  const held = verdict?.level === 'bad' && !proceeded
+  // 開いた後に段ごとの進捗を読み終えるまで, 次にすることを決めない (前に開いたときの古い進捗で
+  // 案内しないため. 読めなければ推論へ進ませない. 開いた後の読み直しでは消さない)
+  const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
+  const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
+  const showNext =
+    onStageChange !== undefined &&
+    !!next &&
+    partsReady &&
+    sentences.length === 0 &&
+    nextStage({ ...run.data, job: phase }).show
   return (
     <div className="mt-3">
-      {red && (
+      {verdict && (
         <VerdictCard verdict={verdict} proceeded={proceeded} onProceed={() => setProceeded(true)} />
       )}
-      {(!red || proceeded) && (
+      {!held && partsReady && sentences.length > 0 && (
+        <p role="status" className="text-sm text-ink">
+          次にすること: {sentences.join('')}
+        </p>
+      )}
+      {!held && staged && parts.isError && (
+        <p role="status" className="text-sm text-ink-2">
+          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
+        </p>
+      )}
+      {!held && showNext && next && (
         <Button variant={mainVariant} onClick={() => onStageChange(next)}>
           {STAGE_NAMES[next]}の段階へ
         </Button>
@@ -283,7 +316,7 @@ export function JobCard({
         </div>
       )}
       {detail && status === 'completed' && job.run_id && (
-        <JobNextStage projectId={job.project_id} runId={job.run_id} />
+        <JobOutcome projectId={job.project_id} runId={job.run_id} />
       )}
       {stop.error && (
         <div className="mt-3">

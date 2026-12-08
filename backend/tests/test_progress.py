@@ -2,6 +2,7 @@ import hashlib
 import os
 from pathlib import Path
 from typing import Any, Optional
+from urllib.parse import quote
 
 import ml_quest
 import pytest
@@ -1242,3 +1243,73 @@ def test_unreadable_place(
         assert NAME not in response.text
     finally:
         path.parent.chmod(0o755)
+
+
+def test_parts_progress(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    段ごとの進みが, 段の順に各段の進みと同じ状態を返し, 選んだ段を返す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+
+    Returns
+    ----------
+    None
+    """
+    url = URL + "/parts"
+
+    # 段が 1 つの問題は空
+    put_problem(pathfinder_home, project)
+    response = client.get(url, params={"problem": NAME})
+    assert response.status_code == 200, response.text
+    assert response.json() == {"current": None, "parts": []}
+
+    # 1 段目だけに学習のプロジェクトを記録した 2 段の問題
+    name = ml_quest.find_example("scratch", "predict", "forecasting")
+    problem = ml_quest.add_part(ml_quest.example_problem(name), "判定")
+    problem["ml"]["parts"][0]["project"] = {"path": str(project)}
+    ml_quest.save_problem(problem, pathfinder_home / "problems" / NAME)
+    response = client.get(
+        url, params={"problem": NAME},
+        headers={"x-ml-part": quote("判定")}
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["current"] == "判定"
+    assert [part["name"] for part in body["parts"]] == ["1 段目", "判定"]
+    for part in body["parts"]:
+        single = client.get(
+            URL, params={"problem": NAME, "part": part["name"]}
+        ).json()
+        assert part["state"] == single["state"]
+        assert part["summary"] == single["summary"]
+
+    # 問題に無い段を選んだときは, 選んだ段を返さない
+    response = client.get(
+        url, params={"problem": NAME},
+        headers={"x-ml-part": quote("無い段")}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["current"] is None
+
+    # 名前の無い段は, 学習を始められない段として載せる
+    problem["ml"]["parts"][1]["id"] = 3
+    path = pathfinder_home / "problems" / NAME / "problem.yaml"
+    path.write_text(yaml.safe_dump(problem, allow_unicode=True))
+    body = client.get(url, params={"problem": NAME}).json()
+    assert body["parts"][1]["name"] == "2 番目の段"
+    assert body["parts"][1]["state"] == "blocked"
+    assert body["parts"][1]["selectable"] is False
+
+    # 無い問題は 404
+    assert client.get(url, params={"problem": "ffffffffffff"}).status_code \
+        == 404

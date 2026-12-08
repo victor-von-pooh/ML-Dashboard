@@ -19,6 +19,7 @@ export const keys = {
   problemTrainings: ['problems', 'training'] as const,
   problemProjects: ['problems', 'problem'] as const,
   problemProject: (problemId: string) => ['problems', 'problem', problemId] as const,
+  partsProgress: (problemId: string) => ['progress', 'parts', problemId] as const,
   /** 部品の進みの読み (ML-Studio の知らせの後に頭の ['progress'] で読み直す) */
   progress: (problemId: string) => ['progress', problemId] as const,
   project: (id: string) => ['projects', id] as const,
@@ -229,6 +230,18 @@ export function useMoveProject() {
 export function useRecordedProjects(enabled: boolean) {
   const api = useApi()
   return useQuery({ queryKey: keys.recorded, queryFn: api.recordedProjects, enabled })
+}
+
+/** ML-Studio で選んだ問題の段ごとの学習の進捗 (選んでいなければ読まない) */
+export function usePartsProgress(problemId: string | null) {
+  const api = useApi()
+  return useQuery({
+    queryKey: keys.partsProgress(problemId ?? ''),
+    queryFn: () => api.getPartsProgress(problemId ?? ''),
+    enabled: problemId !== null,
+    // 学習が終わった画面を開くたびに読み直す (前に開いたときの古い進捗で案内しないため)
+    refetchOnMount: 'always',
+  })
 }
 
 /** ML-Studio で選んだ問題と, 記録したプロジェクトとの対応 (選んでいなければ読まない) */

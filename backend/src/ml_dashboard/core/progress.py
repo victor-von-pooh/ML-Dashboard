@@ -69,7 +69,9 @@ class ProblemBrokenError(Exception):
     pass
 
 
-def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
+def read_progress_problem(
+    root: Path, problem_id: str, whole: bool = False
+) -> dict[str, Any]:
     """
     保存場所の直下の識別子から, 問題の設定を読む関数
 
@@ -79,6 +81,8 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
         ML-Pathfinder の保存場所の problems
     problem_id: str
         識別子 (12 桁の 16 進)
+    whole: bool = False
+        段に分けた問題を, 選んだ段に絞らずに読むか (段の名前を並べるため)
 
     Returns
     ----------
@@ -128,6 +132,8 @@ def read_progress_problem(root: Path, problem_id: str) -> dict[str, Any]:
             "読みません。学習・評価の段階のアプリを更新してください。"
         )
     # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
+    if whole:
+        return dict(problem)
     try:
         problem = scoped(problem, CURRENT_PART.get())
     except PartError as error:
