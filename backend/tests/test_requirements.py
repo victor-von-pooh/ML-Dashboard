@@ -382,8 +382,8 @@ def test_requires_without_python(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    学習に使う Python (プロジェクトの .venv) がまだ無い場合は, requires
-    を確かめず, 動かせないという注意も出さないことを確かめる関数
+    学習に使う Python (プロジェクトの .venv) のファイルが無い場合は,
+    requires を確認せず, 警告も出さないことを確認する関数
 
     Parameters
     ----------

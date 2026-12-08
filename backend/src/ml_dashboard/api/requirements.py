@@ -103,9 +103,8 @@ def read_requires_status(
     if error is not None or not names:
         status = RequiresStatus(requires=names, error=error)
         return status
-    # 学習に使う Python (プロジェクトの .venv など) がまだ無い場合は,
-    # 確かめずに返却 (学習を始めるときに環境を作り, その後で確かめる.
-    # 動かせないという注意を出すと, 環境が壊れていると読めるため)
+    # 学習に使う Python (プロジェクトの .venv など) のファイルがまだ無い
+    # 場合は, 確認せずに返却 (環境を作った後の起動で確認)
     if not Path(project.python).is_file():
         status = RequiresStatus(requires=names, python=project.python)
         return status
