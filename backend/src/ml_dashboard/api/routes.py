@@ -592,8 +592,8 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
     Returns
     ----------
     progress: PartsProgress
-        current (ヘッダーで選んだ段. 問題に無い段なら None) と, 段の順の
-        進捗 (段が 1 つの問題では空)
+        current (上部のバーの「段」の欄で選んだ段. 問題に無い段なら None)
+        と, 段の順の進捗 (段が 1 つの問題では空)
 
     Raises
     ----------
@@ -614,7 +614,7 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
             parts.append(PartProgress(
                 name=f"{index} 番目の段", state="blocked",
                 summary="段に名前が無いので選べません (問題の設定の段階で"
-                "名前を付けてください)。"
+                "名前を付けてください)。", selectable=False
             ))
             continue
         token = CURRENT_PART.set(name)
@@ -626,8 +626,10 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
         except HTTPException as error:
             if error.status_code != 422:
                 raise
+            detail = error.detail if isinstance(error.detail, str) \
+                else "この段の進捗を読めません。"
             parts.append(PartProgress(
-                name=name, state="blocked", summary=str(error.detail)
+                name=name, state="blocked", summary=detail
             ))
         finally:
             CURRENT_PART.reset(token)

@@ -1308,6 +1308,7 @@ def test_parts_progress(
     body = client.get(url, params={"problem": NAME}).json()
     assert body["parts"][1]["name"] == "2 番目の段"
     assert body["parts"][1]["state"] == "blocked"
+    assert body["parts"][1]["selectable"] is False
 
     # 無い問題は 404
     assert client.get(url, params={"problem": "ffffffffffff"}).status_code \

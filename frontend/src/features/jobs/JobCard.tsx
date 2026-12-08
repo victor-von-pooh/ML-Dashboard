@@ -121,8 +121,9 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
   if (!run.data || results.isPending) return null
   const verdict = run.data.status === 'completed' ? (results.data?.verdict ?? null) : null
   const held = verdict?.level === 'bad' && !proceeded
-  // 段ごとの進捗を読み終えるまで, 次にすることを決めない (読めなければ推論へ進ませない)
-  const partsReady = !staged || (parts.isSuccess && !parts.isFetching)
+  // 開いた後に段ごとの進捗を読み終えるまで, 次にすることを決めない (前に開いたときの古い進捗で
+  // 案内しないため. 読めなければ推論へ進ませない. 開いた後の読み直しでは消さない)
+  const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
   const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
   const showNext =
     onStageChange !== undefined &&
@@ -142,7 +143,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
       )}
       {!held && staged && parts.isError && (
         <p role="status" className="text-sm text-ink-2">
-          段ごとの学習の進捗を読めませんでした。上部のバーで段を替え、全ての段の学習が済んだかを確認してから、推論の段階へ進んでください。
+          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
         </p>
       )}
       {!held && showNext && next && (

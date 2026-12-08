@@ -89,11 +89,13 @@ class PartProgress(BaseModel):
     name: str
     state: ProgressState
     summary: str
+    # 上部のバーの「段」の欄で選べるか (名前の無い段は選べない)
+    selectable: bool = True
 
 
 class PartsProgress(BaseModel):
-    # 段に分けた問題の段ごとの進み. current はリクエストで選んだ段 (選んで
-    # いなければ None). 段が 1 つの問題では parts は空
+    # 段に分けた問題の段ごとの進み. current は上部のバーの「段」の欄で選んだ
+    # 段 (選んでいなければ None). 段が 1 つの問題では parts は空
     current: Optional[str] = None
     parts: list[PartProgress] = Field(default_factory=list)
 

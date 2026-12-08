@@ -2,14 +2,15 @@ import { describe, expect, it } from 'vitest'
 
 import { quoteParts, remainingParts, remainingSentences } from './parts'
 
-const part = (name: string, state: string) => ({ name, state, summary: '' }) as never
+const part = (name: string, state: string, selectable = true) =>
+  ({ name, state, summary: '', selectable }) as never
 
 describe('remainingParts', () => {
-  it('選んだ段と済んだ段を除き, 状態ごとに分けて, 学習中でない最初の段を選ぶ', () => {
+  it('済んだ段を除き, 状態ごとに分けて, 学習中でない最初の段を選ぶ', () => {
     const remaining = remainingParts({
       current: '1 段目',
       parts: [
-        part('1 段目', 'none'),
+        part('1 段目', 'done'),
         part('2 段目', 'running'),
         part('傘', 'stale'),
         part('4 段目', 'none'),
@@ -23,6 +24,7 @@ describe('remainingParts', () => {
       stale: ['傘'],
       blocked: ['7 段目'],
       running: ['2 段目'],
+      unnamed: [],
       first: { name: '傘', state: 'stale' },
     })
   })
@@ -51,6 +53,26 @@ describe('remainingParts', () => {
     expect(remainingSentences(running)).toEqual([
       '「傘」の段は学習中です。',
       '学習が終わるのを待ってください。',
+      '全ての段の学習が済むと、推論の段階へ進めます。',
+    ])
+  })
+
+  it('上部のバーで選んだ段でも, 済んでいなければ残る段に数える', () => {
+    const remaining = remainingParts({
+      current: '傘',
+      parts: [part('1 段目', 'done'), part('傘', 'none')],
+    })
+    expect(remaining.none).toEqual(['傘'])
+  })
+
+  it('名前の無い段は選ぶ段にせず, 名前を付ける案内を出す', () => {
+    const remaining = remainingParts({
+      current: '1 段目',
+      parts: [part('1 段目', 'done'), part('2 番目の段', 'blocked', false)],
+    })
+    expect(remaining.first).toBeNull()
+    expect(remainingSentences(remaining)).toEqual([
+      '「2 番目の段」には名前が無いので選べません。問題の設定の段階で名前を付けてください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
   })

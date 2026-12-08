@@ -1,6 +1,7 @@
 import type { PartsProgress } from '../api/client'
 
-type PartState = NonNullable<PartsProgress['parts']>[number]['state']
+type Part = NonNullable<PartsProgress['parts']>[number]
+type PartState = Part['state']
 
 /** 学習が済んだとみなす段の状態 (要らない段も含む) */
 const SETTLED: ReadonlySet<PartState> = new Set<PartState>(['done', 'skip'])
@@ -15,29 +16,32 @@ export interface RemainingParts {
   blocked: string[]
   /** 学習中の段 */
   running: string[]
-  /** 次に選ぶ段 (学習中を除いて最初に残る段. 無ければ null) と, その状態 */
+  /** 名前が無く, 上部のバーで選べない段 */
+  unnamed: string[]
+  /** 次に選ぶ段 (選べる段のうち, 学習中を除いて最初に残る段. 無ければ null) と, その状態 */
   first: { name: string; state: PartState } | null
 }
 
 /**
- * 選んだ段のほかに, 学習が済んでいない段を状態ごとに返す (段に分けた問題で, 次に学習する段へ
- * 案内するため). 段が 1 つの問題では全て空
+ * 学習が済んでいない段を状態ごとに返す (段に分けた問題で, 次に学習する段へ案内するため).
+ * 選んだ段も除かずにサーバーの状態で数える (見ているジョブの段と上部のバーで選んだ段が
+ * 違っても, 済んでいない段を見落とさないため). 段が 1 つの問題では全て空
  *
  * @param progress - 段ごとの進捗
  * @returns 状態ごとの段と, 次に選ぶ段
  */
 export function remainingParts(progress: PartsProgress): RemainingParts {
-  const others = (progress.parts ?? []).filter(
-    (part) => part.name !== progress.current && !SETTLED.has(part.state),
-  )
-  const named = (state: PartState) =>
-    others.filter((part) => part.state === state).map((part) => part.name)
-  const first = others.find((part) => part.state !== 'running')
+  const left = (progress.parts ?? []).filter((part) => !SETTLED.has(part.state))
+  const named = left.filter((part) => part.selectable !== false)
+  const pick = (state: PartState) =>
+    named.filter((part) => part.state === state).map((part) => part.name)
+  const first = named.find((part) => part.state !== 'running')
   return {
-    none: named('none'),
-    stale: named('stale'),
-    blocked: named('blocked'),
-    running: named('running'),
+    none: pick('none'),
+    stale: pick('stale'),
+    blocked: pick('blocked'),
+    running: pick('running'),
+    unnamed: left.filter((part) => part.selectable === false).map((part) => part.name),
     first: first ? { name: first.name, state: first.state } : null,
   }
 }
@@ -63,6 +67,10 @@ export function remainingSentences(remaining: RemainingParts): string[] {
     sentences.push(`${quoteParts(remaining.blocked)}の段は、まだ学習を始められません。`)
   if (remaining.running.length > 0)
     sentences.push(`${quoteParts(remaining.running)}の段は学習中です。`)
+  if (remaining.unnamed.length > 0)
+    sentences.push(
+      `${quoteParts(remaining.unnamed)}には名前が無いので選べません。問題の設定の段階で名前を付けてください。`,
+    )
   if (sentences.length === 0) return []
   const first = remaining.first
   if (first !== null) {
@@ -70,10 +78,10 @@ export function remainingSentences(remaining: RemainingParts): string[] {
       first.state === 'stale'
         ? '学習し直してください'
         : first.state === 'blocked'
-          ? '足りない前の段階を済ませてから学習してください'
+          ? 'その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください'
           : '学習してください'
     sentences.push(`まず上部のバーにある「段」の欄で「${first.name}」を選び、${action}。`)
-  } else {
+  } else if (remaining.running.length > 0) {
     sentences.push('学習が終わるのを待ってください。')
   }
   sentences.push('全ての段の学習が済むと、推論の段階へ進めます。')

@@ -211,8 +211,8 @@ export interface paths {
          *     Returns
          *     ----------
          *     progress: PartsProgress
-         *         current (ヘッダーで選んだ段. 問題に無い段なら None) と, 段の順の
-         *         進捗 (段が 1 つの問題では空)
+         *         current (上部のバーの「段」の欄で選んだ段. 問題に無い段なら None)
+         *         と, 段の順の進捗 (段が 1 つの問題では空)
          *
          *     Raises
          *     ----------
@@ -1948,6 +1948,11 @@ export interface components {
             state: "skip" | "blocked" | "running" | "stale" | "done" | "none";
             /** Summary */
             summary: string;
+            /**
+             * Selectable
+             * @default true
+             */
+            selectable: boolean;
         };
         /** PartsProgress */
         PartsProgress: {
