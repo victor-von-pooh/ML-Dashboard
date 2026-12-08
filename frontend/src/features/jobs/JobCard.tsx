@@ -214,6 +214,8 @@ export function JobCard({
   const batchNoteId = useId()
   // 候補のジョブの中断のボタンには, 次の候補へ進むことの添え書きを結ぶ
   const describedBy = batchLabel && running ? batchNoteId : undefined
+  // 進み具合のバーを出す間 (学習中で進捗のファイルがある間)
+  const progressing = running && !finishing && job.progress != null
 
   return (
     <section className="rounded-xl border border-line bg-surface p-4 shadow-sm shadow-black/[0.03]">
@@ -243,11 +245,15 @@ export function JobCard({
                 ? '画面で書き換えた config'
                 : job.config.split('/').slice(-3).join('/')}
           </p>
-          {/* 同じスクリプトのジョブを見分けるための, 進んだエポックと config の違い */}
+          {/* 同じスクリプトのジョブを見分けるための, 進んだエポックと config の違い.
+              進み具合のバーを出す間は, 予定のエポック数だけを出す. 終えたエポックの数は
+              毎エポック増えるが, 進捗のファイルは一定の間隔でしか書かれない. 速い学習では
+              2 つの数がずれて, どちらが今の進み具合か分からなくなるため */}
           {run && (
             <p className="tabular-nums truncate text-xs text-ink-2">
-              {run.epochs}
-              {run.planned_epochs != null && ` / ${run.planned_epochs}`} エポック
+              {progressing
+                ? `全 ${run.planned_epochs ?? job.progress?.total_epochs} エポック`
+                : `${run.epochs}${run.planned_epochs != null ? ` / ${run.planned_epochs}` : ''} エポック`}
               {' · '}
               {summarizeDiff(run.diff).slice(0, 3).join('、') || 'default との差分なし'}
               {Object.keys(run.diff).length > 3 && ' …'}
