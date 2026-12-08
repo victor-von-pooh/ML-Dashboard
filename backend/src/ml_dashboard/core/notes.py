@@ -13,12 +13,42 @@ MAX_NOTE = 20_000
 MAX_TAGS = 20
 MAX_TAG = 40
 
+# 実験に付ける名前の長さの上限 (一覧と比較の見出しに出すので短く)
+MAX_TITLE = 60
+
 
 # 保存は全体の置き換え (省略した項目は既定値)
 class RunNote(BaseModel):
+    # title はユーザーが実験に付けた名前 (例: rain の列を足した). 空なら
+    # 付けていない
+    title: str = Field(default="", max_length=MAX_TITLE)
     note: str = Field(default="", max_length=MAX_NOTE)
     tags: list[str] = Field(default_factory=list, max_length=MAX_TAGS)
     starred: bool = False
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, title: Any) -> Any:
+        """
+        名前の空白を 1 つにまとめ, 前後の空白を除く関数
+
+        長さの上限は整えた後の名前で見る (型の検査より先に呼ぶ)
+
+        Parameters
+        ----------
+        title: Any
+            送られた名前
+
+        Returns
+        ----------
+        cleaned: Any
+            整えた名前 (文字列でなければそのまま返し, 型の検査で弾く)
+        """
+        if not isinstance(title, str):
+            return title
+        cleaned = re.sub(r"\s+", " ", title).strip()
+
+        return cleaned
 
     @field_validator("tags")
     @classmethod
@@ -57,9 +87,12 @@ class RunNote(BaseModel):
         Returns
         ----------
         empty: bool
-            メモもタグも星も無いかどうか
+            名前もメモもタグも星も無いかどうか
         """
-        empty = not self.note and not self.tags and not self.starred
+        empty = (
+            not self.title and not self.note and not self.tags
+            and not self.starred
+        )
 
         return empty
 

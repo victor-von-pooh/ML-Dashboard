@@ -40,6 +40,7 @@ import { NotePanel } from './NotePanel'
 import { ConfigTab, EnvTab, FilesTab, LogTab, ModelTab } from './RunTabs'
 import { SamplesTab } from './SamplesTab'
 import { TrajectoriesTab } from './TrajectoriesTab'
+import { RunTitleField } from './RunTitleField'
 import { TaskPanel } from './TaskPanel'
 import { VerdictCard } from './VerdictCard'
 import { useShortPath } from '../../lib/useShortPath'
@@ -303,6 +304,7 @@ export function RunDetailPage() {
           </>
         )}
       </p>
+      <RunTitleField key={data.id} projectId={projectId} run={data} />
       {verdict && (
         <VerdictCard
           verdict={verdict}

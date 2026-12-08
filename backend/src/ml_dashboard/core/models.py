@@ -280,6 +280,21 @@ class RunEvaluations(BaseModel):
     notice: Optional[str] = None
 
 
+class RunStep(BaseModel):
+    # 前処理のレシピにある手順 1 つ (ML-EDA の手順名 op と, 対象の列.
+    # 列を書かない手順は空)
+    op: str
+    columns: list[str] = []
+
+
+class RunInputs(BaseModel):
+    # 実験が学習に使った入力の列 (features) と前処理の手順 (steps). 推論
+    # パッケージにコピーしたデータセットの説明とレシピから読む. 読めない
+    # ものは None
+    features: Optional[list[str]] = None
+    steps: Optional[list[RunStep]] = None
+
+
 class RunSummary(BaseModel):
     id: str
     name: str
@@ -300,6 +315,8 @@ class RunSummary(BaseModel):
     evaluations: Optional[RunEvaluations] = None
     # 使ったモデルの定義の名前, 定義の場所の記録が無い実験は None
     model: Optional[RunModel] = None
+    # 学習に使った入力の列と前処理の手順, 読めない実験は None
+    inputs: Optional[RunInputs] = None
 
 
 class LogEntry(BaseModel):

@@ -53,6 +53,7 @@ from ml_dashboard.core.run_files import (
     read_plain,
     read_plain_text,
 )
+from ml_dashboard.core.run_inputs import read_run_inputs
 
 # 実験のディレクトリの日付と時刻の名前
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1364,7 +1365,8 @@ class RunData:
             ),
             error=self.status.get("error") if status == "failed" else None,
             source=read_source(self.run_dir),
-            evaluations=self.evaluations()
+            evaluations=self.evaluations(),
+            inputs=read_run_inputs(self.run_dir)
         )
 
         return summary

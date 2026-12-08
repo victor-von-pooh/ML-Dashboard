@@ -5,7 +5,9 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams, useSearchParams } from 'react-router'
 
 import { encodeRunId, type History, type RunDetail } from '../../api/client'
-import { keys, useHistories, useProject, useRunDetails } from '../../api/hooks'
+import { keys, useHistories, useNotes, useProject, useRunDetails, useRuns } from '../../api/hooks'
+import { runTitle } from '../../lib/runChanges'
+import { ChangesCard } from './ChangesCard'
 import { LineChart } from '../../components/LineChart'
 import {
   Card,
@@ -85,7 +87,15 @@ export function ComparePage() {
     () => [...new Set(params.getAll('run').filter(Boolean))].slice(0, MAX_COMPARE),
     [params],
   )
-  const shortLabel = useMemo(() => compareLabeler(runIds), [runIds])
+  const timeLabel = useMemo(() => compareLabeler(runIds), [runIds])
+  // 付けた名前か名前の案があれば, 名前と時刻で見分ける (experiment.name が同じ実験を並べるため)
+  const notes = useNotes(projectId)
+  const allRuns = useRuns(projectId)
+  const shortLabel = (runId: string) => {
+    const summary = allRuns.data?.find((run) => run.id === runId)
+    const title = summary ? runTitle(summary, allRuns.data ?? [], notes.data?.[runId]) : null
+    return title ? `${title.text} (${timeLabel(runId)})` : timeLabel(runId)
+  }
 
   // 一覧に戻るときに, 比較している実験と評価の列を選んだままにする
   const requestedColumns = params.getAll('ev')
@@ -470,6 +480,20 @@ export function ComparePage() {
               color: slot.color,
             }))}
             projectId={projectId}
+          />
+        )}
+
+        {/* 学習に使った列, 前処理の手順, モデルの定義の違い */}
+        {!loading && ready.length > 1 && (
+          <ChangesCard
+            runs={ready.map((slot) => ({
+              id: slot.id,
+              label: label(slot.id),
+              name: shortLabel(slot.id),
+              color: slot.color,
+              run: slot.run,
+            }))}
+            configCount={configKeys.length}
           />
         )}
 
