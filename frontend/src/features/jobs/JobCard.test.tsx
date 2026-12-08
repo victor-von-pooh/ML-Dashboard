@@ -130,6 +130,19 @@ describe('JobCard', () => {
     ).toBeInTheDocument()
     const steps = screen.getByRole('list', { name: '学習が終わるまでの流れ' })
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('学習する')
+    // 上の行は予定のエポック数だけ (終えたエポックの数をバーと並べない)
+    expect(screen.getByText(/3 エポックの予定/)).toBeInTheDocument()
+    expect(screen.queryByText(/1 \/ 3 エポック/)).not.toBeInTheDocument()
+  })
+
+  it('予定のエポック数が記録に無ければ, 進捗のファイルの予定の数を出す', () => {
+    const running = job({
+      state: 'running',
+      run: { status: 'running', epochs: 1, planned_epochs: null, diff: {} },
+      progress: { ...job().progress!, total_epochs: 7 },
+    } as Partial<JobInfo>)
+    render(wrap(<JobCard job={running} />))
+    expect(screen.getByText(/7 エポックの予定/)).toBeInTheDocument()
   })
 
   it('学習が始まる前は, データを読み込んでいることを出す', () => {
