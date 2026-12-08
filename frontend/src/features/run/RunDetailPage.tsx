@@ -259,14 +259,16 @@ export function RunDetailPage() {
         breadcrumb={breadcrumb}
         title={
           <span className="flex items-center gap-3">
-            {/* 結果を読む間は見出しを出さない (読み終えると実験の名前から「予測すること」に
-                変わり, 読んでいる間に見出しが入れ替わるため) */}
+            {/* 結果の読み込み中は見出しを出さない (読み込みが終わると実験の名前から
+                「予測すること」に変わり, ユーザーが読んでいる間に見出しが入れ替わるため) */}
             {results.isPending ? (
-              <span
-                role="status"
-                aria-label="見出しを読み込み中"
-                className="inline-block h-6 w-48 rounded bg-surface-2 motion-safe:animate-pulse"
-              />
+              <>
+                <span
+                  aria-hidden
+                  className="inline-block h-6 w-48 rounded bg-surface-2 motion-safe:animate-pulse"
+                />
+                <span className="sr-only">見出しを読み込み中</span>
+              </>
             ) : (
               (brief?.title ?? data.name)
             )}

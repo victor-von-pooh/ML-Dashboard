@@ -96,7 +96,7 @@ interface ApiState {
   verdict?: Verdict
   /** 結果を問題の言葉で書いたもの (省くと返さない) */
   brief?: RunBrief
-  /** 結果の答えを待たせる間の約束 (省くと待たせない) */
+  /** 結果の答えを待たせる Promise (省くと待たせない) */
   resultsGate?: Promise<void>
   /** 段ごとの進捗 (error は 500 で答える. 省くと段が 1 つの問題) */
   parts?: { name: string; state: string; summary: string; selectable: boolean }[] | 'error'
@@ -491,7 +491,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.getByText(/「実験の一覧から登録」で、この実験を選びます。/)).toBeInTheDocument()
     })
 
-    it('結果を読む間は見出しを出さず, 読み終えてから予測することを出す', async () => {
+    it('結果の読み込み中は見出しを出さず, 読み込みが終わってから予測することを出す', async () => {
       let release = () => {}
       const resultsGate = new Promise<void>((resolve) => {
         release = resolve
@@ -509,16 +509,14 @@ describe('実験の詳細の次の段階への案内', () => {
         },
       })
       renderAt(`/projects/p1/runs/${RUN_ID}`)
-      // 実験の詳細は読めたが, 結果はまだ読んでいない間
-      expect(
-        await screen.findByRole('status', { name: '見出しを読み込み中' }, SLOW),
-      ).toBeInTheDocument()
+      // 実験の詳細の読み込みは終わり, 結果はまだ読み込み中の間
+      expect(await screen.findByText('見出しを読み込み中', {}, SLOW)).toBeInTheDocument()
       expect(screen.queryByRole('heading', { name: /demo/ })).not.toBeInTheDocument()
       release()
       expect(
         await screen.findByRole('heading', { name: /その日に傘が要るかを予測する/ }, SLOW),
       ).toBeInTheDocument()
-      expect(screen.queryByRole('status', { name: '見出しを読み込み中' })).not.toBeInTheDocument()
+      expect(screen.queryByText('見出しを読み込み中')).not.toBeInTheDocument()
     })
   })
 })
