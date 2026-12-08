@@ -5,17 +5,16 @@
 
 ## 優先度 高
 
-- 段ごとの進捗の理由 (`summary`) に, ファイルのパスやコードの語がそのまま入る (「configs/default/train.yaml がありません」「default の config を読めません」「format_version」など. `core/progress.py`). 学習が終わった画面で, 学習を始められない段の理由として画面に出る. 問題の言葉と段階の名前で言い換える. ユーザーはパスやキーを見ても, どこで何を直せばよいか分からないため
+- 行動の言い方を否定にする決まり (`negate`) を, ML-Provide の `terms.py` と `core/briefs.py` の 2 か所に持っている. ML-Quest に移し, 2 つの段階から呼ぶ (片方だけを直して食い違わないため)
 
 ## 優先度 中
 
-- 行動の言い方を否定にする決まり (`negate`) を, ML-Provide の `terms.py` と `core/briefs.py` の 2 か所に持っている. ML-Quest に移し, 2 つの段階から呼ぶ (片方だけを直して食い違わないため)
+- 整数の値が「548.0」のように小数で出る. `frontend/src/lib/format.ts` の `formatMetric` が絶対値 100 以上を `toFixed(1)` で書くため, 比較の評価の表だけでなく, `formatMetric` を使う全ての画面 (実験の一覧, 詳細, 分析など) に出る. 直す場所は `formatMetric` の 1 か所で, 整数の値は小数点なしで書く. 件数が小数に見えると, 件数か値かを見分けにくいため
 
 ## 優先度 低
 
 - 段ごとの進捗 (`GET /api/progress/parts`) は, 段が N 個あると問題の設定のファイルを N + 1 回 (全体の読み込みで 1 回と, 段ごとの `stage_progress` で N 回), ジョブの一覧を N 回読む. チュートリアルの段の数 (2 つ) では重くないが, 段が増えると遅くなる. 段ごとの読み込みで, 問題の設定とジョブの一覧を使い回す
 - 学習の進み具合のバーの `aria-valuenow` が小数 (1.5 など) になる. 整数にそろえる. 読み上げは `aria-valuetext` で足りているので急がない
-- 整数の値が「548.0」のように小数で出る. `frontend/src/lib/format.ts` の `formatMetric` が絶対値 100 以上を `toFixed(1)` で書くため, 比較の評価の表だけでなく, `formatMetric` を使う全ての画面 (実験の一覧, 詳細, 分析など) に出る. 直す場所は `formatMetric` の 1 か所で, 整数の値は小数点なしで書く. 件数が小数に見えると, 件数か値かを見分けにくいため
 - ML-Dashboard #313 の要点で, 実験の詳細の画面 (`RunDetailPage` の `brief?.title ?? data.name`) の見出しが, 読み込み中は実験の名前, 読み込んだ後は「予測すること」に変わる. 結果を読み終えるまで見出しを出さないか, 変わらない形にする. 見出しが途中で変わると, ユーザーが読んでいる間に文が入れ替わるため
 - ML-Dashboard #313 の要点で, `outcomes_test` の表が壊れていて, 行はあるが数が合わないとき (`outcome_lines` が空の一覧を返すとき), `outcomes_valid` の表に戻らず要点を出さない. 表でない, 行が空, 分割が違うときは `pick` が `outcomes_valid` に戻る. 数が合わないときも, 検証用の表で出すか, 出せない理由を書くかを決める. 要点が黙って消えると, ユーザーが原因を探せないため
 - ML-Dashboard #314 の実験の一覧の API は, 実験ごとに `inference/dataset/dataset.yaml` と `inference/dataset/recipe.yaml` を毎回読む. 実験の数が増えると一覧が遅くなるので, そのときにキャッシュを置く

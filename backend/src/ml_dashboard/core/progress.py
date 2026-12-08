@@ -128,8 +128,8 @@ def read_progress_problem(
         raise ProblemBrokenError("問題のファイルの形ではありません。")
     if version > PROBLEM_VERSION:
         raise ProblemBrokenError(
-            f"新しいバージョン (format_version {version}) の問題なので"
-            "読みません。学習・評価の段階のアプリを更新してください。"
+            "新しいバージョンのアプリで作った問題なので読めません。"
+            "学習・評価の段階のアプリを更新してください。"
         )
     # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
     if whole:
@@ -166,8 +166,8 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
         found = ml_quest.stage_needs(problem)
     except ValueError as error:
         raise ProblemBrokenError(
-            "問題のバージョンを読めません (ML-Quest のバージョンを"
-            "確認してください)。"
+            "問題のバージョンを読めません (学習・評価の段階のアプリを"
+            "更新してください)。"
         ) from error
     for name in needs:
         needs[name] = found[name]["needed"] is not False
@@ -357,7 +357,7 @@ def blocked_progress(
     if cfg is None:
         return StageProgress(
             state="blocked", back="problem",
-            summary="学習のプロジェクトの default の config を読めません "
+            summary="学習のプロジェクトの設定ファイルを読めません "
             "(問題の設定の段階で書き出し直してください)。"
         )
     if needs["data"]:
@@ -828,8 +828,8 @@ def progress_of(
         if not is_project_dir(place):
             return StageProgress(
                 state="blocked", back="problem",
-                summary="記録した学習のプロジェクトが無いか、configs/default/"
-                "train.yaml がありません (問題の設定の段階で書き出して"
+                summary="記録した学習のプロジェクトが無いか、学習の設定"
+                "ファイルがありません (問題の設定の段階で書き出して"
                 "ください)。"
             )
         try:
