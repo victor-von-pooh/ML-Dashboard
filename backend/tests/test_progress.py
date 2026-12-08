@@ -1293,6 +1293,22 @@ def test_parts_progress(
         assert part["state"] == single["state"]
         assert part["summary"] == single["summary"]
 
+    # 問題に無い段を選んだときは, 選んだ段を返さない
+    response = client.get(
+        url, params={"problem": NAME},
+        headers={"x-ml-part": quote("無い段")}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["current"] is None
+
+    # 名前の無い段は, 学習を始められない段として載せる
+    problem["ml"]["parts"][1]["id"] = 3
+    path = pathfinder_home / "problems" / NAME / "problem.yaml"
+    path.write_text(yaml.safe_dump(problem, allow_unicode=True))
+    body = client.get(url, params={"problem": NAME}).json()
+    assert body["parts"][1]["name"] == "2 番目の段"
+    assert body["parts"][1]["state"] == "blocked"
+
     # 無い問題は 404
     assert client.get(url, params={"problem": "ffffffffffff"}).status_code \
         == 404

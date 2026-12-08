@@ -1,25 +1,58 @@
 import { describe, expect, it } from 'vitest'
 
-import { quoteParts, remainingParts } from './parts'
+import { quoteParts, remainingParts, remainingSentences } from './parts'
+
+const part = (name: string, state: string) => ({ name, state, summary: '' }) as never
 
 describe('remainingParts', () => {
-  it('選んだ段を除き, 済んでいない段と学習中の段を段の順に分ける', () => {
+  it('選んだ段と済んだ段を除き, 状態ごとに分けて, 学習中でない最初の段を選ぶ', () => {
     const remaining = remainingParts({
       current: '1 段目',
       parts: [
-        { name: '1 段目', state: 'none', summary: '' },
-        { name: '傘', state: 'none', summary: '' },
-        { name: '3 段目', state: 'running', summary: '' },
-        { name: '4 段目', state: 'stale', summary: '' },
-        { name: '5 段目', state: 'done', summary: '' },
-        { name: '6 段目', state: 'skip', summary: '' },
+        part('1 段目', 'none'),
+        part('2 段目', 'running'),
+        part('傘', 'stale'),
+        part('4 段目', 'none'),
+        part('5 段目', 'done'),
+        part('6 段目', 'skip'),
+        part('7 段目', 'blocked'),
       ],
     })
-    expect(remaining).toEqual({ todo: ['傘', '4 段目'], running: ['3 段目'] })
+    expect(remaining).toEqual({
+      none: ['4 段目'],
+      stale: ['傘'],
+      blocked: ['7 段目'],
+      running: ['2 段目'],
+      first: { name: '傘', state: 'stale' },
+    })
   })
 
   it('段が 1 つの問題では何も残らない', () => {
-    expect(remainingParts({ current: null, parts: [] })).toEqual({ todo: [], running: [] })
+    expect(remainingSentences(remainingParts({ current: null, parts: [] }))).toEqual([])
+  })
+
+  it('済んでいない段を選んで学習する案内を, 状態に合わせて書く', () => {
+    const none = remainingParts({
+      current: '1 段目',
+      parts: [part('1 段目', 'done'), part('傘', 'none')],
+    })
+    expect(remainingSentences(none).join('')).toBe(
+      '「傘」の段の学習がまだ済んでいません。まず上部のバーにある「段」の欄で「傘」を選び、学習してください。全ての段の学習が済むと、推論の段階へ進めます。',
+    )
+    const stale = remainingParts({ current: '1 段目', parts: [part('傘', 'stale')] })
+    expect(remainingSentences(stale).join('')).toContain(
+      '「傘」の段の学習の結果が古くなっています。',
+    )
+    expect(remainingSentences(stale).join('')).toContain('学習し直してください。')
+  })
+
+  it('学習中の段だけが残れば, 終わるのを待つ案内にする', () => {
+    const running = remainingParts({ current: '1 段目', parts: [part('傘', 'running')] })
+    expect(remainingSentences(running)).toEqual([
+      '「傘」の段は学習中です。',
+      '学習が終わるのを待ってください。',
+      '全ての段の学習が済むと、推論の段階へ進めます。',
+    ])
   })
 
   it('段の名前を括って並べる', () => {

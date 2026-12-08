@@ -143,7 +143,15 @@ describe('JobCard', () => {
       const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
       return (
         <QueryClientProvider client={client}>
-          <ApiContext.Provider value={api as unknown as Api}>
+          <ApiContext.Provider
+            value={
+              {
+                // 段が 1 つの問題 (段ごとの進捗は空)
+                getPartsProgress: async () => ({ current: null, parts: [] }),
+                ...api,
+              } as unknown as Api
+            }
+          >
             <StageContext.Provider
               value={{
                 project: 'demo',
@@ -279,9 +287,24 @@ describe('JobCard', () => {
         ),
       )
       expect(await screen.findByText(/「傘」の段の学習がまだ済んでいません/)).toHaveTextContent(
-        '「段」の欄で「傘」を選び、学習してください。',
+        'まず上部のバーにある「段」の欄で「傘」を選び、学習してください。',
       )
       expect(getPartsProgress).toHaveBeenCalledWith('demo')
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+    })
+
+    it('段ごとの進捗を読めなければ, 推論の段階へのボタンを出さず, 確認する案内を出す', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const getPartsProgress = vi.fn(async () => {
+        throw new Error('読めません')
+      })
+      render(
+        staged(
+          { getRun, getPartsProgress, listJobs: listJobs() },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(await screen.findByText(/段ごとの学習の進捗を読めませんでした/)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
     })
 

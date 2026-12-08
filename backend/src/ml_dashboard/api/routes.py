@@ -577,10 +577,10 @@ def stage_progress(request: Request, problem: str) -> StageProgress:
 )
 def get_parts_progress(request: Request, problem: str) -> PartsProgress:
     """
-    段に分けた問題の, 段ごとの学習・評価の段階の進みを返す関数
+    段に分けた問題について, 段ごとの学習の進捗を返す関数
 
-    学習を終えた画面が, 次に学習する段が残っているか (残っていれば次の段へ,
-    無ければ推論の段階へ) を案内するために使う
+    学習が終わったジョブの画面で, 次に学習する段が残っているか (残って
+    いれば次の段へ, 無ければ推論の段階へ) を案内するために使う
 
     Parameters
     ----------
@@ -592,29 +592,45 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
     Returns
     ----------
     progress: PartsProgress
-        current (ヘッダーで選んだ段) と, 段の順の進み (段が 1 つの問題
-        では空)
+        current (ヘッダーで選んだ段. 問題に無い段なら None) と, 段の順の
+        進捗 (段が 1 つの問題では空)
 
     Raises
     ----------
     HTTPException
         問題が無いか識別子の形が違えば 404, 読めない場所と壊れた問題は 422
     """
-    current = CURRENT_PART.get()
     whole = read_problem_or_http(request, problem, whole=True)
+    names = part_names(whole)
+    current = CURRENT_PART.get()
+    if current not in names:
+        current = None
+
+    # 段の順の進捗 (1 つの段が読めなくても, ほかの段は返す)
     parts: list[PartProgress] = []
-    for name in part_names(whole):
-        # 名前の無い段は選べないので飛ばす
+    for index, name in enumerate(names, start=1):
+        # 名前の無い段は選べないので, 学習を始められない段として載せる
         if name is None:
+            parts.append(PartProgress(
+                name=f"{index} 番目の段", state="blocked",
+                summary="段に名前が無いので選べません (問題の設定の段階で"
+                "名前を付けてください)。"
+            ))
             continue
         token = CURRENT_PART.set(name)
         try:
             found = stage_progress(request, problem)
+            parts.append(PartProgress(
+                name=name, state=found.state, summary=found.summary
+            ))
+        except HTTPException as error:
+            if error.status_code != 422:
+                raise
+            parts.append(PartProgress(
+                name=name, state="blocked", summary=str(error.detail)
+            ))
         finally:
             CURRENT_PART.reset(token)
-        parts.append(PartProgress(
-            name=name, state=found.state, summary=found.summary
-        ))
     progress = PartsProgress(current=current, parts=parts)
 
     return progress

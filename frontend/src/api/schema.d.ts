@@ -196,10 +196,10 @@ export interface paths {
         };
         /**
          * Get Parts Progress
-         * @description 段に分けた問題の, 段ごとの学習・評価の段階の進みを返す関数
+         * @description 段に分けた問題について, 段ごとの学習の進捗を返す関数
          *
-         *     学習を終えた画面が, 次に学習する段が残っているか (残っていれば次の段へ,
-         *     無ければ推論の段階へ) を案内するために使う
+         *     学習が終わったジョブの画面で, 次に学習する段が残っているか (残って
+         *     いれば次の段へ, 無ければ推論の段階へ) を案内するために使う
          *
          *     Parameters
          *     ----------
@@ -211,8 +211,8 @@ export interface paths {
          *     Returns
          *     ----------
          *     progress: PartsProgress
-         *         current (ヘッダーで選んだ段) と, 段の順の進み (段が 1 つの問題
-         *         では空)
+         *         current (ヘッダーで選んだ段. 問題に無い段なら None) と, 段の順の
+         *         進捗 (段が 1 つの問題では空)
          *
          *     Raises
          *     ----------
@@ -1953,11 +1953,8 @@ export interface components {
         PartsProgress: {
             /** Current */
             current?: string | null;
-            /**
-             * Parts
-             * @default []
-             */
-            parts: components["schemas"]["PartProgress"][];
+            /** Parts */
+            parts?: components["schemas"]["PartProgress"][];
         };
         /** PolicyEndShare */
         PolicyEndShare: {

@@ -1,6 +1,6 @@
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 # 実験の状態, unknown は中断したか実行中か分からないもの
 RunStatus = Literal["running", "completed", "stopped", "failed", "unknown"]
@@ -69,12 +69,16 @@ class NextStep(BaseModel):
     path: Optional[str] = None
 
 
+# 学習・評価の段階の進みの状態 (段階の進みと段ごとの進みで同じ)
+ProgressState = Literal["skip", "blocked", "running", "stale", "done", "none"]
+
+
 class StageProgress(BaseModel):
     # 学習・評価の段階の進み (ML-Studio の段階の並びに出す). state は skip,
     # blocked, running, stale, done, none. back は blocked と stale で
     # 戻る段階の鍵 (problem, data, model. 他は None). next は none と
     # stale での次の 1 手 (他は None)
-    state: Literal["skip", "blocked", "running", "stale", "done", "none"]
+    state: ProgressState
     summary: str
     back: Optional[Literal["problem", "data", "model"]] = None
     next: Optional[NextStep] = None
@@ -83,7 +87,7 @@ class StageProgress(BaseModel):
 class PartProgress(BaseModel):
     # 段に分けた問題の 1 つの段の, 学習・評価の段階の進み
     name: str
-    state: Literal["skip", "blocked", "running", "stale", "done", "none"]
+    state: ProgressState
     summary: str
 
 
@@ -91,7 +95,7 @@ class PartsProgress(BaseModel):
     # 段に分けた問題の段ごとの進み. current はリクエストで選んだ段 (選んで
     # いなければ None). 段が 1 つの問題では parts は空
     current: Optional[str] = None
-    parts: list[PartProgress] = []
+    parts: list[PartProgress] = Field(default_factory=list)
 
 
 class ProblemProject(BaseModel):

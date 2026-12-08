@@ -16,7 +16,7 @@ import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
-import { quoteParts, remainingParts } from '../../lib/parts'
+import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
@@ -96,8 +96,8 @@ export function ProgressBars({
  *
  * 実験の詳細と同じ判定のカードを出し, 結果が良かったかを実験を開かずに読めるようにする. 次にする
  * ことは, 段に分けた問題でまだ学習が済んでいない段があれば, その段を選んで学習する案内にする
- * (推論の段階は全ての段の学習の結果を使うため). 無ければ, 実験が次の段階 (推論) で使えるとき,
- * その段階へ進むボタンを出す (ML-Studio に載せたとき次の段階があるときだけ. 実験の詳細の案内と
+ * (推論の段階は全ての段の学習の結果を使うため). 無ければ, 実験が次の段階 (推論) で使えるなら,
+ * その段階へ進むボタンを出す (ML-Studio に載せていて, 次の段階がある場合だけ. 実験の詳細の案内と
  * 同じ条件). 判定が赤なら, 承知の上で進むまで次にすることを出さない
  */
 function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) {
@@ -106,8 +106,9 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
   const run = useRun(projectId, runId)
   // 結果の良し悪しの判定 (読む間は何も出さない. 読めなければ判定が無いものとして出す)
   const results = useResults(projectId, runId)
-  // 段ごとの進み (ML-Studio で問題を選んでいるときだけ読む. 読めなければ段が無いものとして出す)
-  const parts = usePartsProgress(onStageChange !== undefined ? project : null)
+  // 段ごとの進捗 (ML-Studio で問題を選んでいるときだけ読む)
+  const staged = onStageChange !== undefined && project !== null
+  const parts = usePartsProgress(staged ? project : null)
   const [proceeded, setProceeded] = useState(false)
   // 同じ実験で別のジョブが動いているか終了処理で止まっていれば出さない (実験の詳細と同じ判定).
   // ジョブの一覧を読めなかった場合は, 実験の詳細と同じくジョブが無いものとみなす
@@ -120,32 +121,31 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
   if (!run.data || results.isPending) return null
   const verdict = run.data.status === 'completed' ? (results.data?.verdict ?? null) : null
   const held = verdict?.level === 'bad' && !proceeded
-  const remaining = parts.data ? remainingParts(parts.data) : { todo: [], running: [] }
-  const first = remaining.todo[0]
+  // 段ごとの進捗を読み終えるまで, 次にすることを決めない (読めなければ推論へ進ませない)
+  const partsReady = !staged || (parts.isSuccess && !parts.isFetching)
+  const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
   const showNext =
     onStageChange !== undefined &&
     !!next &&
-    !parts.isLoading &&
+    partsReady &&
+    sentences.length === 0 &&
     nextStage({ ...run.data, job: phase }).show
   return (
     <div className="mt-3">
       {verdict && (
         <VerdictCard verdict={verdict} proceeded={proceeded} onProceed={() => setProceeded(true)} />
       )}
-      {!held && first !== undefined && (
-        <p className="text-sm text-ink">
-          次にすること: {quoteParts(remaining.todo)}
-          の段の学習がまだ済んでいません。上部のバーにある「段」の欄で「
-          {first}」を選び、学習してください。全ての段の学習が済むと、推論の段階へ進めます。
+      {!held && partsReady && sentences.length > 0 && (
+        <p role="status" className="text-sm text-ink">
+          次にすること: {sentences.join('')}
         </p>
       )}
-      {!held && first === undefined && remaining.running.length > 0 && (
-        <p className="text-sm text-ink">
-          {quoteParts(remaining.running)}
-          の段を学習しています。全ての段の学習が済むと、推論の段階へ進めます。
+      {!held && staged && parts.isError && (
+        <p role="status" className="text-sm text-ink-2">
+          段ごとの学習の進捗を読めませんでした。上部のバーで段を替え、全ての段の学習が済んだかを確認してから、推論の段階へ進んでください。
         </p>
       )}
-      {!held && first === undefined && remaining.running.length === 0 && showNext && next && (
+      {!held && showNext && next && (
         <Button variant={mainVariant} onClick={() => onStageChange(next)}>
           {STAGE_NAMES[next]}の段階へ
         </Button>

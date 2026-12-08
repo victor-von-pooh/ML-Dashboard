@@ -232,13 +232,15 @@ export function useRecordedProjects(enabled: boolean) {
   return useQuery({ queryKey: keys.recorded, queryFn: api.recordedProjects, enabled })
 }
 
-/** ML-Studio で選んだ問題の段ごとの学習の進み (選んでいなければ読まない) */
+/** ML-Studio で選んだ問題の段ごとの学習の進捗 (選んでいなければ読まない) */
 export function usePartsProgress(problemId: string | null) {
   const api = useApi()
   return useQuery({
     queryKey: keys.partsProgress(problemId ?? ''),
     queryFn: () => api.getPartsProgress(problemId ?? ''),
     enabled: problemId !== null,
+    // 学習が終わった画面を開くたびに読み直す (前に開いたときの古い進捗で案内しないため)
+    refetchOnMount: 'always',
   })
 }
 
