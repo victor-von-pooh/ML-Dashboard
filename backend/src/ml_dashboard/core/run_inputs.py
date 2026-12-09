@@ -86,7 +86,8 @@ def reading_of(dataset: Optional[dict[str, Any]]) -> Optional[RunReading]:
     reading: Optional[RunReading]
         読み込みの名前 (loader) と設定 (options). source か loader が
         無い説明 (読み方を記録していない前の実験) は None. options が
-        辞書でなければ空の設定
+        辞書でなければ空の設定. 設定を API で返せない (文字列でない
+        キーなど) ときも None
     """
     source = dataset.get("source") if dataset else None
     if not isinstance(source, dict):
@@ -95,10 +96,16 @@ def reading_of(dataset: Optional[dict[str, Any]]) -> Optional[RunReading]:
     if not isinstance(loader, str) or not loader:
         return None
     options = source.get("options")
-    reading = RunReading(
-        loader=loader,
-        options=options if isinstance(options, dict) else {},
-    )
+    # 文字列でないキーや JSON にできない値 (YAML の日時, バイト列など)
+    # は API で返せないので, 読めない読み方として扱う
+    try:
+        reading = RunReading(
+            loader=loader,
+            options=options if isinstance(options, dict) else {},
+        )
+        reading.model_dump_json()
+    except ValueError:
+        return None
 
     return reading
 

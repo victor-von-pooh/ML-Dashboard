@@ -68,15 +68,13 @@ function stableText(value: unknown): string {
 }
 
 /**
- * 手順を比べるための形 (列の削除は列の並び順を問わない)
+ * 列の削除の列を名前の順にそろえた手順 (比べるときと表に出すときに使う)
  *
  * データの分析の段階で列を外し直すと, 同じ列でも削除の並び順が変わる. 結果は同じなので違いにしない
  */
-export function stepsKey(steps: Step[]): string {
-  return stableText(
-    steps.map((step) =>
-      step.op === 'drop_columns' ? { ...step, columns: [...(step.columns ?? [])].sort() } : step,
-    ),
+export function sortedSteps(steps: Step[]): Step[] {
+  return steps.map((step) =>
+    step.op === 'drop_columns' ? { ...step, columns: [...(step.columns ?? [])].sort() } : step,
   )
 }
 
@@ -88,11 +86,17 @@ interface Derived {
   column: unknown
   compare: unknown
   value: unknown
-  /** 項目の全ての設定 (合う値と合わない値も含めて比べるため) */
-  raw: Record<string, unknown>
+  /** 条件に合う行と合わない行に入れる値 (書いていなければ 1 と 0. ML-EDA と同じ) */
+  positive: unknown
+  negative: unknown
 }
 
-/** 読み方の設定にある, 条件から作る列 (1 つなら辞書でも書ける. ML-EDA の derive_columns と同じ) */
+/**
+ * 読み方の設定にある, 条件から作る列 (名前の順)
+ *
+ * 1 つなら辞書でも書ける. 名前は文字列にして前後の空白を除く (ML-EDA の derive_columns と同じ).
+ * 名前の順に並べるのは, 書いた順だけの違いを違いにしないため
+ */
 function derivedColumns(reading: Reading): Derived[] {
   const specs = reading.options?.derive
   const list = Array.isArray(specs) ? specs : specs && typeof specs === 'object' ? [specs] : []
@@ -100,16 +104,18 @@ function derivedColumns(reading: Reading): Derived[] {
   for (const spec of list) {
     if (!spec || typeof spec !== 'object' || Array.isArray(spec)) continue
     const raw = spec as Record<string, unknown>
-    if (typeof raw.name !== 'string' || raw.name.trim() === '') continue
+    const name = raw.name ? String(raw.name).trim() : ''
+    if (name === '') continue
     found.push({
-      name: raw.name.trim(),
+      name,
       column: raw.column,
       compare: raw.compare ?? '==',
       value: raw.value,
-      raw,
+      positive: raw.positive ?? 1,
+      negative: raw.negative ?? 0,
     })
   }
-  return found
+  return found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
 }
 
 /** 2 つの語をつなぐ (英数字との間だけ空白を入れる) */
@@ -119,74 +125,112 @@ function joinWords(left: string, right: string): string {
     : `${left}${right}`
 }
 
-/** 比べ方と値を言葉にする (例: 1 以上). 分からない比べ方は null */
-function predicateText(compare: unknown, value: unknown): string | null {
-  const text = valueText(value)
+/** 比べ方と値の言葉 (例: 1 以上) と, 「から」「に」の前に「という条件」が要るか */
+interface Predicate {
+  text: string
+  /** 形容詞や否定で終わる言い方 (「1 より大きいから」と崩れるもの) */
+  needsNoun: boolean
+}
+
+/**
+ * 比べ方と値を言葉にする. 分からない比べ方は null
+ *
+ * 値は文字列にして比べる (ML-EDA の compared_values は, 大小を比べる値と数の列と比べる値を数に
+ * そろえるので, '1' と 1 は同じ条件になる)
+ */
+function predicateOf(compare: unknown, value: unknown): Predicate | null {
+  const text = valueText(value).trim()
+  const plain = (words: string): Predicate => ({ text: words, needsNoun: false })
   switch (compare) {
     case '==':
-      return text
+      return { text: joinWords(text, 'と同じ'), needsNoun: true }
     case '!=':
-      return `${text} 以外`
+      return plain(joinWords(text, '以外'))
     case '<':
-      return `${text} 未満`
+      return plain(joinWords(text, '未満'))
     case '<=':
-      return `${text} 以下`
+      return plain(joinWords(text, '以下'))
     case '>':
-      return `${text} より大きい`
+      return { text: joinWords(text, 'より大きい'), needsNoun: true }
     case '>=':
-      return `${text} 以上`
-    case 'in':
-      return Array.isArray(value) ? `${value.map(valueText).join('、')} のどれか` : null
+      return plain(joinWords(text, '以上'))
+    case 'in': {
+      const items =
+        typeof value === 'string' ? value.split(',') : Array.isArray(value) ? value : null
+      return items
+        ? plain(joinWords(items.map((item) => valueText(item).trim()).join('、'), 'のどれか'))
+        : null
+    }
     case 'notna':
-      return '欠損でない'
+      return { text: '欠損でない', needsNoun: true }
     case 'isna':
-      return '欠損'
+      return plain('欠損')
     default:
       return null
   }
 }
 
-/** 条件から作る列の条件を言葉にする (例: rain が 1 以上). 分からなければ null */
-function conditionText(derived: Derived): string | null {
-  const predicate = predicateText(derived.compare, derived.value)
+/** 条件から作る列の条件の言葉 (例: rain が 1 以上). 分からなければ null */
+function conditionOf(derived: Derived): Predicate | null {
+  const predicate = predicateOf(derived.compare, derived.value)
   if (typeof derived.column !== 'string' || predicate === null) return null
-  return joinWords(`${derived.column} が`, predicate)
+  return { ...predicate, text: joinWords(`${derived.column} が`, predicate.text) }
 }
 
-/** 実験の読み方にある, 条件から作る列の 1 行 (例: umbrella (rain が 1 以上)) */
+/** 入れる値が既定 (1 と 0) でなければ, その言い方 (例: 合うとき yes、合わないとき no) */
+function labelsText(derived: Derived): string | null {
+  const positive = valueText(derived.positive)
+  const negative = valueText(derived.negative)
+  if (positive === '1' && negative === '0') return null
+  return `合うとき ${positive}、合わないとき ${negative}`
+}
+
+/** 条件から作る列 1 つの説明 (例: umbrella (rain が 1 以上)). 比べるときもこの文字列を使う */
+function derivedItemText(derived: Derived): string {
+  const condition = conditionOf(derived)
+  const parts = [condition ? condition.text : '条件が分かりません', labelsText(derived)].filter(
+    (part): part is string => part !== null,
+  )
+  return `${derived.name} (${parts.join('、')})`
+}
+
+/** 実験の読み方にある, 条件から作る列の 1 行 (名前の順. 無ければ「なし」) */
 export function derivedText(reading: Reading): string {
   const derived = derivedColumns(reading)
-  if (derived.length === 0) return 'なし'
-  return derived
-    .map((item) => {
-      const condition = conditionText(item)
-      return condition ? `${item.name} (${condition})` : item.name
-    })
-    .join('、')
+  return derived.length > 0 ? derived.map(derivedItemText).join('、') : 'なし'
 }
 
-/** 読み方を比べるための形 (書いた順に依らない) */
-export function readingKey(reading: Reading): string {
-  return stableText(reading)
+/** 「から」「に」の前の言い方 (形容詞や否定で終わるときは「という条件」を付ける) */
+function asNoun(predicate: Predicate, short: boolean): string {
+  return predicate.needsNoun && !short ? `${predicate.text}という条件` : predicate.text
 }
 
-/** 作り方の変わった列を言葉にする (例: umbrella の作り方を、rain が 1 以上から 5 以上に変えた) */
-function derivedChange(before: Derived, after: Derived): string {
-  const was = conditionText(before)
-  const now = conditionText(after)
-  if (!was || !now || was === now) return `${after.name} の作り方を変えた`
+/**
+ * 作り方の変わった列を言葉にする (例: umbrella の作り方を、rain が 1 以上から 5 以上に変えた)
+ *
+ * short は名前の案に使う短い形 (「という条件」を省く)
+ */
+function derivedChange(before: Derived, after: Derived, short: boolean): string {
+  const was = conditionOf(before)
+  const now = conditionOf(after)
+  // 比べ方を言葉にできない (ML-EDA が受け付けない比べ方) ときは, 作り方を変えたとだけ書く
+  if (!was || !now) return `${after.name} の作り方を変えた`
+  // 条件が同じなら, 違うのは合う行と合わない行に入れる値
+  if (was.text === now.text) return `${after.name} の列に入れる値を変えた`
   // 元の列が同じなら, 2 つ目の列の名前を省く
-  const nowText =
-    before.column === after.column ? (predicateText(after.compare, after.value) ?? now) : now
-  return `${after.name} の作り方を、${joinWords(joinWords(was, 'から'), joinWords(nowText, 'に'))}変えた`
+  const nowPredicate =
+    before.column === after.column ? (predicateOf(after.compare, after.value) ?? now) : now
+  const from = joinWords(asNoun(was, short), 'から')
+  const to = joinWords(asNoun(nowPredicate, short), 'に')
+  return `${after.name} の作り方を、${joinWords(from, to)}変えた`
 }
 
 /**
  * 元のデータの読み方の違い
  *
- * 条件から作る列 (傘を持っていくのは雨が何 mm 以上の日か, など) は, 同じ名前の列ごとに条件を言葉にする.
- * 他の設定 (読み込みの種類, 列の位置, 作る列を足した・外した) の違いは「データの読み方を変えた」に
- * まとめる
+ * 条件から作る列 (傘を持っていくのは雨が何 mm 以上の日か, など) は, 同じ名前の列ごとに, 画面に
+ * 出す説明 (derivedItemText) で比べ, 違えば条件を言葉にする. 他の設定 (読み込みの種類, 列の位置,
+ * 作る列を足した・外した) の違いは「データの読み方を変えた」にまとめる
  */
 function readingChanges(before: Reading, after: Reading): RunChange[] {
   const changes: RunChange[] = []
@@ -194,16 +238,16 @@ function readingChanges(before: Reading, after: Reading): RunChange[] {
   const now = derivedColumns(after)
   for (const item of now) {
     const old = was.find((other) => other.name === item.name)
-    if (old && stableText(old.raw) !== stableText(item.raw))
-      changes.push({ kind: 'reading', text: derivedChange(old, item) })
+    if (old && derivedItemText(old) !== derivedItemText(item))
+      changes.push({
+        kind: 'reading',
+        text: derivedChange(old, item, false),
+        short: derivedChange(old, item, true),
+      })
   }
   const rest = (reading: Reading, derived: Derived[]) => {
     const { derive: _derive, ...options } = reading.options ?? {}
-    return stableText({
-      loader: reading.loader,
-      options,
-      names: derived.map((item) => item.name).sort(),
-    })
+    return stableText({ loader: reading.loader, options, names: derived.map((item) => item.name) })
   }
   if (rest(before, was) !== rest(after, now))
     changes.push({ kind: 'reading', text: 'データの読み方を変えた' })
@@ -216,6 +260,8 @@ export interface RunChange {
   kind: 'reading' | 'features' | 'steps' | 'model' | 'config'
   /** 名前の案に使う短い言い方 (例: rain の列を足した) */
   text: string
+  /** 名前の上限に入らないときに使う, さらに短い言い方 (無ければ text) */
+  short?: string
 }
 
 /** 列の削除以外の手順 (使った列の違いと重ねて数えないため) */
@@ -253,7 +299,7 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   if (wasSteps && nowSteps) {
     const differs = featuresChanged
       ? !same(stepsBesidesDrop(wasSteps), stepsBesidesDrop(nowSteps))
-      : stepsKey(wasSteps) !== stepsKey(nowSteps)
+      : !same(sortedSteps(wasSteps), sortedSteps(nowSteps))
     if (differs) changes.push({ kind: 'steps', text: '前処理の手順を変えた' })
   }
   const wasModel = before.model?.sha256
@@ -312,10 +358,14 @@ export function suggestedTitle(run: RunSummary, runs: RunSummary[]): string | nu
   const featuresChanged = changes.some((change) => change.kind === 'features')
   const shown = changes.filter((change) => !(featuresChanged && change.kind === 'model'))
   if (shown.length === 0) return null
-  let title = shown[0]!.text
+  // 上限に入らない違いは短い言い方にする
+  const texts = shown.map((change) =>
+    change.text.length > TITLE_LIMIT && change.short ? change.short : change.text,
+  )
+  let title = texts[0]!
   if (title.length > TITLE_LIMIT) return `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…`
-  const second = shown[1]
-  if (second && title.length + 1 + second.text.length <= TITLE_LIMIT) title += `、${second.text}`
+  const second = texts[1]
+  if (second && title.length + 1 + second.length <= TITLE_LIMIT) title += `、${second}`
   return title
 }
 

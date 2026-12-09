@@ -150,3 +150,30 @@ def test_run_inputs_reading(tmp_path: Path) -> None:
     assert inputs is not None and inputs.reading is not None
     assert inputs.features is None and inputs.steps is None
     assert inputs.reading.options == {}
+
+
+def test_run_inputs_reading_unreadable(tmp_path: Path) -> None:
+    """
+    API で返せない読み方の設定を, 読めないものとして扱うことを確かめる
+    関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    folder = tmp_path / "inference" / "dataset"
+    folder.mkdir(parents=True)
+    # 文字列でないキーと, UTF-8 で読めないバイト列の値
+    for options in ("{1: a}", "{data: !!binary /w==}"):
+        (folder / "dataset.yaml").write_text(
+            "features: [temp_mean]\n"
+            f"source: {{loader: csv, options: {options}}}\n"
+        )
+        inputs = read_run_inputs(tmp_path)
+        assert inputs is not None and inputs.reading is None
+        assert inputs.features == ["temp_mean"]
