@@ -253,7 +253,7 @@ function OutcomesCard({
               </dl>
             ) : (
               <p className="mt-1 text-sm text-ink-2">
-                指標の推移に {SUCCESS_COLUMN} がありません (環境が成功を知らせない学習)。
+                指標の推移に {SUCCESS_COLUMN} がありません (環境が成功かどうかを返さない学習)。
               </p>
             )}
           </section>

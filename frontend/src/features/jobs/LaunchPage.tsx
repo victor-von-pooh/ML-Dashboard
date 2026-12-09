@@ -33,7 +33,7 @@ import {
   useValidateConfig,
 } from '../../api/hooks'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatValue } from '../../lib/format'
+import { formatDateTime, formatValue } from '../../lib/format'
 import { reshapeHint } from '../../lib/readiness'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
@@ -528,7 +528,7 @@ function LaunchForm({
               </>
             )}
             config を書き換えたかどうかが分からないので、下書きは戻していません (
-            <span className="tabular-nums">{new Date(stale.time).toLocaleString()}</span>)
+            <span className="tabular-nums">{formatDateTime(stale.time)}</span>)
           </span>
           <Button
             variant="secondary"
@@ -561,7 +561,7 @@ function LaunchForm({
           <Info className="size-4 shrink-0 text-accent" aria-hidden />
           <span role="status" className="min-w-0 flex-1">
             保存していない書き換えを下書きから戻しました (
-            <span className="tabular-nums">{new Date(restored.time).toLocaleString()}</span>)
+            <span className="tabular-nums">{formatDateTime(restored.time)}</span>)
           </span>
           <Button
             variant="secondary"

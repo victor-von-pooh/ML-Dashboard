@@ -22,7 +22,7 @@ export function JobsPage() {
       <PageHeader
         breadcrumb={<StageCrumbs />}
         title="ジョブ"
-        subtitle="この段階から起動した学習の進み具合を確かめ、必要なら止める。"
+        subtitle="この段階から起動した学習の進み具合を確認し、必要なら止める。"
       />
       {jobs.isPending && <Spinner />}
       {jobs.error && <ErrorBox error={jobs.error} live={false} />}
@@ -109,7 +109,7 @@ export function JobDetailPage() {
               ? 'ジョブを開けません'
               : jobId
         }
-        subtitle="学習の進み具合と結果を確かめる。"
+        subtitle="学習の進み具合と結果を確認する。"
       />
       {job.isPending && <Spinner />}
       {job.error && <ErrorBox error={job.error} live={false} />}

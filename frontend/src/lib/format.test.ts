@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   compareLabeler,
   formatBytes,
+  formatDateTime,
   formatDuration,
   formatLogTime,
   formatMetric,
@@ -48,6 +49,21 @@ describe('formatRelative', () => {
     expect(formatRelative('2026-11-12T11:59:30', now)).toBe('たった今')
     expect(formatRelative('2026-11-12T11:30:00', now)).toBe('30 分前')
     expect(formatRelative('2026-11-10T12:00:00', now)).toBe('2 日前')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('オフセットの付いた時刻は書いたままの日時にする', () => {
+    expect(formatDateTime('2026-11-08T22:00:01.123456+09:00')).toBe('2026-11-08 22:00:01')
+  })
+
+  it('末尾が Z の時刻は手元の時刻に直す', () => {
+    const date = new Date('2026-12-09T02:21:47.000Z')
+    const pad = (value: number) => String(value).padStart(2, '0')
+    const expected =
+      `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+      `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+    expect(formatDateTime('2026-12-09T02:21:47.000Z')).toBe(expected)
   })
 })
 

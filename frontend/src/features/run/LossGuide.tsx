@@ -17,7 +17,7 @@ export function LossGuide({ error }: { error: string | null | undefined }) {
     <div className="mt-2 space-y-1.5 text-sm text-ink">
       <p>
         {STAGE_NAMES.data}
-        の段階で、学習に使う列に欠損か無限大が残っていないかを確かめ、残っていれば埋める手順を足して書き出し直します。
+        の段階で、学習に使う列に欠損か無限大が残っていないかを確認し、残っていれば埋める手順を足して書き出し直します。
       </p>
       {onStageChange && (
         <Button variant={mainVariant} onClick={() => onStageChange('data')}>

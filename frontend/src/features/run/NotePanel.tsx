@@ -7,6 +7,7 @@ import { useNotes, useSaveNote } from '../../api/hooks'
 import { describedBy } from '../../components/common-utils'
 import { Button, Card, ErrorBox, FieldError } from '../../components/ui'
 import { readDraft, useDraftWriter } from '../../lib/draft'
+import { formatDateTime } from '../../lib/format'
 import { useStage } from '../../lib/stage'
 
 const EMPTY: RunNote = { title: '', note: '', tags: [], starred: false }
@@ -269,7 +270,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
           <div className="flex flex-wrap items-center gap-2 text-xs text-ink-2">
             <span role="status">
               保存していない作成中のメモを下書きから戻しました (
-              <span className="tabular-nums">{new Date(restored.time).toLocaleString()}</span>
+              <span className="tabular-nums">{formatDateTime(restored.time)}</span>
               )。保存するまで実験のメモは変わりません
             </span>
             <Button
