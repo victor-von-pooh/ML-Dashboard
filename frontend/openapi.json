@@ -327,7 +327,7 @@
     "/api/problems/{problem_id}/runs": {
       "get": {
         "summary": "List Problem Runs",
-        "description": "問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を\n判定を付けて新しい順に返す関数\n\n学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に\nあれば返す. 登録していないプロジェクトも記録した場所から読む\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)\npart: Optional[str]\n    段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が\n    1 つの問題では見ない)\n\nReturns\n----------\nresult: ProblemRuns\n    記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧\n    (判定 verdict は完了した実験だけ)\n\nRaises\n----------\nHTTPException\n    保存場所に無い識別子は 404",
+        "description": "問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を\n判定を付けて新しい順に返す関数\n\n学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に\nあれば返す. 登録していないプロジェクトも記録した場所から読む. 概要と\n判定は返す実験だけ読む\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (保存場所 problems の直下にあるディレクトリの名前)\npart: Optional[str]\n    段に分けた問題の段の名前 (無いか空ならヘッダー x-ml-part の段. 段が\n    1 つの問題では見ない)\nlimit: Optional[int]\n    返す実験の数の上限 (None は全て)\n\nReturns\n----------\nresult: ProblemRuns\n    使った段, 記録したプロジェクトの場所と登録の ID, 学習のプロジェクトを\n    開けない理由, 新しい順の実験 (判定 verdict は完了した実験だけ), 全ての\n    実験の数\n\nRaises\n----------\nHTTPException\n    保存場所に無い識別子は 404",
         "operationId": "list_problem_runs",
         "parameters": [
           {
@@ -354,6 +354,23 @@
               ],
               "title": "Part"
             }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Limit"
+            }
           }
         ],
         "responses": {
@@ -368,7 +385,7 @@
             }
           },
           "404": {
-            "description": "プロジェクトか実験が見つからない"
+            "description": "問題の設定が見つからない"
           },
           "422": {
             "description": "Validation Error",
@@ -4639,6 +4656,11 @@
             "type": "array",
             "title": "Runs",
             "default": []
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
           }
         },
         "type": "object",

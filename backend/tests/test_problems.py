@@ -1,14 +1,20 @@
 import os
 import shutil
 from pathlib import Path
+from typing import Any
 from urllib.parse import quote
 
 import ml_quest as quest
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
 from test_evaluation_summary import write_evaluation
 
+from ml_dashboard.api import routes
+from ml_dashboard.core.projects import ProjectError
+
+from conftest import write_run
 from test_api import register
 
 
@@ -328,8 +334,8 @@ def test_problem_runs(
 ) -> None:
     """
     問題の段に記録した学習のプロジェクトの実験を, 完了した実験だけ判定を
-    付けて新しい順に返し, 開けない問題は理由を, 無い識別子は 404 を返す
-    ことを確かめる関数
+    付けて新しい順に返し, 学習のプロジェクトを開けないときは理由を, 無い
+    識別子は 404 を返すことを確かめる関数
 
     Parameters
     ----------
@@ -363,6 +369,12 @@ def test_problem_runs(
     assert body["project_path"] == str(project_dir.resolve())
     assert body["project_id"] is None
     assert body["reason"] is None
+    # 段が 1 つの問題は, ヘッダーで段を送っても段の名前を返さない
+    assert body["part"] is None
+    assert client.get(
+        "/api/problems/sales/runs", headers={"x-ml-part": quote("引き止め方")}
+    ).json()["part"] is None
+    assert body["total"] == 2
     assert [run["id"] for run in body["runs"]] == [
         "demo/2026-11-08/11-00-00", "demo/2026-11-08/10-00-00"
     ]
@@ -396,10 +408,13 @@ def test_problem_runs(
     second = client.get(url, params={"part": parts[1]}).json()
     assert second["project_path"] == str(places[1].resolve())
     assert len(second["runs"]) == 2
-    chosen = client.get(
-        url, headers={"x-ml-part": quote(parts[1])}
-    ).json()
-    assert chosen["project_path"] == str(places[1].resolve())
+    # 引数が無いか空のときはヘッダーの段
+    for params in ({}, {"part": ""}):
+        chosen = client.get(
+            url, params=params, headers={"x-ml-part": quote(parts[1])}
+        ).json()
+        assert chosen["part"] == parts[1]
+        assert chosen["project_path"] == str(places[1].resolve())
 
     # 段を選ばない段の問題, 無い段, 記録の無い問題は理由だけ
     write_problem(home, "draft", {"format_version": 2, "name": "下書き"}, 0)
@@ -415,3 +430,126 @@ def test_problem_runs(
     for key in ("missing", "..", "sales%2F.."):
         response = client.get(f"/api/problems/{key}/runs")
         assert response.status_code == 404, key
+
+
+def test_problem_runs_detail(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    問題の段の実験の一覧が, 判定の緑と黄, 複数の出力先の新しい順,
+    モデルの定義と起動のしかた, 返す数の上限と全ての数を返し, 出力先を
+    読めないときは理由を返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ (実験は 10 時と 11 時の 2 つ)
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+    monkeypatch: pytest.MonkeyPatch
+        出力先の読み込みの差し替え
+
+    Returns
+    ----------
+    None
+    """
+    write_problem(tmp_path / "pathfinder", "sales", {
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    url = "/api/problems/sales/runs"
+
+    # 別の出力先 (experiment の config で変えたもの) の 10 時半の実験は,
+    # 2 つの間に並ぶ
+    (project_dir / "configs" / "experiment" / "other.yaml").write_text(
+        "experiment:\n  output_dir: other_outputs\n"
+    )
+    other = write_run(project_dir / "other", "10-30-00")
+    moved = project_dir / "other_outputs" / "demo" / "2026-11-08" / "10-30-00"
+    moved.parent.mkdir(parents=True)
+    other.rename(moved)
+    shutil.rmtree(project_dir / "other")
+    body = client.get(url).json()
+    assert [run["id"] for run in body["runs"]] == [
+        "demo/2026-11-08/11-00-00", "demo/2026-11-08/10-30-00",
+        "demo/2026-11-08/10-00-00"
+    ]
+    assert body["total"] == 3
+
+    # 判定の緑と黄. 見出しも付く
+    write_evaluation(
+        moved, "trivial_test",
+        [{"rows": 100, "correct": 90, "trivial_correct": 50,
+          "trivial_answer": "no"}], baseline="いつも一番多い答え"
+    )
+    older = project_dir / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    write_evaluation(
+        older, "trivial_test",
+        [{"rows": 12, "correct": 9, "trivial_correct": 9,
+          "trivial_answer": "no"}], baseline="いつも一番多い答え"
+    )
+    verdicts = {
+        run["id"]: run["verdict"] for run in client.get(url).json()["runs"]
+    }
+    assert verdicts["demo/2026-11-08/10-30-00"]["level"] == "good"
+    assert verdicts["demo/2026-11-08/10-30-00"]["title"] == (
+        "比べる相手を上回りました"
+    )
+    assert verdicts["demo/2026-11-08/10-00-00"]["level"] == "unclear"
+    assert verdicts["demo/2026-11-08/10-00-00"]["title"] == (
+        "比べる相手と差があるとは言えません"
+    )
+
+    # 起動のしかたとモデルの定義の名前. 上限で返さない古い実験の記録も
+    # 辿って, コピーから起動し直した実験の元の定義を出す
+    sha = "c" * 64
+    (older / "source.yaml").write_text(
+        "script: train.py\nmodel_spec:\n  path: models/small/net.yaml\n"
+        f"  status: copied\n  sha256: '{sha}'\n"
+    )
+    newest = project_dir / "outputs" / "demo" / "2026-11-08" / "11-00-00"
+    (newest / "source.yaml").write_text(
+        "script: train.py\nmodel_spec:\n"
+        "  path: outputs/demo/2026-11-08/10-00-00/model_spec.yaml\n"
+        f"  status: copied\n  sha256: '{sha}'\n"
+    )
+    limited = client.get(url, params={"limit": 1}).json()
+    assert limited["total"] == 3
+    assert [run["id"] for run in limited["runs"]] == [
+        "demo/2026-11-08/11-00-00"
+    ]
+    run = limited["runs"][0]
+    assert run["source"]["script"] == "train.py"
+    assert run["source"]["model_spec"]["path"] == (
+        "outputs/demo/2026-11-08/10-00-00/model_spec.yaml"
+    )
+    assert run["model"] == {
+        "name": "small/net", "path": "models/small/net.yaml", "sha256": sha,
+        "origin_known": True
+    }
+    assert client.get(url, params={"limit": 0}).status_code == 422
+
+    # 返さない実験の判定は読まない
+    read: list[Path] = []
+    original = routes.read_verdict
+
+    def counted(run_dir: Path) -> Any:
+        read.append(run_dir)
+        return original(run_dir)
+
+    monkeypatch.setattr(routes, "read_verdict", counted)
+    client.get(url, params={"limit": 2})
+    assert read == [moved]
+
+    # 出力先を読めないときは理由を返し, 実験を空にする
+    def broken(_: Path) -> list[Path]:
+        raise ProjectError("出力先を読めません")
+
+    monkeypatch.setattr(routes, "get_output_dirs", broken)
+    body = client.get(url).json()
+    assert body["reason"] == "出力先を読めません"
+    assert body["runs"] == [] and body["total"] == 0

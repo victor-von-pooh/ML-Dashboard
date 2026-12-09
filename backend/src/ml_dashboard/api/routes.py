@@ -37,6 +37,7 @@ from ml_dashboard.core.policy_estimate import (
     estimate_trajectory,
 )
 from ml_dashboard.core.problems import (
+    load_problem,
     problem_project,
     problem_trainings,
     recorded_projects,
@@ -90,6 +91,11 @@ RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
 # 見つからない場合の応答の説明
 NOT_FOUND: dict[int | str, dict[str, str]] = {
     404: {"description": "プロジェクトか実験が見つからない"}
+}
+
+# 問題の設定が見つからないときの応答の説明
+PROBLEM_NOT_FOUND: dict[int | str, dict[str, str]] = {
+    404: {"description": "問題の設定が見つからない"}
 }
 
 
@@ -727,39 +733,44 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     return result
 
 
-@router.get("/problems/{problem_id}/runs", responses=NOT_FOUND)
+@router.get("/problems/{problem_id}/runs", responses=PROBLEM_NOT_FOUND)
 def list_problem_runs(
-    request: Request, problem_id: str, part: Optional[str] = None
+    request: Request, problem_id: str, part: Optional[str] = None,
+    limit: Optional[int] = Query(None, ge=1)
 ) -> ProblemRuns:
     """
     問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を
     判定を付けて新しい順に返す関数
 
     学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に
-    あれば返す. 登録していないプロジェクトも記録した場所から読む
+    あれば返す. 登録していないプロジェクトも記録した場所から読む. 概要と
+    判定は返す実験だけ読む
 
     Parameters
     ----------
     request: Request
         リクエスト
     problem_id: str
-        問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+        問題の設定の識別子 (保存場所 problems の直下にあるディレクトリの名前)
     part: Optional[str]
-        段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が
+        段に分けた問題の段の名前 (無いか空ならヘッダー x-ml-part の段. 段が
         1 つの問題では見ない)
+    limit: Optional[int]
+        返す実験の数の上限 (None は全て)
 
     Returns
     ----------
     result: ProblemRuns
-        記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧
-        (判定 verdict は完了した実験だけ)
+        使った段, 記録したプロジェクトの場所と登録の ID, 学習のプロジェクトを
+        開けない理由, 新しい順の実験 (判定 verdict は完了した実験だけ), 全ての
+        実験の数
 
     Raises
     ----------
     HTTPException
         保存場所に無い識別子は 404
     """
-    # 段は引数を先にし, 無ければ段階の画面と同じくヘッダーの段
+    # 段は引数 part を優先し, 無ければ段階の画面と同じくヘッダーの段
     chosen = part or CURRENT_PART.get()
     registered = {
         project.path: project.id for project in get_store(request).load()
@@ -774,9 +785,14 @@ def list_problem_runs(
         raise HTTPException(
             404, f"問題 {problem_id} が見つかりません。"
         )
+    # 段が 1 つの問題では段の名前を返さない (ML-Studio が今の段と取り違え
+    # ないため)
+    problem, _ = load_problem(Path(found.problem_path))
     result = ProblemRuns(
-        problem_id=problem_id, part=chosen, project_path=found.project_path,
-        project_id=found.project_id, reason=found.reason
+        problem_id=problem_id,
+        part=chosen if part_names(problem) else None,
+        project_path=found.project_path, project_id=found.project_id,
+        reason=found.reason
     )
     if found.project_path is None:
         return result
@@ -788,6 +804,7 @@ def list_problem_runs(
     except ProjectError as error:
         result.reason = str(error)
         return result
+    pairs, result.total = summarize_runs(project_dir, output_dirs, limit)
     result.runs = [
         ProblemRun(
             **run.model_dump(),
@@ -795,8 +812,12 @@ def list_problem_runs(
                 read_verdict(run_dir) if run.status == "completed" else None
             )
         )
-        for run_dir, run in summarize_runs(project_dir, output_dirs)
+        for run_dir, run in pairs
     ]
+
+    # 消した実験の評価のキャッシュを破棄する (ML-Studio がこの API だけを
+    # 読むときも残し続けないため)
+    forget_missing_summaries()
 
     return result
 
@@ -992,20 +1013,21 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
     """
     project = get_project(request, project_id)
     output_dirs = get_project_output_dirs(project)
-    runs = [run for _, run in summarize_runs(Path(project.path), output_dirs)]
+    pairs, _ = summarize_runs(Path(project.path), output_dirs)
+    runs = [run for _, run in pairs]
 
-    # 消した実験の評価の覚えの破棄
+    # 消した実験の評価のキャッシュを破棄する
     forget_missing_summaries()
 
     return runs
 
 
 def summarize_runs(
-    project_dir: Path, output_dirs: list[Path]
-) -> list[tuple[Path, RunSummary]]:
+    project_dir: Path, output_dirs: list[Path], limit: Optional[int] = None
+) -> tuple[list[tuple[Path, RunSummary]], int]:
     """
-    プロジェクトの全ての実験の概要を, 使ったモデルの定義の名前を付けて
-    新しい順に集める関数
+    プロジェクトの実験の概要を, 使ったモデルの定義の名前を付けて新しい順に
+    集める関数
 
     Parameters
     ----------
@@ -1013,31 +1035,42 @@ def summarize_runs(
         プロジェクトのディレクトリ
     output_dirs: list[Path]
         プロジェクトの出力先の候補
+    limit: Optional[int]
+        概要を読む実験の数の上限 (None は全て)
 
     Returns
     ----------
     runs: list[tuple[Path, RunSummary]]
-        実験のディレクトリと概要の組, 新しい順
+        実験のディレクトリと概要の組, 新しい順に limit まで
+    total: int
+        全ての実験の数
     """
+    # 概要は返す実験だけ読む (概要は実験ごとにログと表を読むため)
     pairs = find_run_dirs(output_dirs)
+    shown = pairs if limit is None else pairs[:limit]
     summaries = [
-        summarize_run(output_dir, run_dir) for output_dir, run_dir in pairs
+        summarize_run(output_dir, run_dir) for output_dir, run_dir in shown
     ]
 
-    # 全ての実験の起動のしかたから, 使ったモデルの定義の名前
-    models = describe_models(
-        project_dir,
-        {
-            run_key(run_dir): run.source
-            for (_, run_dir), run in zip(pairs, summaries, strict=True)
-        }
-    )
+    # 使ったモデルの定義の名前は, 全ての実験の起動のしかたから決める (返さ
+    # ない実験の source.yaml だけを読み, コピーから起動し直した実験の元を
+    # 辿るため)
+    sources = {
+        run_key(run_dir): read_source(run_dir) for _, run_dir in pairs[
+            len(shown):
+        ]
+    }
+    sources.update({
+        run_key(run_dir): run.source
+        for (_, run_dir), run in zip(shown, summaries, strict=True)
+    })
+    models = describe_models(project_dir, sources)
     runs = []
-    for (_, run_dir), run in zip(pairs, summaries, strict=True):
+    for (_, run_dir), run in zip(shown, summaries, strict=True):
         run.model = models.get(run_key(run_dir))
         runs.append((run_dir, run))
 
-    return runs
+    return runs, len(pairs)
 
 
 @router.get(RUN_PATH, responses=NOT_FOUND)

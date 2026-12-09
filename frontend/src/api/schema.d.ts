@@ -304,23 +304,27 @@ export interface paths {
          *     判定を付けて新しい順に返す関数
          *
          *     学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に
-         *     あれば返す. 登録していないプロジェクトも記録した場所から読む
+         *     あれば返す. 登録していないプロジェクトも記録した場所から読む. 概要と
+         *     判定は返す実験だけ読む
          *
          *     Parameters
          *     ----------
          *     request: Request
          *         リクエスト
          *     problem_id: str
-         *         問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+         *         問題の設定の識別子 (保存場所 problems の直下にあるディレクトリの名前)
          *     part: Optional[str]
-         *         段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が
+         *         段に分けた問題の段の名前 (無いか空ならヘッダー x-ml-part の段. 段が
          *         1 つの問題では見ない)
+         *     limit: Optional[int]
+         *         返す実験の数の上限 (None は全て)
          *
          *     Returns
          *     ----------
          *     result: ProblemRuns
-         *         記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧
-         *         (判定 verdict は完了した実験だけ)
+         *         使った段, 記録したプロジェクトの場所と登録の ID, 学習のプロジェクトを
+         *         開けない理由, 新しい順の実験 (判定 verdict は完了した実験だけ), 全ての
+         *         実験の数
          *
          *     Raises
          *     ----------
@@ -2191,6 +2195,11 @@ export interface components {
              * @default []
              */
             runs: components["schemas"]["ProblemRun"][];
+            /**
+             * Total
+             * @default 0
+             */
+            total: number;
         };
         /** ProblemTraining */
         ProblemTraining: {
@@ -3444,6 +3453,7 @@ export interface operations {
         parameters: {
             query?: {
                 part?: string | null;
+                limit?: number | null;
             };
             header?: never;
             path: {
@@ -3462,7 +3472,7 @@ export interface operations {
                     "application/json": components["schemas"]["ProblemRuns"];
                 };
             };
-            /** @description プロジェクトか実験が見つからない */
+            /** @description 問題の設定が見つからない */
             404: {
                 headers: {
                     [name: string]: unknown;
