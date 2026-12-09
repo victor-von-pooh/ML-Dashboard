@@ -8,6 +8,9 @@ ML-Pathfinder の保存場所の問題の設定から, 書き出した学習の�
 受け取る (値の求め方は ML-Quest の約束のため)
 """
 
+import threading
+import time
+from collections import OrderedDict
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -35,6 +38,27 @@ PROBLEM_FILE = "problem.yaml"
 
 # 読める問題の設定の最も新しいバージョン (ML-Quest の FORMAT_VERSION)
 PROBLEM_VERSION = 3
+
+# 全ての段の記録の場所の対応をキャッシュする保存場所の数の上限
+MAX_PLACE_CACHES = 16
+
+# 更新か変更の時刻が今にこれより近いファイルがあればキャッシュしない時間
+# (ナノ秒). タイムスタンプの精度の範囲で続けて書き換えると, 識別情報が
+# 変わらないため
+RACY_NS = 2_000_000_000
+
+# 保存場所ごとの, 問題の設定のファイルの識別情報と, 全ての段の記録の場所の
+# 対応 (古い順)
+PLACE_CACHE: OrderedDict[
+    str,
+    tuple[
+        tuple[tuple[str, int, int, int, int], ...],
+        dict[str, tuple[str, Optional[str]]]
+    ]
+] = OrderedDict()
+
+# PLACE_CACHE を読み書きするときのロック
+PLACE_LOCK = threading.Lock()
 
 
 def modified_at(path: Path) -> Optional[str]:
@@ -176,7 +200,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
 
 
 def part_records(
-    path: Path
+    path: Path, every_part: bool = False
 ) -> list[tuple[dict[str, Any], Optional[str]]]:
     """
     問題の設定の, 引き当てに使う記録を段ごとに取り出す関数
@@ -188,6 +212,8 @@ def part_records(
     ----------
     path: Path
         problem.yaml
+    every_part: bool
+        真のときは, リクエストで選んだ段によらず全ての段の記録を返す
 
     Returns
     ----------
@@ -199,7 +225,7 @@ def part_records(
     problem, _ = load_problem(path)
     if problem is None:
         return []
-    selected = CURRENT_PART.get()
+    selected = None if every_part else CURRENT_PART.get()
     names = part_names(problem)
     chosen = [selected] if selected is not None or not names else [
         name for name in names if name is not None
@@ -579,7 +605,7 @@ def problem_trainings(root: Path) -> ProblemTrainings:
 
 
 def problem_ids_by_place(
-    root: Path
+    root: Path, every_part: bool = False
 ) -> dict[str, tuple[str, Optional[str]]]:
     """
     記録したプロジェクトの場所から, それを記録した問題の識別子と段の名前を
@@ -592,13 +618,15 @@ def problem_ids_by_place(
     ----------
     root: Path
         ML-Pathfinder の保存場所の problems
+    every_part: bool
+        真のときは, リクエストで選んだ段によらず全ての段の記録を入れる
 
     Returns
     ----------
     ids: dict[str, tuple[str, Optional[str]]]
         記録の場所 (リンクを辿った場所) から, 問題の識別子と段の名前 (段に
         分けた問題でなければ None) の組への対応. 同じ場所を記録した問題が
-        複数あれば更新の新しい 1 件 (場所の今の有無は問わない)
+        複数あれば更新が最も新しい 1 件 (場所の今の有無は問わない)
     """
     # 場所が今あるかは見ない (ジョブは登録したプロジェクトの物で, 一覧とは
     # 違い登録済みの場所を引くため)
@@ -606,7 +634,7 @@ def problem_ids_by_place(
     found: list[tuple[str, str, str, Optional[str]]] = []
     for file in files:
         stamp = modified_at(file) or ""
-        for record, part in part_records(file):
+        for record, part in part_records(file, every_part):
             try:
                 place = str(Path(record["project_path"]).resolve())
             except (OSError, RuntimeError):
@@ -617,5 +645,62 @@ def problem_ids_by_place(
     # 場所を記録していれば後の段
     found.sort(key=lambda item: item[0])
     ids = {place: (problem, part) for _, problem, place, part in found}
+
+    return ids
+
+
+def problem_ids_every_part(
+    root: Path
+) -> dict[str, tuple[str, Optional[str]]]:
+    """
+    全ての段の記録の場所から問題の識別子と段の名前を引く対応を, 問題の
+    設定のファイルが変わらない間はキャッシュした値で返す関数
+
+    画面はプロジェクトの一覧と詳細を何度も読み直すので, そのたびに全ての
+    problem.yaml を読まないようにする. ファイルの識別情報 (場所, inode,
+    大きさ, 更新と変更の時刻) が全て同じ間だけキャッシュを使う
+
+    Parameters
+    ----------
+    root: Path
+        ML-Pathfinder の保存場所の problems
+
+    Returns
+    ----------
+    ids: dict[str, tuple[str, Optional[str]]]
+        problem_ids_by_place(root, every_part=True) と同じ対応
+    """
+    # 識別情報の並び. 読めないファイルは -1 にし, 次に読めたら外れる
+    files, _ = problem_files(root)
+    now = time.time_ns()
+    racy = False
+    stamps = []
+    for file in files:
+        try:
+            info = file.stat()
+        except OSError:
+            stamps.append((str(file), -1, -1, -1, -1))
+            continue
+        stamps.append((
+            str(file), info.st_ino, info.st_size, info.st_mtime_ns,
+            info.st_ctime_ns
+        ))
+        if now - max(info.st_mtime_ns, info.st_ctime_ns) < RACY_NS:
+            racy = True
+    key = tuple(stamps)
+    with PLACE_LOCK:
+        hit = PLACE_CACHE.get(str(root))
+        if hit is not None and hit[0] == key:
+            PLACE_CACHE.move_to_end(str(root))
+            return dict(hit[1])
+
+    # 書き換えた直後のファイルがあるときはキャッシュしない
+    ids = problem_ids_by_place(root, every_part=True)
+    if not racy:
+        with PLACE_LOCK:
+            PLACE_CACHE[str(root)] = (key, dict(ids))
+            PLACE_CACHE.move_to_end(str(root))
+            while len(PLACE_CACHE) > MAX_PLACE_CACHES:
+                PLACE_CACHE.popitem(last=False)
 
     return ids

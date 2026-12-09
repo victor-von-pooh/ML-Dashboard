@@ -2290,6 +2290,10 @@ export interface components {
             latest_run: string | null;
             /** Error */
             error?: string | null;
+            /** Problem Id */
+            problem_id?: string | null;
+            /** Part */
+            part?: string | null;
             /** Output Dirs */
             output_dirs: string[];
             /** Scripts */
@@ -2315,6 +2319,10 @@ export interface components {
             latest_run: string | null;
             /** Error */
             error?: string | null;
+            /** Problem Id */
+            problem_id?: string | null;
+            /** Part */
+            part?: string | null;
         };
         /** ProjectMove */
         ProjectMove: {

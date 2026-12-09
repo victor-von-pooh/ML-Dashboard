@@ -59,6 +59,7 @@ const READINESS = {
 function stubApi(
   progress: StageProgress | number | (() => StageProgress | number),
   problem: ProblemProject = PROBLEM,
+  project: typeof PROJECT & { problem_id?: string | null; part?: string | null } = PROJECT,
 ) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
@@ -73,8 +74,8 @@ function stubApi(
     if (path === '/problems/prob2/project') return Response.json({ ...PROBLEM, id: 'prob2' })
     if (path === '/projects/p1/readiness') return Response.json(READINESS)
     if (path === '/projects/p1/environment') return Response.json(null)
-    if (path === '/projects/p1') return Response.json(PROJECT)
-    if (path === '/projects') return Response.json([PROJECT])
+    if (path === '/projects/p1') return Response.json(project)
+    if (path === '/projects') return Response.json([project])
     if (path === '/projects/p1/runs' || path === '/batches' || path === '/jobs')
       return Response.json([])
     return Response.json({ detail: 'not found' }, { status: 404 })
@@ -226,6 +227,40 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       fireEvent.click(screen.getByRole('button', { name: 'プロジェクトの画面へ' }))
       // 段階の頭を経て, 選んだ問題が記録したプロジェクトの画面に着く
       await vi.waitFor(() => expect(window.location.pathname).toBe('/projects/other'))
+    })
+
+    const OTHER_PART =
+      '開いている学習のプロジェクトは、選んだ問題の別の段「引き止め方」のものです。'
+
+    it('同じ問題の別の段のプロジェクトでは, 段の名前を書いた文を出す', async () => {
+      stubApi(
+        blocked('data'),
+        { ...PROBLEM, project_id: 'other' },
+        { ...PROJECT, problem_id: 'prob1', part: '引き止め方' },
+      )
+      renderAt('/projects/p1', { part: '解約の見込み' })
+      expect(await screen.findByText(OTHER_PART, {}, SLOW)).toBeVisible()
+      expect(screen.queryByText(MISMATCH)).toBeNull()
+      expect(screen.getByRole('button', { name: 'プロジェクトの画面へ' })).toBeVisible()
+    })
+
+    it.each([
+      ['別の問題の段のプロジェクト', { problem_id: 'prob9', part: '引き止め方' }, '解約の見込み'],
+      [
+        '同じ問題で part が null のプロジェクト',
+        { problem_id: 'prob1', part: null },
+        '解約の見込み',
+      ],
+      ['選んだ段と同じ段のプロジェクト', { problem_id: 'prob1', part: '引き止め方' }, '引き止め方'],
+      ['段を選んでいないとき', { problem_id: 'prob1', part: '引き止め方' }, null],
+    ])('%sでは, 段の名前を書かずに元の文を出す', async (_, row, part) => {
+      stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' }, { ...PROJECT, ...row })
+      renderAt('/projects/p1', { part })
+      expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
+      // 一覧の応答が画面に届いた後も元の文のまま
+      await settle()
+      expect(screen.getByText(MISMATCH)).toBeVisible()
+      expect(screen.queryByText(/選んだ問題の別の段/)).toBeNull()
     })
 
     it('同じ問題のプロジェクトでは出さない', async () => {
