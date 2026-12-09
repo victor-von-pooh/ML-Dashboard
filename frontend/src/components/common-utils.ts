@@ -25,7 +25,7 @@ function validationLine(item: unknown): string {
 
 /**
  * API のエラーの応答の本文から画面の文を作る. detail が文ならそのまま (FastAPI の
- * 既定の 404 の Not Found は経路が無いと言い換える), 画面の文 (message) を持つ
+ * 既定の 404 の Not Found はエンドポイントが無いと言い換える), 画面の文 (message) を持つ
  * 形ならその文, 入力の検証のエラー (422 の配列) なら 1 件ずつ「欄: 理由」を 1 行に
  * して改行でつなぐ. 他は状態の番号と文
  *
@@ -38,8 +38,9 @@ export function errorText(status: number, statusText: string, body: unknown): st
   if (!body || typeof body !== 'object' || !('detail' in body)) return fallback
   const detail = (body as { detail: unknown }).detail
   if (typeof detail === 'string') {
-    // 段階の API は見つからない物を日本語の文で返すので, 英語の既定の文は経路のエラー
-    if (status === 404 && detail === 'Not Found') return 'API の経路が見つかりません (404)'
+    // 段階の API は見つからない物を日本語の文で返すので, 英語の既定の文はエンドポイントのエラー
+    if (status === 404 && detail === 'Not Found')
+      return 'API のエンドポイントが見つかりません (404)'
     return detail
   }
   if (Array.isArray(detail)) {
