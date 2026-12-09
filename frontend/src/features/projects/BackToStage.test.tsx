@@ -229,33 +229,38 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       await vi.waitFor(() => expect(window.location.pathname).toBe('/projects/other'))
     })
 
+    const OTHER_PART =
+      '開いている学習のプロジェクトは、選んだ問題の別の段「引き止め方」のものです。'
+
     it('同じ問題の別の段のプロジェクトでは, 段の名前を書いた文を出す', async () => {
       stubApi(
         blocked('data'),
         { ...PROBLEM, project_id: 'other' },
-        { ...PROJECT, problem_id: 'prob1', part: '1 段目' },
+        { ...PROJECT, problem_id: 'prob1', part: '引き止め方' },
       )
-      renderAt('/projects/p1')
-      expect(
-        await screen.findByText(
-          '開いている学習のプロジェクトは「1 段目」の段のものです。',
-          {},
-          SLOW,
-        ),
-      ).toBeVisible()
+      renderAt('/projects/p1', { part: '解約の見込み' })
+      expect(await screen.findByText(OTHER_PART, {}, SLOW)).toBeVisible()
       expect(screen.queryByText(MISMATCH)).toBeNull()
       expect(screen.getByRole('button', { name: 'プロジェクトの画面へ' })).toBeVisible()
     })
 
-    it('別の問題の段のプロジェクトでは, 段の名前を書かない', async () => {
-      stubApi(
-        blocked('data'),
-        { ...PROBLEM, project_id: 'other' },
-        { ...PROJECT, problem_id: 'prob9', part: '1 段目' },
-      )
-      renderAt('/projects/p1')
+    it.each([
+      ['別の問題の段のプロジェクト', { problem_id: 'prob9', part: '引き止め方' }, '解約の見込み'],
+      [
+        '同じ問題で part が null のプロジェクト',
+        { problem_id: 'prob1', part: null },
+        '解約の見込み',
+      ],
+      ['選んだ段と同じ段のプロジェクト', { problem_id: 'prob1', part: '引き止め方' }, '引き止め方'],
+      ['段を選んでいないとき', { problem_id: 'prob1', part: '引き止め方' }, null],
+    ])('%sでは, 段の名前を書かずに元の文を出す', async (_, row, part) => {
+      stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' }, { ...PROJECT, ...row })
+      renderAt('/projects/p1', { part })
       expect(await screen.findByText(MISMATCH, {}, SLOW)).toBeVisible()
-      expect(screen.queryByText(/の段のものです/)).toBeNull()
+      // 一覧の応答が画面に届いた後も元の文のまま
+      await settle()
+      expect(screen.getByText(MISMATCH)).toBeVisible()
+      expect(screen.queryByText(/選んだ問題の別の段/)).toBeNull()
     })
 
     it('同じ問題のプロジェクトでは出さない', async () => {

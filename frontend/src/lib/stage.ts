@@ -53,6 +53,8 @@ export interface StageValue {
   nextStage?: StageKey | null
   /** 段階の物が変わったときに呼ぶ (単独では何もしない) */
   onProgressChange: () => void
+  /** ML-Studio で選んだ段の名前 (段に分けた問題で段を選んだときだけ. 他は null か無し) */
+  part?: string | null
 }
 
 export const StageContext = createContext<StageValue>({

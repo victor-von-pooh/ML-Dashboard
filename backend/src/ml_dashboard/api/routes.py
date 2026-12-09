@@ -35,7 +35,7 @@ from ml_dashboard.core.policy_estimate import (
     estimate_trajectory,
 )
 from ml_dashboard.core.problems import (
-    problem_ids_by_place,
+    problem_ids_every_part,
     problem_project,
     problem_trainings,
     recorded_projects,
@@ -221,10 +221,11 @@ def problem_places(request: Request) -> dict[str, tuple[str, Optional[str]]]:
         場所 (リンクを辿った場所) から, 問題の識別子と段の名前 (段に分けた
         問題でなければ None) の組への対応
     """
-    # 開いたプロジェクトが同じ問題の別の段の物かを画面が言えるように, 段の
-    # 選び (ヘッダー x-ml-part) では絞らない
+    # 開いたプロジェクトが同じ問題の別の段のものかを画面が判断できるように,
+    # 選んだ段 (ヘッダー x-ml-part) では絞らない. 問題の設定が変わらない間は
+    # キャッシュを使う
     problems_dir: Path = request.app.state.problems_dir
-    places = problem_ids_by_place(problems_dir, every_part=True)
+    places = problem_ids_every_part(problems_dir)
 
     return places
 
