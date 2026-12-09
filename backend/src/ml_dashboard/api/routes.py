@@ -16,6 +16,8 @@ from ml_dashboard.core.models import (
     PartsProgress,
     PolicyEstimate,
     ProblemProject,
+    ProblemRun,
+    ProblemRuns,
     ProblemTrainings,
     ProjectCandidate,
     ProjectDetail,
@@ -60,6 +62,7 @@ from ml_dashboard.core.results import (
     SampleCloudError,
     read_results,
     read_sample_cloud,
+    read_verdict,
 )
 from ml_dashboard.core.runs import (
     AUDIO_SUFFIXES,
@@ -724,6 +727,80 @@ def read_problem_project(request: Request, problem_id: str) -> ProblemProject:
     return result
 
 
+@router.get("/problems/{problem_id}/runs", responses=NOT_FOUND)
+def list_problem_runs(
+    request: Request, problem_id: str, part: Optional[str] = None
+) -> ProblemRuns:
+    """
+    問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を
+    判定を付けて新しい順に返す関数
+
+    学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に
+    あれば返す. 登録していないプロジェクトも記録した場所から読む
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    problem_id: str
+        問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+    part: Optional[str]
+        段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が
+        1 つの問題では見ない)
+
+    Returns
+    ----------
+    result: ProblemRuns
+        記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧
+        (判定 verdict は完了した実験だけ)
+
+    Raises
+    ----------
+    HTTPException
+        保存場所に無い識別子は 404
+    """
+    # 段は引数を先にし, 無ければ段階の画面と同じくヘッダーの段
+    chosen = part or CURRENT_PART.get()
+    registered = {
+        project.path: project.id for project in get_store(request).load()
+    }
+    problems_dir: Path = request.app.state.problems_dir
+    token = CURRENT_PART.set(chosen)
+    try:
+        found = problem_project(problems_dir, problem_id, registered)
+    finally:
+        CURRENT_PART.reset(token)
+    if found is None:
+        raise HTTPException(
+            404, f"問題 {problem_id} が見つかりません。"
+        )
+    result = ProblemRuns(
+        problem_id=problem_id, part=chosen, project_path=found.project_path,
+        project_id=found.project_id, reason=found.reason
+    )
+    if found.project_path is None:
+        return result
+
+    # 出力先を読めないプロジェクトは, 理由を付けて実験を空にする
+    project_dir = Path(found.project_path)
+    try:
+        output_dirs = get_output_dirs(project_dir)
+    except ProjectError as error:
+        result.reason = str(error)
+        return result
+    result.runs = [
+        ProblemRun(
+            **run.model_dump(),
+            verdict=(
+                read_verdict(run_dir) if run.status == "completed" else None
+            )
+        )
+        for run_dir, run in summarize_runs(project_dir, output_dirs)
+    ]
+
+    return result
+
+
 @router.post(
     "/problems/{problem_id}/project",
     responses={
@@ -915,24 +992,50 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
     """
     project = get_project(request, project_id)
     output_dirs = get_project_output_dirs(project)
+    runs = [run for _, run in summarize_runs(Path(project.path), output_dirs)]
+
+    # 消した実験の評価の覚えの破棄
+    forget_missing_summaries()
+
+    return runs
+
+
+def summarize_runs(
+    project_dir: Path, output_dirs: list[Path]
+) -> list[tuple[Path, RunSummary]]:
+    """
+    プロジェクトの全ての実験の概要を, 使ったモデルの定義の名前を付けて
+    新しい順に集める関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    output_dirs: list[Path]
+        プロジェクトの出力先の候補
+
+    Returns
+    ----------
+    runs: list[tuple[Path, RunSummary]]
+        実験のディレクトリと概要の組, 新しい順
+    """
     pairs = find_run_dirs(output_dirs)
-    runs = [
+    summaries = [
         summarize_run(output_dir, run_dir) for output_dir, run_dir in pairs
     ]
 
     # 全ての実験の起動のしかたから, 使ったモデルの定義の名前
     models = describe_models(
-        Path(project.path),
+        project_dir,
         {
             run_key(run_dir): run.source
-            for (_, run_dir), run in zip(pairs, runs, strict=True)
+            for (_, run_dir), run in zip(pairs, summaries, strict=True)
         }
     )
-    for (_, run_dir), run in zip(pairs, runs, strict=True):
+    runs = []
+    for (_, run_dir), run in zip(pairs, summaries, strict=True):
         run.model = models.get(run_key(run_dir))
-
-    # 消した実験の評価の覚えの破棄
-    forget_missing_summaries()
+        runs.append((run_dir, run))
 
     return runs
 

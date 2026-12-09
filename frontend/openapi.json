@@ -324,6 +324,65 @@
         }
       }
     },
+    "/api/problems/{problem_id}/runs": {
+      "get": {
+        "summary": "List Problem Runs",
+        "description": "問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を\n判定を付けて新しい順に返す関数\n\n学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に\nあれば返す. 登録していないプロジェクトも記録した場所から読む\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproblem_id: str\n    問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)\npart: Optional[str]\n    段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が\n    1 つの問題では見ない)\n\nReturns\n----------\nresult: ProblemRuns\n    記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧\n    (判定 verdict は完了した実験だけ)\n\nRaises\n----------\nHTTPException\n    保存場所に無い識別子は 404",
+        "operationId": "list_problem_runs",
+        "parameters": [
+          {
+            "name": "problem_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Problem Id"
+            }
+          },
+          {
+            "name": "part",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Part"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemRuns"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/problems/training": {
       "get": {
         "summary": "List Problem Trainings",
@@ -4341,6 +4400,252 @@
           "problem_path"
         ],
         "title": "ProblemProject"
+      },
+      "ProblemRun": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "epochs": {
+            "type": "integer",
+            "title": "Epochs"
+          },
+          "planned_epochs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Epochs"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BestValue"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "duration_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Sec"
+          },
+          "early_stopped_epoch": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Early Stopped Epoch"
+          },
+          "diff": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Diff"
+          },
+          "final_metrics": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Final Metrics"
+          },
+          "progress": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Progress"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunSource"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "evaluations": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunEvaluations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "model": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunModel"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "inputs": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "started_at",
+          "status",
+          "epochs",
+          "planned_epochs",
+          "best",
+          "duration_sec",
+          "early_stopped_epoch",
+          "diff",
+          "final_metrics",
+          "progress",
+          "error"
+        ],
+        "title": "ProblemRun"
+      },
+      "ProblemRuns": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "title": "Problem Id"
+          },
+          "part": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part"
+          },
+          "project_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Path"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/ProblemRun"
+            },
+            "type": "array",
+            "title": "Runs",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id"
+        ],
+        "title": "ProblemRuns"
       },
       "ProblemTraining": {
         "properties": {

@@ -715,6 +715,24 @@ class Verdict(BaseModel):
     p_value: Optional[float] = None
 
 
+
+class ProblemRun(RunSummary):
+    # 問題の段の学習のプロジェクトにある実験の概要と, 単純な答えと比べた
+    # 判定 (完了した実験だけ. 他は None)
+    verdict: Optional[Verdict] = None
+
+
+class ProblemRuns(BaseModel):
+    # 問題と段の学習のプロジェクトにある実験. project_path は記録した場所
+    # (開けなければ None), project_id は登録した ID (登録していなければ
+    # None), reason は開けない理由, runs は新しい順の実験
+    problem_id: str
+    part: Optional[str] = None
+    project_path: Optional[str] = None
+    project_id: Optional[str] = None
+    reason: Optional[str] = None
+    runs: list[ProblemRun] = []
+
 class RunBrief(BaseModel):
     # 実験の結果を問題の言葉で書いたもの (実験にコピーした problem.yaml
     # から). title は見出し (予測すること), problem は問題の名前, part は

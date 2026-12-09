@@ -1,10 +1,13 @@
 import os
+import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 import ml_quest as quest
 import yaml
 from fastapi.testclient import TestClient
 from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
+from test_evaluation_summary import write_evaluation
 
 from test_api import register
 
@@ -318,3 +321,97 @@ def test_register_problem_project(
     assert response.status_code == 409
     assert "記録がありません" in response.json()["detail"]
     assert client.post("/api/problems/missing/project").status_code == 404
+
+
+def test_problem_runs(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    問題の段に記録した学習のプロジェクトの実験を, 完了した実験だけ判定を
+    付けて新しい順に返し, 開けない問題は理由を, 無い識別子は 404 を返す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ (実験は完了と状態が不明の 2 つ)
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "pathfinder"
+    write_problem(home, "sales", {
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    write_evaluation(
+        project_dir / "outputs" / "demo" / "2026-11-08" / "10-00-00",
+        "trivial_test",
+        [{"rows": 12, "correct": 5, "trivial_correct": 9,
+          "trivial_answer": "no"}], baseline="いつも一番多い答え"
+    )
+
+    # 登録していなくても, 記録した場所の実験を新しい順に読む (ジョブを
+    # 通さずに動かした実験も出す)
+    body = client.get("/api/problems/sales/runs").json()
+    assert body["project_path"] == str(project_dir.resolve())
+    assert body["project_id"] is None
+    assert body["reason"] is None
+    assert [run["id"] for run in body["runs"]] == [
+        "demo/2026-11-08/11-00-00", "demo/2026-11-08/10-00-00"
+    ]
+    # 判定は完了した実験だけ
+    unknown, completed = body["runs"]
+    assert unknown["status"] == "unknown" and unknown["verdict"] is None
+    assert completed["status"] == "completed"
+    assert completed["verdict"]["level"] == "bad"
+    assert completed["verdict"]["title"]
+    project_id = register(client, project_dir)
+    assert client.get("/api/problems/sales/runs").json()["project_id"] == (
+        project_id
+    )
+
+    # 段に分けた問題は, 引数の段 (無ければヘッダーの段) のプロジェクト
+    places = [project_dir.parent / name for name in ("first", "second")]
+    for place in places:
+        shutil.copytree(project_dir, place)
+    shutil.rmtree(places[0] / "outputs")
+    name = quest.find_example("scratch", "predict", "forecasting")
+    problem = quest.add_part(quest.example_problem(name), "判定")
+    for entry, place in zip(problem["ml"]["parts"], places, strict=True):
+        entry["project"] = {"path": str(place)}
+    quest.save_problem(problem, home / "problems" / "parted")
+    parts = [entry["id"] for entry in problem["ml"]["parts"]]
+    url = "/api/problems/parted/runs"
+    first = client.get(url, params={"part": parts[0]}).json()
+    assert first["part"] == parts[0]
+    assert first["project_path"] == str(places[0].resolve())
+    assert first["runs"] == []
+    second = client.get(url, params={"part": parts[1]}).json()
+    assert second["project_path"] == str(places[1].resolve())
+    assert len(second["runs"]) == 2
+    chosen = client.get(
+        url, headers={"x-ml-part": quote(parts[1])}
+    ).json()
+    assert chosen["project_path"] == str(places[1].resolve())
+
+    # 段を選ばない段の問題, 無い段, 記録の無い問題は理由だけ
+    write_problem(home, "draft", {"format_version": 2, "name": "下書き"}, 0)
+    for target, params, word in (
+        (url, {}, "段を選んで"), (url, {"part": "無い段"}, "という段が"),
+        ("/api/problems/draft/runs", {}, "記録がありません")
+    ):
+        body = client.get(target, params=params).json()
+        assert body["project_path"] is None and body["runs"] == []
+        assert word in body["reason"], body
+
+    # 無い識別子と保存場所の外を指す識別子は 404
+    for key in ("missing", "..", "sales%2F.."):
+        response = client.get(f"/api/problems/{key}/runs")
+        assert response.status_code == 404, key

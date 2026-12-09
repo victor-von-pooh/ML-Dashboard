@@ -291,6 +291,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/problems/{problem_id}/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Problem Runs
+         * @description 問題の設定が段ごとに記録した学習のプロジェクトから, 選んだ段の実験を
+         *     判定を付けて新しい順に返す関数
+         *
+         *     学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に
+         *     あれば返す. 登録していないプロジェクトも記録した場所から読む
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     problem_id: str
+         *         問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+         *     part: Optional[str]
+         *         段に分けた問題の段の名前 (無ければヘッダー x-ml-part の段. 段が
+         *         1 つの問題では見ない)
+         *
+         *     Returns
+         *     ----------
+         *     result: ProblemRuns
+         *         記録したプロジェクトの場所と登録の ID, 開けない理由, 実験の一覧
+         *         (判定 verdict は完了した実験だけ)
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         保存場所に無い識別子は 404
+         */
+        get: operations["list_problem_runs"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/problems/training": {
         parameters: {
             query?: never;
@@ -2090,6 +2135,63 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** ProblemRun */
+        ProblemRun: {
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "running" | "completed" | "stopped" | "failed" | "unknown";
+            /** Epochs */
+            epochs: number;
+            /** Planned Epochs */
+            planned_epochs: number | null;
+            best: components["schemas"]["BestValue"] | null;
+            /** Duration Sec */
+            duration_sec: number | null;
+            /** Early Stopped Epoch */
+            early_stopped_epoch: number | null;
+            /** Diff */
+            diff: {
+                [key: string]: unknown;
+            };
+            /** Final Metrics */
+            final_metrics: {
+                [key: string]: number | null;
+            };
+            progress: components["schemas"]["Progress"] | null;
+            /** Error */
+            error: string | null;
+            source?: components["schemas"]["RunSource"] | null;
+            evaluations?: components["schemas"]["RunEvaluations"] | null;
+            model?: components["schemas"]["RunModel"] | null;
+            inputs?: components["schemas"]["RunInputs"] | null;
+            verdict?: components["schemas"]["Verdict"] | null;
+        };
+        /** ProblemRuns */
+        ProblemRuns: {
+            /** Problem Id */
+            problem_id: string;
+            /** Part */
+            part?: string | null;
+            /** Project Path */
+            project_path?: string | null;
+            /** Project Id */
+            project_id?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /**
+             * Runs
+             * @default []
+             */
+            runs: components["schemas"]["ProblemRun"][];
+        };
         /** ProblemTraining */
         ProblemTraining: {
             /** Problem */
@@ -3322,6 +3424,46 @@ export interface operations {
             };
             /** @description 記録したプロジェクトを開けない */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_problem_runs: {
+        parameters: {
+            query?: {
+                part?: string | null;
+            };
+            header?: never;
+            path: {
+                problem_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProblemRuns"];
+                };
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
