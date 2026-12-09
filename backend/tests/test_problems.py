@@ -1,5 +1,7 @@
 import os
+import shutil
 from pathlib import Path
+from urllib.parse import quote
 
 import ml_quest as quest
 import yaml
@@ -318,3 +320,55 @@ def test_register_problem_project(
     assert response.status_code == 409
     assert "記録がありません" in response.json()["detail"]
     assert client.post("/api/problems/missing/project").status_code == 404
+
+
+def test_project_problem_and_part(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    登録したプロジェクトの行に, 場所を記録した問題の識別子と段の名前が
+    付き, 段の選び (ヘッダー x-ml-part) では絞らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+
+    Returns
+    ----------
+    None
+    """
+    # 段ごとに学習のプロジェクトを記録した 2 段の問題と, 記録の無い
+    # プロジェクト
+    places = [project_dir.parent / name for name in ("first", "second")]
+    for place in places:
+        shutil.copytree(project_dir, place)
+    name = quest.find_example("scratch", "predict", "forecasting")
+    problem = quest.add_part(quest.example_problem(name), "判定")
+    for entry, place in zip(problem["ml"]["parts"], places, strict=True):
+        entry["project"] = {"path": str(place)}
+    quest.save_problem(problem, tmp_path / "pathfinder" / "problems" / "p1")
+    parts = [entry["id"] for entry in problem["ml"]["parts"]]
+    ids = [register(client, place) for place in places]
+    alone = register(client, project_dir)
+
+    # 段を選んでも選ばなくても, 全ての段のプロジェクトに問題と段の名前
+    for headers in ({}, {"x-ml-part": quote(parts[1])}):
+        rows = {
+            row["id"]: row
+            for row in client.get("/api/projects", headers=headers).json()
+        }
+        for project_id, part in zip(ids, parts, strict=True):
+            assert rows[project_id]["problem_id"] == "p1"
+            assert rows[project_id]["part"] == part
+        assert rows[alone]["problem_id"] is None
+        assert rows[alone]["part"] is None
+
+    # 1 件の詳細にも同じ値
+    detail = client.get(f"/api/projects/{ids[0]}").json()
+    assert (detail["problem_id"], detail["part"]) == ("p1", parts[0])

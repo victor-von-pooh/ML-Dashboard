@@ -35,6 +35,7 @@ from ml_dashboard.core.policy_estimate import (
     estimate_trajectory,
 )
 from ml_dashboard.core.problems import (
+    problem_ids_by_place,
     problem_project,
     problem_trainings,
     recorded_projects,
@@ -204,14 +205,43 @@ def get_run_data(
     return data
 
 
-def to_info(project: Project) -> ProjectInfo:
+def problem_places(request: Request) -> dict[str, tuple[str, Optional[str]]]:
     """
-    プロジェクトに実験の数と最新の実験を加える関数
+    プロジェクトの場所から, それを記録した問題の識別子と段の名前への対応を,
+    選んだ段によらず全ての段の記録から読む関数
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+
+    Returns
+    ----------
+    places: dict[str, tuple[str, Optional[str]]]
+        場所 (リンクを辿った場所) から, 問題の識別子と段の名前 (段に分けた
+        問題でなければ None) の組への対応
+    """
+    # 開いたプロジェクトが同じ問題の別の段の物かを画面が言えるように, 段の
+    # 選び (ヘッダー x-ml-part) では絞らない
+    problems_dir: Path = request.app.state.problems_dir
+    places = problem_ids_by_place(problems_dir, every_part=True)
+
+    return places
+
+
+def to_info(
+    project: Project, places: dict[str, tuple[str, Optional[str]]]
+) -> ProjectInfo:
+    """
+    プロジェクトに実験の数, 最新の実験, 記録した問題と段を加える関数
 
     Parameters
     ----------
     project: Project
         登録したプロジェクト
+    places: dict[str, tuple[str, Optional[str]]]
+        場所から, 記録した問題の識別子と段の名前の組への対応
+        (problem_places の値)
 
     Returns
     ----------
@@ -226,9 +256,14 @@ def to_info(project: Project) -> ProjectInfo:
         runs = []
         error = str(caught)
     latest = make_run_id(*runs[0]) if runs else None
+    try:
+        found = places.get(str(Path(project.path).resolve()))
+    except (OSError, RuntimeError):
+        found = None
+    problem_id, part = found if found is not None else (None, None)
     info = ProjectInfo(
         **project.__dict__, run_count=len(runs), latest_run=latest,
-        error=error
+        error=error, problem_id=problem_id, part=part
     )
 
     return info
@@ -275,7 +310,10 @@ def list_projects(request: Request) -> list[ProjectInfo]:
     projects: list[ProjectInfo]
         プロジェクトの一覧
     """
-    projects = [to_info(project) for project in get_store(request).load()]
+    places = problem_places(request)
+    projects = [
+        to_info(project, places) for project in get_store(request).load()
+    ]
 
     return projects
 
@@ -301,7 +339,7 @@ def create_project(request: Request, body: ProjectCreate) -> ProjectInfo:
         project = get_store(request).add(body.path, body.name, body.python)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
-    info = to_info(project)
+    info = to_info(project, problem_places(request))
 
     return info
 
@@ -776,7 +814,7 @@ def register_problem_project(
         project = store.add(result.project_path, reuse=True)
     except ValueError as error:
         raise HTTPException(400, str(error)) from error
-    info = to_info(project)
+    info = to_info(project, problem_places(request))
 
     return info
 
@@ -825,7 +863,7 @@ def read_project(request: Request, project_id: str) -> ProjectDetail:
     project_dir = Path(project.path)
     output_dirs = get_project_output_dirs(project)
     detail = ProjectDetail(
-        **to_info(project).model_dump(),
+        **to_info(project, problem_places(request)).model_dump(),
         output_dirs=[str(path) for path in output_dirs],
         scripts=list_scripts(project_dir),
         experiment_configs=list_experiment_configs(project_dir)
@@ -864,7 +902,7 @@ def move_project(
         raise HTTPException(
             404, f"プロジェクト {project_id} が見つかりません。"
         )
-    info = to_info(project)
+    info = to_info(project, problem_places(request))
 
     return info
 

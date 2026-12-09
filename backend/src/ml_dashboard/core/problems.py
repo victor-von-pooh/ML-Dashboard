@@ -176,7 +176,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
 
 
 def part_records(
-    path: Path
+    path: Path, every_part: bool = False
 ) -> list[tuple[dict[str, Any], Optional[str]]]:
     """
     問題の設定の, 引き当てに使う記録を段ごとに取り出す関数
@@ -188,6 +188,8 @@ def part_records(
     ----------
     path: Path
         problem.yaml
+    every_part: bool
+        真なら, リクエストで選んだ段によらず全ての段の記録
 
     Returns
     ----------
@@ -199,7 +201,7 @@ def part_records(
     problem, _ = load_problem(path)
     if problem is None:
         return []
-    selected = CURRENT_PART.get()
+    selected = None if every_part else CURRENT_PART.get()
     names = part_names(problem)
     chosen = [selected] if selected is not None or not names else [
         name for name in names if name is not None
@@ -579,7 +581,7 @@ def problem_trainings(root: Path) -> ProblemTrainings:
 
 
 def problem_ids_by_place(
-    root: Path
+    root: Path, every_part: bool = False
 ) -> dict[str, tuple[str, Optional[str]]]:
     """
     記録したプロジェクトの場所から, それを記録した問題の識別子と段の名前を
@@ -592,6 +594,8 @@ def problem_ids_by_place(
     ----------
     root: Path
         ML-Pathfinder の保存場所の problems
+    every_part: bool
+        真なら, リクエストで選んだ段によらず全ての段の記録を入れる
 
     Returns
     ----------
@@ -606,7 +610,7 @@ def problem_ids_by_place(
     found: list[tuple[str, str, str, Optional[str]]] = []
     for file in files:
         stamp = modified_at(file) or ""
-        for record, part in part_records(file):
+        for record, part in part_records(file, every_part):
             try:
                 place = str(Path(record["project_path"]).resolve())
             except (OSError, RuntimeError):

@@ -207,10 +207,16 @@ function NavMenu() {
 /** 左のサイドバーと本文の枠 */
 export function Layout() {
   // ML-Studio に載せたときは, アプリの名前とライトモードとダークモードの切り替えを ML-Studio の上部のバーが持つ
-  const { embedded } = useStage()
+  const { embedded, project } = useStage()
   // 開いたプロジェクトが選んだ問題の記録した物でなければ食い違いを出す (読めない間は出さない)
   const openId = useMatch('/projects/:projectId/*')?.params.projectId
   const mismatch = useOwnsProject(openId) === false
+  // 同じ問題の別の段のプロジェクトなら, 問題を間違えたと思わせないように段の名前を書く
+  // (一覧を読めなかったときは段を書かない)
+  const projects = useProjects()
+  const openRow = projects.isError ? undefined : projects.data?.find((row) => row.id === openId)
+  const otherPart =
+    mismatch && project !== null && openRow?.problem_id === project ? (openRow.part ?? null) : null
   const navigate = useNavigate()
 
   return (
@@ -272,7 +278,11 @@ export function Layout() {
                 role="status"
                 className="mb-4 flex flex-wrap items-center gap-3 text-sm text-ink-2"
               >
-                <p>開いている学習のプロジェクトは選んだ問題のものではありません。</p>
+                <p>
+                  {otherPart === null
+                    ? '開いている学習のプロジェクトは選んだ問題のものではありません。'
+                    : `開いている学習のプロジェクトは「${otherPart}」の段のものです。`}
+                </p>
                 <Button onClick={() => void navigate('/')}>プロジェクトの画面へ</Button>
               </div>
             )}
