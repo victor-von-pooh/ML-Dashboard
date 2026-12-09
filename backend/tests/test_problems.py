@@ -1,10 +1,16 @@
 import os
+import shutil
 from pathlib import Path
+from typing import Any
+from urllib.parse import quote
 
 import ml_quest as quest
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
+
+from ml_dashboard.core import problems as problems_module
 
 from test_api import register
 
@@ -318,3 +324,180 @@ def test_register_problem_project(
     assert response.status_code == 409
     assert "記録がありません" in response.json()["detail"]
     assert client.post("/api/problems/missing/project").status_code == 404
+
+
+def test_project_problem_and_part(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    登録したプロジェクトの行に, 場所を記録した問題の識別子と段の名前が
+    付き, 選んだ段 (ヘッダー x-ml-part) では絞らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+
+    Returns
+    ----------
+    None
+    """
+    # 段ごとに学習のプロジェクトを記録した 2 段の問題と, 記録の無い
+    # プロジェクト
+    places = [project_dir.parent / name for name in ("first", "second")]
+    for place in places:
+        shutil.copytree(project_dir, place)
+    name = quest.find_example("scratch", "predict", "forecasting")
+    problem = quest.add_part(quest.example_problem(name), "判定")
+    for entry, place in zip(problem["ml"]["parts"], places, strict=True):
+        entry["project"] = {"path": str(place)}
+    quest.save_problem(problem, tmp_path / "pathfinder" / "problems" / "p1")
+    os.utime(
+        tmp_path / "pathfinder" / "problems" / "p1" / "problem.yaml",
+        (1_000, 1_000)
+    )
+    parts = [entry["id"] for entry in problem["ml"]["parts"]]
+    ids = [register(client, place) for place in places]
+    alone = register(client, project_dir)
+
+    # 段を選んでも選ばなくても, 全ての段のプロジェクトに問題の識別子と段の
+    # 名前が付く
+    for headers in ({}, {"x-ml-part": quote(parts[1])}):
+        rows = {
+            row["id"]: row
+            for row in client.get("/api/projects", headers=headers).json()
+        }
+        for project_id, part in zip(ids, parts, strict=True):
+            assert rows[project_id]["problem_id"] == "p1"
+            assert rows[project_id]["part"] == part
+        assert rows[alone]["problem_id"] is None
+        assert rows[alone]["part"] is None
+
+    # 1 件の詳細にも同じ値
+    detail = client.get(f"/api/projects/{ids[0]}").json()
+    assert (detail["problem_id"], detail["part"]) == ("p1", parts[0])
+
+
+def test_project_problem_newest(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    段が 1 つの問題では part が null で, 同じ場所を複数の問題が記録した
+    ときは更新が最も新しい 1 件になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ (ML-Pathfinder の保存場所は
+        この下の pathfinder)
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "pathfinder"
+    project_id = register(client, project_dir)
+
+    def row() -> tuple[str, str]:
+        found = next(
+            item for item in client.get("/api/projects").json()
+            if item["id"] == project_id
+        )
+        return found["problem_id"], found["part"]
+
+    # 段が 1 つの問題は, 問題の識別子だけが入る
+    write_problem(home, "sales", {
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    assert row() == ("sales", None)
+
+    # 別の問題が同じプロジェクトを後から記録すると, そちらになる
+    write_problem(home, "churn", {
+        "format_version": 2, "name": "解約",
+        "project": {"path": str(project_dir)}
+    }, 2_000)
+    assert row() == ("churn", None)
+
+    # 段に分けた問題の段が同じプロジェクトを更に後から記録すると, その段
+    name = quest.find_example("scratch", "predict", "forecasting")
+    problem = quest.add_part(quest.example_problem(name), "引き止め方")
+    problem["ml"]["parts"][1]["project"] = {"path": str(project_dir)}
+    quest.save_problem(problem, home / "problems" / "parted")
+    os.utime(home / "problems" / "parted" / "problem.yaml", (3_000, 3_000))
+    assert row() == ("parted", "引き止め方")
+
+    # 古い方の更新を最も新しくすると, そちらに戻る
+    os.utime(home / "problems" / "sales" / "problem.yaml", (4_000, 4_000))
+    assert row() == ("sales", None)
+
+
+def test_problem_places_cache(
+    project_dir: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    全ての段の記録の場所の対応を, 問題の設定のファイルが変わらない間は
+    キャッシュから返し, 変わったら読み直すことを確かめる関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        読み直しの数え上げ
+
+    Returns
+    ----------
+    None
+    """
+    root = tmp_path / "cache_home"
+    write_problem(root, "sales", {
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    problems = root / "problems"
+    # 書いた直後は変更の時刻 (ctime) が今に近いのでキャッシュしない. 時刻の
+    # 判定を先へ進めて確かめる
+    monkeypatch.setattr(problems_module, "RACY_NS", 0)
+    calls = []
+    original = problems_module.problem_ids_by_place
+
+    def counted(*args: Any, **kwargs: Any) -> Any:
+        calls.append(1)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(problems_module, "problem_ids_by_place", counted)
+    place = str(project_dir.resolve())
+    first = problems_module.problem_ids_every_part(problems)
+    assert first[place] == ("sales", None)
+    assert problems_module.problem_ids_every_part(problems) == first
+    assert len(calls) == 1
+
+    # 中身を書き換えると読み直す
+    path = problems / "sales" / "problem.yaml"
+    path.write_text(yaml.safe_dump({
+        "format_version": 2, "name": "売上",
+        "project": {"path": str(tmp_path / "other")}
+    }, allow_unicode=True))
+    os.utime(path, (2_000, 2_000))
+    again = problems_module.problem_ids_every_part(problems)
+    assert len(calls) == 2
+    assert place not in again
+
+    # 書いた直後のファイルがある間はキャッシュしない
+    monkeypatch.setattr(problems_module, "RACY_NS", 10 ** 30)
+    problems_module.PLACE_CACHE.clear()
+    problems_module.problem_ids_every_part(problems)
+    problems_module.problem_ids_every_part(problems)
+    assert len(calls) == 4

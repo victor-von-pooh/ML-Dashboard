@@ -27,6 +27,10 @@ class ProjectInfo(BaseModel):
     run_count: int
     latest_run: Optional[str]
     error: Optional[str] = None
+    # このプロジェクトの場所を記録した問題の識別子と, 段に分けた問題の段の
+    # 名前 (記録が無ければ両方 None. 段が 1 つの問題は part が None)
+    problem_id: Optional[str] = None
+    part: Optional[str] = None
 
 
 class ProjectDetail(ProjectInfo):
