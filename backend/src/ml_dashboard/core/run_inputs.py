@@ -1,11 +1,11 @@
 """
-実験が学習に使った入力の列と前処理の手順を読む
+実験が学習に使った入力の列, 前処理の手順, 元のデータの読み方を読む
 
 学習のスクリプトが推論パッケージにコピーしたデータセットの説明
 (inference/dataset/dataset.yaml) と前処理のレシピ (recipe.yaml) を読む.
 プロジェクトのデータセットは書き出し直すと上書きされるので, 実験ごとに
 コピーしたものを読んで, 条件を変えた実験の違い (列を足した, 手順を
-変えた) を見分ける
+変えた, 目的変数の作り方を変えた) を見分ける
 """
 
 from pathlib import Path
@@ -13,7 +13,7 @@ from typing import Any, Optional
 
 import yaml
 
-from ml_dashboard.core.models import RunInputs, RunStep
+from ml_dashboard.core.models import RunInputs, RunReading, RunStep
 from ml_dashboard.core.run_files import RunFileError, read_plain_text
 
 # 推論パッケージにコピーしたデータセットの説明とレシピ (ML-Inference の仕様)
@@ -72,9 +72,48 @@ def names_of(value: Any) -> Optional[list[str]]:
     return names
 
 
+def reading_of(dataset: Optional[dict[str, Any]]) -> Optional[RunReading]:
+    """
+    データセットの説明から元のデータの読み方を取り出す関数
+
+    Parameters
+    ----------
+    dataset: Optional[dict[str, Any]]
+        データセットの説明
+
+    Returns
+    ----------
+    reading: Optional[RunReading]
+        読み込みの名前 (loader) と設定 (options). source か loader が
+        無い説明 (読み方を記録していない前の実験) は None. options が
+        辞書でなければ空の設定. 設定を API で返せない (文字列でない
+        キーなど) ときも None
+    """
+    source = dataset.get("source") if dataset else None
+    if not isinstance(source, dict):
+        return None
+    loader = source.get("loader")
+    if not isinstance(loader, str) or not loader:
+        return None
+    options = source.get("options")
+    # 文字列でないキーや JSON にできない値 (YAML の日時, バイト列など)
+    # は API で返せないので, 読めない読み方として扱う
+    try:
+        reading = RunReading(
+            loader=loader,
+            options=options if isinstance(options, dict) else {},
+        )
+        reading.model_dump_json()
+    except ValueError:
+        return None
+
+    return reading
+
+
 def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
     """
-    実験が学習に使った入力の列と前処理の手順を読む関数
+    実験が学習に使った入力の列, 前処理の手順, 元のデータの読み方を読む
+    関数
 
     Parameters
     ----------
@@ -84,8 +123,8 @@ def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
     Returns
     ----------
     inputs: Optional[RunInputs]
-        入力の列 (features) と手順 (steps). どちらも読めなければ None
-        (推論パッケージの無い実験など)
+        入力の列 (features), 手順 (steps), 読み方 (reading). どれも
+        読めなければ None (推論パッケージの無い実験など)
     """
     dataset = read_mapping(run_dir / DATASET_FILE)
     recipe = read_mapping(run_dir / RECIPE_FILE)
@@ -101,8 +140,9 @@ def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
                 continue
             columns = names_of(step.get("columns")) or []
             steps.append(RunStep(op=step["op"], columns=columns))
-    if features is None and steps is None:
+    reading = reading_of(dataset)
+    if features is None and steps is None and reading is None:
         return None
-    inputs = RunInputs(features=features, steps=steps)
+    inputs = RunInputs(features=features, steps=steps, reading=reading)
 
     return inputs

@@ -307,12 +307,20 @@ class RunStep(BaseModel):
     columns: list[str] = []
 
 
+class RunReading(BaseModel):
+    # 元のデータの読み方 (データセットの説明の source にある ML-EDA の
+    # 読み込みの名前 loader と設定 options. 条件から作る列 derive を含む)
+    loader: str
+    options: dict[str, Any] = {}
+
+
 class RunInputs(BaseModel):
-    # 実験が学習に使った入力の列 (features) と前処理の手順 (steps). 推論
-    # パッケージにコピーしたデータセットの説明とレシピから読む. 読めない
-    # ものは None
+    # 実験が学習に使った入力の列 (features), 前処理の手順 (steps), 元の
+    # データの読み方 (reading). 推論パッケージにコピーしたデータセットの
+    # 説明とレシピから読む. 読めないものは None
     features: Optional[list[str]] = None
     steps: Optional[list[RunStep]] = None
+    reading: Optional[RunReading] = None
 
 
 class RunSummary(BaseModel):

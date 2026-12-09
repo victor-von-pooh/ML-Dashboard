@@ -54,10 +54,238 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
+/** 辞書のキーを並べ替えた JSON の文字列 (書いた順に依らずに値を比べるため) */
+function stableText(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : item,
+  )
+}
+
+/**
+ * 列の削除の列を名前の順にそろえた手順 (比べるときと表に出すときに使う)
+ *
+ * データの分析の段階で列を外し直すと, 同じ列でも削除の並び順が変わる. 結果は同じなので違いにしない
+ */
+export function sortedSteps(steps: Step[]): Step[] {
+  return steps.map((step) =>
+    step.op === 'drop_columns' ? { ...step, columns: [...(step.columns ?? [])].sort() } : step,
+  )
+}
+
+type Reading = NonNullable<NonNullable<RunSummary['inputs']>['reading']>
+
+/** 条件から作る列 1 つ (読み込みの設定 derive の項目. 名前の無い項目は読まない) */
+interface Derived {
+  name: string
+  column: unknown
+  compare: unknown
+  value: unknown
+  /** 条件に合う行と合わない行に入れる値 */
+  positive: unknown
+  negative: unknown
+}
+
+/**
+ * 読み方の設定にある, 条件から作る列 (名前の順)
+ *
+ * 1 つなら辞書でも書ける. 名前は文字列にして前後の空白を除く (ML-EDA の derive_columns と同じ).
+ * 名前の順に並べるのは, 書いた順だけの違いを違いにしないため
+ */
+function derivedColumns(reading: Reading): Derived[] {
+  const specs = reading.options?.derive
+  const list = Array.isArray(specs) ? specs : specs && typeof specs === 'object' ? [specs] : []
+  const found: Derived[] = []
+  for (const spec of list) {
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) continue
+    const raw = spec as Record<string, unknown>
+    const name = raw.name ? String(raw.name).trim() : ''
+    if (name === '') continue
+    found.push({
+      name,
+      column: raw.column,
+      compare: raw.compare === undefined ? '==' : raw.compare,
+      value: raw.value,
+      // 書いていなければ 1 と 0 (null と書いたときは null のまま. ML-EDA と同じ)
+      positive: raw.positive === undefined ? 1 : raw.positive,
+      negative: raw.negative === undefined ? 0 : raw.negative,
+    })
+  }
+  return found.sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0))
+}
+
+/** 2 つの語をつなぐ (英数字との間だけ空白を入れる) */
+function joinWords(left: string, right: string): string {
+  return /[\x21-\x7e]$/.test(left) || /^[\x21-\x7e]/.test(right)
+    ? `${left} ${right}`
+    : `${left}${right}`
+}
+
+/** 比べ方と値の言葉 (例: 1 以上) と, 「から」「に」の前に「という条件」が要るか */
+interface Predicate {
+  text: string
+  /** 形容詞や否定で終わる言い方 (「1 より大きいから」と崩れるもの) */
+  needsNoun: boolean
+}
+
+/**
+ * 比べる値を数として読む (読めなければ null)
+ *
+ * ML-EDA の number_value と同じ読み方. 真偽値は数にしない. 文字列は全角を半角にし, 前後の空白と
+ * 桁区切りのカンマを除いて読む
+ */
+export function numberValue(value: unknown): number | null {
+  if (typeof value === 'number') return value
+  if (typeof value !== 'string') return null
+  const text = value.normalize('NFKC').trim().replaceAll(',', '').replaceAll('_', '')
+  if (/^[+-]?(inf|infinity)$/i.test(text)) return text.startsWith('-') ? -Infinity : Infinity
+  if (/^[+-]?nan$/i.test(text)) return NaN
+  if (!/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text)) return null
+  return Number(text)
+}
+
+/**
+ * 値を条件の文に書く形にする
+ *
+ * 数として読める文字列は「」で囲む. 数の列でなければ, ML-EDA は文字列のまま比べるので, '1' と 1 は
+ * 違う条件になりうる. 見分けられるように書き分ける
+ */
+function literalText(value: unknown): string {
+  return typeof value === 'string' && numberValue(value) !== null
+    ? `「${value}」`
+    : valueText(value)
+}
+
+/**
+ * 比べ方と値を言葉にする. 分からない比べ方は null
+ *
+ * 値の扱いは ML-EDA の compared_values に合わせる. 大小を比べる (<, <=, >, >=) ときは数にそろえる
+ * ので, '1' と 1.0 と '1,000' のような書き方の違いは同じ条件になる. 他の比べ方では, 数の列なら数に
+ * そろえるが, 列の型はここでは分からないので書いた値のまま比べる. in の値は, 文字列ならカンマで
+ * 分けて前後の空白を除き, リストでも文字列でもなければ 1 つの値とする
+ */
+function predicateOf(compare: unknown, value: unknown): Predicate | null {
+  const ordered = (words: string): Predicate | null => {
+    const number = numberValue(value)
+    const text = number !== null ? String(number) : literalText(value)
+    return { text: joinWords(text, words), needsNoun: words === 'より大きい' }
+  }
+  const plain = (words: string): Predicate => ({ text: words, needsNoun: false })
+  switch (compare) {
+    case '==':
+      return { text: joinWords(literalText(value), 'と同じ'), needsNoun: true }
+    case '!=':
+      return plain(joinWords(literalText(value), '以外'))
+    case '<':
+      return ordered('未満')
+    case '<=':
+      return ordered('以下')
+    case '>':
+      return ordered('より大きい')
+    case '>=':
+      return ordered('以上')
+    case 'in': {
+      const items =
+        typeof value === 'string' ? value.split(',') : Array.isArray(value) ? value : [value]
+      const texts = items.map((item) => literalText(typeof item === 'string' ? item.trim() : item))
+      return plain(joinWords(texts.join('、'), 'のどれか'))
+    }
+    case 'notna':
+      return { text: '欠損でない', needsNoun: true }
+    case 'isna':
+      return plain('欠損')
+    default:
+      return null
+  }
+}
+
+/** 条件から作る列の条件の言葉 (例: rain が 1 以上). 分からなければ null */
+function conditionOf(derived: Derived): Predicate | null {
+  const predicate = predicateOf(derived.compare, derived.value)
+  if (typeof derived.column !== 'string' || predicate === null) return null
+  return { ...predicate, text: joinWords(`${derived.column} が`, predicate.text) }
+}
+
+/** 入れる値が既定 (1 と 0) でなければ, その言い方 (例: 合うとき yes、合わないとき no) */
+function labelsText(derived: Derived): string | null {
+  if (derived.positive === 1 && derived.negative === 0) return null
+  // null と書いた値は欠損になる
+  const label = (value: unknown) => (value === null ? '欠損' : literalText(value))
+  return `${joinWords('合うとき', label(derived.positive))}、${joinWords('合わないとき', label(derived.negative))}`
+}
+
+/** 条件から作る列 1 つの説明 (例: umbrella (rain が 1 以上)). 比べるときもこの文字列を使う */
+function derivedItemText(derived: Derived): string {
+  const condition = conditionOf(derived)
+  const parts = [condition ? condition.text : '条件が分かりません', labelsText(derived)].filter(
+    (part): part is string => part !== null,
+  )
+  return `${derived.name} (${parts.join('、')})`
+}
+
+/** 実験の読み方にある, 条件から作る列の 1 行 (名前の順. 無ければ「なし」) */
+export function derivedText(reading: Reading): string {
+  const derived = derivedColumns(reading)
+  return derived.length > 0 ? derived.map(derivedItemText).join('、') : 'なし'
+}
+
+/** 「から」「に」の前の言い方 (形容詞や否定で終わるときは「という条件」を付ける) */
+function asNoun(predicate: Predicate): string {
+  return predicate.needsNoun ? `${predicate.text}という条件` : predicate.text
+}
+
+/**
+ * 作り方の変わった列を言葉にする (例: umbrella の作り方を、rain が 1 以上から 5 以上に変えた)
+ */
+function derivedChange(before: Derived, after: Derived): string {
+  const was = conditionOf(before)
+  const now = conditionOf(after)
+  // 比べ方を言葉にできない (ML-EDA が受け付けない比べ方) ときは, 作り方を変えたとだけ書く
+  if (!was || !now) return `${after.name} の作り方を変えた`
+  // 条件が同じなら, 違うのは合う行と合わない行に入れる値
+  if (was.text === now.text) return `${after.name} の列に入れる値を変えた`
+  // 元の列が同じなら, 2 つ目の列の名前を省く
+  const nowPredicate =
+    before.column === after.column ? (predicateOf(after.compare, after.value) ?? now) : now
+  const from = joinWords(asNoun(was), 'から')
+  const to = joinWords(asNoun(nowPredicate), 'に')
+  return `${after.name} の作り方を、${joinWords(from, to)}変えた`
+}
+
+/**
+ * 元のデータの読み方の違い
+ *
+ * 条件から作る列 (傘を持っていくのは雨が何 mm 以上の日か, など) は, 同じ名前の列ごとに, 画面に
+ * 出す説明 (derivedItemText) で比べ, 違えば条件を言葉にする. 他の設定 (読み込みの種類, 列の位置,
+ * 作る列を足した・外した) の違いは「データの読み方を変えた」にまとめる
+ */
+function readingChanges(before: Reading, after: Reading): RunChange[] {
+  const changes: RunChange[] = []
+  const was = derivedColumns(before)
+  const now = derivedColumns(after)
+  for (const item of now) {
+    const old = was.find((other) => other.name === item.name)
+    if (old && derivedItemText(old) !== derivedItemText(item))
+      changes.push({ kind: 'reading', text: derivedChange(old, item) })
+  }
+  const rest = (reading: Reading, derived: Derived[]) => {
+    const { derive: _derive, ...options } = reading.options ?? {}
+    return stableText({ loader: reading.loader, options, names: derived.map((item) => item.name) })
+  }
+  if (rest(before, was) !== rest(after, now))
+    changes.push({ kind: 'reading', text: 'データの読み方を変えた' })
+  return changes
+}
+
 /** 実験の違いの 1 つ (何が, どう違うか) */
 export interface RunChange {
-  /** 違いの種類 (使った列, 前処理の手順, モデルの定義, 学習の設定) */
-  kind: 'features' | 'steps' | 'model' | 'config'
+  /** 違いの種類 (データの読み方, 使った列, 前処理の手順, モデルの定義, 学習の設定) */
+  kind: 'reading' | 'features' | 'steps' | 'model' | 'config'
   /** 名前の案に使う短い言い方 (例: rain の列を足した) */
   text: string
 }
@@ -70,12 +298,16 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
 /**
  * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
- * 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順. 使った列が変われば,
- * 列の削除の手順の違いは数えない (同じことを 2 回言わないため). 分からないもの (読めない入力) は
- * 比べない
+ * 元のデータの読み方, 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順.
+ * 読み方は, 目的変数の作り方のようにユーザーが自分で変えた一番大事な違いなので先に出す.
+ * 使った列が変われば, 列の削除の手順の違いは数えない (同じことを 2 回言わないため).
+ * 分からないもの (読めない入力, 読み方を記録していない前の実験) は比べない
  */
 export function changesBetween(before: RunSummary, after: RunSummary): RunChange[] {
   const changes: RunChange[] = []
+  const wasReading = before.inputs?.reading
+  const nowReading = after.inputs?.reading
+  if (wasReading && nowReading) changes.push(...readingChanges(wasReading, nowReading))
   const was = before.inputs?.features
   const now = after.inputs?.features
   let featuresChanged = false
@@ -93,7 +325,7 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   if (wasSteps && nowSteps) {
     const differs = featuresChanged
       ? !same(stepsBesidesDrop(wasSteps), stepsBesidesDrop(nowSteps))
-      : !same(wasSteps, nowSteps)
+      : !same(sortedSteps(wasSteps), sortedSteps(nowSteps))
     if (differs) changes.push({ kind: 'steps', text: '前処理の手順を変えた' })
   }
   const wasModel = before.model?.sha256
@@ -141,7 +373,7 @@ export const TITLE_LIMIT = 60
 /**
  * 名前を付けていない実験への名前の案 (前の実験との違いから. 違いが分からなければ null)
  *
- * 学習の設定の違いは多くなりやすいので, 使った列と前処理の違いを先にし, 2 つまでにする.
+ * 学習の設定の違いは多くなりやすいので, 読み方, 使った列, 前処理の違いを先にし, 2 つまでにする.
  * 使った列が変わるとモデルの入力の幅も変わるので, そのときはモデルの定義の違いを案に入れない.
  * 名前の上限に入らない違いは落とし, 1 つ目も入らなければ末尾を「…」にして切る
  */

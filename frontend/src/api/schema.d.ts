@@ -2581,6 +2581,7 @@ export interface components {
             features?: string[] | null;
             /** Steps */
             steps?: components["schemas"]["RunStep"][] | null;
+            reading?: components["schemas"]["RunReading"] | null;
         };
         /** RunLink */
         RunLink: {
@@ -2690,6 +2691,18 @@ export interface components {
              * @default {}
              */
             metadata: {
+                [key: string]: unknown;
+            };
+        };
+        /** RunReading */
+        RunReading: {
+            /** Loader */
+            loader: string;
+            /**
+             * Options
+             * @default {}
+             */
+            options: {
                 [key: string]: unknown;
             };
         };

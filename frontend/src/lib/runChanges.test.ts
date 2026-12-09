@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RunSummary } from '../api/client'
-import { changesBetween, runTitle, stepText, suggestedTitle, TITLE_LIMIT } from './runChanges'
+import {
+  changesBetween,
+  derivedText,
+  runTitle,
+  stepText,
+  suggestedTitle,
+  TITLE_LIMIT,
+} from './runChanges'
 
 /** 傘の段の実験 (入力の列, モデルの定義の sha256, config の差分を変えられる) */
 function run(
@@ -137,5 +144,265 @@ describe('実験の違いと名前の案', () => {
       '列の削除 (date、cloud)',
     )
     expect(stepText({ op: 'lead', columns: [] })).toBe('lead')
+  })
+})
+
+type Reading = NonNullable<NonNullable<RunSummary['inputs']>['reading']>
+
+/** 傘の段の読み方 (傘を持っていくのは rain が value 以上の日) */
+function reading(value: unknown, options: Record<string, unknown> = {}): Reading {
+  return {
+    loader: 'csv',
+    options: {
+      data_start: 6,
+      derive: [{ name: 'umbrella', column: 'rain', compare: '>=', value }],
+      time_column: 'date',
+      ...options,
+    },
+  }
+}
+
+/** 読み方と削除する列を変えた実験 */
+function withReading(
+  id: string,
+  started: string,
+  read: Reading | null,
+  dropped = ['temp_max', 'rain', 'cloud'],
+): RunSummary {
+  const base = run(id, started, ['temp_mean', 'humidity'])
+  return {
+    ...base,
+    inputs: {
+      features: ['temp_mean', 'humidity'],
+      steps: [
+        { op: 'drop_columns', columns: dropped },
+        { op: 'standardize', columns: [] },
+      ],
+      reading: read,
+    },
+  } as RunSummary
+}
+
+const ONE_MM = withReading('u/2026-12-09/08-33-47', '2026-12-09T08:33:47', reading('1'))
+const FIVE_MM = withReading('u/2026-12-09/08-40-42', '2026-12-09T08:40:42', reading('5'), [
+  'temp_max',
+  'cloud',
+  'rain',
+])
+
+describe('データの読み方の違い', () => {
+  it('目的変数の作り方の違いを条件の言葉で書き, 列の削除の並び順だけの違いは数えない', () => {
+    expect(changesBetween(ONE_MM, FIVE_MM)).toEqual([
+      {
+        kind: 'reading',
+        text: 'umbrella の作り方を、rain が 1 以上から 5 以上に変えた',
+      },
+    ])
+    expect(suggestedTitle(FIVE_MM, [ONE_MM, FIVE_MM])).toBe(
+      'umbrella の作り方を、rain が 1 以上から 5 以上に変えた',
+    )
+  })
+
+  it('元の列も変えたときは, 両方の条件を書く', () => {
+    const sunny = withReading('u/2026-12-09/09-00-00', '2026-12-09T09:00:00', {
+      loader: 'csv',
+      options: {
+        ...reading('1').options,
+        derive: [{ name: 'umbrella', column: 'sunshine', compare: '<', value: 2 }],
+      },
+    })
+    expect(changesBetween(ONE_MM, sunny).map((change) => change.text)).toEqual([
+      'umbrella の作り方を、rain が 1 以上から sunshine が 2 未満に変えた',
+    ])
+  })
+
+  it('作る列の他の設定の違いは, データの読み方を変えたとまとめる', () => {
+    const shifted = withReading(
+      'u/2026-12-09/09-00-00',
+      '2026-12-09T09:00:00',
+      reading('1', { data_start: 7 }),
+    )
+    expect(changesBetween(ONE_MM, shifted).map((change) => change.text)).toEqual([
+      'データの読み方を変えた',
+    ])
+    // 作る列を外したときも同じ
+    const plain = withReading('u/2026-12-09/09-10-00', '2026-12-09T09:10:00', {
+      loader: 'csv',
+      options: { data_start: 6, time_column: 'date' },
+    })
+    expect(changesBetween(ONE_MM, plain).map((change) => change.text)).toEqual([
+      'データの読み方を変えた',
+    ])
+  })
+
+  it('設定の書いた順が違うだけなら違いにしない', () => {
+    const { derive, ...rest } = reading('1').options
+    const reordered = withReading('u/2026-12-09/09-00-00', '2026-12-09T09:00:00', {
+      loader: 'csv',
+      options: {
+        derive: [{ value: '1', compare: '>=', column: 'rain', name: 'umbrella' }],
+        ...rest,
+      },
+    })
+    expect(derive).toHaveLength(1)
+    expect(changesBetween(ONE_MM, reordered)).toEqual([])
+  })
+
+  it('読み方を記録していない前の実験とは, 読み方を比べない', () => {
+    const old = withReading('u/2026-12-09/08-00-00', '2026-12-09T08:00:00', null)
+    expect(changesBetween(old, FIVE_MM)).toEqual([])
+    expect(changesBetween(FIVE_MM, old)).toEqual([])
+  })
+
+  it('条件から作った列を 1 行で書く', () => {
+    expect(derivedText(reading('1'))).toBe('umbrella (rain が 1 以上)')
+    expect(
+      derivedText({
+        loader: 'csv',
+        options: { derive: { name: 'dry', column: 'rain', compare: 'isna' } },
+      }),
+    ).toBe('dry (rain が欠損)')
+    expect(derivedText({ loader: 'csv', options: {} })).toBe('なし')
+    expect(
+      derivedText({
+        loader: 'csv',
+        options: { derive: [{ name: 'wet', column: 'weather', compare: 'in', value: '雨, 雪' }] },
+      }),
+    ).toBe('wet (weather が雨、雪のどれか)')
+  })
+})
+
+/** 作る列の設定だけを変えた傘の段の実験 */
+function deriving(id: string, derive: unknown, options: Record<string, unknown> = {}): RunSummary {
+  return withReading(id, '2026-12-09T09:00:00', {
+    loader: 'csv',
+    options: { ...reading('1').options, derive, ...options },
+  })
+}
+
+/** 違いの文だけを並べる */
+function texts(before: RunSummary, after: RunSummary): string[] {
+  return changesBetween(before, after).map((change) => change.text)
+}
+
+describe('作る列の条件の言葉', () => {
+  it('形容詞や否定で終わる条件には「という条件」を付ける', () => {
+    const more = (value: number) => [{ name: 'umbrella', column: 'rain', compare: '>', value }]
+    expect(texts(deriving('a', more(1)), deriving('b', more(5)))).toEqual([
+      'umbrella の作り方を、rain が 1 より大きいという条件から 5 より大きいという条件に変えた',
+    ])
+    const equal = [{ name: 'umbrella', column: 'weather', compare: '==', value: '雨' }]
+    const known = [{ name: 'umbrella', column: 'rain', compare: 'notna' }]
+    expect(texts(deriving('a', equal), deriving('b', known))).toEqual([
+      'umbrella の作り方を、weather が雨と同じという条件から rain が欠損でないという条件に変えた',
+    ])
+    const missing = [{ name: 'umbrella', column: 'rain', compare: 'isna' }]
+    expect(
+      texts(deriving('a', missing), deriving('b', ONE_MM.inputs!.reading!.options.derive)),
+    ).toEqual(['umbrella の作り方を、rain が欠損から 1 以上に変えた'])
+  })
+
+  it('名前の案も「という条件」を省かず, 上限に入らなければ切る', () => {
+    const more = (name: string, column: string, value: string) => [
+      { name, column, compare: '>', value },
+    ]
+    const pair = (name: string, column: string) => {
+      const before = withReading('u/1', '2026-12-09T09:00:00', {
+        loader: 'csv',
+        options: { derive: more(name, column, '1') },
+      })
+      const after = withReading('u/2', '2026-12-09T09:10:00', {
+        loader: 'csv',
+        options: { derive: more(name, column, '5') },
+      })
+      return suggestedTitle(after, [before, after])
+    }
+    // 上限に入る
+    expect(pair('umbrella', 'rain')).toBe(
+      'umbrella の作り方を、rain が 1 より大きいという条件から 5 より大きいという条件に変えた',
+    )
+    // 上限に入らなければ, 省かずに切る
+    const long =
+      'umbrella_tomorrow の作り方を、precipitation_total が 1 より大きいという条件から 5 より大きいという条件に変えた'
+    expect(pair('umbrella_tomorrow', 'precipitation_total')).toBe(
+      `${long.slice(0, TITLE_LIMIT - 1).trimEnd()}…`,
+    )
+  })
+
+  it('大小を比べる値は, 数として同じなら書き方が違っても違いにしない', () => {
+    const at = (value: unknown) => [{ name: 'umbrella', column: 'rain', compare: '>=', value }]
+    expect(changesBetween(deriving('a', at('1')), deriving('b', at(1)))).toEqual([])
+    expect(changesBetween(deriving('a', at(' 1.0 ')), deriving('b', at('１')))).toEqual([])
+    expect(changesBetween(deriving('a', at('1,000')), deriving('b', at(1000)))).toEqual([])
+    expect(derivedText({ loader: 'csv', options: { derive: at('1,000') } })).toBe(
+      'umbrella (rain が 1000 以上)',
+    )
+  })
+
+  it('大小を比べない値は, 書いた値のまま比べ, 数に読める文字列は「」で囲む', () => {
+    const equal = (value: unknown) => [{ name: 'umbrella', column: 'code', compare: '==', value }]
+    expect(texts(deriving('a', equal('1')), deriving('b', equal(1)))).toEqual([
+      'umbrella の作り方を、code が「1」と同じという条件から 1 と同じという条件に変えた',
+    ])
+    expect(changesBetween(deriving('a', equal('1')), deriving('b', equal('1')))).toEqual([])
+  })
+
+  it('以外, 未満, 以下, のどれか の条件を書く', () => {
+    const spec = (compare: string, value: unknown) => [
+      { name: 'umbrella', column: 'rain', compare, value },
+    ]
+    expect(texts(deriving('a', spec('!=', '晴れ')), deriving('b', spec('!=', '曇り')))).toEqual([
+      'umbrella の作り方を、rain が晴れ以外から曇り以外に変えた',
+    ])
+    expect(texts(deriving('a', spec('<', '1')), deriving('b', spec('<=', '5')))).toEqual([
+      'umbrella の作り方を、rain が 1 未満から 5 以下に変えた',
+    ])
+    expect(texts(deriving('a', spec('in', '雨, 雪')), deriving('b', spec('in', ['雨'])))).toEqual([
+      'umbrella の作り方を、rain が雨、雪のどれかから雨のどれかに変えた',
+    ])
+    // リストでも文字列でもない値は 1 つの値
+    expect(derivedText({ loader: 'csv', options: { derive: spec('in', 3) } })).toBe(
+      'umbrella (rain が 3 のどれか)',
+    )
+  })
+
+  it('入れる値を null と書いたときは, 書いていないときと違う', () => {
+    const plain = [{ name: 'umbrella', column: 'rain', compare: '>=', value: '1' }]
+    const empty = [{ ...plain[0], positive: null }]
+    expect(texts(deriving('a', plain), deriving('b', empty))).toEqual([
+      'umbrella の列に入れる値を変えた',
+    ])
+    expect(derivedText({ loader: 'csv', options: { derive: empty } })).toBe(
+      'umbrella (rain が 1 以上、合うとき欠損、合わないとき 0)',
+    )
+  })
+
+  it('入れる値だけが違えば, その違いを書く', () => {
+    const plain = [{ name: 'umbrella', column: 'rain', compare: '>=', value: '1' }]
+    const named = [{ ...plain[0], positive: 'yes', negative: 'no' }]
+    expect(texts(deriving('a', plain), deriving('b', named))).toEqual([
+      'umbrella の列に入れる値を変えた',
+    ])
+    expect(derivedText({ loader: 'csv', options: { derive: named } })).toBe(
+      'umbrella (rain が 1 以上、合うとき yes、合わないとき no)',
+    )
+  })
+
+  it('作る列が複数あれば, 条件の変わった列だけを書き, 書いた順は問わない', () => {
+    const umbrella = (value: string) => ({ name: 'umbrella', column: 'rain', compare: '>=', value })
+    const hot = { name: 'hot', column: 'temp_max', compare: '>=', value: '30' }
+    expect(texts(deriving('a', [umbrella('1'), hot]), deriving('b', [hot, umbrella('5')]))).toEqual(
+      ['umbrella の作り方を、rain が 1 以上から 5 以上に変えた'],
+    )
+    expect(
+      changesBetween(deriving('a', [umbrella('1'), hot]), deriving('b', [hot, umbrella('1')])),
+    ).toEqual([])
+  })
+
+  it('数の名前は文字列にして読む', () => {
+    const numbered = (value: string) => [{ name: 7, column: 'rain', compare: '>=', value }]
+    expect(texts(deriving('a', numbered('1')), deriving('b', numbered('5')))).toEqual([
+      '7 の作り方を、rain が 1 以上から 5 以上に変えた',
+    ])
   })
 })

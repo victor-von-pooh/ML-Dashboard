@@ -5996,6 +5996,16 @@
               }
             ],
             "title": "Steps"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunReading"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -6365,6 +6375,25 @@
           "path"
         ],
         "title": "RunPolicy"
+      },
+      "RunReading": {
+        "properties": {
+          "loader": {
+            "type": "string",
+            "title": "Loader"
+          },
+          "options": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Options",
+            "default": {}
+          }
+        },
+        "type": "object",
+        "required": [
+          "loader"
+        ],
+        "title": "RunReading"
       },
       "RunResults": {
         "properties": {
