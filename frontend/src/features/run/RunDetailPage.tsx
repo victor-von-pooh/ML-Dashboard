@@ -275,7 +275,7 @@ export function RunDetailPage() {
             <StatusBadge status={data.status} />
           </span>
         }
-        subtitle="学習の結果を確かめ、推論の段階で使うかを決める。"
+        subtitle="学習の結果を確認し、推論の段階で使うかを決める。"
         actions={
           // 起動できない実験 (source.yaml が無い実験など) は押せなくし, 理由を出す
           // 読めなかった場合は, 起動の画面でエラーを出すのでそのまま開ける

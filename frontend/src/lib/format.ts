@@ -29,8 +29,19 @@ export function formatAxis(value: number): string {
   return String(Number(value.toPrecision(6)))
 }
 
-/** ISO 8601 の日時を「2026-11-08 22:00:01」の形にする */
+/**
+ * ISO 8601 の日時を「2026-11-08 22:00:01」の形にする. 末尾が Z の UTC の時刻 (ブラウザの
+ * toISOString で書いた下書きの時刻など) は, 手元の時刻に直してから同じ形にする
+ */
 export function formatDateTime(iso: string): string {
+  if (iso.endsWith('Z')) {
+    const date = new Date(iso)
+    if (!Number.isNaN(date.getTime())) {
+      const pad = (value: number) => String(value).padStart(2, '0')
+      const day = `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
+      return `${day} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
+    }
+  }
   return iso.replace('T', ' ').slice(0, 19)
 }
 
