@@ -410,12 +410,15 @@ export function Dialog({
   children,
   busy = false,
   initialFocus,
+  wide = false,
 }: {
   title: string
   onClose: () => void
   children: ReactNode
   /** 処理の途中か (途中は閉じない) */
   busy?: boolean
+  /** 横に長い表を見せる広いダイアログか (CSV の行を並べる「読み方を決める」など) */
+  wide?: boolean
   /** 開いたときに focus を置く要素 */
   initialFocus?: RefObject<HTMLElement | null>
 }) {
@@ -475,7 +478,10 @@ export function Dialog({
         downOnBackdrop.current = false
         if (event.target === ref.current && fromBackdrop && outside(event) && !busy) onClose()
       }}
-      className="m-auto w-[min(48rem,92vw)] rounded-lg border border-line bg-surface p-0 text-ink backdrop:bg-black/40"
+      className={clsx(
+        'm-auto rounded-lg border border-line bg-surface p-0 text-ink backdrop:bg-black/40',
+        wide ? 'w-[min(72rem,96vw)]' : 'w-[min(48rem,92vw)]',
+      )}
     >
       <div className="flex items-center justify-between border-b border-line px-4 py-2">
         <h2 id={titleId} className="text-sm font-semibold">
@@ -485,7 +491,9 @@ export function Dialog({
           閉じる
         </Button>
       </div>
-      <div className="max-h-[70vh] overflow-auto p-4">{children}</div>
+      <div className={clsx('overflow-auto p-4', wide ? 'max-h-[80vh]' : 'max-h-[70vh]')}>
+        {children}
+      </div>
     </dialog>
   )
 }
