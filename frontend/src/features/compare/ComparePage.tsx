@@ -39,11 +39,11 @@ import {
   formatAxis,
   formatDuration,
   formatMetric,
-  formatValue,
 } from '../../lib/format'
 import { groupImageSeries, sharedImageSeries } from '../../lib/images'
 import { groupByModel } from '../../lib/modelGroups'
 import { compareCharts, withoutAxis } from '../../lib/compareCharts'
+import { configValueText } from '../../lib/configNames'
 import {
   EPOCH_AXIS,
   MAX_COMPARE,
@@ -61,6 +61,7 @@ import {
   EvaluationColumnPicker,
   GuardBadge,
 } from '../runs/EvaluationColumns'
+import { ConfigKeyCell } from './ConfigKeyCell'
 import { ImageCompare } from './ImageCompare'
 
 interface Slot {
@@ -192,7 +193,10 @@ export function ComparePage() {
   // 2 つ以上の実験にある番号付きの画像の並び (同じエポックの生成画像などを並べて比べる)
   const sharedImages = sharedImageSeries(ready.map((slot) => groupImageSeries(slot.run.files, 1)))
 
-  const configKeys = diffConfigs(ready.map((slot) => slot.run.config))
+  // 実験の名前は表の見出しに出ているので, 設定の違いに数えない
+  const configKeys = diffConfigs(ready.map((slot) => slot.run.config)).filter(
+    (key) => key !== 'experiment.name',
+  )
   const flatConfigs = ready.map((slot) => flattenConfig(slot.run.config))
 
   const remove = (runId: string) => {
@@ -497,19 +501,21 @@ export function ComparePage() {
           />
         )}
 
-        {/* config の違う項目 */}
+        {/* 学習の設定 (config) の違う項目 */}
         {!loading && ready.length > 1 && (
-          <Card name="config の違い" title={`config の違い (${configKeys.length})`} padded={false}>
+          <Card name="設定の違い" title={`設定の違い (${configKeys.length})`} padded={false}>
             {configKeys.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-ink-3">全ての実験で config が同じです。</p>
+              <p className="px-4 py-6 text-sm text-ink-3">全ての実験で学習の設定が同じです。</p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-ink-3">
                     <tr className="border-b border-line">
-                      <th className="px-4 py-2 font-medium">項目</th>
+                      <th scope="col" className="px-4 py-2 font-medium">
+                        項目
+                      </th>
                       {ready.map((slot) => (
-                        <th key={slot.id} className="px-4 py-2 font-medium">
+                        <th key={slot.id} scope="col" className="px-4 py-2 font-medium">
                           <span className="flex items-center gap-1.5">
                             <span
                               className="h-1 w-3 rounded-full"
@@ -525,7 +531,7 @@ export function ComparePage() {
                   <tbody>
                     {configKeys.map((key) => (
                       <tr key={key} className="border-b border-line last:border-b-0">
-                        <td className="px-4 py-1.5 font-mono text-xs text-ink-2">{key}</td>
+                        <ConfigKeyCell configKey={key} />
                         {flatConfigs.map((config, index) => (
                           <td
                             key={ready[index]?.id}
@@ -534,7 +540,7 @@ export function ComparePage() {
                               config[key] === undefined && 'text-ink-3',
                             )}
                           >
-                            {config[key] === undefined ? '-' : formatValue(config[key])}
+                            {config[key] === undefined ? '-' : configValueText(config[key])}
                           </td>
                         ))}
                       </tr>

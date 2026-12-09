@@ -1,0 +1,160 @@
+/**
+ * 学習の設定 (config) の項目に付ける日本語の名前
+ *
+ * 使う人は config を自分で書いていないので, キー (optimizer.params.lr など) では何の条件かが
+ * 分からない. よく出る項目に名前を付けて, 比較の画面に出す.
+ * ML-Found の項目の名前は, ML-Found の config の型 (config/schema.py) のコメントに合わせる.
+ * Optimizer と Scheduler の引数の名前は, ML-Found のレジストリの説明 (PARAM_NOTES と
+ * CLASS_PARAM_NOTES) をもとにし, 分かりやすさのためと名前の重なりを避けるために一部を言い換える.
+ * プロジェクト固有の項目は, ML-Quest の雛形がどの課題でも
+ * 書くものだけに名前を付ける.
+ * 違う項目に同じ名前を付けない (表で同じ名前の行が並ぶと見分けられないため)
+ */
+// 真偽値の項目は「する」「しない」で値を出すので, 名前を名詞にする (「Early Stopping を「する」にした」)
+export const CONFIG_NAMES: Readonly<Record<string, string>> = {
+  'experiment.name': '実験の名前',
+  'experiment.output_dir': '出力先',
+  'experiment.seed': '乱数シード',
+  'experiment.deterministic': '再現性の優先',
+  'experiment.device': 'デバイス',
+  'experiment.log_format': 'ログの書式',
+  'optimizer.name': 'Optimizer の種類',
+  'scheduler.name': 'Scheduler の種類',
+  'scheduler.interval': '学習率を変える単位',
+  'scheduler.warmup_steps': 'Warmup の長さ',
+  'scheduler.warmup_ratio': 'Warmup の割合',
+  'scheduler.warmup_start_factor': 'Warmup の始めの学習率の倍率',
+  'trainer.epochs': 'エポック数',
+  'trainer.monitor': '監視する指標',
+  'trainer.mode': '監視する指標の良い向き',
+  'trainer.monitor_tiebreak': '同じ値のときに比べる指標',
+  'trainer.monitor_tiebreak_mode': '同じ値のときに比べる指標の良い向き',
+  'trainer.grad_clip_norm': '勾配クリッピングの上限',
+  'trainer.log_grad_norm': '勾配のノルムの記録',
+  'trainer.restore_best': 'ベストモデルの復元',
+  'trainer.select_best': 'ベストモデルの選択',
+  'trainer.valid_grad': '検証での勾配の計算',
+  'trainer.valid_seed': '検証の乱数シード',
+  'trainer.valid_every_n_epochs': '検証の間隔',
+  'trainer.eval_train': '学習後の学習データの再評価',
+  'trainer.manual_optimization': '手動の最適化',
+  'trainer.accumulate_grad_batches': '勾配の蓄積回数',
+  'trainer.precision': '計算の精度',
+  'trainer.resume_from': '再開するチェックポイント',
+  'trainer.resume_scheduler': '再開での Scheduler の作り方',
+  'trainer.progress_bar': '進捗バーの表示',
+  'trainer.progress_bar_batches': 'バッチごとの進捗バーの表示',
+  'trainer.early_stopping.use': 'Early Stopping',
+  // patience は検証の回数で数える (検証の間隔が 1 でなければエポック数と違う)
+  'trainer.early_stopping.patience': 'Early Stopping の猶予回数',
+  'trainer.early_stopping.min_delta': 'Early Stopping の改善とみなす最小の幅',
+  'trainer.checkpoint.save_best': 'ベストモデルの保存',
+  'trainer.checkpoint.save_last': '最後のモデルの保存',
+  'trainer.checkpoint.every_n_epochs': '最後のモデルを保存する間隔',
+  'trainer.checkpoint.best_weights_only': 'ベストモデルの重みだけの保存',
+  'trainer.checkpoint.last_with_best': 'last.pt へのベストの重みの同梱',
+  'trainer.checkpoint.trainable_only': '学習する重みだけの保存',
+  'trainer.ema.decay': 'EMA の減衰率',
+  'trainer.ema.use_buffers': 'EMA でのバッファの平均',
+  'trainer.init_weights.path': '最初に読む重みのファイル',
+  'trainer.init_weights.source_prefix': '重みのファイルから外す前置き',
+  'trainer.init_weights.target_prefix': 'モデルの側に足す前置き',
+  'trainer.init_weights.strict': '重みのキーの厳密な照合',
+  'data.dataset': 'データセット',
+  'data.batch_size': 'バッチサイズ',
+  'model.spec': 'モデルの定義',
+  'model.placeholder': '仮のモデル',
+  'model.width': '仮のモデルの幅',
+  // 雛形には無いが, モデルの項目としてよく使う名前
+  'model.hidden_dim': '隠れ層の幅',
+  'model.dropout': 'Dropout の割合',
+}
+
+/** Optimizer の引数の名前 (ML-Found の PARAM_NOTES の説明) */
+export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
+  lr: '学習率',
+  weight_decay: '重み減衰の強さ',
+  momentum: 'モメンタム',
+  dampening: 'モメンタムの減衰',
+  nesterov: 'Nesterov モメンタム',
+  betas: 'Adam のモーメントの減衰率 (beta1, beta2)',
+  amsgrad: 'AMSGrad',
+  eps: '0 除算を避ける小さな値',
+  alpha: '勾配の 2 乗の移動平均の係数 (alpha)',
+  centered: '勾配の中心化',
+  rho: '勾配の 2 乗の移動平均の係数 (rho)',
+  lr_decay: '学習率の減衰',
+  max_iter: '1 ステップの最大の反復回数',
+  history_size: '保存する過去の勾配の数',
+}
+
+/**
+ * Scheduler の引数の名前 (ML-Found の PARAM_NOTES と CLASS_PARAM_NOTES の説明)
+ *
+ * gamma と factor, eta_min と min_lr のように似た意味の引数も, 種類の違う Scheduler の実験を
+ * 比べたときに見分けられる名前にする. mode は Scheduler によって意味が違うので名前を付けない
+ */
+export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
+  gamma: '学習率を下げる倍率',
+  factor: '学習率に掛ける倍率',
+  step_size: '学習率を下げる間隔',
+  milestones: '学習率を下げるエポック',
+  // interval が step ならステップ数, epoch ならエポック数
+  T_max: '学習率が最小になるまでの回数',
+  eta_min: '学習率の最小値 (コサイン)',
+  T_0: '最初に学習率を戻すまでのエポック数',
+  T_mult: '学習率を戻す周期に掛ける倍率',
+  patience: '改善しなくても待つ回数',
+  min_lr: '学習率の下限',
+  threshold: '改善とみなす最小の変化',
+  cooldown: '学習率を下げた後に待つ回数',
+  eps: '無視する学習率の変化の大きさ',
+  max_lr: '学習率の最大値',
+  base_lr: '周期の下端の学習率',
+  step_size_up: '学習率を上げるステップ数',
+  total_steps: '全ステップ数',
+  epochs: '全体のエポック数',
+  steps_per_epoch: '1 エポックのステップ数',
+  pct_start: '学習率を上げる期間の割合',
+  div_factor: '最初の学習率の除数 (最大の学習率をこの値で割る)',
+  final_div_factor: '最後の学習率の除数 (最初の学習率をこの値で割る)',
+  total_iters: '学習率を変える回数',
+  start_factor: '最初の学習率の倍率',
+  end_factor: '最後の学習率の倍率',
+  power: '学習率を下げる多項式の次数',
+}
+
+/**
+ * 項目に付けた日本語の名前を返す (名前の無い項目は null)
+ *
+ * 引数は optimizer.params.<引数> と scheduler.params.<引数> の形で引く.
+ * 名前付きの複数の Optimizer (optimizers.<名前>.…) には, 末尾に名前を添える
+ */
+export function configName(key: string): string | null {
+  if (Object.hasOwn(CONFIG_NAMES, key)) return CONFIG_NAMES[key]!
+  const named = /^optimizers\.([^.]+)\.(.+)$/.exec(key)
+  if (named) {
+    const [, name, rest] = named
+    const inner = rest!.startsWith('scheduler.') ? rest! : `optimizer.${rest!}`
+    const found = configName(inner)
+    return found ? `${found} (${name!})` : null
+  }
+  const param = /^(optimizer|scheduler)\.params\.([^.]+)$/.exec(key)
+  if (param) {
+    const table = param[1] === 'optimizer' ? OPTIMIZER_PARAM_NAMES : SCHEDULER_PARAM_NAMES
+    return Object.hasOwn(table, param[2]!) ? table[param[2]!]! : null
+  }
+  return null
+}
+
+/**
+ * 設定の値の表示 (真偽値は「する」「しない」. 空の文字列は "", 他の文字列はそのまま, 他の値は JSON)
+ *
+ * true と false では, config を書いていない人に意味が伝わらないため
+ */
+export function configValueText(value: unknown): string {
+  if (typeof value === 'boolean') return value ? 'する' : 'しない'
+  if (value === null || value === undefined) return 'null'
+  if (typeof value === 'string') return value === '' ? '""' : value
+  return JSON.stringify(value)
+}

@@ -11,6 +11,9 @@ export default defineConfig({
       // バックエンドの Origin の確認 (Origin と Host の一致) を通す
       '/api': { target: `http://127.0.0.1:${process.env.API_PORT ?? '8765'}`, changeOrigin: false },
     },
+    // テストだけは, ML-Found の config の型を読む (設定の名前の表のキーが実在するかを確かめるため).
+    // 開発用のサーバーでは画面の外のファイルを出さない
+    ...(process.env.VITEST ? { fs: { allow: ['.', '../ML-Found/src/ml_found/config'] } } : {}),
   },
   build: {
     outDir: '../backend/src/ml_dashboard/static',

@@ -194,7 +194,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   await expect(page.getByText(/samples\/ の直下の番号付きの画像/)).toBeVisible()
 })
 
-test('2 つの実験を比べ, config の違いと同じエポックの画像を並べる', async ({ page }) => {
+test('2 つの実験を比べ, 設定の違いと同じエポックの画像を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}`)
   const checkboxes = page.getByRole('checkbox', { name: /を比較に選ぶ/ })
   await expect(checkboxes).toHaveCount(2)
@@ -206,7 +206,16 @@ test('2 つの実験を比べ, config の違いと同じエポックの画像を
   await page.getByRole('button', { name: /^比較/ }).click()
 
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
-  await expect(page.getByText('optimizer.name')).toBeVisible()
+  // 設定の違いの項目は日本語の名前で, 下に元のキーを添える
+  const settings = page.getByRole('region', { name: '設定の違い' })
+  await expect(settings.getByText('Optimizer の種類', { exact: true })).toBeVisible()
+  await expect(settings.getByText('optimizer.name', { exact: true })).toBeVisible()
+  // 何が違うかの文も項目の名前で書く (名前の案にも同じ文が出るので, 矢印の後の文で探す)
+  await expect(
+    page
+      .getByRole('region', { name: '何が違うか' })
+      .getByText(/→ .*: Optimizer の種類を SGD にした/),
+  ).toBeVisible()
   // テスト用の評価の値と守る指標の状態の表示も並ぶ
   const evaluations = page.getByRole('region', {
     name: 'テスト用の評価 (グループ分けは全ての行で求めた値)',
@@ -320,7 +329,7 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   await expect(precision).toHaveAccessibleDescription(/メモリを減らすのは勾配の蓄積の方/)
   await precision.selectOption('bf16')
   await expect(editor).toHaveValue(/precision: bf16/)
-  const accumulate = page.getByLabel('勾配の蓄積')
+  const accumulate = page.getByLabel('勾配の蓄積回数')
   await expect(accumulate).toHaveValue('1')
   await accumulate.fill('0')
   await accumulate.press('Enter')
