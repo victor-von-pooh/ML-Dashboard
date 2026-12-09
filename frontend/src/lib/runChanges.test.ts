@@ -65,12 +65,56 @@ describe('実験の違いと名前の案', () => {
       RAIN.inputs!.features!,
       'c'.repeat(64),
       {
-        'optimizer.params.lr': 0.01,
+        'optimizer.params.lr': { default: 0.001, experiment: 0.01 },
       },
     )
-    expect(suggestedTitle(lr, [FIRST, RAIN, lr])).toBe(
-      'モデルの定義を変えた、optimizer.params.lr を 0.01 にした',
-    )
+    expect(suggestedTitle(lr, [FIRST, RAIN, lr])).toBe('モデルの定義を変えた、学習率を 0.01 にした')
+  })
+
+  it('config の差分は diff.yaml の実験の値で比べ, 項目の名前で書く', () => {
+    const adam = run('u/2026-12-09/03-00-00', '2026-12-09T03:00:00', null, undefined, {
+      'experiment.name': { default: 'u', experiment: 'u_adam' },
+    })
+    const sgd = run('u/2026-12-09/04-00-00', '2026-12-09T04:00:00', null, undefined, {
+      'experiment.name': { default: 'u', experiment: 'u_sgd' },
+      'optimizer.name': { default: 'Adam', experiment: 'SGD' },
+      'optimizer.params.momentum': { default: '<未定義>', experiment: 0.9 },
+      'model.depth': { default: 2, experiment: 4 },
+      'trainer.eval_train': { default: false, experiment: true },
+    })
+    // 実験の名前は比べず, 名前の無い項目はキーのまま書く. 真偽値は「する」「しない」
+    expect(changesBetween(adam, sgd).map((change) => change.text)).toEqual([
+      'model.depth を 4 にした',
+      'Optimizer の種類を SGD にした',
+      'モメンタムを 0.9 にした',
+      '学習後の学習データの再評価を「する」にした',
+    ])
+    // 差分に無い項目は既定の値に戻したと 1 つの文にまとめ (3 つ以上は最初の項目と数), default にしか無い項目
+    // (<未定義>) は指定をやめたと書く
+    const back = run('u/2026-12-09/05-00-00', '2026-12-09T05:00:00', null, undefined, {
+      'optimizer.params.momentum': { default: 0.9, experiment: '<未定義>' },
+      'data.source': { default: 'raw.csv', experiment: '' },
+    })
+    expect(changesBetween(sgd, back).map((change) => change.text)).toEqual([
+      'data.source を "" にした',
+      'model.depth など 3 項目を既定の値に戻した',
+      'モメンタムの指定をやめた',
+    ])
+  })
+
+  it('英字で終わる名前の後ろに空白を入れる', () => {
+    const off = run('u/2026-12-09/06-00-00', '2026-12-09T06:00:00', null, undefined, {})
+    const on = run('u/2026-12-09/07-00-00', '2026-12-09T07:00:00', null, undefined, {
+      'trainer.early_stopping.use': { default: false, experiment: true },
+      'optimizer.params.amsgrad': { default: '<未定義>', experiment: true },
+    })
+    expect(changesBetween(off, on).map((change) => change.text)).toEqual([
+      'AMSGrad を「する」にした',
+      'Early Stopping を「する」にした',
+    ])
+    expect(changesBetween(on, off).map((change) => change.text)).toEqual([
+      'AMSGrad、Early Stopping を既定の値に戻した',
+    ])
   })
 
   it('付けた名前を名前の案より先に使う', () => {
@@ -85,18 +129,21 @@ describe('実験の違いと名前の案', () => {
     })
   })
 
-  it('外した列と default に戻した項目を言葉にする', () => {
+  it('外した列と既定の値に戻した項目を言葉にする', () => {
     const back = run(
       'u/2026-12-09/01-00-00',
       '2026-12-09T01:00:00',
       ['temp_mean', 'humidity'],
       'a'.repeat(64),
     )
-    const lr = { ...RAIN, diff: { 'optimizer.params.lr': 0.01 } } as RunSummary
+    const lr = {
+      ...RAIN,
+      diff: { 'optimizer.params.lr': { default: 0.001, experiment: 0.01 } },
+    } as RunSummary
     expect(changesBetween(lr, back).map((change) => change.text)).toEqual([
       'rain の列を外した',
       'モデルの定義を変えた',
-      'optimizer.params.lr を default に戻した',
+      '学習率を既定の値に戻した',
     ])
   })
 

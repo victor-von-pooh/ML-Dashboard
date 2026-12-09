@@ -73,8 +73,8 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
         ))}
         <p className="text-ink-3">
           {configCount > 0
-            ? `学習の設定 (config) は ${configCount} 項目が違います。下の「config の違い」にあります。`
-            : '学習の設定 (config) は同じです。'}
+            ? `学習の設定は ${configCount} 項目が違います。下の「設定の違い」にあります。`
+            : '学習の設定は同じです。'}
         </p>
       </div>
       <div className="overflow-x-auto border-t border-line">

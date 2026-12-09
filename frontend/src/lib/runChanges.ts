@@ -1,4 +1,5 @@
 import type { RunNote, RunSummary } from '../api/client'
+import { configName, configValueText } from './configNames'
 
 /**
  * 前処理の手順の日本語の名前 (キーは ML-EDA の手順の名前 op)
@@ -42,11 +43,40 @@ export function stepText(step: Step): string {
   return step.columns && step.columns.length > 0 ? `${name} (${step.columns.join('、')})` : name
 }
 
-/** 値を短い文字列にする (config の差分の値) */
+/** 値を短い文字列にする (作る列の条件の値) */
 function valueText(value: unknown): string {
   if (value === undefined) return '-'
   if (typeof value === 'string') return value
   return JSON.stringify(value)
+}
+
+/** ML-Found が diff.yaml で, 片方に無い項目を表す文字列 */
+const UNDEFINED_MARK = '<未定義>'
+
+/**
+ * config の差分の 1 項目の, 実験で使った値
+ *
+ * diff.yaml は項目ごとに default の値 (default) と実験の値 (experiment) を持つ.
+ * 差分に無い項目 (default と同じ値) は undefined, default にあって実験に無い項目
+ * (Optimizer を替えて無くなった引数など) は UNDEFINED_MARK のまま返す
+ */
+function experimentValue(entry: unknown): unknown {
+  return entry && typeof entry === 'object' && !Array.isArray(entry) && 'experiment' in entry
+    ? (entry as { experiment: unknown }).experiment
+    : entry
+}
+
+/** 文に出す項目の名前 (名前の無い項目はキーのまま) */
+function configLabel(key: string): string {
+  return configName(key) ?? key
+}
+
+/**
+ * config の差分の値を文に入れる形にする (真偽値の「する」「しない」は「」で囲む)
+ */
+function configValueWords(value: unknown): string {
+  const text = configValueText(value)
+  return typeof value === 'boolean' ? `「${text}」` : text
 }
 
 /** 2 つの値が同じか (config の差分の値は JSON の値) */
@@ -337,15 +367,39 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
       text: named ? `モデルの定義を ${after.model?.name} にした` : 'モデルの定義を変えた',
     })
   }
-  const keys = [...new Set([...Object.keys(before.diff), ...Object.keys(after.diff)])].sort()
+  // 実験の名前は, 矢印の前後の実験の名前に出ているので比べない
+  const keys = [...new Set([...Object.keys(before.diff), ...Object.keys(after.diff)])]
+    .filter((key) => key !== 'experiment.name')
+    .sort()
+  // 既定の値に戻した項目は 1 つの文にまとめ, 最初に戻した項目の場所に置く
+  const reset: string[] = []
+  let resetAt = -1
   for (const key of keys) {
-    if (same(before.diff[key], after.diff[key])) continue
+    const was = experimentValue(before.diff[key])
+    const now = experimentValue(after.diff[key])
+    if (same(was, now)) continue
+    const label = configLabel(key)
+    if (now === undefined) {
+      if (resetAt < 0) resetAt = changes.length
+      reset.push(label)
+      continue
+    }
     changes.push({
       kind: 'config',
+      // default にあって実験に無い項目は, Optimizer などを替えて指定しなくなった引数
       text:
-        after.diff[key] === undefined
-          ? `${key} を default に戻した`
-          : `${key} を ${valueText(after.diff[key])} にした`,
+        now === UNDEFINED_MARK
+          ? joinWords(label, 'の指定をやめた')
+          : joinWords(joinWords(joinWords(label, 'を'), configValueWords(now)), 'にした'),
+    })
+  }
+  // 3 つ以上は最初の項目と数だけを書く (名前の案の上限に収まりやすくするため)
+  if (reset.length > 0) {
+    const items =
+      reset.length >= 3 ? `${joinWords(reset[0]!, 'など')} ${reset.length} 項目` : reset.join('、')
+    changes.splice(resetAt, 0, {
+      kind: 'config',
+      text: joinWords(joinWords(items, 'を'), '既定の値に戻した'),
     })
   }
   return changes

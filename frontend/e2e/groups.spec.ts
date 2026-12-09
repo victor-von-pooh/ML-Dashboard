@@ -77,7 +77,7 @@ test('群の数を変えた実験を一覧と比較で並べ, 群の安定性の
   const three = page.getByRole('row', { name: THREE })
   await expect(three.getByText('同じ').first()).toBeVisible()
 
-  // 2 つを比べると, config の違い (group.k) と評価の値が並ぶ
+  // 2 つを比べると, 設定の違い (group.k) と評価の値が並ぶ
   const checkboxes = page.getByRole('checkbox', { name: /を比較に選ぶ/ })
   await expect(checkboxes).toHaveCount(2)
   for (const index of [0, 1]) {

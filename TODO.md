@@ -5,6 +5,10 @@
 
 ## 優先度 高
 
+- config のキーを英字のまま出す画面が, 比較の画面のほかに 3 つ残る. 比較の画面と同じ項目の名前 (`configNames.ts`) と「する」「しない」で, 3 つをまとめて直す (config を書いていない人には, キーでは何の条件かが分からないため)
+    - 実験の一覧の「default との差分」の列 (`optimizer.name=SGD` の形) と, 絞り込みの欄の例
+    - 実験の詳細の config のタブ (default との差分と config 全体)
+    - 学習の起動の画面の「config を確認する」の結果 (`LaunchPage.tsx` の `{key}: <default の値> → <実験の値>`)
 - 行動の言い方を否定にする決まり (`negate`) を, ML-Provide の `terms.py` と `core/briefs.py` の 2 か所に持っている. ML-Quest に移し, 2 つの段階から呼ぶ (片方だけを直して食い違わないため)
 
 ## 優先度 中
@@ -13,6 +17,8 @@
 
 ## 優先度 低
 
+- 設定の違いの表で, 文字列の "1" と数の 1 が同じ「1」に見え, 見分けられない (`configValueText` は文字列をそのまま出すため)
+- 設定の項目のうち, 名前を付けていないものがある. Scheduler によって意味が違う `scheduler.params.mode`, 名前付きの Optimizer の担当の部分 (`optimizers.<名前>.modules`), 名前を付けていない Optimizer の引数 (Adafactor, ASGD, Rprop などに固有のもの). 比べる画面ではキーのまま出る
 
 ## 条件待ち
 

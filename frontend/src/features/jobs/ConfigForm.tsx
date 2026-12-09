@@ -47,7 +47,7 @@ function useDebounced<T>(value: T, delay: number): T {
 }
 
 /**
- * 1 以上の整数を書く trainer の欄 (エポック数, 検証の間隔, 勾配の蓄積). 確定 (Enter か欄を離れる)
+ * 1 以上の整数を書く trainer の欄 (エポック数, 検証の間隔, 勾配の蓄積回数). 確定 (Enter か欄を離れる)
  * したときに YAML へ書き込み, 1 以上の整数でない値は書き込まずに理由を出す
  */
 export function IntegerField({
@@ -576,7 +576,7 @@ export function ConfigForm({
             )}
             {getIn(config, 'trainer.accumulate_grad_batches') !== undefined && (
               <IntegerField
-                label="勾配の蓄積"
+                label="勾配の蓄積回数"
                 path="trainer.accumulate_grad_batches"
                 config={config}
                 disabled={stale}

@@ -146,12 +146,12 @@ describe('PrecisionField (計算の精度)', () => {
   })
 })
 
-describe('IntegerField (勾配の蓄積)', () => {
+describe('IntegerField (勾配の蓄積回数)', () => {
   it('確定した整数を trainer.accumulate_grad_batches に書き込み, 0 は書き込まない', () => {
     const state = { text: '{}\n' }
     render(
       <IntegerField
-        label="勾配の蓄積"
+        label="勾配の蓄積回数"
         path="trainer.accumulate_grad_batches"
         config={{ trainer: { accumulate_grad_batches: 1 } }}
         disabled={false}
@@ -160,7 +160,7 @@ describe('IntegerField (勾配の蓄積)', () => {
         }}
       />,
     )
-    const input = screen.getByLabelText('勾配の蓄積')
+    const input = screen.getByLabelText('勾配の蓄積回数')
     expect(input).toHaveValue(1)
     fireEvent.change(input, { target: { value: '0' } })
     fireEvent.blur(input)

@@ -41,7 +41,7 @@ describe('何が違うかの欄', () => {
     expect(
       screen.getByText('最初 → rain の列を足した: rain の列を足した、モデルの定義を変えた。'),
     ).toBeInTheDocument()
-    expect(screen.getByText('学習の設定 (config) は同じです。')).toBeInTheDocument()
+    expect(screen.getByText('学習の設定は同じです。')).toBeInTheDocument()
     const features = screen.getByRole('rowheader', { name: /学習に使った列/ })
     expect(within(features).getByText('違う')).toBeInTheDocument()
     const steps = screen.getByRole('rowheader', { name: /前処理の手順/ })
@@ -68,7 +68,9 @@ describe('何が違うかの欄', () => {
     expect(
       screen.getByText('最初 → 次: 分かる範囲では、違いは見つかりませんでした。'),
     ).toBeInTheDocument()
-    expect(screen.getByText(/学習の設定 \(config\) は 2 項目が違います/)).toBeInTheDocument()
+    expect(
+      screen.getByText('学習の設定は 2 項目が違います。下の「設定の違い」にあります。'),
+    ).toBeInTheDocument()
   })
 
   it('条件から作った列の違いを書き, 読み方の分からない実験には目印を付けない', () => {
