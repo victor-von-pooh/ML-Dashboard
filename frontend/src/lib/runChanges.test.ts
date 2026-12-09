@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RunSummary } from '../api/client'
-import { changesBetween, runTitle, stepText, suggestedTitle, TITLE_LIMIT } from './runChanges'
+import {
+  changesBetween,
+  derivedText,
+  runTitle,
+  stepText,
+  suggestedTitle,
+  TITLE_LIMIT,
+} from './runChanges'
 
 /** 傘の段の実験 (入力の列, モデルの定義の sha256, config の差分を変えられる) */
 function run(
@@ -137,5 +144,121 @@ describe('実験の違いと名前の案', () => {
       '列の削除 (date、cloud)',
     )
     expect(stepText({ op: 'lead', columns: [] })).toBe('lead')
+  })
+})
+
+type Reading = NonNullable<NonNullable<RunSummary['inputs']>['reading']>
+
+/** 傘の段の読み方 (傘を持っていくのは rain が value 以上の日) */
+function reading(value: unknown, options: Record<string, unknown> = {}): Reading {
+  return {
+    loader: 'csv',
+    options: {
+      data_start: 6,
+      derive: [{ name: 'umbrella', column: 'rain', compare: '>=', value }],
+      time_column: 'date',
+      ...options,
+    },
+  }
+}
+
+/** 読み方と削除する列を変えた実験 */
+function withReading(
+  id: string,
+  started: string,
+  read: Reading | null,
+  dropped = ['temp_max', 'rain', 'cloud'],
+): RunSummary {
+  const base = run(id, started, ['temp_mean', 'humidity'])
+  return {
+    ...base,
+    inputs: {
+      features: ['temp_mean', 'humidity'],
+      steps: [
+        { op: 'drop_columns', columns: dropped },
+        { op: 'standardize', columns: [] },
+      ],
+      reading: read,
+    },
+  } as RunSummary
+}
+
+const ONE_MM = withReading('u/2026-12-09/08-33-47', '2026-12-09T08:33:47', reading('1'))
+const FIVE_MM = withReading('u/2026-12-09/08-40-42', '2026-12-09T08:40:42', reading('5'), [
+  'temp_max',
+  'cloud',
+  'rain',
+])
+
+describe('データの読み方の違い', () => {
+  it('目的変数の作り方の違いを条件の言葉で書き, 列の削除の並び順だけの違いは数えない', () => {
+    expect(changesBetween(ONE_MM, FIVE_MM)).toEqual([
+      { kind: 'reading', text: 'umbrella の作り方を、rain が 1 以上から 5 以上に変えた' },
+    ])
+    expect(suggestedTitle(FIVE_MM, [ONE_MM, FIVE_MM])).toBe(
+      'umbrella の作り方を、rain が 1 以上から 5 以上に変えた',
+    )
+  })
+
+  it('元の列も変えたときは, 両方の条件を書く', () => {
+    const sunny = withReading('u/2026-12-09/09-00-00', '2026-12-09T09:00:00', {
+      loader: 'csv',
+      options: {
+        ...reading('1').options,
+        derive: [{ name: 'umbrella', column: 'sunshine', compare: '<', value: 2 }],
+      },
+    })
+    expect(changesBetween(ONE_MM, sunny).map((change) => change.text)).toEqual([
+      'umbrella の作り方を、rain が 1 以上から sunshine が 2 未満に変えた',
+    ])
+  })
+
+  it('作る列の他の設定の違いは, データの読み方を変えたとまとめる', () => {
+    const shifted = withReading(
+      'u/2026-12-09/09-00-00',
+      '2026-12-09T09:00:00',
+      reading('1', { data_start: 7 }),
+    )
+    expect(changesBetween(ONE_MM, shifted).map((change) => change.text)).toEqual([
+      'データの読み方を変えた',
+    ])
+    // 作る列を外したときも同じ
+    const plain = withReading('u/2026-12-09/09-10-00', '2026-12-09T09:10:00', {
+      loader: 'csv',
+      options: { data_start: 6, time_column: 'date' },
+    })
+    expect(changesBetween(ONE_MM, plain).map((change) => change.text)).toEqual([
+      'データの読み方を変えた',
+    ])
+  })
+
+  it('設定の書いた順が違うだけなら違いにしない', () => {
+    const { derive, ...rest } = reading('1').options
+    const reordered = withReading('u/2026-12-09/09-00-00', '2026-12-09T09:00:00', {
+      loader: 'csv',
+      options: {
+        derive: [{ value: '1', compare: '>=', column: 'rain', name: 'umbrella' }],
+        ...rest,
+      },
+    })
+    expect(derive).toHaveLength(1)
+    expect(changesBetween(ONE_MM, reordered)).toEqual([])
+  })
+
+  it('読み方を記録していない前の実験とは, 読み方を比べない', () => {
+    const old = withReading('u/2026-12-09/08-00-00', '2026-12-09T08:00:00', null)
+    expect(changesBetween(old, FIVE_MM)).toEqual([])
+    expect(changesBetween(FIVE_MM, old)).toEqual([])
+  })
+
+  it('条件から作った列を 1 行で書く', () => {
+    expect(derivedText(reading('1'))).toBe('umbrella (rain が 1 以上)')
+    expect(
+      derivedText({
+        loader: 'csv',
+        options: { derive: { name: 'dry', column: 'rain', compare: 'isna' } },
+      }),
+    ).toBe('dry (rain が欠損)')
+    expect(derivedText({ loader: 'csv', options: {} })).toBe('なし')
   })
 })

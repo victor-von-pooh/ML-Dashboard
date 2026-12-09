@@ -54,10 +54,166 @@ function same(a: unknown, b: unknown): boolean {
   return JSON.stringify(a) === JSON.stringify(b)
 }
 
+/** 辞書のキーを並べ替えた JSON の文字列 (書いた順に依らずに値を比べるため) */
+function stableText(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item && typeof item === 'object' && !Array.isArray(item)
+      ? Object.fromEntries(
+          Object.entries(item as Record<string, unknown>).sort(([a], [b]) =>
+            a < b ? -1 : a > b ? 1 : 0,
+          ),
+        )
+      : item,
+  )
+}
+
+/**
+ * 手順を比べるための形 (列の削除は列の並び順を問わない)
+ *
+ * データの分析の段階で列を外し直すと, 同じ列でも削除の並び順が変わる. 結果は同じなので違いにしない
+ */
+export function stepsKey(steps: Step[]): string {
+  return stableText(
+    steps.map((step) =>
+      step.op === 'drop_columns' ? { ...step, columns: [...(step.columns ?? [])].sort() } : step,
+    ),
+  )
+}
+
+type Reading = NonNullable<NonNullable<RunSummary['inputs']>['reading']>
+
+/** 条件から作る列 1 つ (読み込みの設定 derive の項目. 名前の無い項目は読まない) */
+interface Derived {
+  name: string
+  column: unknown
+  compare: unknown
+  value: unknown
+  /** 項目の全ての設定 (合う値と合わない値も含めて比べるため) */
+  raw: Record<string, unknown>
+}
+
+/** 読み方の設定にある, 条件から作る列 (1 つなら辞書でも書ける. ML-EDA の derive_columns と同じ) */
+function derivedColumns(reading: Reading): Derived[] {
+  const specs = reading.options?.derive
+  const list = Array.isArray(specs) ? specs : specs && typeof specs === 'object' ? [specs] : []
+  const found: Derived[] = []
+  for (const spec of list) {
+    if (!spec || typeof spec !== 'object' || Array.isArray(spec)) continue
+    const raw = spec as Record<string, unknown>
+    if (typeof raw.name !== 'string' || raw.name.trim() === '') continue
+    found.push({
+      name: raw.name.trim(),
+      column: raw.column,
+      compare: raw.compare ?? '==',
+      value: raw.value,
+      raw,
+    })
+  }
+  return found
+}
+
+/** 2 つの語をつなぐ (英数字との間だけ空白を入れる) */
+function joinWords(left: string, right: string): string {
+  return /[\x21-\x7e]$/.test(left) || /^[\x21-\x7e]/.test(right)
+    ? `${left} ${right}`
+    : `${left}${right}`
+}
+
+/** 比べ方と値を言葉にする (例: 1 以上). 分からない比べ方は null */
+function predicateText(compare: unknown, value: unknown): string | null {
+  const text = valueText(value)
+  switch (compare) {
+    case '==':
+      return text
+    case '!=':
+      return `${text} 以外`
+    case '<':
+      return `${text} 未満`
+    case '<=':
+      return `${text} 以下`
+    case '>':
+      return `${text} より大きい`
+    case '>=':
+      return `${text} 以上`
+    case 'in':
+      return Array.isArray(value) ? `${value.map(valueText).join('、')} のどれか` : null
+    case 'notna':
+      return '欠損でない'
+    case 'isna':
+      return '欠損'
+    default:
+      return null
+  }
+}
+
+/** 条件から作る列の条件を言葉にする (例: rain が 1 以上). 分からなければ null */
+function conditionText(derived: Derived): string | null {
+  const predicate = predicateText(derived.compare, derived.value)
+  if (typeof derived.column !== 'string' || predicate === null) return null
+  return joinWords(`${derived.column} が`, predicate)
+}
+
+/** 実験の読み方にある, 条件から作る列の 1 行 (例: umbrella (rain が 1 以上)) */
+export function derivedText(reading: Reading): string {
+  const derived = derivedColumns(reading)
+  if (derived.length === 0) return 'なし'
+  return derived
+    .map((item) => {
+      const condition = conditionText(item)
+      return condition ? `${item.name} (${condition})` : item.name
+    })
+    .join('、')
+}
+
+/** 読み方を比べるための形 (書いた順に依らない) */
+export function readingKey(reading: Reading): string {
+  return stableText(reading)
+}
+
+/** 作り方の変わった列を言葉にする (例: umbrella の作り方を、rain が 1 以上から 5 以上に変えた) */
+function derivedChange(before: Derived, after: Derived): string {
+  const was = conditionText(before)
+  const now = conditionText(after)
+  if (!was || !now || was === now) return `${after.name} の作り方を変えた`
+  // 元の列が同じなら, 2 つ目の列の名前を省く
+  const nowText =
+    before.column === after.column ? (predicateText(after.compare, after.value) ?? now) : now
+  return `${after.name} の作り方を、${joinWords(joinWords(was, 'から'), joinWords(nowText, 'に'))}変えた`
+}
+
+/**
+ * 元のデータの読み方の違い
+ *
+ * 条件から作る列 (傘を持っていくのは雨が何 mm 以上の日か, など) は, 同じ名前の列ごとに条件を言葉にする.
+ * 他の設定 (読み込みの種類, 列の位置, 作る列を足した・外した) の違いは「データの読み方を変えた」に
+ * まとめる
+ */
+function readingChanges(before: Reading, after: Reading): RunChange[] {
+  const changes: RunChange[] = []
+  const was = derivedColumns(before)
+  const now = derivedColumns(after)
+  for (const item of now) {
+    const old = was.find((other) => other.name === item.name)
+    if (old && stableText(old.raw) !== stableText(item.raw))
+      changes.push({ kind: 'reading', text: derivedChange(old, item) })
+  }
+  const rest = (reading: Reading, derived: Derived[]) => {
+    const { derive: _derive, ...options } = reading.options ?? {}
+    return stableText({
+      loader: reading.loader,
+      options,
+      names: derived.map((item) => item.name).sort(),
+    })
+  }
+  if (rest(before, was) !== rest(after, now))
+    changes.push({ kind: 'reading', text: 'データの読み方を変えた' })
+  return changes
+}
+
 /** 実験の違いの 1 つ (何が, どう違うか) */
 export interface RunChange {
-  /** 違いの種類 (使った列, 前処理の手順, モデルの定義, 学習の設定) */
-  kind: 'features' | 'steps' | 'model' | 'config'
+  /** 違いの種類 (データの読み方, 使った列, 前処理の手順, モデルの定義, 学習の設定) */
+  kind: 'reading' | 'features' | 'steps' | 'model' | 'config'
   /** 名前の案に使う短い言い方 (例: rain の列を足した) */
   text: string
 }
@@ -70,12 +226,16 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
 /**
  * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
- * 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順. 使った列が変われば,
- * 列の削除の手順の違いは数えない (同じことを 2 回言わないため). 分からないもの (読めない入力) は
- * 比べない
+ * 元のデータの読み方, 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順.
+ * 読み方は, 目的変数の作り方のようにユーザーが自分で変えた一番大事な違いなので先に出す.
+ * 使った列が変われば, 列の削除の手順の違いは数えない (同じことを 2 回言わないため).
+ * 分からないもの (読めない入力, 読み方を記録していない前の実験) は比べない
  */
 export function changesBetween(before: RunSummary, after: RunSummary): RunChange[] {
   const changes: RunChange[] = []
+  const wasReading = before.inputs?.reading
+  const nowReading = after.inputs?.reading
+  if (wasReading && nowReading) changes.push(...readingChanges(wasReading, nowReading))
   const was = before.inputs?.features
   const now = after.inputs?.features
   let featuresChanged = false
@@ -93,7 +253,7 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   if (wasSteps && nowSteps) {
     const differs = featuresChanged
       ? !same(stepsBesidesDrop(wasSteps), stepsBesidesDrop(nowSteps))
-      : !same(wasSteps, nowSteps)
+      : stepsKey(wasSteps) !== stepsKey(nowSteps)
     if (differs) changes.push({ kind: 'steps', text: '前処理の手順を変えた' })
   }
   const wasModel = before.model?.sha256
@@ -141,7 +301,7 @@ export const TITLE_LIMIT = 60
 /**
  * 名前を付けていない実験への名前の案 (前の実験との違いから. 違いが分からなければ null)
  *
- * 学習の設定の違いは多くなりやすいので, 使った列と前処理の違いを先にし, 2 つまでにする.
+ * 学習の設定の違いは多くなりやすいので, 読み方, 使った列, 前処理の違いを先にし, 2 つまでにする.
  * 使った列が変わるとモデルの入力の幅も変わるので, そのときはモデルの定義の違いを案に入れない.
  * 名前の上限に入らない違いは落とし, 1 つ目も入らなければ末尾を「…」にして切る
  */

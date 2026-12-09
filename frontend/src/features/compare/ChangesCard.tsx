@@ -1,6 +1,6 @@
 import type { RunDetail } from '../../api/client'
 import { Card } from '../../components/ui'
-import { changesBetween, stepText } from '../../lib/runChanges'
+import { changesBetween, derivedText, readingKey, stepsKey, stepText } from '../../lib/runChanges'
 
 /** 比べる実験 1 つ分 (表の見出し, 色, 実験の詳細) */
 interface ChangeRun {
@@ -22,7 +22,7 @@ function modelText(run: RunDetail): string | null {
 /**
  * 比べる実験の, 何が違うかの欄
  *
- * 学習に使った列, 前処理の手順, モデルの定義, 学習の設定 (config の違いの数) を並べ, 始めた順に
+ * 条件から作った列, 学習に使った列, 前処理の手順, モデルの定義, 学習の設定 (config の違いの数) を並べ, 始めた順に
  * 前の実験から変えたことを言葉で書く. config だけを比べると, データを書き出し直して列を変えた
  * 実験が「同じ」に見えるので, それを補う
  */
@@ -40,7 +40,19 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
       }`,
     }
   })
-  const rows: { name: string; values: (string | null)[] }[] = [
+  // keys は違いを見分けるための形 (無ければ出す文字列で比べる)
+  const rows: { name: string; values: (string | null)[]; keys?: (string | null)[] }[] = [
+    {
+      name: '条件から作った列',
+      values: runs.map((item) => {
+        const reading = item.run.inputs?.reading
+        return reading ? derivedText(reading) : null
+      }),
+      keys: runs.map((item) => {
+        const reading = item.run.inputs?.reading
+        return reading ? readingKey(reading) : null
+      }),
+    },
     {
       name: '学習に使った列',
       values: runs.map((item) => item.run.inputs?.features?.join('、') ?? null),
@@ -48,11 +60,18 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
     {
       name: '前処理の手順',
       values: runs.map((item) => item.run.inputs?.steps?.map(stepText).join(' → ') ?? null),
+      keys: runs.map((item) => {
+        const steps = item.run.inputs?.steps
+        return steps ? stepsKey(steps) : null
+      }),
     },
     { name: 'モデルの定義', values: runs.map((item) => modelText(item.run)) },
   ]
-  const differs = (values: (string | null)[]) =>
-    values.some((value) => value !== null) && new Set(values).size > 1
+  // 分からない値 (null) は比べない
+  const differs = (row: { values: (string | null)[]; keys?: (string | null)[] }) => {
+    const known = (row.keys ?? row.values).filter((value) => value !== null)
+    return new Set(known).size > 1
+  }
   return (
     <Card name="何が違うか" title="何が違うか" padded={false}>
       <div className="space-y-1 px-4 py-3 text-sm">
@@ -89,8 +108,8 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
               <tr key={row.name} className="border-b border-line last:border-b-0">
                 <th scope="row" className="px-4 py-1.5 text-left text-xs font-medium text-ink-2">
                   {row.name}
-                  {differs(row.values) && <span className="sr-only">、</span>}
-                  {differs(row.values) && (
+                  {differs(row) && <span className="sr-only">、</span>}
+                  {differs(row) && (
                     <span className="ml-1.5 whitespace-nowrap rounded-full bg-accent-soft px-1.5 text-[11px] text-accent-text">
                       違う
                     </span>

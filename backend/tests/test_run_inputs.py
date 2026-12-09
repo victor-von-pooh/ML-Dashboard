@@ -70,6 +70,7 @@ def test_run_inputs(client: TestClient, project_dir: Path) -> None:
             {"op": "drop_columns", "columns": ["date", "cloud"]},
             {"op": "standardize", "columns": []},
         ],
+        "reading": None,
     }
     detail = client.get(f"/api/projects/{project_id}/runs/{RUN}").json()
     assert detail["inputs"]["features"] == ["temp_mean", "rain"]
@@ -99,3 +100,53 @@ def test_run_inputs_unreadable(tmp_path: Path) -> None:
     outside.write_text(yaml.safe_dump({"steps": [{"op": "lag"}]}))
     (folder / "recipe.yaml").symlink_to(outside)
     assert read_run_inputs(tmp_path) is None
+
+
+def test_run_inputs_reading(tmp_path: Path) -> None:
+    """
+    データセットの説明から元のデータの読み方を読むことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    folder = tmp_path / "inference" / "dataset"
+    folder.mkdir(parents=True)
+    derive = [{"name": "umbrella", "column": "rain", "compare": ">=",
+               "value": "5"}]
+    source = {"name": "weather.csv", "loader": "csv",
+              "options": {"data_start": 6, "derive": derive}}
+    dataset = {"features": [{"name": "temp_mean"}], "source": source}
+    (folder / "dataset.yaml").write_text(yaml.safe_dump(dataset))
+    inputs = read_run_inputs(tmp_path)
+    assert inputs is not None and inputs.reading is not None
+    assert inputs.reading.loader == "csv"
+    assert inputs.reading.options == {"data_start": 6, "derive": derive}
+
+    # 設定が辞書でなければ空の設定
+    source["options"] = "broken"
+    (folder / "dataset.yaml").write_text(yaml.safe_dump(dataset))
+    inputs = read_run_inputs(tmp_path)
+    assert inputs is not None and inputs.reading is not None
+    assert inputs.reading.options == {}
+
+    # 読み込みの名前が無い説明 (読み方を記録していない前の実験) は None
+    del source["loader"]
+    (folder / "dataset.yaml").write_text(yaml.safe_dump(dataset))
+    inputs = read_run_inputs(tmp_path)
+    assert inputs is not None and inputs.reading is None
+    assert inputs.features == ["temp_mean"]
+
+    # 読み方だけ読めれば, 列と手順は None
+    (folder / "dataset.yaml").write_text(
+        yaml.safe_dump({"source": {"loader": "parquet"}})
+    )
+    inputs = read_run_inputs(tmp_path)
+    assert inputs is not None and inputs.reading is not None
+    assert inputs.features is None and inputs.steps is None
+    assert inputs.reading.options == {}
