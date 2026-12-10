@@ -12,6 +12,7 @@ import math
 from pathlib import Path
 from typing import Any, Optional
 
+from ml_quest import TERMS_PARTICLES
 from ml_quest.problem import active_value, load_problem
 from ml_quest.verdict import SPLIT_LABELS
 
@@ -33,9 +34,6 @@ GODAN = {
     "う": "わ", "く": "か", "ぐ": "が", "す": "さ", "つ": "た",
     "ぬ": "な", "ぶ": "ば", "む": "ま",
 }
-
-# 行動の言い方の頭に書く助詞 (「に傘を持っていく」の「に」)
-PARTICLES = "にをへでと"
 
 # 丁寧の形は否定にしない
 POLITE = ("ます", "です")
@@ -65,7 +63,8 @@ def verb_of(action: str) -> str:
         言い方はそのまま
     """
     text = action.strip()
-    verb = text[1:] if text[:1] in PARTICLES and len(text) > 2 else text
+    head = text[:1] in TERMS_PARTICLES and len(text) > 2
+    verb = text[1:] if head else text
 
     return verb
 
@@ -264,7 +263,7 @@ def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
         for key in ("action", "unit")
     }
     action = terms["action"]
-    if action and len(action) == 1 and action in PARTICLES:
+    if action and len(action) == 1 and action in TERMS_PARTICLES:
         action = None
     verb = verb_of(action) if action else None
     decision = active_value(problem, "action.decision")
