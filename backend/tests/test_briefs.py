@@ -127,6 +127,8 @@ def test_negate() -> None:
     None
     """
     assert verb_of("に傘を持っていく") == "傘を持っていく"
+    # 「の」から書いた言い方も頭の助詞を除く (ML-Quest の助詞の組)
+    assert verb_of("の要旨を読む") == "要旨を読む"
     assert negate("傘を持っていく") == "傘を持っていかない"
     assert negate("連絡する") == "連絡しない"
     # 一段か五段か決められない「る」と丁寧の形は作らない
