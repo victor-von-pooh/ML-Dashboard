@@ -629,6 +629,22 @@ export function metricLabel(name: string, evaluation?: string): MetricLabel | nu
   return null
 }
 
+/** 列の名前の段階 (train/ など) の日本語. 比較の画面で同じ指標の段階を見分けるために添える */
+const PHASE_WORDS: Record<string, string> = {
+  train: '学習の',
+  train_eval: '評価し直した学習の',
+  valid: '検証の',
+  test: 'テストの',
+}
+
+/** 列の名前の段階を日本語にする (例: valid/loss は「検証の」). 段階の無い名前は空文字 */
+export function phaseWord(name: string): string {
+  const slash = name.indexOf('/')
+  if (slash < 0) return ''
+  const phase = name.slice(0, slash)
+  return Object.hasOwn(PHASE_WORDS, phase) ? (PHASE_WORDS[phase] ?? '') : ''
+}
+
 /** 日本語の名前と説明を 1 つの文にする (グラフの見出しに添える). 知らない名前は null */
 export function metricNote(name: string, evaluation?: string): string | null {
   const found = metricLabel(name, evaluation)

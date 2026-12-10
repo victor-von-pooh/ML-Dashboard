@@ -73,8 +73,11 @@ test('名前の分かる指標の見出しは日本語の名前を出し, 英字
   expect(container).toHaveTextContent('損失予測と正解のずれ。学習ではこの値を小さくします')
   expect(container).not.toHaveTextContent('loss')
   expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: loss')
+  // 段階のある名前は段階を添える (比較の画面で学習と検証を見分ける)
   rerender(<MetricTitle name="valid/accuracy" />)
-  expect(container).toHaveTextContent('正解率')
+  expect(container).toHaveTextContent('検証の正解率')
+  rerender(<MetricTitle name="train/loss" />)
+  expect(container).toHaveTextContent('学習の損失')
   // 知らない名前は英字の名前のまま
   rerender(<MetricTitle name="f1" />)
   expect(container).toHaveTextContent('f1')

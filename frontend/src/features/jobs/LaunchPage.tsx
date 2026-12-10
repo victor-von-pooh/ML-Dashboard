@@ -685,7 +685,7 @@ function LaunchForm({
                   {configs.length === 0 && (
                     <p className="mb-1 text-xs text-ink-3">
                       configs/experiment に yaml
-                      がありません。右の欄に書くか、空のまま既定の学習の設定 で起動します。
+                      がありません。右の欄に書くか、空のまま既定の学習の設定で起動します。
                     </p>
                   )}
                   <select

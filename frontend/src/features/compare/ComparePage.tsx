@@ -352,9 +352,11 @@ export function ComparePage() {
 
         {grouped && (
           <p className="-mt-4 text-xs text-ink-3">
-            {modelGroups.length} 種類のモデルの定義で分けて並べています。選んだ実験は
-            名前から詳細を開き、その実験 (重みとコピーした定義 model_spec.yaml)
-            を推論の段階で使います。プロジェクトの既定の学習の設定にある model.spec は変わりません。
+            {modelGroups.length} 種類のモデルの定義で分けて並べています。
+            {
+              '選んだ実験は、名前から詳細を開けます。推論の段階では、その実験の重みとコピーした定義 (model_spec.yaml) を使います。'
+            }
+            {'プロジェクトの既定の学習の設定にある model.spec は変わりません。'}
           </p>
         )}
 

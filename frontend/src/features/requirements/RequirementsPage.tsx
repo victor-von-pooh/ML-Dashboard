@@ -77,8 +77,9 @@ export function RequirementsPage() {
             <div className="space-y-2 text-sm text-ink-2">
               <p>
                 既定の学習の設定の一番上に <code className="font-mono">requires</code> を書くと、
-                足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり、
-                次の手順が出ます。
+                {
+                  '足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり、次の手順が出ます。'
+                }
               </p>
               <pre className="rounded-md bg-surface-2 px-3 py-2 font-mono text-xs">
                 {'# configs/default/train.yaml\nrequires: [rl]'}
@@ -86,8 +87,8 @@ export function RequirementsPage() {
               <p className="text-xs text-ink-3">
                 学習ごとに変える場合は、既定の学習の設定に{' '}
                 <code className="font-mono">requires: []</code>{' '}
-                を書き、実験用の学習の設定の値で替えます (既定に無い項目は実験用の学習の設定に
-                書けません)。
+                を書き、実験用の学習の設定の値で替えます。
+                {'既定に無い項目は、実験用の学習の設定に書けません。'}
               </p>
             </div>
           </Card>
