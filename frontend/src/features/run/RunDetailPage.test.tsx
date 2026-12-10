@@ -368,6 +368,8 @@ describe('実験の詳細の次の段階への案内', () => {
         project: 'q1',
       })
       expect(await screen.findByRole('button', { name: '推論の段階へ' }, SLOW)).toBeInTheDocument()
+      // 問題を選んでいるときは, 推論の段階が最も新しい実験を自動で登録することを言う
+      expect(screen.getByText(/推論パッケージが自動で登録されます/)).toBeInTheDocument()
     })
 
     it('nextStage が null ならボタンを出さず, 後ろに要る段階が無い文を出す', async () => {

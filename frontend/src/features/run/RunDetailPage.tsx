@@ -631,9 +631,13 @@ function NextStageNote({
   const blocked = !partsReady || sentences.length > 0
   // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
   const target = onStageChange !== undefined && next && !blocked ? next : null
-  const usage = hasBundle
-    ? '推論の段階の「実験の一覧から登録」で、この実験を選びます。'
-    : '推論の段階の「学習の結果から作る」で、この実験のフォルダを選びます。'
+  // ML-Studio で問題を選んでいるときは, 推論の段階が開いたときに最も新しい実験を自動で登録する
+  // (ML-Provide の決まり). 自分で選ぶのは, この実験が最も新しくないときだけ
+  const usage = !hasBundle
+    ? '推論の段階の「学習の結果から作る」で、この実験のフォルダを選びます。'
+    : staged
+      ? '推論の段階を開くと、学習した最も新しい実験 (比べる相手を明らかに下回った実験を除く) の推論パッケージが自動で登録されます。他の実験を使うときは、推論の段階の「実験の一覧から登録」で選びます。'
+      : '推論の段階の「実験の一覧から登録」で、この実験を選びます。'
   // 選ぶもの (重みとコピーしたモデルの定義) とプロジェクトの config への影響は, 慣れた人のために畳む
   const detail =
     (hasBundle
