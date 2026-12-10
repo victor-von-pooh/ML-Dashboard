@@ -10,6 +10,7 @@ export type FailureKind =
   | 'dataset'
   | 'split'
   | 'model'
+  | 'based'
   | 'package'
   | 'network'
   | 'unknown'
@@ -62,6 +63,9 @@ const MODEL = [
   /の定義にエラーがあります/,
   /model\.spec に定義の場所/,
 ]
+// 作り方が既製の重みを元に学ぶ (頭だけ, 一部, 全体の微調整) のに, 定義に既製の重みを読む
+// ノードが無いとき (ML-Quest の雛形の BASED_CHECK の文)
+const BASED = /既製の重みを読むノードがありません/
 
 // 入っていないパッケージ (「.」を含む名前はプロジェクトの中のモジュールなので除く)
 const PACKAGE = /ModuleNotFoundError: No module named '([^'.]+)'/
@@ -212,6 +216,16 @@ export function failureCause({
       title: 'データセットに検証用の分割がありません。',
       fix: 'データの分析の段階で、検証用の割合を 0 より大きくして、データセットを書き出し直してください。',
       stage: 'data',
+      rerun: true,
+    }
+  }
+  if (BASED.test(text)) {
+    // 文を読む既製のモデルはまだ最後まで学習できないので, 必ず通る作り方の変え方へのボタンを出す
+    return {
+      kind: 'based',
+      title: 'モデルに既製のモデルを読む部品がありません。',
+      fix: 'モデルの作成・選定で置くか、問題の設定で作り方を「一から学習」に変えてください。',
+      stage: 'problem',
       rerun: true,
     }
   }
