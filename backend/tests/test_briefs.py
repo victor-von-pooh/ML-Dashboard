@@ -177,11 +177,11 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
         "学習したので、数を出せません。"
     ]
 
-    # 表があれば, 数と損を行動の言葉で出す
+    # 表があれば, 数と, 答えを決めた境目と, 損を行動の言葉で出す
     write_evaluation(
         run_dir, "outcomes_test",
         [{"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2,
-          "pass": 412, "positive": "1"}], baseline=None
+          "pass": 412, "positive": "1", "threshold": 1 / 6}], baseline=None
     )
     lines = client.get(url).json()["brief"]["lines"]
     assert lines[0] == (
@@ -189,10 +189,37 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     )
     assert "「傘を持っていかない」と答えた数" in lines[1]
     assert lines[2] == (
+        "傘を持っていく必要がある確率が 16.7% 以上の日を、"
+        "「傘を持っていく」と答えたとして数えた。"
+    )
+    assert lines[3] == (
         "見逃しと空振りの損は、問題で決めた損の重さで数えると合わせて 232。"
         "同じ数え方で、いつも傘を持っていく場合は 414、"
         "いつも傘を持っていかない場合は 670。"
     )
+
+    # 境目を書く前の雛形の表は確率 50% で数えたので, 損の文を出さずに
+    # 書き出し直しを案内する
+    write_evaluation(
+        run_dir, "outcomes_test",
+        [{"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2,
+          "pass": 412, "positive": "1"}], baseline=None
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert len(lines) == 3
+    assert "確率 50% を境目に数えた" in lines[2]
+    assert "書き出し直して学習すると" in lines[2]
+    assert not any("損の重さで数えると" in line for line in lines)
+
+    # 境目が決まらない問題の表 (threshold が null) も損の文を出さない
+    write_evaluation(
+        run_dir, "outcomes_test",
+        [{"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2,
+          "pass": 412, "positive": "1", "threshold": None}], baseline=None
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert len(lines) == 3
+    assert "予測が最も大きいクラスを答えとして数えた" in lines[2]
 
     # 数のつじつまが合わない表と, 陽性のクラスが問題と違う表は出さず,
     # 出せない理由を出す

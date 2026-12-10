@@ -255,8 +255,8 @@ def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
         name (問題の名前), part (元の段の名前), what (予測すること), role,
         task, positive (陽性のクラス), verb (行動の言い方. 助詞を除く),
         negative (verb の否定. 作れなければ None), unit (数え方), later
-        (「3 日後」), miss_cost と false_alarm_cost (振り分けの損). 無い
-        ものは None
+        (「3 日後」), miss_cost と false_alarm_cost (振り分けの損),
+        decision_type (意思決定の型). 無いものは None
     """
     part = part_of(problem)
     terms = {
@@ -284,6 +284,7 @@ def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
         "later": later_text(problem),
         "miss_cost": finite(decision.get("miss_cost")),
         "false_alarm_cost": finite(decision.get("false_alarm_cost")),
+        "decision_type": clean_text(decision.get("type")),
     }
 
     return words
@@ -495,8 +496,15 @@ def outcome_lines(
             f"見逃しは、{verb}必要がある{unit}に「{negative}」と答えた数。"
             f"空振りは、必要が無い{unit}に「{verb}」と答えた数。"
         )
+    # 境目は表の値をそのまま使う (学習した時点の境目で, 表の数と合うため)
+    counted, rule = threshold_line(row, words)
+    if rule is not None:
+        lines.append(rule)
     miss_cost, alarm_cost = words["miss_cost"], words["false_alarm_cost"]
-    if verb and negative and miss_cost is not None and alarm_cost is not None:
+    if (
+        counted and verb and negative and miss_cost is not None
+        and alarm_cost is not None
+    ):
         actual = miss * miss_cost + false_alarm * alarm_cost
         always = (false_alarm + passed) * alarm_cost
         never = (hit + miss) * miss_cost
@@ -508,6 +516,61 @@ def outcome_lines(
         )
 
     return lines
+
+
+def threshold_line(
+    row: dict[str, Any], words: dict[str, Any]
+) -> tuple[bool, Optional[str]]:
+    """
+    見逃しと空振りの表の境目 (列 threshold) から, 答えを決めた境目の文を
+    返す関数
+
+    境目は ML-Quest の decision_threshold で学習のスクリプトが書いた値で,
+    実験の問題の設定から求め直さない
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        outcomes_<分割> の 1 行
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    counted: bool
+        問題の損得から決めた境目で数えた表か (振り分けの損の文を出せるか)
+    line: Optional[str]
+        境目の文 (出す文が無ければ None)
+    """
+    verb, unit = words["verb"], words["unit"] or "件"
+    kind = words["decision_type"]
+    # 境目を書く前の雛形の表は, 確率 50% で数えた表
+    if "threshold" not in row:
+        line = (
+            "この数は、確率 50% を境目に数えたものです。学習のプロジェクトを"
+            "書き出し直して学習すると、推論と同じ境目で数えます。"
+        )
+        return False, line
+    threshold = finite(row.get("threshold"))
+    if threshold is None:
+        if kind not in ("triage", "select"):
+            return False, None
+        line = (
+            "この数は、予測が最も大きいクラスを答えとして数えたものです。"
+            "問題で決めた損得からは、行ごとに変わらない境目が決まらない"
+            "ためです。"
+        )
+        return False, line
+    if not verb:
+        return True, None
+    # 対象を選ぶ型は, 境目と同じ確率では選ばない
+    side = "より大きい" if kind == "select" else "以上の"
+    line = (
+        f"{verb}必要がある確率が {threshold:.1%} {side}{unit}を、"
+        f"「{verb}」と答えたとして数えた。"
+    )
+
+    return True, line
 
 
 def outcomes_brief(
