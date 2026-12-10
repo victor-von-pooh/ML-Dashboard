@@ -62,6 +62,18 @@ describe('failureCause', () => {
     ).toMatchObject({ kind: 'model', stage: 'model' })
   })
 
+  it('作り方に要る既製の重みを読むノードが無い文は, README でなく作り方を変える案内にし, 同じ設定でやり直す案内は続けない', () => {
+    const cause = fromOutput(
+      '/p/models/model.yaml に既製の重みを読むノードがありません. 作り方が 「既製の特徴の上に頭だけ学習」なので, README の「次にすること」の 2 で, 既製の重みを読むノードを置いてください',
+    )
+    expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
+    expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
+    expect(cause.fix).toBe(
+      '問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、モデルの作成・選定で既製の重みを読む部品を置く方法もあります。',
+    )
+    expect(`${cause.title}${cause.fix}`).not.toContain('README')
+  })
+
   it('入っていないパッケージの名前を出す', () => {
     const cause = fromOutput("ModuleNotFoundError: No module named 'lightgbm'")
     expect(cause.kind).toBe('package')
