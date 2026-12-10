@@ -722,7 +722,7 @@ function RunsPage({ projectId }: { projectId: string }) {
 
           <details className="rounded-xl border border-line bg-surface">
             <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
-              設定を変えて学習する (エポック数、スクリプト、学習の設定)
+              設定を変えて学習する (エポック数、スクリプト、実験用の学習の設定)
             </summary>
             <div className="space-y-3 px-6 pb-4 text-[15px]">
               <p className="text-ink-2">ふだんは変えなくてよい。</p>

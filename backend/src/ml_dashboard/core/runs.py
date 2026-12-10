@@ -1275,7 +1275,8 @@ class RunData:
             )
         if (self.run_dir / "config.yaml").is_file() and not self.config:
             notices.append(
-                "config.yaml を読めません。既定との違いと分析には出ません。"
+                "config.yaml を読めません。「既定との違い」にも「分析」にも"
+                "出ません。"
             )
         newer = self.newer_formats()
         if newer:

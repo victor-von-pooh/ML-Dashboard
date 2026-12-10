@@ -25,7 +25,7 @@ ML-Dashboard の使い方を, 画面の順に説明する. 各章の「やって
 
 ML-Found の用語のうち, この手順書でよく使うもの.
 
-- **default と experiment の config**: ML-Found のプロジェクトは, 基準の設定 `configs/default/train.yaml` と, 基準から変えたい項目だけを書いた `configs/experiment/*.yaml` がある. 学習のときに 2 つを重ねる. ダッシュボードの「既定との違い」は, 実験ごとに default から変わった項目を示す
+- **既定の学習の設定と実験用の学習の設定**: ML-Found のプロジェクトには, 既定の学習の設定 `configs/default/train.yaml` と, 既定から変えたい項目だけを書いた実験用の学習の設定 `configs/experiment/*.yaml` がある. 学習のときに 2 つを重ねる. ダッシュボードの「既定との違い」は, 実験ごとに既定から変わった項目を示す
 - **実験**: 1 回の学習で ML-Found が `outputs/<名前>/<日付>/<時刻>/` に残すフォルダ (学習の記録 `history.csv`, config, ログ, モデルなど)
 
 「やってみる」の前に, ML-Dashboard を README の「導入と起動」の手順で導入し, `make demo` で `demo` の実験を 4 つ作っておく (CPU で 1 つ数秒, 全部で十数秒). 作る実験は次の 4 つ.

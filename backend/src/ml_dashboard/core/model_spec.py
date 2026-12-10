@@ -435,7 +435,7 @@ def load_mapping(text: str) -> DictConfig:
     model = loaded.get("model")
     if model is not None and not isinstance(model, DictConfig):
         raise ValueError(
-            "実験用の学習の設定の model が辞書ではありません。"
+            "実験用の学習の設定の model が「項目: 値」の形ではありません。"
         )
 
     return loaded

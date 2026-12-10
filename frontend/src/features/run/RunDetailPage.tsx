@@ -643,7 +643,7 @@ function NextStageNote({
     (hasBundle
       ? '推論パッケージ (inference/) を学習のスクリプトが書き出しています。'
       : 'フォルダの重みと、コピーしたモデルの定義 (model_spec.yaml) を使います。') +
-    (hasModel ? 'プロジェクトの既定の学習の設定にある model.spec は変わりません。' : '')
+    (hasModel ? 'プロジェクトの既定の学習の設定にある model.spec は書き換えません。' : '')
   return (
     <>
       {partsReady && sentences.length > 0 && (
