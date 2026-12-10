@@ -131,7 +131,7 @@ MAX_CLOUD_POINTS = 20000
 # 確かめる. 知らない種類は分からないものとして扱う)
 ORIGIN_TYPES = (
     "process", "annotation", "measurement", "synthetic", "environment",
-    "self", "unknown"
+    "self", "none", "unknown"
 )
 
 

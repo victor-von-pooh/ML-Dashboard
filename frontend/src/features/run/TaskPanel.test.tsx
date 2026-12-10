@@ -78,4 +78,21 @@ describe('TaskPanel', () => {
     expect(screen.getByText('人が付けた (annotation)')).toBeInTheDocument()
     expect(screen.getByText('正解は人が付けたもの (検査員)')).toBeInTheDocument()
   })
+
+  it('正解の無い実験 (クラスタリングなど) は, 出どころを「分からない」と出さない', () => {
+    show(
+      task({
+        role: 'group',
+        output: 'cluster',
+        origin: { type: 'none', name: null, settings: null },
+        origin_note:
+          '正解は無い (クラスタリングなど)。指標は正解との一致でなく、データのまとまりなどを測る。',
+        base_run: null,
+        base_experiment: null,
+      }),
+    )
+    expect(screen.getByText('無い (none)')).toBeInTheDocument()
+    expect(screen.queryByText(/分からない/)).not.toBeInTheDocument()
+    expect(screen.getByText(/正解は無い \(クラスタリングなど\)/)).toBeInTheDocument()
+  })
 })

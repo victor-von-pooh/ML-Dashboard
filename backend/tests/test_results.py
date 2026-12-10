@@ -308,8 +308,9 @@ def test_results_task_versions(client: TestClient, project_dir: Path) -> None:
     run_dir = project_dir / "outputs" / RESULTS_RUN
     project_id = register(client, project_dir)
 
-    # 環境の報酬と学習したデータそのものの正解は, その種類と ML-Found の説明
-    for origin_type in ("environment", "self"):
+    # 環境の報酬, 学習したデータそのものの正解, 正解の無い実験 (クラスタ
+    # リングなど) は, その種類と ML-Found の説明
+    for origin_type in ("environment", "self", "none"):
         (run_dir / "task.yaml").write_text(
             TASK_TEXT.replace("type: process", f"type: {origin_type}"),
             encoding="utf-8"
