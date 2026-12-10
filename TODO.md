@@ -13,7 +13,7 @@
 
 ## 優先度 中
 
-- ML-Quest の雛形の学習のスクリプトは, 既製の重みを読むノードが無いと「README の「次にすること」の 2 で, 既製の重みを読むノードを置いてください」と出して止まる (`BASED_CHECK`). コードを書かない人は README を読まないので, 画面の段階の名前で案内する文に ML-Quest で直す. 直したら, ML-Quest を取り込み, `lib/failure.ts` の手がかり (`BASED`) が新しい文にも当たるかを確認する
+- ML-Quest が作る雛形の学習スクリプトは, 既製の重みを読むノードが無いと「README の「次にすること」の 2 で, 既製の重みを読むノードを置いてください」と出して止まる (`BASED_CHECK`). コードを書かない人は README を読まない. ML-Quest の文を, 画面の段階の名前で案内する文に直す. 直したら, ML-Quest を取り込み, `lib/failure.ts` の手がかり (`BASED`) が新しい文にも当たるかを確認する
 - ML-Dashboard #314 の実験の一覧の API は, 実験ごとに `inference/dataset/dataset.yaml` と `inference/dataset/recipe.yaml` を毎回読む. 実験の数が増えると一覧が遅くなるので, そのときにキャッシュを置く
 
 ## 優先度 低
