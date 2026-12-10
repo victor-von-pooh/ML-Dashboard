@@ -1,0 +1,84 @@
+import { describe, expect, it } from 'vitest'
+import type { BestValue, History, Verdict } from '../api/client'
+import { nextTries, overfitOf, type Overfit } from './nextTries'
+
+/** 監視する指標 valid/loss の推移 (エポック 1 から) */
+function historyOf(values: (number | null)[]): History {
+  return {
+    columns: ['epoch', 'valid/loss'],
+    rows: values.map((value, index) => ({ epoch: index + 1, 'valid/loss': value })),
+    lr_steps: [],
+    named_lr_steps: {},
+    x_columns: ['epoch'],
+  }
+}
+
+const BEST: BestValue = { monitor: 'valid/loss', mode: 'min', epoch: 2, value: 0.5 }
+
+function verdictOf(level: Verdict['level'], rows: number | null = 12): Verdict {
+  return { level, title: '判定', rows }
+}
+
+const OVERFIT: Overfit = { bestEpoch: 2, lastEpoch: 10, stopped: false }
+
+describe('overfitOf', () => {
+  it('ベストが早く, 最後の値がはっきり悪ければ覚えすぎの兆しとする', () => {
+    const history = historyOf([0.8, 0.5, 0.55, 0.6, 0.62, 0.65, 0.7, 0.72, 0.75, 0.8])
+    expect(overfitOf(history, BEST, null)).toEqual({ bestEpoch: 2, lastEpoch: 10, stopped: false })
+    // Early Stopping で止まったかを添える
+    expect(overfitOf(history, BEST, 10)?.stopped).toBe(true)
+  })
+
+  it('大きいほど良い指標では, 値が下がったときに兆しとする', () => {
+    const history = historyOf([0.6, 0.9, 0.85, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8, 0.8])
+    const best: BestValue = { ...BEST, mode: 'max', value: 0.9 }
+    expect(overfitOf(history, best, null)?.bestEpoch).toBe(2)
+  })
+
+  it('点が少ない, ベストが遅い, 悪くなり方が小さいときは兆しとしない', () => {
+    expect(overfitOf(historyOf([0.8, 0.5, 0.6, 0.7]), BEST, null)).toBeNull()
+    const late = historyOf([0.8, 0.7, 0.6, 0.55, 0.5, 0.6, 0.62, 0.64, 0.66, 0.7])
+    expect(overfitOf(late, { ...BEST, epoch: 8 }, null)).toBeNull()
+    const flat = historyOf([0.8, 0.5, 0.51, 0.51, 0.51, 0.51, 0.51, 0.51, 0.51, 0.51])
+    expect(overfitOf(flat, BEST, null)).toBeNull()
+  })
+
+  it('推移かベストが無い, 値が数でない行は飛ばす', () => {
+    expect(overfitOf(null, BEST, null)).toBeNull()
+    expect(overfitOf(historyOf([0.8, 0.5, 0.6, 0.7, 0.8]), null, null)).toBeNull()
+    const gaps = historyOf([0.8, 0.5, null, 0.6, null, 0.7, null, 0.8])
+    expect(overfitOf(gaps, BEST, null)).toEqual({ bestEpoch: 2, lastEpoch: 8, stopped: false })
+  })
+})
+
+describe('nextTries', () => {
+  const kinds = (verdict: Verdict, overfit: Overfit | null) =>
+    nextTries(verdict, overfit).map((item) => item.kind)
+
+  it('緑は推論へ進むを先に勧める', () => {
+    expect(kinds(verdictOf('good'), null)).toEqual(['infer', 'model'])
+    expect(kinds(verdictOf('good'), OVERFIT)).toEqual(['infer', 'overfit', 'model'])
+  })
+
+  it('黄と赤は変えるべき所を先に勧め, 覚えすぎの兆しがあれば一番上にする', () => {
+    expect(kinds(verdictOf('unclear'), null)).toEqual(['model', 'data', 'settings'])
+    expect(kinds(verdictOf('unclear'), OVERFIT)).toEqual(['overfit', 'model', 'data'])
+    expect(kinds(verdictOf('bad'), null)).toEqual(['data', 'model', 'settings'])
+    expect(kinds(verdictOf('bad'), OVERFIT)).toEqual(['overfit', 'data', 'model'])
+  })
+
+  it('判定できなければ覚えすぎの兆しだけを出す', () => {
+    expect(kinds(verdictOf('unknown'), null)).toEqual([])
+    expect(kinds(verdictOf('unknown'), OVERFIT)).toEqual(['overfit'])
+  })
+
+  it('理由に評価の行の数と, 覚えすぎの見え方を書く', () => {
+    const [data] = nextTries(verdictOf('bad', 1200), null)
+    expect(data?.reason).toMatch(/^評価の行は 1,200 行です。/)
+    const [noRows] = nextTries(verdictOf('bad', null), null)
+    expect(noRows?.reason).not.toMatch(/評価の行は/)
+    const [fix] = nextTries(verdictOf('bad'), { ...OVERFIT, stopped: true })
+    expect(fix?.reason).toMatch(/エポック 2 が一番良く、エポック 10 までに悪くなりました/)
+    expect(fix?.reason).toMatch(/Dropout/)
+  })
+})

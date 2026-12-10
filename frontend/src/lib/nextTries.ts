@@ -1,0 +1,128 @@
+import type { History, RunDetail, Verdict } from '../api/client'
+
+// 実験の詳細の「次に試すこと」(docs/DESIGN.md の「9. 実験の読み込み」の「次に試すこと」) の候補を決める
+
+/** 候補の種類 (行き先の違い) */
+export type TryKind = 'infer' | 'overfit' | 'settings' | 'model' | 'data'
+
+/** 次に試すことの 1 つ */
+export interface TryItem {
+  kind: TryKind
+  /** 見出し */
+  title: string
+  /** 理由の 1 文 (画面の文) */
+  reason: string
+}
+
+/** 覚えすぎの兆し (ベストのエポックと最後のエポック, Early Stopping で止まったか) */
+export interface Overfit {
+  bestEpoch: number
+  lastEpoch: number
+  stopped: boolean
+}
+
+/** 兆しを見るのに要る値の数 */
+const MIN_POINTS = 5
+/** ベストのエポックが, 最後のエポックのこの割合以下なら早いとみなす */
+const EARLY_SHARE = 0.7
+/** 最後の値がベストよりこの割合以上悪ければ, 悪くなったとみなす */
+const WORSE_SHARE = 0.05
+
+/**
+ * 監視する指標の推移から, 覚えすぎの兆しを探す
+ *
+ * @param history - 指標の推移 (無ければ null)
+ * @param best - ベストの値 (監視する指標, 向き, エポック, 値. 無ければ null)
+ * @param stoppedEpoch - Early Stopping で止まったエポック (止まっていなければ null)
+ * @returns 兆し (無いか, 決められなければ null)
+ */
+export function overfitOf(
+  history: History | null | undefined,
+  best: RunDetail['best'] | undefined,
+  stoppedEpoch: number | null | undefined,
+): Overfit | null {
+  if (!history || !best || best.value === 0) return null
+  const points = history.rows.flatMap((row) => {
+    const value = row[best.monitor]
+    const epoch = row.epoch
+    return typeof value === 'number' && Number.isFinite(value) && typeof epoch === 'number'
+      ? [{ epoch, value }]
+      : []
+  })
+  if (points.length < MIN_POINTS) return null
+  const last = points[points.length - 1]!
+  if (best.epoch >= last.epoch || best.epoch > last.epoch * EARLY_SHARE) return null
+  const worse =
+    best.mode === 'min'
+      ? (last.value - best.value) / Math.abs(best.value)
+      : (best.value - last.value) / Math.abs(best.value)
+  if (worse < WORSE_SHARE) return null
+  return { bestEpoch: best.epoch, lastEpoch: last.epoch, stopped: stoppedEpoch != null }
+}
+
+function overfitItem(overfit: Overfit): TryItem {
+  const seen = `検証用の値はエポック ${overfit.bestEpoch} が一番良く、エポック ${overfit.lastEpoch} までに悪くなりました。学習用のデータを覚えすぎています。`
+  return {
+    kind: 'overfit',
+    title: '覚えすぎを抑えて学び直す',
+    reason: overfit.stopped
+      ? `${seen}Early Stopping で止まったので、Dropout や重みの減衰 (weight_decay) を強めて学び直します。`
+      : `${seen}エポック数を減らすか、Early Stopping を使って学び直します。`,
+  }
+}
+
+const SETTINGS: TryItem = {
+  kind: 'settings',
+  title: '設定を変えて学び直す',
+  reason: '学習率、エポック数、モデルの大きさを変えて、同じデータで学び直します。',
+}
+
+const INFER: TryItem = {
+  kind: 'infer',
+  title: '推論へ進む',
+  reason: '比べる相手を上回りました。この実験を推論の段階で使い、新しいデータの答えを出します。',
+}
+
+function modelItem(level: Verdict['level']): TryItem {
+  const reason =
+    level === 'good'
+      ? 'もっと良いモデルがあるかを確かめるなら、モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
+      : level === 'unclear'
+        ? '比べる相手と差が出ないのは、モデルがデータの手がかりを使えていないためのことがあります。モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
+        : 'モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
+  return { kind: 'model', title: '別のモデルを試す', reason }
+}
+
+function dataItem(rows: number | null): TryItem {
+  const counted = rows != null ? `評価の行は ${rows.toLocaleString()} 行です。` : ''
+  return {
+    kind: 'data',
+    title: 'データを見直す',
+    reason: `${counted}行が少ないと、比べる相手との差がはっきりしません。データの分析の段階で、行を足すか、答えの手がかりになる列を学習に使っているかを確かめます。`,
+  }
+}
+
+/**
+ * 判定と覚えすぎの兆しから, 次に試すことを先に勧めるものから並べる (多くて 3 個)
+ *
+ * @param verdict - 結果の良し悪しの判定
+ * @param overfit - 覚えすぎの兆し (無ければ null)
+ * @returns 候補 (無ければ空)
+ */
+export function nextTries(verdict: Verdict, overfit: Overfit | null): TryItem[] {
+  const level = verdict.level
+  const rows = verdict.rows ?? null
+  const fix = overfit ? overfitItem(overfit) : null
+  let items: (TryItem | null)[]
+  if (level === 'good') items = [INFER, fix, modelItem(level)]
+  else if (level === 'unclear')
+    items = fix
+      ? [fix, modelItem(level), dataItem(rows)]
+      : [modelItem(level), dataItem(rows), SETTINGS]
+  else if (level === 'bad')
+    items = fix
+      ? [fix, dataItem(rows), modelItem(level)]
+      : [dataItem(rows), modelItem(level), SETTINGS]
+  else items = [fix]
+  return items.filter((item): item is TryItem => item !== null).slice(0, 3)
+}

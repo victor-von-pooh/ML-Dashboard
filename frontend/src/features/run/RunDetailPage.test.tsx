@@ -1,4 +1,4 @@
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { JobInfo, ProjectDetail, RunBrief, RunDetail, Verdict } from '../../api/client'
@@ -425,12 +425,16 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.getByText(RED.chance!)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
 
-      // 直し方は押すと開く
-      const fix = screen.getByRole('button', { name: '直し方を見る' })
-      expect(fix).toHaveAttribute('aria-expanded', 'false')
-      fireEvent.click(fix)
-      expect(fix).toHaveAttribute('aria-expanded', 'true')
-      expect(screen.getByText(/評価の行は 12 行です/)).toBeInTheDocument()
+      // 次に試すことは, データの見直しを先に勧める (評価の行の数を添える)
+      const tries = screen.getByRole('region', { name: '次に試すこと' })
+      expect(within(tries).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent(
+        'データを見直す',
+      )
+      expect(within(tries).getByText(/評価の行は 12 行です/)).toBeInTheDocument()
+
+      // 直し方を見ると, 次に試すことの見出しへ移る
+      fireEvent.click(screen.getByRole('button', { name: '直し方を見る' }))
+      expect(within(tries).getByRole('heading', { name: '次に試すこと' })).toHaveFocus()
 
       // 承知の上で進むと案内を出す
       fireEvent.click(screen.getByRole('button', { name: '承知の上で進む' }))

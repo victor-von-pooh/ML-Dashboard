@@ -294,7 +294,11 @@ describe('JobCard', () => {
         await screen.findByRole('heading', { name: '比べる相手を明らかに下回りました' }),
       ).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
-      expect(screen.getByRole('button', { name: '直し方を見る' })).toBeInTheDocument()
+      // 直し方は実験の詳細の「次に試すこと」にあるので, ジョブからはそこへのリンク
+      expect(screen.getByRole('link', { name: '直し方を見る' })).toHaveAttribute(
+        'href',
+        expect.stringContaining('/runs/'),
+      )
       fireEvent.click(screen.getByRole('button', { name: '承知の上で進む' }))
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })

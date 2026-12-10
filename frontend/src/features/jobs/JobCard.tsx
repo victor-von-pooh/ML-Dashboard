@@ -147,7 +147,12 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
   return (
     <div className="mt-3">
       {verdict && (
-        <VerdictCard verdict={verdict} proceeded={proceeded} onProceed={() => setProceeded(true)} />
+        <VerdictCard
+          verdict={verdict}
+          proceeded={proceeded}
+          onProceed={() => setProceeded(true)}
+          onShowFixes={`/projects/${projectId}/runs/${encodeRunId(runId)}`}
+        />
       )}
       {!held && partsReady && sentences.length > 0 && (
         <p role="status" className="text-sm text-ink">
