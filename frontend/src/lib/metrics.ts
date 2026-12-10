@@ -256,6 +256,9 @@ export function directionLabel(direction: Direction): string {
 
 // 指標の名前 (最後の / の後) の日本語の名前と, 添える説明
 const METRIC_LABELS: Record<string, MetricLabel> = {
+  loss: { label: '損失', note: '予測と正解のずれ。学習ではこの値を小さくします。' },
+  accuracy: { label: '正解率', note: '予測が正解と合った行の割合' },
+  acc: { label: '正解率', note: '予測が正解と合った行の割合' },
   ari: {
     label: '調整ランド指数の平均',
     note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',

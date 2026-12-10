@@ -397,7 +397,7 @@ def resolve_config(project: Project, relative: str) -> Path:
     # 一覧にある experiment の config だけを受け付け
     if relative not in list_experiment_configs(Path(project.path)):
         raise HTTPException(
-            404, f"experiment の config {relative} が見つかりません。"
+            404, f"実験用の学習の設定 {relative} が見つかりません。"
         )
     path = Path(project.path) / relative
 
@@ -428,7 +428,7 @@ def resolve_default(
     # configs/default の中の YAML だけを受け付け
     if relative not in list_default_configs(Path(project.path)):
         raise HTTPException(
-            400, f"default の config が見つかりません: {relative}"
+            400, f"既定の学習の設定が見つかりません: {relative}"
         )
     path = Path(project.path) / relative
 
@@ -1243,13 +1243,13 @@ def validate_text(
         default との差分
     """
     if len(text.encode()) > MAX_CONFIG_BYTES:
-        raise ValueError("config が大きすぎます。")
+        raise ValueError("学習の設定が大きすぎます。")
 
     # 「項目: 値」の形でない場合は, ML-Found の長いエラーの前に分かりやすく通知
     loaded: object = OmegaConf.create(text) if text.strip() else {}
     if not isinstance(loaded, (dict, DictConfig)):
         raise ValueError(
-            "experiment の config は「項目: 値」の形 (YAML の辞書) で"
+            "実験用の学習の設定は「項目: 値」の形 (YAML の辞書) で"
             "書いてください。"
         )
 
@@ -1510,7 +1510,7 @@ def create_job(
         raise
     except Exception as error:
         raise HTTPException(
-            400, f"config にエラーがあります: {describe(error)}"
+            400, f"学習の設定にエラーがあります: {describe(error)}"
         ) from error
 
     # model.spec が実験に写した定義を指す場合は, コピーが今も記録の中身かを
@@ -1704,7 +1704,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     config = Path(job.config)
     if config.is_relative_to(get_jobs(request).job_dir(job_id)):
         if not config.is_file():
-            raise HTTPException(400, f"config が見つかりません: {config}")
+            raise HTTPException(400, f"学習の設定が見つかりません: {config}")
         body = JobCreate(
             script=job.script,
             config_text=config.read_text(encoding="utf-8"),
@@ -1717,7 +1717,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
             default_config=default_config
         )
     else:
-        raise HTTPException(400, f"config の場所が分かりません: {config}")
+        raise HTTPException(400, f"学習の設定の場所が分かりません: {config}")
     info = create_job(request, project.id, body)
 
     return info
@@ -1784,12 +1784,12 @@ def find_run_experiment(
     )
     if not allowed:
         raise ValueError(
-            "experiment の config はプロジェクトの configs の中か画面から"
+            "実験用の学習の設定は、プロジェクトの configs の中か画面から"
             f"起動した学習の YAML だけを読みます: {experiment}"
         )
     if not path.is_file():
         raise ValueError(
-            f"experiment の config が見つかりません: {experiment}"
+            f"実験用の学習の設定が見つかりません: {experiment}"
         )
 
     return None, path
@@ -1820,7 +1820,7 @@ def apply_overrides(text: str, overrides: list[str]) -> str:
     loaded = OmegaConf.create(text) if text.strip() else OmegaConf.create({})
     if not isinstance(loaded, DictConfig):
         raise ValueError(
-            "experiment の config が「項目: 値」の形ではありません。"
+            "実験用の学習の設定が「項目: 値」の形ではありません。"
         )
     override = parse_overrides(overrides)
     for section in params_sections(OmegaConf.merge(loaded, override)):
@@ -1911,7 +1911,7 @@ def plan_model_spec(
     )
     current = original or default_model_spec(project_dir, source.default)
     current_text = (
-        str(current) if current is not None else "config の model.spec"
+        str(current) if current is not None else "学習の設定の model.spec"
     )
 
     # コピーが使えれば model.spec をその場所に書き換え
@@ -1926,7 +1926,7 @@ def plan_model_spec(
                 path=path, text=changed, original=original,
                 note=(
                     f"モデルの定義はこの実験にコピーした定義 ({path}) を"
-                    "使います (config の model.spec を書き換えました。今の"
+                    "使います (学習の設定の model.spec を書き換えました。今の"
                     f"プロジェクトの {current_text} とは違うことがあります)。"
                 )
             )
@@ -1990,8 +1990,8 @@ def plan_relaunch(
     if source.experiment is None or source.default is None:
         return RelaunchPlan(
             script=source.script,
-            reason="config の読み込み方が記録されていません (load_config "
-            "などを使わずに作った config の実験)。"
+            reason="学習の設定の読み込み方が記録されていません (load_config "
+            "などを使わずに学習の設定を作った実験)。"
         )
 
     # experiment の config の今の中身に, 上書きを重ねた中身
@@ -2005,8 +2005,8 @@ def plan_relaunch(
         if source.overrides:
             text = apply_overrides(text, source.overrides)
             notes.append(
-                f"上書き ({' '.join(source.overrides)}) を experiment の "
-                "config に重ねました (元の YAML のコメントは消えます)。"
+                f"上書き ({' '.join(source.overrides)}) を実験用の"
+                "学習の設定に重ねました (元の YAML のコメントは消えます)。"
             )
         # 実験に写したモデルの定義が使えれば, model.spec をその場所に変更
         spec_plan = plan_model_spec(project_dir, run_dir, source, text)
@@ -2022,7 +2022,7 @@ def plan_relaunch(
         return RelaunchPlan(script=source.script, reason=describe(error))
     if newer_than(path, reference):
         notes.append(
-            f"experiment の config ({source.experiment}) はこの実験の後に"
+            f"実験用の学習の設定 ({source.experiment}) はこの実験の後に"
             "書き換えられています。今の中身を使います。"
         )
 
@@ -2032,14 +2032,14 @@ def plan_relaunch(
         default_config = source.default
         if newer_than(project_dir / source.default, reference):
             notes.append(
-                f"default の config ({source.default}) はこの実験の後に"
+                f"既定の学習の設定 ({source.default}) はこの実験の後に"
                 "書き換えられています。"
             )
     else:
         notes.append(
-            f"実験が元にした default の config ({source.default}) が "
+            f"実験が元にした既定の学習の設定 ({source.default}) が "
             "configs/default に無いので、起動の前の確認は"
-            "スクリプトから選んだ default で行います。"
+            "スクリプトから選んだ既定の学習の設定で行います。"
         )
     plan = RelaunchPlan(
         script=source.script, default_config=default_config,

@@ -142,7 +142,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
   // .venv が無いので, 作るボタンが出る (入れるのはネットワークを使うので確認だけ)
   const items = page.getByRole('list', { name: '学習の準備の項目' })
   await expect(items.getByText('プロジェクトの .venv がまだありません')).toBeVisible()
-  await expect(items.getByText(/default の config に data.dataset がありません/)).toBeVisible()
+  await expect(items.getByText(/既定の学習の設定に data.dataset がありません/)).toBeVisible()
   await page.getByRole('button', { name: '環境を作る' }).click()
   const confirm = page.getByRole('region', { name: '入れる内容の確認' })
   await expect(confirm.getByText(/ml-found @ git\+https/)).toBeVisible()
@@ -182,7 +182,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   // 評価: 守る指標の表を先頭に, しきい値の曲線
   await page.getByRole('tab', { name: /評価/ }).click()
   await expect(page.getByText('ガードレール指標').first()).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: 'acc', exact: true }).first()).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /^正解率/ }).first()).toBeVisible()
   await expect(page.getByRole('img', { name: /threshold の曲線/ })).toBeVisible()
 
   // 見本: 点群を上から見た図と, 学習の後の要約の文
@@ -243,16 +243,16 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
 
   // スクリプトと config を選んだ状態で開き, URL に実験を残す
   await expect(page).toHaveURL(/\/launch\?run=/)
-  await expect(page.getByText(/のスクリプトと experiment の config を入れました/)).toBeVisible()
-  await expect(page.getByLabel('experiment の config')).toHaveValue(
+  await expect(page.getByText(/のスクリプトと実験用の学習の設定を入れました/)).toBeVisible()
+  await expect(page.getByLabel('実験用の学習の設定')).toHaveValue(
     'configs/experiment/examples/quick_sgd.yaml',
   )
-  await expect(page.getByRole('textbox', { name: 'config の中身' })).toHaveValue(/name: SGD/)
+  await expect(page.getByRole('textbox', { name: '学習の設定の中身' })).toHaveValue(/name: SGD/)
 
   // 起動の前の確認は, 実験が元にした default で行う
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
-  await expect(page.getByText('default: configs/default/train.yaml')).toBeVisible()
+  await expect(page.getByText('既定: configs/default/train.yaml')).toBeVisible()
 })
 
 test('フォームで config を変え, 学習を起動して完了まで見届ける', async ({ page, request }) => {
@@ -260,12 +260,10 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
   await openLaunchDetails(page)
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
 
   // フォームで Optimizer を変えると YAML の欄に書き込まれる
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await expect(editor).toHaveValue(/epochs: 3/)
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('SGD')
   await expect(editor).toHaveValue(/name: SGD/)
@@ -286,7 +284,7 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   await expect(editor).toHaveValue(/lr: 0.05/)
 
   // ML-Found で確かめてから起動し, ジョブの画面で完了を待つ
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
@@ -317,10 +315,8 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
   await openLaunchDetails(page)
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await expect(editor).toHaveValue(/epochs: 3/)
 
   // 既定は fp32 で毎バッチ更新. 説明に mps でメモリを減らす方を添える
@@ -342,12 +338,12 @@ test('混合精度と勾配の蓄積をフォームで変えて起動する', as
   // 組み合わせのエラー (closure を使う Optimizer) は ML-Found の確認で分かる
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('LBFGS')
   await expect(editor).toHaveValue(/name: LBFGS/)
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/accumulate_grad_batches/).first()).toBeVisible()
   await page.getByRole('combobox', { name: 'Optimizer' }).selectOption('Adam')
   await expect(editor).toHaveValue(/name: Adam/)
 
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
@@ -374,10 +370,8 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   test.setTimeout(90_000)
   await page.goto(`/projects/${projectId}/launch`)
   await openLaunchDetails(page)
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await expect(editor).toHaveValue(/epochs: 3/)
 
   // 5 エポックで間隔 2 (エポック 2, 4, 5 を検証). 説明も欄に付く
@@ -408,7 +402,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
   )
   await expect(interval).toHaveValue('2')
 
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await page.getByRole('button', { name: '学習を開始' }).click()
   await expect(page).toHaveURL(/\/jobs\//)
@@ -460,10 +454,8 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
   await page.goto(`/projects/${projectId}/launch`)
 
   await openLaunchDetails(page)
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await expect(editor).toHaveValue(/epochs: 3/)
   // 前の確認が落ち着いてから書き換える (書き換えた直後の状態を作るため)
   const start = page.getByRole('button', { name: '学習を開始' })
@@ -503,9 +495,7 @@ test('エポック数を書き換えた直後に「候補を順に学習する�
   })
   await page.goto(`/projects/${projectId}/launch`)
   await openLaunchDetails(page)
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
   const group = page.getByRole('list', { name: 'モデルの定義の候補' })
   await group.getByRole('checkbox').first().check()
   await group.getByRole('checkbox').nth(1).check()

@@ -213,7 +213,7 @@ def build_candidates(
         trimmed = [error.rstrip() for error in errors]
         closed = [e if e.endswith(ends) else e + "。" for e in trimmed]
         raise HTTPException(
-            400, "候補の config にエラーがあります: " + " ".join(closed)
+            400, "候補の学習の設定にエラーがあります: " + " ".join(closed)
         )
 
     return candidates
@@ -344,7 +344,7 @@ class BatchRunner:
         except HTTPException as error:
             return str(error.detail)
         except Exception as error:
-            return f"config にエラーがあります: {describe(error)}"
+            return f"学習の設定にエラーがあります: {describe(error)}"
         reason = check_copy_for_launch(Path(project.path), text)
 
         return reason
@@ -606,7 +606,7 @@ def create_batch(
     if read_default_spec(default_path) is None:
         raise HTTPException(
             400,
-            "default の config に model.spec が無いので、学習のスクリプトは"
+            "既定の学習の設定に model.spec が無いので、学習のスクリプトは"
             "定義を替えても同じモデルで学習します。"
         )
     candidates = build_candidates(project, body, default)

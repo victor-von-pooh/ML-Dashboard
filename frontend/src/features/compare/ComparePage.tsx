@@ -354,7 +354,7 @@ export function ComparePage() {
           <p className="-mt-4 text-xs text-ink-3">
             {modelGroups.length} 種類のモデルの定義で分けて並べています。選んだ実験は
             名前から詳細を開き、その実験 (重みとコピーした定義 model_spec.yaml)
-            を推論の段階で使います。プロジェクトの default の model.spec は変わりません。
+            を推論の段階で使います。プロジェクトの既定の学習の設定にある model.spec は変わりません。
           </p>
         )}
 

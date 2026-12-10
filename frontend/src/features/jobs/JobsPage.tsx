@@ -28,7 +28,7 @@ export function JobsPage() {
       {jobs.error && <ErrorBox error={jobs.error} live={false} />}
       {jobs.data?.length === 0 && (
         <EmptyState icon={Play} title="まだ学習を起動していません">
-          プロジェクトの実験の一覧にある「学習を起動」から、config を選んで学習を始められます。
+          プロジェクトの実験の一覧にある「学習を起動」から、学習の設定を選んで学習を始められます。
         </EmptyState>
       )}
       {batches.error && <ErrorBox error={batches.error} live={false} />}

@@ -28,7 +28,8 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
   const chart = page.getByRole('img', { name: 'silhouette のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
-  await expect(card.getByText('シルエット係数 (グループのまとまりの良さ。-1 から 1)')).toBeVisible()
+  await expect(card.getByText('シルエット係数', { exact: true })).toBeVisible()
+  await expect(card.getByText('グループのまとまりの良さ。-1 から 1')).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
@@ -114,7 +115,7 @@ test('群の数を変えた実験の分析で, 群の安定性の評価の値を
     kId = ((await created.json()) as { id: string }).id
   }
   await page.goto(`/projects/${kId}/analysis`)
-  await page.getByLabel('横軸: config の項目').selectOption('group.k')
+  await page.getByLabel('横軸: 学習の設定の項目').selectOption('group.k')
   await page
     .getByLabel('縦軸: 結果')
     .selectOption({ label: '評価 group_stability:ari (調整ランド指数の平均)' })

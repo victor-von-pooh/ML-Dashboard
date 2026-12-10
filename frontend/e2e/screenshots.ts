@@ -213,8 +213,8 @@ try {
     { timeout: 30_000 },
   )
   await guideShot('run_images.jpg')
-  await page.getByRole('tab', { name: /config/ }).click()
-  await page.getByText('config 全体').waitFor()
+  await page.getByRole('tab', { name: /学習の設定/ }).click()
+  await page.getByText('学習の設定の全体').waitFor()
   await guideShot('run_config.jpg')
   await page.setViewportSize({ width: WIDTH, height: HEIGHT })
 
@@ -222,15 +222,13 @@ try {
   await page.goto(`/projects/${projectId}/launch`)
   // 慣れた人向けの欄を入れた「詳しく」を開いて撮る
   await page.locator('summary', { hasText: /^詳しく \(スクリプト/ }).click()
-  await page
-    .getByLabel('experiment の config')
-    .selectOption('configs/experiment/examples/quick.yaml')
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await editor.fill(
     'trainer:\n  epochs: 3\nscheduler:\n  name: CosineAnnealingLR\n  interval: step\n' +
       '  params:\n    T_max: auto\n  warmup_ratio: 0.1\n',
   )
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await page.getByText(/読み込めました/).waitFor()
   await shoot(page, 'launch.png')
 

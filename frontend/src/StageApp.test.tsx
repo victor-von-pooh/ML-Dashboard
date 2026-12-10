@@ -489,7 +489,7 @@ describe('外したときの下書き', () => {
   async function editLaunch(props: Partial<StageAppProps> = {}, jobs?: () => Promise<Response>) {
     const fetchMock = stubApi('/api/train', jobs)
     const view = renderStage('/train/projects/p1/launch', props)
-    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     fireEvent.change(editor, { target: { value: 'trainer:\n  epochs: 9\n' } })
     // 起動の画面のフォーム (登録簿, config の解決) も apiBase の下に呼ぶ
@@ -516,7 +516,7 @@ describe('外したときの下書き', () => {
 
     renderStage('/train/projects/p1/launch')
     expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
-    const editor = screen.getByRole('textbox', { name: 'config の中身' })
+    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
     expect(editor).toHaveValue('trainer:\n  epochs: 9\n')
     fireEvent.click(screen.getByRole('button', { name: '下書きを捨てる' }))
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
@@ -535,14 +535,14 @@ describe('外したときの下書き', () => {
     const notice = await screen.findByText(
       (_, element) =>
         element?.getAttribute('role') === 'status' &&
-        /下書きの config \(configs\/experiment\/gone\.yaml\) がありません/.test(
+        /下書きの学習の設定 \(configs\/experiment\/gone\.yaml\) がありません/.test(
           element.textContent ?? '',
         ),
     )
     expect(notice).toBeInTheDocument()
     expect(screen.queryByText(/下書きから戻しました/)).not.toBeInTheDocument()
     // 画面はいつもの選び方で開き, 下書きの中身は戻さない
-    const editor = screen.getByRole('textbox', { name: 'config の中身' })
+    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     // 書き換えていないものとして黙って消さない
     await new Promise((resolve) => setTimeout(resolve, 1200))
@@ -564,7 +564,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:': { value: gone, time: new Date().toISOString() } }),
     )
     renderStage('/train/projects/p1/launch')
-    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     expect(screen.getByRole('button', { name: '下書きを捨てる' })).toBeInTheDocument()
     fireEvent.change(editor, { target: { value: 'trainer:\n  epochs: 9\n' } })
@@ -586,7 +586,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:': { value: gone, time: '2026-01-02T03:04:05.000Z' } }),
     )
     const view = renderStage('/train/projects/p1/launch')
-    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     fireEvent.change(editor, { target: { value: `${CONFIG_TEXT}#` } })
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
@@ -607,7 +607,7 @@ describe('外したときの下書き', () => {
     )
     renderStage('/train/projects/p1/launch?run=r1')
     expect(
-      await screen.findByText(/実験 r1 の設定を読めません。config を書き換えたか/),
+      await screen.findByText(/実験 r1 の設定を読めません。学習の設定を書き換えたか/),
     ).toBeInTheDocument()
     expect(screen.getByRole('textbox', { name: '下書きの中身' })).toHaveValue('y: 2\n')
     const drafts = () =>
@@ -630,7 +630,7 @@ describe('外したときの下書き', () => {
 
   it('書き換えを元に戻すと下書きを消す', async () => {
     await editLaunch()
-    const editor = screen.getByRole('textbox', { name: 'config の中身' })
+    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(launchDraft()).toBeDefined(), { timeout: 3000 })
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
     await waitFor(() => expect(launchDraft()).toBeUndefined())
@@ -912,7 +912,7 @@ describe('モデルの定義の形がデータセットと合わない', () => {
   it('起動の画面: config が別の定義を使うときは出さない', async () => {
     stubShape()
     renderStage('/train/projects/p1/launch', { project: 'sales', onStageChange: vi.fn() })
-    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
     await screen.findByRole('region', { name: 'モデルの定義の形がデータセットと合いません' })
     fireEvent.change(editor, { target: { value: 'model:\n  spec: models/other.yaml\n' } })
     await waitFor(() =>
@@ -964,7 +964,7 @@ describe('進みが変わったときの onProgressChange', () => {
         : Response.json({ detail: '起動しません' }, { status: 400 }),
     )
     renderStage('/train/projects/p1/launch', { onProgressChange })
-    const editor = await screen.findByRole('textbox', { name: 'config の中身' })
+    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     const start = screen.getByRole('button', { name: '学習を開始' })
     await waitFor(() => expect(start).toBeEnabled())

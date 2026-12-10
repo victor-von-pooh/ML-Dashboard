@@ -89,7 +89,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
               onClick={() => {
                 if (
                   window.confirm(
-                    'まとまりの記録と候補の config を消しますか (候補のジョブと実験は残ります)',
+                    'まとまりの記録と候補の学習の設定を消しますか (候補のジョブと実験は残ります)',
                   )
                 ) {
                   remove.mutate(batch.id)

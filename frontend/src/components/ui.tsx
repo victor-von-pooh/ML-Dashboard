@@ -16,7 +16,7 @@ import {
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { directionLabel, metricNote, type ColumnDirection } from '../lib/metrics'
+import { directionLabel, metricLabel, type ColumnDirection } from '../lib/metrics'
 import type { JobStatus } from '../lib/progress'
 import { STAGE_NAME } from '../lib/stage'
 
@@ -107,13 +107,19 @@ export function StatusBadge({ status }: { status: JobStatus }) {
   )
 }
 
-/** グラフの見出しの指標の名前. 名前の分かる指標は日本語の説明を添える */
+/**
+ * グラフの見出しの指標の名前. 名前の分かる指標は日本語の名前と説明を出し, 英字の名前は title に置く
+ * (見出しに英字のキーを並べないため). 知らない名前は英字の名前のまま
+ */
 export function MetricTitle({ name }: { name: string }) {
-  const note = metricNote(name)
+  const found = metricLabel(name)
+  if (!found) return <span className="font-mono">{name}</span>
   return (
-    <span className="inline-flex flex-wrap items-baseline gap-x-2">
-      <span className="font-mono">{name}</span>
-      {note && <span className="text-xs font-normal text-ink-2">{note}</span>}
+    <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
+      <span>{found.label}</span>
+      {found.note && (
+        <span className="text-xs font-normal text-ink-2">{found.note.replace(/。$/, '')}</span>
+      )}
     </span>
   )
 }

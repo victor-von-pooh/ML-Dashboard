@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 
-import { Card, StatusBadge } from './ui'
+import { Card, MetricTitle, StatusBadge } from './ui'
 
 test('見出しがある欄は見出しを名前にした区域になる', () => {
   render(
@@ -66,4 +66,17 @@ test('状態の表示は「状態: 完了」の名前で選べ, live にしな�
   // 動きの知らせ (status, live) にしない
   expect(screen.queryByRole('status')).toBeNull()
   expect(done).not.toHaveAttribute('aria-live')
+})
+
+test('名前の分かる指標の見出しは日本語の名前を出し, 英字の名前は title に置く', () => {
+  const { container, rerender } = render(<MetricTitle name="loss" />)
+  expect(container).toHaveTextContent('損失予測と正解のずれ。学習ではこの値を小さくします')
+  expect(container).not.toHaveTextContent('loss')
+  expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: loss')
+  rerender(<MetricTitle name="valid/accuracy" />)
+  expect(container).toHaveTextContent('正解率')
+  // 知らない名前は英字の名前のまま
+  rerender(<MetricTitle name="f1" />)
+  expect(container).toHaveTextContent('f1')
+  expect(container.firstElementChild).not.toHaveAttribute('title')
 })

@@ -290,7 +290,7 @@ function ProblemPicker({
   if (problems.length === 0) {
     return (
       <p className="text-xs text-ink-3">
-        default の config は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
+        既定の学習の設定は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
         その値を選んで入れられます。
       </p>
     )
@@ -320,7 +320,7 @@ function ProblemPicker({
           ))}
         </select>
         <p id={hintId} className="text-[11px] text-ink-3">
-          default の config は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
+          既定の学習の設定は監視する指標を書いていません。問題の設定の段階で作った問題があれば、
           その学習で監視する指標と向きを選んで入れられます。入れた後も上の欄で変えられます。
         </p>
         {unusable.length > 0 && (

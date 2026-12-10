@@ -143,10 +143,8 @@ describe('ColumnLabel', () => {
     expect(container.textContent).toBe(
       'シルエット係数 (比べる相手との差)silhouette_diff(大きいほど良い) (group_stability)',
     )
-    rerender(
-      <ColumnLabel column={{ ...column, key: 'x:accuracy', column: 'accuracy', better: null }} />,
-    )
-    expect(container.textContent).toBe('accuracy (group_stability)')
+    rerender(<ColumnLabel column={{ ...column, key: 'x:f1', column: 'f1', better: null }} />)
+    expect(container.textContent).toBe('f1 (group_stability)')
     // 価格の最適化の売れた数の誤差は小さいほど良い
     rerender(
       <ColumnLabel
@@ -170,8 +168,8 @@ describe('EvaluationColumnPicker', () => {
     const columns = collectColumns([
       {
         values: [
-          { ...diff, column: 'accuracy', value: 0.9, diff: false },
-          diff,
+          { ...diff, column: 'f1', value: 0.9, diff: false },
+          { ...diff, column: 'f1_diff' },
           { ...diff, evaluation: 'other', column: 'score', value: 1, diff: false },
         ],
       },
@@ -186,8 +184,8 @@ describe('EvaluationColumnPicker', () => {
       />,
     )
     expect(screen.getByRole('checkbox', { name: 'other:score' })).toBeDisabled()
-    fireEvent.click(screen.getByRole('checkbox', { name: 'baseline_test:accuracy' }))
-    expect(onChange).toHaveBeenCalledWith(['baseline_test:accuracy_diff'])
+    fireEvent.click(screen.getByRole('checkbox', { name: 'baseline_test:f1' }))
+    expect(onChange).toHaveBeenCalledWith(['baseline_test:f1_diff'])
     fireEvent.change(screen.getByRole('textbox', { name: '評価の列を名前で探す' }), {
       target: { value: 'score' },
     })

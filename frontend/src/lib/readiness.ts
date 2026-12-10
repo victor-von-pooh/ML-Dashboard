@@ -65,7 +65,7 @@ function pathItem(label: string, status: ConfigPath, hint: string): ReadinessIte
     return {
       label,
       state: 'unknown',
-      text: `default の config に ${status.key} がありません`,
+      text: `既定の学習の設定に ${status.key} がありません`,
       hint: `学習のスクリプトが読む場所を ${status.key} に書くと、ここで確認できます`,
     }
   }

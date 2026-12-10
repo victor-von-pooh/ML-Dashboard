@@ -352,7 +352,7 @@ function LaunchForm({
 
   const selectConfig = (path: string) => {
     setFormError(null)
-    if (edited && !window.confirm('書き換えた内容を捨てて、別の config に切り替えますか')) return
+    if (edited && !window.confirm('書き換えた内容を捨てて、別の学習の設定に切り替えますか')) return
     setChosenPath(path)
     setDraft(null)
     // 捨てた書き換えは, 新しい config を読む間に外されても下書きに残さない
@@ -522,12 +522,12 @@ function LaunchForm({
               <>実験 {runId} の設定を読めません。</>
             ) : (
               <>
-                下書きの config (
+                下書きの学習の設定 (
                 <span className="font-mono break-all">{stale.value.configPath}</span>)
                 がありません。{' '}
               </>
             )}
-            config を書き換えたかどうかが分からないので、下書きは戻していません (
+            学習の設定を書き換えたかどうかが分からないので、下書きは戻していません (
             <span className="tabular-nums">{formatDateTime(stale.time)}</span>)
           </span>
           <Button
@@ -650,7 +650,7 @@ function LaunchForm({
         className="mb-4 rounded-xl border border-line bg-surface"
       >
         <summary className="cursor-pointer px-4 py-3 text-sm font-medium text-ink-2">
-          詳しく (スクリプト、config、エポック数、計算の精度、モデルの定義の候補)
+          詳しく (スクリプト、学習の設定、エポック数、計算の精度、モデルの定義の候補)
         </summary>
         <div className="grid grid-cols-1 items-start gap-4 border-t border-line p-4 lg:grid-cols-2">
           <div className="space-y-4">
@@ -680,12 +680,12 @@ function LaunchForm({
                 </div>
                 <div>
                   <label htmlFor={configId} className="mb-1 block text-xs font-medium text-ink-2">
-                    experiment の config
+                    実験用の学習の設定
                   </label>
                   {configs.length === 0 && (
                     <p className="mb-1 text-xs text-ink-3">
-                      configs/experiment に yaml がありません。右の欄に書くか、空のまま default
-                      で起動します。
+                      configs/experiment に yaml
+                      がありません。右の欄に書くか、空のまま既定の学習の設定 で起動します。
                     </p>
                   )}
                   <select
@@ -695,7 +695,7 @@ function LaunchForm({
                     className="h-9 w-full rounded-lg border border-line bg-bg px-2 font-mono text-xs"
                   >
                     {fromRun && !fromRun.config_path && (
-                      <option value={RUN_CONFIG}>実験 {runId} の config</option>
+                      <option value={RUN_CONFIG}>実験 {runId} の学習の設定</option>
                     )}
                     {/* 一覧を読んだ後に作られた config も選べるように追加 */}
                     {[
@@ -743,14 +743,14 @@ function LaunchForm({
                   onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
                   disabled={validate.isPending || loadingConfig}
                 >
-                  config を確認する
+                  学習の設定を確認する
                 </Button>
                 {validate.data?.ok === false && (
                   <div className="space-y-1">
                     <ErrorBox error={validate.data.error} />
                     {validate.data.default_config && (
                       <p className="text-xs text-ink-3">
-                        default: <span className="font-mono">{validate.data.default_config}</span>
+                        既定: <span className="font-mono">{validate.data.default_config}</span>
                       </p>
                     )}
                   </div>
@@ -759,11 +759,11 @@ function LaunchForm({
                   <div>
                     <p className="mb-2 flex items-center gap-1.5 text-good-text">
                       <CheckCircle2 className="size-4" aria-hidden />
-                      読み込めました。default との差分 {Object.keys(validate.data.diff).length} 項目
+                      読み込めました。既定との違い {Object.keys(validate.data.diff).length} 項目
                     </p>
                     {validate.data.default_config && (
                       <p className="mb-2 text-xs text-ink-3">
-                        default: <span className="font-mono">{validate.data.default_config}</span>
+                        既定: <span className="font-mono">{validate.data.default_config}</span>
                       </p>
                     )}
                     <ul className="space-y-0.5 font-mono text-xs text-ink-2">
@@ -806,7 +806,7 @@ function LaunchForm({
           </div>
 
           <Card
-            title={<label htmlFor={editorId}>config の中身</label>}
+            title={<label htmlFor={editorId}>学習の設定の中身</label>}
             actions={
               edited && (usingRunConfig || config.data) ? (
                 <Button
@@ -868,7 +868,7 @@ function LaunchForm({
             }
           >
             {createBatch.isPending
-              ? '候補のまとまりを作っています (候補の config を確認しています)'
+              ? '候補のまとまりを作っています (候補の学習の設定を確認しています)'
               : `${chosenSpecs.length} 個の候補を順に学習する`}
           </Button>
         )}
@@ -878,7 +878,7 @@ function LaunchForm({
         </p>
         {usingCandidates && (
           <p id={singleNoteId} className="text-xs text-ink-3">
-            「学習を開始」は選んだ候補を使わず、今の config で 1 つだけ学習します。
+            「学習を開始」は選んだ候補を使わず、今の学習の設定で 1 つだけ学習します。
           </p>
         )}
         <Button
@@ -909,12 +909,12 @@ function LaunchForm({
         {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
         {requiresPending && (
           <p aria-hidden className="text-xs text-ink-3">
-            config の requires を確認しています
+            学習の設定の requires を確認しています
           </p>
         )}
         {edited && (
           <p className="text-xs text-ink-3">
-            書き換えた config はこの段階の保存先に保存して渡します。
+            書き換えた学習の設定はこの段階の保存先に保存して渡します。
             プロジェクトのファイルは変えません。
           </p>
         )}
@@ -947,10 +947,10 @@ function LaunchSummary({
 }) {
   const config =
     runId !== null
-      ? `実験 ${runId} の config`
+      ? `実験 ${runId} の学習の設定`
       : configPath
         ? configPath.replace('configs/experiment/', '')
-        : 'default の config'
+        : '既定の学習の設定'
   const model = typeof spec === 'string' && spec !== '' ? spec : defaultSpec
   return (
     <Card title="学習するもの" className="mb-4">
@@ -981,7 +981,7 @@ function LaunchSummary({
             <span className="font-mono">{autoFilled.monitor}</span> を入れました。
           </p>
         ) : (
-          edited && <p className="text-xs text-ink-3">config は画面で書き換えています。</p>
+          edited && <p className="text-xs text-ink-3">学習の設定は画面で書き換えています。</p>
         )}
         <p className="text-xs text-ink-3">変えるときは「詳しく」を開いてください。</p>
       </div>
@@ -1069,11 +1069,11 @@ function RequiresNotice({
   // 開始のボタンを押せない理由の短い要約 (読み上げと aria-describedby に使う)
   const described = missing.length > 0 ? describeMissing(missing) : null
   const summary = pending
-    ? 'config の requires を確認しています'
+    ? '学習の設定の requires を確認しています'
     : described
       ? described.summary
       : error
-        ? 'config の requires にエラーがあるので開始できません。'
+        ? '学習の設定の requires にエラーがあるので開始できません。'
         : ''
   const link = (
     <Link to={`/projects/${projectId}/requirements`} className="text-accent-text hover:underline">
@@ -1091,7 +1091,7 @@ function RequiresNotice({
           requires を確認できませんでした: {requestError.message}
         </p>
       )}
-      {error && <ErrorBox error={`config の requires のエラー: ${error}`} live={false} />}
+      {error && <ErrorBox error={`学習の設定の requires のエラー: ${error}`} live={false} />}
       {described && (
         <Card
           name="開始を止めた追加の依存"
@@ -1189,10 +1189,10 @@ function RunSourceNotice({
       <p className="flex items-start gap-1.5">
         <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
         <span>
-          実験 {runLink} のスクリプトと experiment の config を入れました
+          実験 {runLink} のスクリプトと実験用の学習の設定を入れました
           {defaultConfig && (
             <>
-              。起動の前の確認は実験が元にした default (
+              。起動の前の確認は実験が元にした既定の学習の設定 (
               <span className="font-mono">{defaultConfig}</span>) で行います
             </>
           )}

@@ -153,7 +153,7 @@ export function AnalysisPage() {
         />
       }
       title={title}
-      subtitle="config の項目を変えたときに結果がどう変わったかを、実験をまたいで見ます"
+      subtitle="学習の設定の項目を変えたときに結果がどう変わったかを、実験をまたいで見ます"
     />
   )
 
@@ -193,13 +193,13 @@ export function AnalysisPage() {
       )}
       {varying.length === 0 ? (
         <EmptyState icon={ChartScatter} title="比べられる項目がありません">
-          同じ名前の実験で config の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
+          同じ名前の実験で学習の設定の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
         </EmptyState>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-end gap-3">
             <Select
-              label="横軸: config の項目"
+              label="横軸: 学習の設定の項目"
               value={xKey}
               onChange={(value) => update('x', value)}
               options={varying.map((item) => ({

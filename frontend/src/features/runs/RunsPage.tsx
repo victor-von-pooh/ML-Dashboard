@@ -462,8 +462,8 @@ function RunsPage({ projectId }: { projectId: string }) {
                       placeholder={
                         (hasModel ? '名前、モデルの定義、' : '名前、') +
                         (evaluationColumns.length > 0
-                          ? 'config の差分、評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
-                          : 'config の差分で絞り込む (例: lr=0.001)')
+                          ? '既定との違い、評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
+                          : '既定との違いで絞り込む (例: lr=0.001)')
                       }
                       className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
                     />
@@ -646,7 +646,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                       <th className="px-3 py-2 font-medium">状態</th>
                       <SortHeader label="実験" id="started" sort={sort} onSort={onSort} />
                       {hasModel && <th className="px-3 py-2 font-medium">モデルの定義</th>}
-                      <th className="px-3 py-2 font-medium">default との差分</th>
+                      <th className="px-3 py-2 font-medium">既定との違い</th>
                       <SortHeader
                         label="エポック"
                         id="epochs"
@@ -722,7 +722,7 @@ function RunsPage({ projectId }: { projectId: string }) {
 
           <details className="rounded-xl border border-line bg-surface">
             <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
-              設定を変えて学習する（エポック数、スクリプト、config）
+              設定を変えて学習する (エポック数、スクリプト、学習の設定)
             </summary>
             <div className="space-y-3 px-6 pb-4 text-[15px]">
               <p className="text-ink-2">ふだんは変えなくてよい。</p>
@@ -940,9 +940,9 @@ function RunRow({
           {otherBase && (
             <span
               className="max-w-full truncate rounded border border-line px-1.5 py-0.5 font-mono text-[11px] text-ink-3"
-              title={`default: ${otherBase} からの差分`}
+              title={`既定 ${otherBase} との違い`}
             >
-              default: {otherBase.split('/').pop()}
+              既定: {otherBase.split('/').pop()}
             </span>
           )}
           {diff.slice(0, 4).map((item) => (

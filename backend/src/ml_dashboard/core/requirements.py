@@ -649,7 +649,7 @@ def describe_missing(status: RequiresStatus) -> str:
         parts.append(f"{names} は入っているバージョンが古いです ({details})")
     steps = "。".join(describe_next_step(item) for item in status.missing)
     message = (
-        f"config の requires に書いた機能のうち、{'。'.join(parts)} "
+        f"学習の設定の requires に書いた機能のうち、{'。'.join(parts)} "
         f"(プロジェクトの Python: {status.python})。次の手順: {steps}"
     )
 
