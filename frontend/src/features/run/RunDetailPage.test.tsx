@@ -430,7 +430,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(within(tries).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent(
         'データを見直す',
       )
-      expect(within(tries).getByText(/評価の行は 12 行です/)).toBeInTheDocument()
+      expect(within(tries).getByText(/評価に使った行は 12 行しかありません/)).toBeInTheDocument()
 
       // 直し方を見ると, 次に試すことの見出しへ移る
       fireEvent.click(screen.getByRole('button', { name: '直し方を見る' }))
@@ -440,6 +440,18 @@ describe('実験の詳細の次の段階への案内', () => {
       fireEvent.click(screen.getByRole('button', { name: '承知の上で進む' }))
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '承知の上で進む' })).toBeNull()
+    })
+
+    it('緑で推論へ進めないときは, 次に試すことに理由を出す (ML-Studio の外)', async () => {
+      const good: Verdict = { ...RED, level: 'good', title: '比べる相手を上回りました' }
+      stubApi('/api/train', { jobs: [], bundle: true, runGate: null, verdict: good })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {})
+      await screen.findByRole('heading', { name: good.title }, SLOW)
+      const tries = screen.getByRole('region', { name: '次に試すこと' })
+      expect(within(tries).queryByRole('button', { name: '推論へ進む' })).toBeNull()
+      expect(
+        within(tries).getByText('ML-Studio から開くと、推論の段階へ進めます。'),
+      ).toBeInTheDocument()
     })
 
     it('黄は注意を添えて次の段階へのボタンを出す', async () => {

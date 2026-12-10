@@ -60,13 +60,16 @@ export function overfitOf(
   return { bestEpoch: best.epoch, lastEpoch: last.epoch, stopped: stoppedEpoch != null }
 }
 
+/** 評価の行がこれより少なければ, 行を足すことも勧める (差を見分けるのに数百行が要るため) */
+export const FEW_ROWS = 500
+
 function overfitItem(overfit: Overfit): TryItem {
-  const seen = `検証用の値はエポック ${overfit.bestEpoch} が一番良く、エポック ${overfit.lastEpoch} までに悪くなりました。学習用のデータを覚えすぎています。`
+  const seen = `検証用の値はエポック ${overfit.bestEpoch} が一番良く、その後は悪くなり、エポック ${overfit.lastEpoch} ではベストより悪い値になっています。学習用のデータを覚えすぎている (過学習の) 可能性があります。`
   return {
     kind: 'overfit',
     title: '覚えすぎを抑えて学び直す',
     reason: overfit.stopped
-      ? `${seen}Early Stopping で止まったので、Dropout や重みの減衰 (weight_decay) を強めて学び直します。`
+      ? `${seen}Early Stopping で止まっています。それでも悪くなっているので、学習の設定で Dropout や重みの減衰 (weight_decay) を強めて学び直します。`
       : `${seen}エポック数を減らすか、Early Stopping を使って学び直します。`,
   }
 }
@@ -74,7 +77,8 @@ function overfitItem(overfit: Overfit): TryItem {
 const SETTINGS: TryItem = {
   kind: 'settings',
   title: '設定を変えて学び直す',
-  reason: '学習率、エポック数、モデルの大きさを変えて、同じデータで学び直します。',
+  reason:
+    '結果が悪いのは、学習が足りないか、設定が合っていないためかもしれません。学習率を下げるか、エポック数を増やして、同じデータで学び直します。',
 }
 
 const INFER: TryItem = {
@@ -84,22 +88,22 @@ const INFER: TryItem = {
 }
 
 function modelItem(level: Verdict['level']): TryItem {
+  const how = 'モデルの作成・選定の段階で別の雛形を選んで学び直し、結果を比べます。'
   const reason =
     level === 'good'
-      ? 'もっと良いモデルがあるかを確かめるなら、モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
+      ? `もっと良いモデルがあるか知りたいときは、${how}`
       : level === 'unclear'
-        ? '比べる相手と差が出ないのは、モデルがデータの手がかりを使えていないためのことがあります。モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
-        : 'モデルの作成・選定の段階で別の雛形を組み、学び直して比べます。'
+        ? `比べる相手と差が出ないのは、モデルがデータの手がかりを使えていないことが原因の場合があります。${how}`
+        : `今のモデルがこのデータに合っていないのかもしれません。${how}`
   return { kind: 'model', title: '別のモデルを試す', reason }
 }
 
 function dataItem(rows: number | null): TryItem {
-  const counted = rows != null ? `評価の行は ${rows.toLocaleString()} 行です。` : ''
-  return {
-    kind: 'data',
-    title: 'データを見直す',
-    reason: `${counted}行が少ないと、比べる相手との差がはっきりしません。データの分析の段階で、行を足すか、答えの手がかりになる列を学習に使っているかを確かめます。`,
-  }
+  const reason =
+    rows != null && rows < FEW_ROWS
+      ? `評価に使った行は ${rows.toLocaleString()} 行しかありません。行が少ないと、比べる相手との差がはっきりしません。データの分析の段階で、行を足せないかを見て、答えの手がかりになる列を学習に使っているかを確認します。`
+      : '答えの手がかりになる列を学習に使っているかを、データの分析の段階で確認します。'
+  return { kind: 'data', title: 'データを見直す', reason }
 }
 
 /**

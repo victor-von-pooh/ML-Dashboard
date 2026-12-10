@@ -659,12 +659,27 @@ function NextTriesCard({
   relaunchReason: string | null
   headingRef: React.Ref<HTMLHeadingElement>
 }) {
-  const { target } = useNextTarget()
+  const { onStageChange } = useStage()
+  const { staged, parts, partsReady, sentences, target } = useNextTarget()
+  // 推論へ進めないときは, 理由と次にすることを出す (勧めた候補に行き先が無いと困るため).
+  // 段の進捗を読んでいる間は出さない
+  const inferNote = !canProceed
+    ? null
+    : onStageChange === undefined
+      ? 'ML-Studio から開くと、推論の段階へ進めます。'
+      : staged && parts.isError
+        ? '段ごとの学習の進捗を読めませんでした。全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。'
+        : partsReady && sentences.length > 0
+          ? `${sentences.join('')}全ての段の学習が済んでから、推論の段階へ進めます。`
+          : partsReady && target !== 'infer'
+            ? '上部の段階の並びから、推論の段階を開いてください。'
+            : null
   return (
     <NextTries
       ref={headingRef}
       items={items}
       inferTarget={canProceed && target === 'infer' ? target : null}
+      inferNote={inferNote}
       relaunchTo={relaunchTo}
       relaunchReason={relaunchReason}
     />

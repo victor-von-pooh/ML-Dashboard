@@ -73,12 +73,15 @@ describe('nextTries', () => {
   })
 
   it('理由に評価の行の数と, 覚えすぎの見え方を書く', () => {
-    const [data] = nextTries(verdictOf('bad', 1200), null)
-    expect(data?.reason).toMatch(/^評価の行は 1,200 行です。/)
+    // 行が少ないときだけ, 行の数と行を足すことを書く
+    const [few] = nextTries(verdictOf('bad', 120), null)
+    expect(few?.reason).toMatch(/^評価に使った行は 120 行しかありません。/)
+    const [many] = nextTries(verdictOf('bad', 5000), null)
+    expect(many?.reason).not.toMatch(/行が少ない|行を足/)
     const [noRows] = nextTries(verdictOf('bad', null), null)
-    expect(noRows?.reason).not.toMatch(/評価の行は/)
+    expect(noRows?.reason).not.toMatch(/評価に使った行/)
     const [fix] = nextTries(verdictOf('bad'), { ...OVERFIT, stopped: true })
-    expect(fix?.reason).toMatch(/エポック 2 が一番良く、エポック 10 までに悪くなりました/)
-    expect(fix?.reason).toMatch(/Dropout/)
+    expect(fix?.reason).toMatch(/エポック 2 が一番良く、その後は悪くなり、エポック 10 では/)
+    expect(fix?.reason).toMatch(/学習の設定で Dropout/)
   })
 })

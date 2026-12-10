@@ -17,11 +17,13 @@ function renderTries({
   items = ITEMS,
   onStageChange,
   inferTarget = 'infer',
+  inferNote = null,
   relaunchTo = '/projects/p/launch?run=r',
 }: {
   items?: TryItem[]
   onStageChange?: (stage: StageKey) => void
   inferTarget?: StageKey | null
+  inferNote?: string | null
   relaunchTo?: string | null
 }) {
   return render(
@@ -38,6 +40,7 @@ function renderTries({
         <NextTries
           items={items}
           inferTarget={inferTarget}
+          inferNote={inferNote}
           relaunchTo={relaunchTo}
           relaunchReason="実験の設定を読めません"
         />
@@ -75,9 +78,15 @@ describe('NextTries', () => {
     expect(within(tries).getByText(/再実行できません: 実験の設定を読めません/)).toBeInTheDocument()
   })
 
-  it('推論へ進めないときは推論のボタンを出さない', () => {
-    renderTries({ onStageChange: vi.fn(), inferTarget: null })
+  it('推論へ進めないときは推論のボタンを出さず, 理由と次にすることを出す', () => {
+    renderTries({
+      onStageChange: vi.fn(),
+      inferTarget: null,
+      inferNote:
+        '「傘」の段の学習がまだ済んでいません。全ての段の学習が済んでから、推論の段階へ進めます。',
+    })
     expect(screen.queryByRole('button', { name: '推論へ進む' })).toBeNull()
+    expect(screen.getByText(/「傘」の段の学習がまだ済んでいません/)).toBeInTheDocument()
   })
 
   it('候補が無ければ何も出さない', () => {
