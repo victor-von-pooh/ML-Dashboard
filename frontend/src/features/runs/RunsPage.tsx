@@ -43,6 +43,7 @@ import {
   initialDesc,
   matchesValueFilters,
   parseValueFilters,
+  sameLabelKeys,
   type EvaluationColumn,
 } from '../../lib/evaluations'
 import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
@@ -237,6 +238,8 @@ function RunsPage({ projectId }: { projectId: string }) {
   const evaluationColumns = useMemo(() => collectColumns(all.map((run) => run.evaluations)), [all])
   const requestedColumns = params.getAll('ev')
   const shownColumns = chooseColumns(evaluationColumns, requestedColumns, MAX_LIST_COLUMNS)
+  // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
+  const sameLabel = sameLabelKeys(shownColumns)
   const setShownColumns = (keys: string[]) => {
     const next = new URLSearchParams(params)
     next.delete('ev')
@@ -672,7 +675,12 @@ function RunsPage({ projectId }: { projectId: string }) {
                       {shownColumns.map((column) => (
                         <SortHeader
                           key={column.key}
-                          label={<ColumnLabel column={column} />}
+                          label={
+                            <ColumnLabel
+                              column={column}
+                              withEvaluation={sameLabel.has(column.key)}
+                            />
+                          }
                           id={`${EVALUATION_SORT_PREFIX}${column.key}`}
                           sort={sort}
                           onSort={onSort}

@@ -264,6 +264,38 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         ("accuracy", 210 / 225),
     ]
 
+    # 比べる相手がいつも返す答えが数 (クラスの番号) でも, 測った数ではないので
+    # 列にしない
+    write_evaluation(run_dir, "trivial_test", [
+        {"rows": 225, "correct": 210, "trivial_correct": 171,
+         "trivial_answer": 1},
+    ], baseline=None)
+    summary_module.EVALUATION_SUMMARY_CACHE.clear()
+    found_summary = summarize_evaluations(run_dir, None, None)
+    assert found_summary is not None
+    assert "trivial_answer" not in [
+        item.column for item in found_summary.values
+    ]
+
+    # 同じ分割の守る指標の表が正解率を持てば, 判定の表から足さない (同じ行で
+    # 測った同じ値の列が 2 つ並ぶと, どちらを見ればよいか迷うため)
+    write_evaluation(run_dir, "baseline_test", [
+        {"accuracy": 210 / 225, "accuracy_baseline": 0.9,
+         "accuracy_diff": 210 / 225 - 0.9},
+    ], guard=True, better={"accuracy": "higher"})
+    summary_module.EVALUATION_SUMMARY_CACHE.clear()
+    found_summary = summarize_evaluations(run_dir, None, None)
+    assert found_summary is not None
+    columns = [
+        (item.evaluation, item.column) for item in found_summary.values
+    ]
+    assert columns == [
+        ("baseline_test", "accuracy"), ("baseline_test", "accuracy_diff"),
+        ("trivial_test", "rows"), ("trivial_test", "correct"),
+        ("trivial_test", "trivial_correct"),
+    ]
+    (run_dir / "evaluations" / "baseline_test.json").unlink()
+
     # 当てた数が行ごとに違う表と, 当てた数が行の数より多い表には足さない
     found = summary_module.trivial_accuracy(Evaluation(
         name="trivial_test", split="test", kind="table",

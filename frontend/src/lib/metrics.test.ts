@@ -354,8 +354,8 @@ describe('指標の良い向き', () => {
     expect(metricNote('k', 'constructor')).toBeNull()
   })
 
-  it('判定の表 (trivial_<分割>) の正解率は, モデルの正解率と呼ぶ', () => {
-    expect(metricLabel('accuracy', 'trivial_test')?.label).toBe('モデルの正解率')
+  it('判定の表 (trivial_<分割>) の正解率は, ガードレール指標の表と同じく正解率と呼ぶ', () => {
+    expect(metricLabel('accuracy', 'trivial_test')?.label).toBe('正解率')
     expect(metricLabel('correct', 'trivial_test')?.label).toBe('モデルが当てた数')
   })
 

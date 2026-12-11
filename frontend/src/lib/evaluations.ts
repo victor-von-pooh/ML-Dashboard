@@ -1,4 +1,5 @@
 import type { Evaluation, EvaluationValue, GuardCheck, RunEvaluations } from '../api/client'
+import { metricLabel } from './metrics'
 
 // 一覧と比較に並べる評価の列の上限 (表の幅を保つため. docs/DESIGN.md の「一覧と比較の評価」)
 export const MAX_LIST_COLUMNS = 3
@@ -255,4 +256,15 @@ export function diffValue(
     better,
     baseline: evaluation.baseline,
   }
+}
+
+/** 日本語の名前が他の列と同じ列のキー (見出しに評価の名前を添えて見分ける) */
+export function sameLabelKeys(columns: EvaluationColumn[]): Set<string> {
+  const text = (column: EvaluationColumn) =>
+    metricLabel(column.column, column.evaluation)?.label ?? column.key
+  const counts = new Map<string, number>()
+  for (const column of columns) counts.set(text(column), (counts.get(text(column)) ?? 0) + 1)
+  return new Set(
+    columns.filter((column) => (counts.get(text(column)) ?? 0) > 1).map((column) => column.key),
+  )
 }

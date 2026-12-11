@@ -22,7 +22,7 @@ import {
 import type { EvaluationValue, GuardCheck } from '../../api/client'
 import { useStableId } from '../../lib/a11y'
 import { formatMetric } from '../../lib/format'
-import { metricLabel } from '../../lib/metrics'
+import { evaluationTitle, metricLabel } from '../../lib/metrics'
 import { outsideStage } from '../../lib/stage'
 import { GUARD_LABELS, diffTone, guardDetail, type EvaluationColumn } from '../../lib/evaluations'
 
@@ -228,11 +228,20 @@ export function EvaluationCell({
 }
 
 /**
- * 評価の列の見出しの中身. 名前の分かる列は日本語の名前を主にして列の名前を小さく添え,
- * 向きの分かる列は良い向きを添え (並べ替える前に良い向きが分かるように), その下に
- * 評価の名前
+ * 評価の列の見出しの中身. 名前の分かる列は日本語の名前だけを出し, 向きの分かる列は良い向きを
+ * 添える (並べ替える前に良い向きが分かるように). 英字の列の名前と評価の名前 (絞り込みに書く
+ * `<評価の名前>:<列>`) は, 見出しに並べると読めないので, 見出しの説明 (title) に下げる.
+ * 評価の名前はスクリーンリーダー用の名前にだけ残す. 日本語の名前が同じ列が並ぶとき
+ * (`withEvaluation`) は, 見分けるために評価の種類を日本語で添える (`evaluationKind`).
+ * 名前の分からない列は, 英字の列の名前と評価の名前をそのまま出す
  */
-export function ColumnLabel({ column }: { column: EvaluationColumn }) {
+export function ColumnLabel({
+  column,
+  withEvaluation = false,
+}: {
+  column: EvaluationColumn
+  withEvaluation?: boolean
+}) {
   const name = metricLabel(column.column, column.evaluation)
   const direction =
     column.better === 'lower'
@@ -240,24 +249,42 @@ export function ColumnLabel({ column }: { column: EvaluationColumn }) {
       : column.better === 'higher'
         ? '大きいほど良い'
         : null
+  const title = [name?.note, `列: ${column.key}`].filter(Boolean).join('\n')
+  const kind = withEvaluation && name ? evaluationKind(column) : null
   return (
-    <span className="inline-flex flex-col items-end leading-tight" title={name?.note ?? undefined}>
+    <span className="inline-flex flex-col items-end leading-tight" title={title}>
       {name ? (
-        <>
-          <span className="max-w-40 text-right whitespace-normal">{name.label}</span>
-          <span className="font-mono text-[10px] font-normal text-ink-3">{column.column}</span>
-        </>
+        <span className="max-w-40 text-right whitespace-normal">{name.label}</span>
       ) : (
         <span className="font-mono">{column.column}</span>
+      )}
+      {kind && (
+        <span className="max-w-40 text-right text-[10px] font-normal whitespace-normal text-ink-3">
+          {kind}
+        </span>
       )}
       {direction && (
         <span className="text-[10px] font-normal whitespace-nowrap text-ink-3">({direction})</span>
       )}
+      {/* 評価の名前はスクリーンリーダー用の名前に残す (画面の位置で見分けられないため) */}
       <span className="sr-only"> (</span>
-      <span className="font-mono text-[10px] font-normal text-ink-3">{column.evaluation}</span>
+      <span className={name ? 'sr-only' : 'font-mono text-[10px] font-normal text-ink-3'}>
+        {column.evaluation}
+      </span>
       <span className="sr-only">)</span>
     </span>
   )
+}
+
+/**
+ * 同じ名前の列を見分けるための, 評価の種類の日本語の名前. ガードレール指標の表は
+ * 「ガードレール指標の表」, 比べる相手の名前のある評価は「「<相手>」と比べた表」,
+ * 名前の分かる評価はその名前, 他は評価の名前
+ */
+function evaluationKind(column: EvaluationColumn): string {
+  if (column.guard) return 'ガードレール指標の表'
+  if (column.baseline) return `「${column.baseline}」と比べた表`
+  return evaluationTitle(column.evaluation) ?? column.evaluation
 }
 
 /** 並べる評価の列を選ぶ欄 (名前で探せる). 上限まで選ぶと他は選べない */
