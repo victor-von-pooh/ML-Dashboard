@@ -46,9 +46,9 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
     page.getByRole('columnheader', { name: /^accuracy \(比べる相手との差\)/ }),
   ).toBeVisible()
   // (括弧に添える評価の名前 baseline_test などは除く)
-  await expect(page.getByRole('columnheader', { name: /(?<!\(\s*)\b[a-z]+_[a-z]+\b/ })).toHaveCount(
-    0,
-  )
+  await expect(
+    page.getByRole('columnheader', { name: /(?<!\(\s*)\b[a-z]+(?:_[a-z]+)+\b/ }),
+  ).toHaveCount(0)
   await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 状態の表示を押すと, 落ちた指標の説明が開く
   const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()
