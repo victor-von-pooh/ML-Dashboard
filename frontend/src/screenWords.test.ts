@@ -1,7 +1,7 @@
 import ts from 'typescript'
 
 // 画面に出る文に, 使わない語と関数の名前が入っていないことを確認する. 使わない語は ML-Studio の
-// docs/DESIGN.md の「言い換える語」と ML/CLAUDE.md の表の語. 見るのは frontend の文字列と JSX の
+// docs/DESIGN.md の「言い換える語」と, このテストの WORDS の表. 見るのは frontend の文字列と JSX の
 // 文字のうち日本語を含むもので, コメントとテストは除く. backend の文字列と README, GUIDE は
 // backend の tests/test_screen_words.py が見る (語の表は同じ)
 

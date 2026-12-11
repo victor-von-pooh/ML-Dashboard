@@ -1,8 +1,9 @@
 """
 画面に出る文に, 使わない語と関数の名前が入っていないことを確認するテスト
 
-使わない語は ML-Studio の docs/DESIGN.md の「言い換える語」と ML/CLAUDE.md
-の表の語. 画面に出る文は, backend の文字列 (docstring とコメントを除く) と,
+使わない語は ML-Studio の docs/DESIGN.md の「言い換える語」と, このテスト
+の WORDS の表.
+画面に出る文は, backend の文字列 (docstring とコメントを除く) と,
 README と GUIDE. frontend の文字列は frontend/src/screenWords.test.ts が見る
 (語の表は同じ)
 """
