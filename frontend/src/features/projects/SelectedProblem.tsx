@@ -30,7 +30,7 @@ export function SelectedProblem({
   const shortIn = useShortPathsIn()
   const problem = useProblemProject(problemId)
   const add = useRegisterProblemProject()
-  // 自動の登録は問題ごとに 1 度だけ (失敗したら利用者がボタンでやり直す)
+  // 自動の登録は問題ごとに 1 度だけ (失敗したらユーザーがボタンでやり直す)
   const tried = useRef<string | null>(null)
   const { onStageChange } = useStage()
   const back = useBlockedBack(problemId)
@@ -57,7 +57,7 @@ export function SelectedProblem({
       }),
     [mutate, problemId, navigate],
   )
-  // 記録したプロジェクトを開けて, まだ登録していなければ, 自動で登録する (登録は利用者の
+  // 記録したプロジェクトを開けて, まだ登録していなければ, 自動で登録する (登録はユーザーの
   // 判断ではないため). 登録済みの場所なら API は同じプロジェクトを返すので二重にならない
   const pending = data?.project_path != null && data.project_id == null
   useEffect(() => {

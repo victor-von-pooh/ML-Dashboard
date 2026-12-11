@@ -73,7 +73,7 @@ describe('TrajectoriesTab', () => {
     vi.unstubAllGlobals()
   })
 
-  it('選んだ方策, ε, γ で見積もりを求め, 比べと知らせを出す', async () => {
+  it('選んだ方策, ε, γ で見積もりを求め, 比べと通知を出す', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify(estimate), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
     renderTab([refused, usable])

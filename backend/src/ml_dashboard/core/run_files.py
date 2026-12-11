@@ -82,7 +82,7 @@ def open_plain(path: Path, limit: Optional[int]) -> Iterator[BinaryIO]:
     OSError
         無いか開けない場合
     """
-    # O_NOFOLLOW の無い環境は, 開く前に lstat で確かめた先を覚えておく
+    # O_NOFOLLOW の無い環境は, 開く前に lstat で確かめた先を記録しておく
     expected: Optional[tuple[int, int]] = None
     if not hasattr(os, "O_NOFOLLOW"):
         link_stat = path.lstat()

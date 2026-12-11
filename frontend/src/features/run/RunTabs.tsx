@@ -513,7 +513,7 @@ export function FilesTab({ run, projectId }: { run: RunDetail; projectId: string
                   )}
                 </td>
                 <td className="w-10 px-2 py-1.5">
-                  {/* 方策の一式の重みは配らない (使ってよいかは画面の外で人が決める) */}
+                  {/* 方策パッケージの重みは配らない (使ってよいかは画面の外で人が決める) */}
                   {file.downloadable ? (
                     <a
                       href={runFileUrl(projectId, run.id, file.path)}

@@ -1,11 +1,11 @@
 import type { JobInfo, RunStatus } from '../api/client'
 import { jobStatus } from './progress'
 
-// ML-Inference が推論の一式として読むファイル (実験のディレクトリから)
+// ML-Inference が推論パッケージとして読むファイル (実験のディレクトリから)
 export const BUNDLE_FILE = 'inference/inference.yaml'
 
 /**
- * 実験の学習のジョブの様子. running は学習の終了処理 (推論の一式の書き出しなど) の途中か
+ * 実験の学習のジョブの様子. running は学習の終了処理 (推論パッケージの書き出しなど) の途中か
  * 学習中, halted は終了処理で失敗したか止めた, none はジョブが無いか終えた (端末から起動した
  * 学習と, ジョブの一覧を読めなかった場合も). null はジョブの一覧を読む前
  */
@@ -32,7 +32,7 @@ export function jobPhaseOf(
   const job = own[0] ?? null
   if (!job) return { phase: 'none', job }
   if (job.status === 'running') return { phase: 'running', job }
-  // 実験は完了でも終了コードが 0 でない (か止めた) ジョブは, 終了処理で止まり一式を書き終えていない
+  // 実験は完了でも終了コードが 0 でない (か止めた) ジョブは, 終了処理で止まり推論パッケージを書き終えていない
   const status = jobStatus(job)
   return { phase: status === 'failed' || status === 'stopped' ? 'halted' : 'none', job }
 }
@@ -44,27 +44,27 @@ export interface NextStageRun {
   model?: unknown
   files: { path: string }[]
   /**
-   * この実験の学習のジョブの様子. 学習のスクリプトは run.json を完了にした後に推論の一式を
+   * この実験の学習のジョブの様子. 学習のスクリプトは run.json を完了にした後に推論パッケージを
    * 書き出すので, 動いている間は終了処理の途中
    */
   job: JobPhase
 }
 
-/** 次の段階への案内を出すかと, 推論の一式を持つかと, 学習の終了処理の様子 */
+/** 次の段階への案内を出すかと, 推論パッケージを持つかと, 学習の終了処理の様子 */
 export interface NextStage {
   show: boolean
   hasBundle: boolean
-  /** 学習を終え, ジョブが推論の一式などを書き出している途中 (案内の代わりに出す) */
+  /** 学習を終え, ジョブが推論パッケージなどを書き出している途中 (案内の代わりに出す) */
   finishing: boolean
   /** 学習を終えた終了処理でジョブが失敗したか止めた (案内の代わりにジョブの状態を出す) */
   halted: boolean
 }
 
 /**
- * 次の段階への案内を出すかを決める. モデルの定義か推論の一式 (inference/inference.yaml)
+ * 次の段階への案内を出すかを決める. モデルの定義か推論パッケージ (inference/inference.yaml)
  * を持つ完了した実験に出す. run.json の無い実験 (学習を行わない距離に基づく度合いなど)
- * は状態が不明なので, 案内の判定では一式 (評価の後に作る) を持てば終えたものとする
- * (状態の表示は未完了のまま). inference/ の下に別のファイルだけがある実験は一式とみなさない.
+ * は状態が不明なので, 案内の判定では推論パッケージ (評価の後に作る) を持てば終えたものとする
+ * (状態の表示は未完了のまま). inference/ の下に別のファイルだけがある実験は推論パッケージとみなさない.
  * 学習のジョブが動いている間と, 終了処理で失敗したか止めた場合は出さない (ジョブの一覧を
  * 読む前も出さない)
  */

@@ -58,7 +58,7 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
   const button = useRef<HTMLButtonElement>(null)
   const detail = useRef<HTMLSpanElement>(null)
   const detailId = useStableId('guard-detail')
-  // 状態の表示の下 (窓の下端で足りなければ上) に, 画面の端からはみ出さないように置く.
+  // 状態の表示の下 (画面の下端で足りなければ上) に, 画面の端からはみ出さないように置く.
   // 状態の表示が横に流れる表や画面の見える範囲から外れたら閉じる (別の列の上に浮かないため)
   const place = useCallback(() => {
     const element = button.current
@@ -101,7 +101,7 @@ export function GuardBadge({ guard }: { guard: GuardCheck | null | undefined }) 
     return () => observer.disconnect()
   }, [open, place])
   // 開いている間は, 外を押す, Esc, 他の状態の表示を開く, 状態の表示の外へフォーカスが移ると閉じ,
-  // 流すか窓の大きさを変えると置き直す
+  // 流すかウィンドウの大きさを変えると置き直す
   useEffect(() => {
     if (!open) return
     const close = () => setPosition(null)

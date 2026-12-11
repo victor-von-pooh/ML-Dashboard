@@ -388,7 +388,7 @@ def test_other_environment_without_ml_found(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:
     """
-    利用者が選んだ他の環境は作らず, 足りないものだけをその Python に入れ,
+    ユーザーが選んだ他の環境は作らず, 足りないものだけをその Python に入れ,
     失敗したジョブは Python を付け替えないことを確かめる関数
 
     Parameters
@@ -691,7 +691,7 @@ def test_missing_other_environment_and_absolute_dataset(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:
     """
-    利用者が選んだ他の環境が無い場合は何も動かさず, 絶対パスの
+    ユーザーが選んだ他の環境が無い場合は何も動かさず, 絶対パスの
     データセットをそのまま確かめることを確かめる関数
 
     Parameters
@@ -839,7 +839,7 @@ def test_training_recheck(
     ----------
     None
     """
-    # 最初の確認は通り, 起動の前の確かめ直しで動いていると答える
+    # 最初の確認は通り, 起動の前の再確認で動いていると答える
     project_id = register(client, project_dir)
     stub = RunningStub()
     monkeypatch.setattr(EnvironmentJobs, "running", stub.running)

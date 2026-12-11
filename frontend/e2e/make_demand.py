@@ -60,7 +60,7 @@ RUNS = {
     ),
 }
 
-# 商品ごとの発注の数の表の行 (ML-Inference の需要の一式の実験の成果物の列.
+# 商品ごとの発注の数の表の行 (ML-Inference の需要の推論パッケージが実験で作った成果物の列.
 # 商品の id の列は item, 日付の列は date)
 ORDERS = [
     ("item", "date", "split", "stock", "quantile", "order", "previous",

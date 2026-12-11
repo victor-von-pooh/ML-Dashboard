@@ -317,7 +317,7 @@ def test_ranking_values(client: TestClient, project_dir: Path) -> None:
     write_evaluation(run_dir, "ranking_test", [row],
                      baseline="人気順 (学習用の反応の多い順)", better=better)
 
-    # 利用者の数と K と人気順の値は列にせず, 指標と差だけを並べる
+    # ユーザーの数と K と人気順の値は列にせず, 指標と差だけを並べる
     evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
     values = [
         (item["column"], item["value"], item["diff"], item["better"])
@@ -1143,7 +1143,7 @@ def test_forget_removed_runs(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    一覧を読むと, 消した実験の評価の覚えを捨てることを確かめる関数
+    一覧を読むと, 消した実験の評価のキャッシュを捨てることを確かめる関数
 
     Parameters
     ----------
@@ -1162,12 +1162,12 @@ def test_forget_removed_runs(
     assert client.get(f"/api/projects/{project_id}/runs").status_code == 200
     assert str(run_dir) in EVALUATION_SUMMARY_CACHE
 
-    # 実験を消してから一覧を読み直すと, 覚えからも消える
+    # 実験を消してから一覧を読み直すと, キャッシュからも消える
     shutil.rmtree(run_dir)
     assert client.get(f"/api/projects/{project_id}/runs").status_code == 200
     assert str(run_dir) not in EVALUATION_SUMMARY_CACHE
 
-    # 実験を残して evaluations/ だけを消しても, 覚えから消える
+    # 実験を残して evaluations/ だけを消しても, キャッシュから消える
     other = project_dir / "outputs" / PLAIN_RUN
     write_evaluation(other, "metrics", [{"score": 0.5}])
     assert client.get(f"/api/projects/{project_id}/runs").status_code == 200

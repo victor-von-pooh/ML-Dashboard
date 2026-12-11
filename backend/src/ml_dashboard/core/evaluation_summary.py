@@ -65,7 +65,7 @@ MODIFIER_WORDS = frozenset({
 # 差を 0 とみなす幅 (計算の誤差で落ちたとしないため)
 DIFF_TOLERANCE = 1e-12
 
-# 実験のディレクトリごとに覚えた結果 (ファイルの名前, i-node, 大きさ,
+# 実験のディレクトリごとにキャッシュした結果 (ファイルの名前, i-node, 大きさ,
 # 更新の時刻と, 監視する指標と向きが同じ間は使い直す)
 EVALUATION_SUMMARY_CACHE: dict[
     str, tuple[tuple[Any, ...], RunEvaluations]
@@ -479,8 +479,8 @@ def summarize_evaluations(
     run_dir: Path, monitor: Optional[str], mode: Optional[Mode]
 ) -> Optional[RunEvaluations]:
     """
-    一覧と比較に出すテスト用と全ての行の評価を, 覚えた結果を使い直して求める
-    関数
+    一覧と比較に出すテスト用と全ての行の評価を, キャッシュした結果を使い直して
+    求める関数
 
     Parameters
     ----------
@@ -542,8 +542,8 @@ def summarize_evaluations(
 
 def forget_missing_summaries() -> None:
     """
-    覚えた結果から, 実験のディレクトリか evaluations/ が無くなった実験の分を
-    捨てる関数
+    キャッシュした結果から, 実験のディレクトリか evaluations/ が無くなった
+    実験の分を捨てる関数
 
     消した実験の分が残り続けないように, 一覧を読むたびに呼ぶ
 

@@ -8,13 +8,14 @@ from fastapi.testclient import TestClient
 
 from test_api import register
 
-# 方策の一式を置く実験
+# 方策パッケージを置く実験
 RUN = "demo/2026-11-08/10-00-00"
 
 # 方策の重みの代わりの中身 (ダッシュボードは sha256 を求めるだけ)
 WEIGHTS = b"policy weights"
 
-# CartPole の形の方策の一式 (ML-Found の docs/FORMAT.md の「方策の一式」)
+# CartPole の形の方策パッケージ (ML-Found の docs/FORMAT.md の
+# 「方策パッケージ」)
 SPEC: dict[str, Any] = {
     "format_version": 1,
     "kind": "policy",
@@ -42,7 +43,7 @@ def write_policy(
     text: str = ""
 ) -> Path:
     """
-    実験のディレクトリに方策の一式を書く関数
+    実験のディレクトリに方策パッケージを書く関数
 
     Parameters
     ----------
@@ -58,7 +59,7 @@ def write_policy(
     Returns
     ----------
     folder: Path
-        一式のディレクトリ
+        推論パッケージのディレクトリ
     """
     folder = project_dir / "outputs" / RUN / "policy"
     folder.mkdir(parents=True, exist_ok=True)
@@ -85,7 +86,7 @@ def read_policy(client: TestClient, project_id: str) -> Any:
     Returns
     ----------
     policy: Any
-        方策の一式の辞書か None
+        方策パッケージの辞書か None
     """
     response = client.get(f"/api/projects/{project_id}/runs/{RUN}/results")
     assert response.status_code == 200
@@ -98,7 +99,7 @@ def test_policy_guards_and_weights(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    方策の一式の守り, 空間, 重みの sha256 の確認を返すことを確かめる関数
+    方策パッケージの守り, 空間, 重みの sha256 の確認を返すことを確かめる関数
 
     Parameters
     ----------

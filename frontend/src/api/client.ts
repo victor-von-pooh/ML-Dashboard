@@ -150,7 +150,7 @@ export function encodeRunId(runId: string): string {
 export const PART_HEADER = 'x-ml-part'
 
 /**
- * API の頭の下に呼ぶ一式を作る (ML-Studio に載せたときは `/api/train` など, 単独では `/api`)
+ * API の頭の下に呼ぶ関数のまとまりを作る (ML-Studio に載せたときは `/api/train` など, 単独では `/api`)
  *
  * @param base - API の頭 (末尾の `/` は無し)
  * @param part - ML-Studio で選んだ段の名前 (段に分けた問題のときだけ. 全ての呼び出しのヘッダーで送る)
@@ -273,7 +273,7 @@ export function createApi(base: string, part: string | null = null) {
         { method: 'PUT', body: JSON.stringify(note) },
       ),
     getRegistry: () => call<Registry>(`${base}/registry`),
-    // refresh は覚えた結果を使わずにプロジェクトの Python で確かめ直す
+    // refresh はキャッシュした結果を使わずにプロジェクトの Python で確かめ直す
     getRequirements: (projectId: string, refresh = false) =>
       call<RequirementReport>(
         `${base}/projects/${encodeURIComponent(projectId)}/requirements${refresh ? '?refresh=true' : ''}`,
@@ -295,7 +295,7 @@ export function createApi(base: string, part: string | null = null) {
       ),
     getEnvironmentJob: (projectId: string) =>
       call<EnvironmentJob | null>(`${base}/projects/${encodeURIComponent(projectId)}/environment`),
-    // 利用者が確かめたコマンド (学習の準備の commands) で環境を作るか足りないものを入れる.
+    // ユーザーが確かめたコマンド (学習の準備の commands) で環境を作るか足りないものを入れる.
     // then を渡すと, 終わった後にサーバーがその中身で学習を起動する (画面を離れても始まる)
     startEnvironmentJob: (projectId: string, commands: string[][], then: EnvironmentThen = {}) =>
       call<EnvironmentJob>(`${base}/projects/${encodeURIComponent(projectId)}/environment`, {
@@ -339,16 +339,16 @@ export function createApi(base: string, part: string | null = null) {
   }
 }
 
-/** API の呼び出しの一式 */
+/** API を呼び出す関数のまとまり */
 export type Api = ReturnType<typeof createApi>
 
-/** 単独の起動の API の頭 (`/api`) の一式. ルートの部品の外 (テストなど) の既定 */
+/** 単独の起動の API の頭 (`/api`) の関数のまとまり. ルートの部品の外 (テストなど) の既定 */
 export const api: Api = createApi('/api')
 
-/** ルートの部品が決めた API の頭の一式 */
+/** ルートの部品が決めた API の頭で呼ぶ関数のまとまり */
 export const ApiContext = createContext<Api>(api)
 
-/** ルートの部品が決めた API の頭の一式を使う */
+/** ルートの部品が決めた API の頭で呼ぶ関数のまとまりを使う */
 export function useApi(): Api {
   return useContext(ApiContext)
 }

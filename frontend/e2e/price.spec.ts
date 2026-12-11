@@ -120,7 +120,7 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   await expect(compared.nth(1)).toContainText('1.034')
 })
 
-test('推論の一式がある価格の最適化の実験に, 実験の一覧から登録する案内と実験の場所を出す', async ({
+test('推論パッケージがある価格の最適化の実験に, 実験の一覧から登録する案内と実験の場所を出す', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)

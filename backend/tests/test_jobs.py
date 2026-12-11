@@ -77,8 +77,8 @@ print("done", status["status"], kind or "epoch", flush=True)
 '''
 
 
-# fit の終わりに完了を書き, その後に評価と推論の一式を書き出すスクリプト.
-# 一式の書き出しは, テストが置く GO を待ってから (最大 60 秒)
+# fit の終わりに完了を書き, その後に評価と推論パッケージを書き出すスクリプト.
+# 推論パッケージの書き出しは, テストが置く GO を待ってから (最大 60 秒)
 BUNDLE_TRAIN = '''\
 import json, os, socket, time
 from datetime import datetime
@@ -332,7 +332,7 @@ def test_job_running_after_fit(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    fit の後の推論の一式の書き出しの間, ジョブが動いたままであることを
+    fit の後の推論パッケージの書き出しの間, ジョブが動いたままであることを
     確かめる関数
 
     画面はジョブの status と実験の状態を合わせて, この間を「終了処理中」
@@ -357,7 +357,7 @@ def test_job_running_after_fit(
     assert created.status_code == 201
     job_id = created.json()["id"]
 
-    # 実験は完了でも, 一式を書き出すまでプロセスは動いたまま
+    # 実験は完了でも, 推論パッケージを書き出すまでプロセスは動いたまま
     job = wait_for(client, job_id, "run_id", ...)
     for _ in range(10):
         job = client.get(f"/api/jobs/{job_id}").json()
@@ -367,7 +367,7 @@ def test_job_running_after_fit(
     run_dir = project_dir / "outputs" / job["run_id"]
     assert not (run_dir / "inference" / "inference.yaml").exists()
 
-    # 一式の書き出しとプロセスの終わり
+    # 推論パッケージの書き出しとプロセスの終わり
     (project_dir / "GO").touch()
     job = wait_for(client, job_id, "status", "finished")
     assert job["return_code"] == 0
@@ -451,7 +451,7 @@ def test_force_stop_after_fit_restarted(
     ).json()
     assert stopped["force_count"] == 1
 
-    # 一式を書かずに止まる (終わりは起動した側のアプリで回収)
+    # 推論パッケージを書かずに止まる (終わりは起動した側のアプリで回収)
     job = wait_for(client, job_id, "status", "finished")
     assert job["return_code"] != 0
     run_dir = project_dir / "outputs" / job["run_id"]
@@ -1202,7 +1202,7 @@ def test_force_stop_once_reused_pid(
             manager.save(job)
 
         def restart() -> core_jobs.JobManager:
-            # 同じ保存場所の新しい JobManager (メモリに覚えたものは無い)
+            # 同じ保存場所の新しい JobManager (メモリに持っているものは無い)
             fresh = core_jobs.JobManager(tmp_path)
             monkeypatch.setattr(
                 fresh, "find_run", lambda job, project: run_dir
@@ -1566,7 +1566,7 @@ def wait_resend_checked(
     manager: core_jobs.JobManager, results: list[tuple[str, bool]]
 ) -> None:
     """
-    覚えた SIGINT が無くなり, 送り直しの確認を終えるまで待つ関数
+    記録した SIGINT が無くなり, 送り直しの確認を終えるまで待つ関数
 
     Parameters
     ----------
@@ -1668,7 +1668,7 @@ def test_no_resend_long_after_start(
     while manager.clock() - manager.launched[job_id] <= 0.5:
         time.sleep(0.05)
 
-    # 飲み込まれた中断は覚えず, 送り直しも無いまま学習が続く
+    # 飲み込まれた中断は記録せず, 送り直しも無いまま学習が続く
     client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
     assert job_id not in manager.interrupts
     for _ in range(600):
@@ -1678,7 +1678,7 @@ def test_no_resend_long_after_start(
     assert (project_dir / "swallowed").exists()
     assert manager.processes[job_id].poll() is None
 
-    # 「すぐに止める」の SIGINT で片付け (覚えもしない)
+    # 「すぐに止める」の SIGINT で片付け (記録もしない)
     client.post(f"/api/jobs/{job_id}/stop", json={"force": True})
     assert job_id not in manager.interrupts
     job = wait_for(client, job_id, "status", "finished")
@@ -2965,7 +2965,7 @@ def test_validate_notes_filled_scheduler(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    ML-Found が補う Scheduler の引数を, 注意ではなくお知らせで返すことを
+    ML-Found が補う Scheduler の引数を, 注意ではなく通知で返すことを
     確かめる関数
 
     Parameters
@@ -3006,14 +3006,14 @@ def test_validate_notes_filled_scheduler(
         else:
             assert "下がりきりません" in result["warnings"][0]
 
-    # 総ステップ数を書いた場合はお知らせなし
+    # 総ステップ数を書いた場合は通知なし
     text += "    total_steps: 10\n"
     result = client.post(
         f"/api/projects/{project_id}/validate", json={"text": text}
     ).json()
     assert result["notes"] == []
 
-    # auto と書いた引数は, 学習全体のステップ数で補うお知らせ
+    # auto と書いた引数は, 学習全体のステップ数で補う通知
     text = (
         "scheduler:\n  name: CosineAnnealingLR\n  interval: step\n"
         "  params:\n    T_max: auto\n"
@@ -3028,7 +3028,7 @@ def test_validate_notes_filled_scheduler(
         "します。"
     ]
 
-    # warmup の割合を書いた場合は, auto は残りで, 回数に直すこともお知らせ
+    # warmup の割合を書いた場合は, auto は残りで, 回数に直すことも通知
     result = client.post(
         f"/api/projects/{project_id}/validate",
         json={"text": text + "  warmup_ratio: 0.1\n"}
@@ -3051,7 +3051,7 @@ def test_validate_named_optimizers(
 ) -> None:
     """
     名前付きの複数の Optimizer (optimizers) の config で, 引数の範囲のエラーと
-    補う Scheduler の引数のお知らせを, 名前を付けて返すことを確かめる関数
+    補う Scheduler の引数の通知を, 名前を付けて返すことを確かめる関数
 
     Parameters
     ----------
@@ -3081,7 +3081,7 @@ def test_validate_named_optimizers(
     assert "optimizers.generator" in result["error"]
     assert "lr は 0.0 以上" in result["error"]
 
-    # Scheduler の auto は, 名前を付けたお知らせ
+    # Scheduler の auto は, 名前を付けた通知
     text = (
         "optimizers:\n  generator:\n    scheduler:\n"
         "      name: CosineAnnealingLR\n      params:\n        T_max: auto\n"
@@ -3318,7 +3318,7 @@ def test_relaunch_plan(
     assert result["script"] == "train.py"
     assert "load_config" in result["reason"]
 
-    # configs/default に無い default は使わず, お知らせ
+    # configs/default に無い default は使わず, 通知
     result = plan(
         "script: train.py\ndefault: /elsewhere/train.yaml\n"
         "experiment: configs/experiment/train.yaml\n"

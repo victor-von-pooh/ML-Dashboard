@@ -153,7 +153,7 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
   await page.getByText('設定を変えて学習する', { exact: false }).click()
   await page.getByRole('link', { name: '追加の依存' }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/requirements$`))
-  // 確かめはプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある
+  // 確認はプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある
   for (const name of ['rl', 'mujoco', 'ros2', 'cuda']) {
     await expect(page.getByRole('region', { name: `追加の依存 ${name}` })).toBeVisible({
       timeout: 30_000,

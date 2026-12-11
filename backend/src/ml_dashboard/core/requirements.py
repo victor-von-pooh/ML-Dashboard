@@ -40,7 +40,7 @@ sys.stdout.flush()
 # 確認の待ち時間の上限 (秒. ML-Found と PyTorch の読み込みを含む)
 CHECK_TIMEOUT = 60
 
-# 確かめた結果を覚えておく時間 (秒)
+# 確かめた結果をキャッシュする時間 (秒)
 CACHE_SECONDS = 30.0
 
 # エラーの文に添える標準エラー出力の文字数
@@ -61,15 +61,15 @@ class ReportCache:
         self.lock = threading.Lock()
         # 同じ鍵の確認を 1 つずつにするロック
         self.key_locks: dict[tuple[str, str], threading.Lock] = {}
-        # Python ごとの, 覚えた結果を捨てた時刻 (それより前に始めた確認
-        # の結果は覚えない)
+        # Python ごとの, キャッシュした結果を捨てた時刻 (それより前に始めた確認
+        # の結果はキャッシュしない)
         self.forgotten: dict[str, float] = {}
 
     def get(
         self, key: tuple[str, str], since: Optional[float] = None
     ) -> Optional[RequirementReport]:
         """
-        覚えておく時間の中の結果を取り出す関数
+        キャッシュする時間の中の結果を取り出す関数
 
         Parameters
         ----------
@@ -82,7 +82,7 @@ class ReportCache:
         Returns
         ----------
         report: Optional[RequirementReport]
-            覚えた結果, 無いか古い場合は None
+            キャッシュした結果, 無いか古い場合は None
         """
         with self.lock:
             found = self.entries.get(key)
@@ -121,7 +121,7 @@ class ReportCache:
         started: Optional[float] = None
     ) -> None:
         """
-        確かめた結果を覚える関数
+        確かめた結果をキャッシュする関数
 
         Parameters
         ----------
@@ -131,7 +131,7 @@ class ReportCache:
             確かめた結果
         started: Optional[float] = None
             確認を始めた時刻 (time.monotonic). 捨てた時刻より前なら
-            覚えない (環境に入れている途中の結果を残さないため)
+            キャッシュしない (環境に入れている途中の結果を残さないため)
 
         Returns
         ----------
@@ -165,7 +165,7 @@ class ReportCache:
 
     def clear(self) -> None:
         """
-        覚えた結果を全て捨てる関数 (テスト用)
+        キャッシュした結果を全て捨てる関数 (テスト用)
 
         Parameters
         ----------
@@ -391,7 +391,7 @@ def check_requirements(
     python: str, project_dir: Path, refresh: bool = False
 ) -> RequirementReport:
     """
-    プロジェクトの追加の依存を確かめる関数 (結果を少しの間覚えておく)
+    プロジェクトの追加の依存を確かめる関数 (結果を少しの間キャッシュする)
 
     Parameters
     ----------
@@ -400,7 +400,7 @@ def check_requirements(
     project_dir: Path
         プロジェクトのディレクトリ
     refresh: bool = False
-        覚えた結果を使わずに確かめ直す場合は True
+        キャッシュした結果を使わずに確かめ直す場合は True
 
     Returns
     ----------
@@ -408,7 +408,7 @@ def check_requirements(
         機能ごとの説明, 確かめられない場合は理由
     """
     # 同じプロジェクトの確認は 1 つずつ. 待つ間に他の要求が確かめた
-    # 結果は, 確かめ直しでもそのまま使用
+    # 結果は, 再確認でもそのまま使用
     key = (python, str(project_dir))
     started = time.monotonic()
     with REPORT_CACHE.key_lock(key):

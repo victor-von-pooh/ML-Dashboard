@@ -1,7 +1,7 @@
 import type { RunModelSpec } from '../api/client'
 
 // モデルの定義を写さなかった理由 (ML-Found の source.yaml の model_spec の status).
-// 起動し直すときのお知らせ (バックエンドの MODEL_SPEC_REASONS) と同じ言葉
+// 起動し直すときの通知 (バックエンドの MODEL_SPEC_REASONS) と同じ言葉
 const STATUS_REASONS: Record<string, string> = {
   missing: '定義のファイルがありません',
   outside: '定義がプロジェクトの外にあります',

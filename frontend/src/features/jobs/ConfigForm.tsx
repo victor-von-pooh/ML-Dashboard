@@ -454,7 +454,7 @@ export function ConfigForm({
   text: string
   /** 問題の設定の監視する指標と向きを初めに入れるか */
   autoFillMonitor: boolean
-  /** 利用者が監視する指標を空にしたとき */
+  /** ユーザーが監視する指標を空にしたとき */
   onMonitorCleared: () => void
   /** 問題の設定の監視する指標を自動で入れたとき */
   onMonitorAutoFilled?: (fill: AutoFilledMonitor) => void

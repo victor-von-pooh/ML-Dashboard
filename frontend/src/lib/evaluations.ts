@@ -159,7 +159,7 @@ export function parseValueFilters(
 ): { filters: ValueFilter[]; words: string[]; unresolved: string[] } {
   const filters: ValueFilter[] = []
   const words: string[] = []
-  // 比べ方の形なのに列に当たらなかった語 (利用者に知らせる)
+  // 比べ方の形なのに列に当たらなかった語 (ユーザーに知らせる)
   const unresolved: string[] = []
   for (const word of query.split(/\s+/).filter(Boolean)) {
     const match = FILTER_PATTERN.exec(word)

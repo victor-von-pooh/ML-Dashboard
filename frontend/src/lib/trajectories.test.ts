@@ -88,7 +88,7 @@ describe('trajectories', () => {
     expect(estimateWarnings({ ...greedy, epsilon: 0 })).toEqual([
       'ε = 0 では、記録で最も多い行動 (1) 以外をとったエピソードの重みが 0 になります (1 / 2 エピソード)。',
     ])
-    // ε が 0 でなければ, 重みが 0 なのは空間の外の行動などなので ε の知らせは出さない
+    // ε が 0 でなければ, 重みが 0 なのは空間の外の行動などなので ε の通知は出さない
     expect(estimateWarnings({ ...greedy, epsilon: 0.1 })).toEqual([])
     expect(
       estimateWarnings({ ...greedy, epsilon: 0, value: null, zero_weight_episodes: 2 })[0],

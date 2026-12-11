@@ -4,7 +4,7 @@ import { Link, isRouteErrorResponse, useRouteError } from 'react-router'
 import { STAGE_NAME } from '../lib/stage'
 import { EmptyState, PageHeader } from './ui'
 
-/** 段階の中の知らない経路の画面 (段階の名前の見出しと, 段階の頭の画面へのリンク) */
+/** 段階の中の知らないパスの画面 (段階の名前の見出しと, 段階の頭の画面へのリンク) */
 export function NotFound() {
   return (
     <>

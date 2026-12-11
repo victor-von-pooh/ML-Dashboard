@@ -8,7 +8,7 @@
     "/api/info": {
       "get": {
         "summary": "Get Info",
-        "description": "画面が場所を ~ から書くための, このアプリを動かしている利用者のホームを\n返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\ninfo: AppInfo\n    home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,\n    リンクを通るホームでも合うように解決する)",
+        "description": "画面が場所を ~ から書くための, このアプリを動かしているユーザーのホームを\n返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\ninfo: AppInfo\n    home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,\n    リンクを通るホームでも合うように解決する)",
         "operationId": "get_info",
         "responses": {
           "200": {
@@ -1812,7 +1812,7 @@
     "/api/batches/{batch_id}/stop": {
       "post": {
         "summary": "Stop Batch",
-        "description": "候補のまとまりの残りを取りやめ, 学習中の候補を止める関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbatch_id: str\n    まとまりの ID\nforce: bool = False\n    別のプロセスが持ち主のまとまりも取りやめるか (持ち主が応答しない\n    と利用者が確かめた場合)\n\nReturns\n----------\ninfo: BatchInfo\n    更新したまとまり",
+        "description": "候補のまとまりの残りを取りやめ, 学習中の候補を止める関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbatch_id: str\n    まとまりの ID\nforce: bool = False\n    別のプロセスが持ち主のまとまりも取りやめるか (持ち主が応答しない\n    とユーザーが確かめた場合)\n\nReturns\n----------\ninfo: BatchInfo\n    更新したまとまり",
         "operationId": "stop_batch",
         "parameters": [
           {
@@ -2037,7 +2037,7 @@
     "/api/projects/{project_id}/requirements": {
       "get": {
         "summary": "Read Requirements",
-        "description": "プロジェクトの Python で, ML-Found の登録簿の追加の依存を確かめる関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    覚えた結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreport: RequirementReport\n    機能ごとの要るもの, 入っているか, 入れ方",
+        "description": "プロジェクトの Python で, ML-Found の登録簿の追加の依存を確かめる関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    キャッシュした結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreport: RequirementReport\n    機能ごとの要るもの, 入っているか, 入れ方",
         "operationId": "read_requirements",
         "parameters": [
           {
@@ -2146,7 +2146,7 @@
     "/api/projects/{project_id}/readiness": {
       "get": {
         "summary": "Read Readiness",
-        "description": "プロジェクトの学習の準備 (データセット, モデルの定義, 環境) を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    覚えた確認の結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreadiness: ProjectReadiness\n    確かめた結果, 入れるコマンド, 最後の環境のジョブ",
+        "description": "プロジェクトの学習の準備 (データセット, モデルの定義, 環境) を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nrefresh: bool = False\n    キャッシュした確認の結果を使わずに確かめ直す場合は True\n\nReturns\n----------\nreadiness: ProjectReadiness\n    確かめた結果, 入れるコマンド, 最後の環境のジョブ",
         "operationId": "read_readiness",
         "parameters": [
           {
@@ -2248,7 +2248,7 @@
       },
       "post": {
         "summary": "Start Environment Job",
-        "description": "プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数\n\n画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ\n動かす (確かめた内容と違うものを入れないため)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: EnvironmentRequest\n    利用者が確かめたコマンド\n\nReturns\n----------\njob: EnvironmentJob\n    始めたジョブ",
+        "description": "プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数\n\n画面でユーザーが確かめたコマンドが, 今の確認の結果と同じ場合だけ\n動かす (確かめた内容と違うものを入れないため)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: EnvironmentRequest\n    ユーザーが確かめたコマンド\n\nReturns\n----------\njob: EnvironmentJob\n    始めたジョブ",
         "operationId": "start_environment_job",
         "parameters": [
           {

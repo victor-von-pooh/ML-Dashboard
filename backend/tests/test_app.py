@@ -117,7 +117,7 @@ def test_standalone_checks(
         head = client.head(path)
         assert head.status_code == 200 and head.content == b"", path
 
-    # NUL の字や長すぎる名前のように調べられない経路も index.html
+    # NUL の字や長すぎる名前のように調べられないパスも index.html
     for path in ["/a%00b", "/" + "a" * 300, "/a/" + "b" * 300 + "/c"]:
         assert client.get(path).text == "画面", path
 

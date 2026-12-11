@@ -109,7 +109,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(opener).toBeFocused()
 })
 
-test('画面ごとに h1 が 1 つで, 知らない経路は段階の名前の見出しと一覧へのリンクを出す', async ({
+test('画面ごとに h1 が 1 つで, 知らないパスは段階の名前の見出しと一覧へのリンクを出す', async ({
   page,
 }) => {
   await page.goto('/')
@@ -461,7 +461,7 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
   const start = page.getByRole('button', { name: '学習を開始' })
   await expect(start).toBeEnabled()
 
-  // 欄に打った直後, Enter も Tab も使わず, 確かめ直しの待ち (400ms) の間に押す.
+  // 欄に打った直後, Enter も Tab も使わず, 再確認の待ち (400ms) の間に押す.
   // force は押せるまで待たない. 止まっているボタンを押しても何も起きないので,
   // ボタンを止める作りだとここで起動しない
   await page.getByLabel('エポック数').fill('2')

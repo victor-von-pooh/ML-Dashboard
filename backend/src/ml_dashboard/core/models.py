@@ -66,8 +66,8 @@ class RecordedProjects(BaseModel):
 
 
 class NextStep(BaseModel):
-    # 段階の中で利用者が次に押す物. label は押すボタンの文に近い句,
-    # detail は理由の 1 行, path は段階の経路の頭からの行き先 (頭なら None)
+    # 段階の中でユーザーが次に押す物. label は押すボタンの文に近い句,
+    # detail は理由の 1 行, path は段階のパスの頭からの行き先 (頭なら None)
     label: str
     detail: str
     path: Optional[str] = None
@@ -366,7 +366,7 @@ class RunFile(BaseModel):
     path: str
     size: int
     kind: FileKind
-    # ファイルを返す API で返すか (方策の一式の重みは返さない)
+    # ファイルを返す API で返すか (方策パッケージの重みは返さない)
     downloadable: bool = True
 
 
@@ -601,7 +601,7 @@ WeightsStatus = Literal["match", "mismatch", "missing"]
 
 
 class RunPolicy(BaseModel):
-    # 方策の一式 (ML-Found の policy/policy.json). 読めない場合は error
+    # 方策パッケージ (ML-Found の policy/policy.json). 読めない場合は error
     # だけを持ち, 守りを読み違えないように中身を出さない
     path: str
     error: Optional[str] = None
@@ -664,7 +664,7 @@ class TrajectoryInfo(BaseModel):
     with_action_prob: Optional[bool] = None
     action_space: Optional[dict[str, Any]] = None
     reason: Optional[str] = None
-    # 知っているバージョンより新しい説明の知らせ
+    # 知っているバージョンより新しい説明の通知
     notice: Optional[str] = None
 
 
@@ -878,7 +878,7 @@ class ModelShapeCheck(BaseModel):
     checked: bool
     # 合わない所の直し方の文 (空なら合っている)
     findings: list[str] = []
-    # 確認していない理由か, 一部を確認していない知らせ
+    # 確認していない理由か, 一部を確認していない通知
     note: Optional[str] = None
 
 
@@ -896,7 +896,7 @@ class ProjectReadiness(BaseModel):
     # 学習に使う Python (登録したもの) と, 確認と入れる先の Python
     python: str
     target_python: str
-    # 入れる先がプロジェクトの .venv か (False は利用者が選んだ他の環境)
+    # 入れる先がプロジェクトの .venv か (False はユーザーが選んだ他の環境)
     managed: bool
     # 入れる先の Python があるか
     environment_exists: bool
@@ -909,7 +909,7 @@ class ProjectReadiness(BaseModel):
     # 足りない機能のうちバージョンが古いものの, 入っているバージョンと下限の
     # 説明 (例: {"rl": "gymnasium 0.29.1, 1.0 以上が必要"})
     old_versions: dict[str, str] = {}
-    # pip で入らないので, 利用者が公式の手順で入れる機能
+    # pip で入らないので, ユーザーが公式の手順で入れる機能
     manual: list[Requirement] = []
     # 登録簿に無い名前 (入れられないので確かめない)
     unknown: list[str] = []

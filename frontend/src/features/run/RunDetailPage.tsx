@@ -95,7 +95,7 @@ export function RunDetailPage() {
   // task.yaml, evaluations/, samples/, policy/, trajectories/ (無い実験は空で, 何の実験かの欄と評価, 見本, 方策, 軌跡のタブを出さない)
   const results = useResults(projectId, runId, running)
   // この実験を学習したジョブ (ダッシュボードから起動したもの. ジョブの一覧の project_id と
-  // run_id で結ぶ). run.json が完了でも, 動いている間は学習のスクリプトが推論の一式などを
+  // run_id で結ぶ). run.json が完了でも, 動いている間は学習のスクリプトが推論パッケージなどを
   // 書き出している途中. 読めなかった場合 (読み直しの失敗も) は, 案内を出し続けるために
   // ジョブが無いものとみなす
   const jobs = useJobs()
@@ -117,9 +117,9 @@ export function RunDetailPage() {
     wasRunning.current = running
   }, [running, refetchHistory, refetchResults])
 
-  // 学習のジョブが終わったら, 書き出した推論の一式 (ファイルの一覧) と学習の後の
+  // 学習のジョブが終わったら, 書き出した推論パッケージ (ファイルの一覧) と学習の後の
   // 評価と見本を読み直し, 開き直さずに次の段階への案内を出す. 終わりを見てから実験の
-  // 詳細の読み直しが解けるまでは, 一式の無い古いファイルの一覧で案内を決めない.
+  // 詳細の読み直しが解けるまでは, 推論パッケージの無い古いファイルの一覧で案内を決めない.
   // 動いているのを見たか (seen), 終わりを見たか (ended), 読み直しが解けたか (reread) を
   // 描画の間に合わせ, 別の実験に移ったら初めから見る
   // 判定が赤の実験で「承知の上で進む」を押した実験 (保存しない. 別の実験に移るか開き直すと止める)
@@ -195,7 +195,7 @@ export function RunDetailPage() {
   // 開いた場合 (共有したリンクなど) は学習曲線を表示
   const series = seriesOf(data.files)
   const evaluations = results.data?.evaluations ?? []
-  // 次の段階への案内 (モデルの定義か推論の一式を持つ完了した実験. 学習のジョブが
+  // 次の段階への案内 (モデルの定義か推論パッケージを持つ完了した実験. 学習のジョブが
   // 動いている間と終了処理で止まった場合は, 案内の代わりにジョブの様子を出す)
   const {
     show: showNextStage,

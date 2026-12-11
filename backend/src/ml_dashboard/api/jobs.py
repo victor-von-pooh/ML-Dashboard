@@ -144,7 +144,7 @@ class ValidateResult(BaseModel):
     config: dict[str, Any] = {}
     # 学習のスクリプトが補う可能性があるので, エラーにしない注意
     warnings: list[str] = []
-    # 学習を始めるときに ML-Found が補う値などのお知らせ
+    # 学習を始めるときに ML-Found が補う値などの通知
     notes: list[str] = []
     # 元にした default の config (プロジェクトのディレクトリからの相対パス)
     default_config: Optional[str] = None
@@ -281,13 +281,13 @@ class RelaunchPlan(BaseModel):
     # 起動に使う, 実験に写したモデルの定義 (プロジェクトからの相対パス).
     # コピーを使わない場合は None
     model_spec: Optional[str] = None
-    # コピーを使うことのお知らせ (config_text の model.spec がコピーを
+    # コピーを使うことの通知 (config_text の model.spec がコピーを
     # 指す間だけ画面に出す)
     model_spec_note: Optional[str] = None
     # 今の定義に戻すときの experiment の config の model.spec. None は消して
     # default の値に戻す
     model_spec_original: Optional[str] = None
-    # 実験の時と違うかもしれない点などのお知らせ
+    # 実験の時と違うかもしれない点などの通知
     notes: list[str] = []
 
 
@@ -531,7 +531,7 @@ def check_param_names(cfg: Any) -> list[str]:
 
 def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
     """
-    学習を始めるときに ML-Found が補う Scheduler の引数を, お知らせにする関数
+    学習を始めるときに ML-Found が補う Scheduler の引数を, 通知にする関数
 
     Parameters
     ----------
@@ -543,7 +543,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
     Returns
     ----------
     notes: list[str]
-        引数ごとに, 何から補うかのお知らせ
+        引数ごとに, 何から補うかの通知
     """
     # auto と書いた引数は学習全体のステップ数, OneCycleLR の引数は個別に
     total = (
@@ -579,7 +579,7 @@ def describe_filled(cfg: Any, missing: list[str]) -> list[str]:
         for name in missing
     ]
 
-    # 割合で書いた warmup は, 学習を始めるときに回数に直すことをお知らせ
+    # 割合で書いた warmup は, 学習を始めるときに回数に直すことを通知
     if ratio is not None and warmup is None:
         notes.append(
             f"warmup の回数は学習を始めるときに {total} の "
@@ -756,13 +756,14 @@ def check_config(
     default: Optional[Path] = None
         元にする default の config, None の場合はスクリプトから選択
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------
     checked: CheckedConfig
         default との差分と, 学習に使う config 全体 (どちらも環境変数を引く
-        値は書いたまま. 警告, お知らせ, エラーメッセージの値は参照の書き方に
+        値は書いたまま. 警告, 通知, エラーメッセージの値は参照の書き方に
         置換)
     """
     # 確認は解決した値で行い, 画面に返す文から環境変数の値を除去
@@ -891,7 +892,7 @@ def check_loaded(
     warnings: list[str]
         注意
     notes: list[str]
-        お知らせ
+        通知
     value_error: Optional[str]
         引数の値のエラー, 無ければ None
     """
@@ -953,7 +954,7 @@ def check_loaded(
             value_error = str(error)
 
     # データの量で決まる Scheduler の引数は, 学習を始めるときに
-    # ML-Found が補うのでお知らせし, エポック数の食い違いを確認
+    # ML-Found が補うので通知し, エポック数の食い違いを確認
     # (名前付きの Optimizer は名前ごとに確かめ, 名前を付けて表示)
     notes = []
     for prefix, view in optim_views(cfg):
@@ -990,7 +991,8 @@ def run_checks(
     default_path: Path
         元にする default の config
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------
@@ -1019,7 +1021,8 @@ def run_checks(
         warnings, notes, value_error = check_loaded(cfg, project_dir)
 
     # config の requires に書いた機能をプロジェクトの Python で確かめ,
-    # 足りなければ次の一手を添えたエラー (起動では覚えた結果を使わない確認)
+    # 足りなければ次の一手を添えたエラー (起動ではキャッシュした結果を
+    # 使わない確認)
     requires_error, requires_warnings = check_requires(
         cfg, project, refresh_requires
     )
@@ -1087,7 +1090,7 @@ def check_requires(
     project: Project
         プロジェクト
     refresh: bool = False
-        覚えた結果を使わずに確かめる場合は True
+        キャッシュした結果を使わずに確かめる場合は True
 
     Returns
     ----------
@@ -1235,7 +1238,8 @@ def validate_text(
     default: Optional[Path] = None
         元にする default の config, None の場合はスクリプトから選択
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------
@@ -1514,7 +1518,7 @@ def create_job(
         ) from error
 
     # model.spec が実験に写した定義を指す場合は, コピーが今も記録の中身かを
-    # 確かめ直し (起動の画面を開いた後に書き換わったコピーで学習しないため)
+    # 再確認 (起動の画面を開いた後に書き換わったコピーで学習しないため)
     launched = body.config_text or ""
     if body.config_text is None and config_path is not None:
         try:
@@ -1888,8 +1892,8 @@ def plan_model_spec(
     Returns
     ----------
     plan: ModelSpecPlan
-        使うコピーの場所 (path), 中身 (text), コピーを使うお知らせ (note),
-        コピーを使わないお知らせ (fallback), 今の定義に戻す値 (original)
+        使うコピーの場所 (path), 中身 (text), コピーを使う通知 (note),
+        コピーを使わない通知 (fallback), 今の定義に戻す値 (original)
     """
     # model_spec の無い実験 (model.spec が無いか, 前の ML-Found) はそのまま
     spec = source.model_spec

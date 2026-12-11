@@ -133,7 +133,7 @@ function stubApi(base = '/api/train', jobs?: () => Promise<Response>) {
   return fetchMock
 }
 
-/** 選んだ問題の自動の登録だけを失敗させる fetch (登録のダイアログの経路を確かめるため) */
+/** 選んだ問題の自動の登録だけを失敗させる fetch (登録のダイアログの呼び出しを確かめるため) */
 function stubApiWithoutAutoRegister() {
   const inner = stubApi()
   vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
@@ -143,7 +143,7 @@ function stubApiWithoutAutoRegister() {
   )
 }
 
-/** ML-Studio に載せたときの形 (経路の頭 `/train`, API の頭 `/api/train`) で, 経路 `path` を開いて描く */
+/** ML-Studio に載せたときの形 (パスの頭 `/train`, API の頭 `/api/train`) で, パス `path` を開いて描く */
 function renderStage(path = '/train', props: Partial<StageAppProps> = {}) {
   window.history.pushState({}, '', path)
   const onProjectChange = vi.fn()
@@ -211,7 +211,7 @@ describe('StageApp', () => {
     expect(calledUrls(fetchMock).every((url) => url.startsWith('/api/train/'))).toBe(true)
   })
 
-  it('知らない経路の画面から戻る先も basename の下', async () => {
+  it('知らないパスの画面から戻る先も basename の下', async () => {
     stubApi()
     renderStage('/train/unknown')
     expect(await screen.findByRole('link', { name: 'プロジェクトの一覧へ戻る' })).toHaveAttribute(
@@ -251,7 +251,7 @@ describe('StageApp', () => {
     expect(screen.queryByText('選んだ問題')).not.toBeInTheDocument()
   })
 
-  it('読むだけの明暗は, 殻が html のクラスを替えたら読み直す', async () => {
+  it('読むだけの明暗は, ML-Studio が html のクラスを替えたら読み直す', async () => {
     function Probe() {
       const { theme, toggle } = useTheme()
       return (
@@ -349,7 +349,7 @@ describe('ルーターの見張り', () => {
   })
 })
 
-describe('殻で選んだ問題', () => {
+describe('ML-Studio で選んだ問題', () => {
   it('登録したプロジェクトを記録した問題なら, 段階の頭の画面からそのプロジェクトの画面へ移す', async () => {
     stubApi()
     const { onProjectChange } = renderStage('/train', { project: 'sales' })
@@ -362,7 +362,7 @@ describe('殻で選んだ問題', () => {
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
-  it('記録したプロジェクトを登録できなければ欄と一覧を出し, 殻が選び直したら外した絞りをまた付ける', async () => {
+  it('記録したプロジェクトを登録できなければ欄と一覧を出し, ML-Studio が選び直したら外した絞りをまた付ける', async () => {
     // 自動の登録を失敗させ, 欄に留める
     stubApiWithoutAutoRegister()
     const view = renderStage('/train', { project: 'fresh' })
@@ -409,7 +409,7 @@ describe('殻で選んだ問題', () => {
     expect(await within(main).findByRole('link', { name: 'churn' })).toBeInTheDocument()
   })
 
-  it('書き出したプロジェクトを登録すると, その識別子を 1 度だけ殻に知らせる', async () => {
+  it('書き出したプロジェクトを登録すると, その識別子を 1 度だけ ML-Studio に知らせる', async () => {
     stubApi()
     const { onProjectChange } = renderStage('/train', { project: 'draft' })
     fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
@@ -418,7 +418,7 @@ describe('殻で選んだ問題', () => {
     expect(onProjectChange).toHaveBeenCalledTimes(1)
   })
 
-  it('殻と同じ問題のプロジェクトを登録したときは知らせない', async () => {
+  it('ML-Studio と同じ問題のプロジェクトを登録したときは知らせない', async () => {
     stubApiWithoutAutoRegister()
     const { onProjectChange } = renderStage('/train', { project: 'fresh' })
     fireEvent.click((await screen.findAllByRole('button', { name: 'プロジェクトを登録' }))[0]!)
@@ -429,7 +429,7 @@ describe('殻で選んだ問題', () => {
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
-  it('殻で選んだ問題も同じプロジェクトを記録していれば, 殻の選びを移さない', async () => {
+  it('ML-Studio で選んだ問題も同じプロジェクトを記録していれば, ML-Studio の選びを移さない', async () => {
     stubApiWithoutAutoRegister()
     const { onProjectChange } = renderStage('/train', { project: 'older' })
     await screen.findByText('同じプロジェクトの古い課題')
@@ -441,7 +441,7 @@ describe('殻で選んだ問題', () => {
     expect(onProjectChange).not.toHaveBeenCalled()
   })
 
-  it('殻が選び直したらプロジェクトの画面に移し, 知らせた値が返ってきたときは移さない', async () => {
+  it('ML-Studio が選び直したらプロジェクトの画面に移し, 知らせた値が返ってきたときは移さない', async () => {
     stubApi()
     const view = renderStage('/train/jobs', { project: 'sales' })
     await screen.findByRole('heading', { name: 'ジョブ' })
@@ -461,11 +461,11 @@ describe('部品の範囲の外のキー', () => {
     expect(screen.getByRole('main').closest('[data-stage-root]')).not.toBeNull()
   })
 
-  it('範囲の外 (殻の帯) で押した Esc では説明を閉じず, 中か body で押すと閉じる', () => {
+  it('範囲の外 (ML-Studio の帯) で押した Esc では説明を閉じず, 中か body で押すと閉じる', () => {
     render(
       <>
         <header>
-          <button type="button">殻の欄</button>
+          <button type="button">ML-Studio の欄</button>
         </header>
         <div data-stage-root>
           <GuardBadge guard={{ state: 'dropped', dropped: ['a: acc (差 -0.1)'], unknown: [] }} />
@@ -474,7 +474,7 @@ describe('部品の範囲の外のキー', () => {
     )
     const badge = screen.getByRole('button', { name: 'ガードレール指標: 低下' })
     fireEvent.click(badge)
-    fireEvent.keyDown(screen.getByRole('button', { name: '殻の欄' }), { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('button', { name: 'ML-Studio の欄' }), { key: 'Escape' })
     expect(badge).toHaveAttribute('aria-expanded', 'true')
     fireEvent.keyDown(document.body, { key: 'Escape' })
     expect(badge).toHaveAttribute('aria-expanded', 'false')
@@ -531,7 +531,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:': { value: gone, time: new Date().toISOString() } }),
     )
     renderStage('/train/projects/p1/launch')
-    // 理由は場所と時刻を別の要素に分けて出すので, 知らせの全体の文字で探す
+    // 理由は場所と時刻を別の要素に分けて出すので, 通知の全体の文字で探す
     const notice = await screen.findByText(
       (_, element) =>
         element?.getAttribute('role') === 'status' &&
@@ -572,7 +572,7 @@ describe('外したときの下書き', () => {
     await waitFor(() => expect(launchDraft()?.value.text).toBe('trainer:\n  epochs: 9\n'), {
       timeout: 3000,
     })
-    // 元に戻すと, 戻さなかった下書きを書いた時刻のまま保存し直し, 知らせも出し直す
+    // 元に戻すと, 戻さなかった下書きを書いた時刻のまま保存し直し, 通知も出し直す
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
     expect(await screen.findByRole('button', { name: '下書きを捨てる' })).toBeInTheDocument()
     await waitFor(() => expect(launchDraft()?.value.text).toBe('x: 1\n'))
@@ -621,7 +621,7 @@ describe('外したときの下書き', () => {
     expect(drafts()['launch:p1:r1']).toBeUndefined()
   })
 
-  it('殻が問題を替えたときも待たずに書く', async () => {
+  it('ML-Studio が問題を替えたときも待たずに書く', async () => {
     const view = await editLaunch({ project: 'sales' })
     expect(launchDraft()).toBeUndefined()
     view.rerender({ project: 'fresh' })
@@ -999,7 +999,7 @@ describe('進みが変わったときの onProgressChange', () => {
     expect(onProgressChange).toHaveBeenCalledTimes(1)
   })
 
-  it('登録のダイアログの 2 経路 (記録したプロジェクトと探した場所) でそれぞれ 1 度だけ呼ぶ', async () => {
+  it('登録のダイアログの 2 つの呼び出し (記録したプロジェクトと探した場所) でそれぞれ 1 度だけ呼ぶ', async () => {
     const onProgressChange = vi.fn()
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
@@ -1041,7 +1041,7 @@ describe('進みが変わったときの onProgressChange', () => {
   }, 15_000)
 })
 
-describe('殻の選びに合わせた移動', () => {
+describe('ML-Studio の選びに合わせた移動', () => {
   it('履歴を増やさず置き換える', async () => {
     stubApi()
     const view = renderStage('/train/jobs', { project: 'sales' })
@@ -1058,7 +1058,13 @@ describe('狭い画面の移動のメニュー', () => {
   const openButton = () => screen.getByRole('button', { name: /移動のメニューを開く/ })
 
   it.each([
-    { label: '殻の下', path: '/train', base: '/train', apiBase: '/api/train', embedded: true },
+    {
+      label: 'ML-Studio の下',
+      path: '/train',
+      base: '/train',
+      apiBase: '/api/train',
+      embedded: true,
+    },
     { label: '単独', path: '/', base: '', apiBase: '/api', embedded: false },
   ])(
     '$label でもメニューを開いて、ジョブの一覧とプロジェクトへ移れる',
@@ -1116,7 +1122,7 @@ describe('狭い画面の移動のメニュー', () => {
     await waitFor(() => expect(screen.getByRole('main')).toHaveFocus())
   })
 
-  it('経路が替わったら閉じる (サイドバーでの移動, 戻る)', async () => {
+  it('パスが替わったら閉じる (サイドバーでの移動, 戻る)', async () => {
     stubApi()
     renderStage('/train')
     await screen.findAllByRole('link', { name: /sales/ })

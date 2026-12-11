@@ -70,7 +70,7 @@ def target_python(project: Project) -> tuple[str, bool]:
 
     登録した Python がプロジェクトの .venv の中か, ダッシュボード自身の
     Python (仮想環境が見つからなかった場合) ならプロジェクトの .venv を
-    使う. 利用者が選んだ他の環境 (上の階層の仮想環境など) はそのまま使う
+    使う. ユーザーが選んだ他の環境 (上の階層の仮想環境など) はそのまま使う
 
     Parameters
     ----------
@@ -403,7 +403,7 @@ def check_readiness(
     project: Project
         登録したプロジェクト
     refresh: bool = False
-        覚えた確認の結果を使わずに確かめ直す場合は True
+        キャッシュした確認の結果を使わずに確かめ直す場合は True
     shapes: bool = True
         列の予測で定義の形をデータセットと比べるか (入れるコマンドだけが
         必要な環境のジョブの開始では False)
@@ -671,7 +671,7 @@ class EnvironmentJobs:
         project: Project
             登録したプロジェクト
         commands: list[list[str]]
-            利用者が確かめたコマンド (今の確認の結果と同じものだけ)
+            ユーザーが確かめたコマンド (今の確認の結果と同じものだけ)
         training: Optional[Callable[[str], bool]] = None
             プロジェクトの ID から, 学習のジョブが動いているかを返す関数
         then: Optional[tuple[str, Callable[[], str]]] = None
@@ -701,7 +701,7 @@ class EnvironmentJobs:
                     raise RuntimeError("環境のジョブが動いています。")
                 self.starting.add(project.id)
         try:
-            # 利用者が確かめた後に結果が変わった場合は動かさない
+            # ユーザーが確かめた後に結果が変わった場合は動かさない
             readiness = check_readiness(project, refresh=True, shapes=False)
             if not readiness.commands and not readiness.switch_python:
                 raise ValueError("入れるものがありません。")
@@ -806,7 +806,7 @@ class EnvironmentJobs:
         ----------
         None
         """
-        # 起動できなかった理由は, 戻った利用者に画面で出す
+        # 起動できなかった理由は, 戻ったユーザーに画面で出す
         try:
             job.then_id = then()
         except Exception as error:

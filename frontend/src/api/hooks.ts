@@ -20,7 +20,7 @@ export const keys = {
   problemProjects: ['problems', 'problem'] as const,
   problemProject: (problemId: string) => ['problems', 'problem', problemId] as const,
   partsProgress: (problemId: string) => ['progress', 'parts', problemId] as const,
-  /** 部品の進みの読み (ML-Studio の知らせの後に頭の ['progress'] で読み直す) */
+  /** 部品の進みの読み (ML-Studio の通知の後に頭の ['progress'] で読み直す) */
   progress: (problemId: string) => ['progress', problemId] as const,
   project: (id: string) => ['projects', id] as const,
   runs: (projectId: string) => ['projects', projectId, 'runs'] as const,
@@ -402,7 +402,7 @@ function useRefreshOnJobChange(jobs: JobInfo[] | undefined) {
   useEffect(() => {
     if (!jobs) return
     const current = new Map(jobs.map((job) => [job.id, `${job.status}:${job.run_id ?? ''}`]))
-    // 最初の読み込みは比べる相手が無いので, 覚えるだけ
+    // 最初の読み込みは比べる相手が無いので, 記録するだけ
     const before = previous.current
     previous.current = current
     if (before === null) return
@@ -433,7 +433,7 @@ export function useNotifyJobEnd() {
       all: new Set(jobs.map((job) => job.id)),
       running: new Set(jobs.filter((job) => job.status === 'running').map((job) => job.id)),
     }
-    // 最初の読み込みは比べる相手が無いので, 覚えるだけ
+    // 最初の読み込みは比べる相手が無いので, 記録するだけ
     if (before === null) return
     // 実行中だったジョブが終わった, か, 読み直しの間に起動から終わりまで進んだ (前に見えず,
     // 今は終わっている) ジョブがあれば, 何件でも 1 度だけ知らせる
@@ -521,7 +521,7 @@ export function useSaveNote(projectId: string) {
   })
 }
 
-/** プロジェクトの Python で確かめた追加の依存 (バックエンドも少しの間覚えておく) */
+/** プロジェクトの Python で確かめた追加の依存 (バックエンドも少しの間キャッシュする) */
 export function useRequirements(projectId: string) {
   const api = useApi()
   return useQuery({
@@ -532,7 +532,7 @@ export function useRequirements(projectId: string) {
   })
 }
 
-/** 覚えた結果を使わずに確かめ直し, 結果を一覧と起動の画面の両方に反映する */
+/** キャッシュした結果を使わずに確かめ直し, 結果を一覧と起動の画面の両方に反映する */
 export function useRecheckRequirements(projectId: string) {
   const api = useApi()
   const client = useQueryClient()
@@ -619,7 +619,7 @@ export function useEnvironmentJob(projectId: string) {
   const status = query.data?.status
   const previous = useRef(status)
   useEffect(() => {
-    // 終わったときは, サーバーが覚えた結果を捨てているので読み直すだけでよい.
+    // 終わったときは, サーバーがキャッシュした結果を捨てているので読み直すだけでよい.
     // 終わりは終わった状態 (succeeded, failed, interrupted) が届いたときだけ
     // (読み込みの失敗や記録が無いだけで状態が消えたときは知らせない)
     if (previous.current === 'running' && status !== undefined && status !== 'running') {
@@ -663,7 +663,7 @@ export function useStartEnvironmentJob(projectId: string) {
   })
 }
 
-/** 覚えた結果を使わずに学習の準備を確かめ直す */
+/** キャッシュした結果を使わずに学習の準備を確かめ直す */
 export function useRecheckReadiness(projectId: string) {
   const api = useApi()
   const client = useQueryClient()

@@ -17,7 +17,7 @@ RUN = "outputs/ranking/2026-11-24/10-00-00"
 BASELINE = "人気順 (学習用の反応の多い順)"
 METRICS = ("recall_at_k", "ndcg")
 
-# 分割ごとの利用者の数, モデルの値と人気順の値 (検証用の NDCG だけ人気順
+# 分割ごとのユーザーの数, モデルの値と人気順の値 (検証用の NDCG だけ人気順
 # より悪い)
 SPLITS = {
     "valid": (31, {"recall_at_k": (0.5161, 0.3548), "ndcg": (0.17, 0.18)}),
@@ -32,7 +32,7 @@ def ranking_row(users: int, values: dict) -> dict:
     Parameters
     ----------
     users: int
-        数えた利用者の数
+        数えたユーザーの数
     values: dict
         指標の名前から (モデルの値, 人気順の値)
 

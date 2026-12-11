@@ -160,7 +160,7 @@ describe('MonitorSection (監視する指標)', () => {
     expect(parse(state.text)).toEqual({ trainer: { monitor: 'valid/acc', mode: 'max' } })
     expect(screen.getByLabelText('監視する指標')).toHaveValue('valid/acc')
 
-    // 利用者が変えられる
+    // ユーザーが変えられる
     const input = screen.getByLabelText('監視する指標')
     fireEvent.change(input, { target: { value: 'valid/f1' } })
     fireEvent.keyDown(input, { key: 'Enter' })

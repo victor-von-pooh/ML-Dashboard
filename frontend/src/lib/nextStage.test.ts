@@ -6,7 +6,7 @@ import { jobPhaseOf, nextStage } from './nextStage'
 const files = (...paths: string[]) => paths.map((path) => ({ path }))
 
 describe('nextStage', () => {
-  it('モデルの定義がある完了した実験には, 一式が無くても出す', () => {
+  it('モデルの定義がある完了した実験には, 推論パッケージが無くても出す', () => {
     expect(
       nextStage({ status: 'completed', model: { name: 'net' }, files: files(), job: 'none' }),
     ).toEqual({
@@ -16,7 +16,7 @@ describe('nextStage', () => {
       halted: false,
     })
   })
-  it('モデルの定義が無く一式がある, run.json の無い実験 (状態が不明) にも出す', () => {
+  it('モデルの定義が無く推論パッケージがある, run.json の無い実験 (状態が不明) にも出す', () => {
     const run = {
       status: 'unknown' as const,
       model: null,
@@ -30,7 +30,7 @@ describe('nextStage', () => {
       halted: false,
     })
   })
-  it('inference/ の下に別のファイルだけがある実験は, 一式とみなさず案内も完了の判定も外す', () => {
+  it('inference/ の下に別のファイルだけがある実験は, 推論パッケージとみなさず案内も完了の判定も外す', () => {
     const partial = files('inference/model.pt', 'inference/data/recipe.yaml')
     expect(nextStage({ status: 'unknown', model: null, files: partial, job: 'none' })).toEqual({
       show: false,
@@ -41,7 +41,7 @@ describe('nextStage', () => {
     expect(nextStage({ status: 'completed', model: null, files: partial, job: 'none' }).show).toBe(
       false,
     )
-    // モデルの定義を持つ実験は「学習の結果から作る」の案内 (一式なし)
+    // モデルの定義を持つ実験は「学習の結果から作る」の案内 (推論パッケージなし)
     expect(
       nextStage({ status: 'completed', model: { name: 'net' }, files: partial, job: 'none' }),
     ).toEqual({
@@ -78,7 +78,7 @@ describe('nextStage', () => {
       finishing: false,
       halted: false,
     })
-    // ジョブが終わって一式を書き出せば「実験の一覧から登録」の案内
+    // ジョブが終わって推論パッケージを書き出せば「実験の一覧から登録」の案内
     const done = files('run.json', 'inference/inference.yaml')
     expect(nextStage({ ...run, files: done, job: 'none' })).toEqual({
       show: true,

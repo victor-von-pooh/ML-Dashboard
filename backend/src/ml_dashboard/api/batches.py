@@ -333,7 +333,7 @@ class BatchRunner:
         reason: Optional[str]
             起動しない理由, 通れば None
         """
-        # 追加の依存も覚えた結果を使わずに確かめ直す
+        # 追加の依存もキャッシュした結果を使わずに確かめ直す
         try:
             project = self.project()
             default = resolve_default(project, self.batch.default_config)
@@ -611,7 +611,7 @@ def create_batch(
         )
     candidates = build_candidates(project, body, default)
 
-    # 確かめ直しと作るのを同じロックの中で行い, 2 つのまとまりを同時に
+    # 再確認と作るのを同じロックの中で行い, 2 つのまとまりを同時に
     # 作らない. 作ってから進め方のスレッドを開始
     manager = get_batches(request)
     with manager.create_lock:
@@ -663,7 +663,7 @@ def stop_batch(
         まとまりの ID
     force: bool = False
         別のプロセスが持ち主のまとまりも取りやめるか (持ち主が応答しない
-        と利用者が確かめた場合)
+        とユーザーが確かめた場合)
 
     Returns
     ----------

@@ -207,7 +207,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     await vi.waitFor(() => expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull())
   })
 
-  it('殻で選んだ問題が別のプロジェクトを記録していれば, 進みを読まずボタンを出さない', async () => {
+  it('ML-Studio で選んだ問題が別のプロジェクトを記録していれば, 進みを読まずボタンを出さない', async () => {
     const fetchMock = stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
     renderAt('/projects/p1', { onStageChange: vi.fn() })
     expect(await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)).toBeInTheDocument()

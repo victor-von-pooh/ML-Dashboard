@@ -42,7 +42,7 @@ COLUMN_TASKS: Mapping[str, str] = MappingProxyType({
     "forecasting": "",
 })
 
-# 覚える結果の上限 (超えたら全て捨てる)
+# キャッシュする結果の上限 (超えたら全て捨てる)
 CACHE_LIMIT = 64
 
 # 入れる先の Python で, データセットの入力と定義の形を集めるスクリプト
@@ -166,17 +166,17 @@ class ShapeCache:
         self.lock = threading.Lock()
         # 同じ鍵の確認を 1 つずつにするロック
         self.key_locks: dict[tuple[Any, ...], threading.Lock] = {}
-        # Python ごとの, 覚えた結果を捨てた時刻 (それより前に始めた確認
-        # の結果は覚えない)
+        # Python ごとの, キャッシュした結果を捨てた時刻 (それより前に始めた確認
+        # の結果はキャッシュしない)
         self.forgotten: dict[str, float] = {}
 
     def get(
         self, key: tuple[Any, ...], since: Optional[float] = None
     ) -> Optional[ModelShapeCheck]:
         """
-        覚えた結果を取り出す関数
+        キャッシュした結果を取り出す関数
 
-        確認できなかった結果と, 一部を確認していない結果 (知らせがある
+        確認できなかった結果と, 一部を確認していない結果 (通知がある
         もの) は CACHE_SECONDS の間だけ使う (環境を直した後に確かめ直す
         ため)
 
@@ -191,7 +191,7 @@ class ShapeCache:
         Returns
         ----------
         check: Optional[ModelShapeCheck]
-            覚えた結果, 無いか古い場合は None
+            キャッシュした結果, 無いか古い場合は None
         """
         with self.lock:
             found = self.entries.get(key)
@@ -233,7 +233,7 @@ class ShapeCache:
         self, key: tuple[Any, ...], check: ModelShapeCheck, started: float
     ) -> None:
         """
-        確かめた結果を覚える関数
+        確かめた結果をキャッシュする関数
 
         Parameters
         ----------
@@ -243,7 +243,7 @@ class ShapeCache:
             確かめた結果
         started: float
             確認を始めた時刻 (time.monotonic). 捨てた時刻より前なら
-            覚えない (環境に入れている途中の結果を残さないため)
+            キャッシュしない (環境に入れている途中の結果を残さないため)
 
         Returns
         ----------
@@ -281,7 +281,7 @@ class ShapeCache:
 
     def clear(self) -> None:
         """
-        覚えた結果を全て捨てる関数 (テスト用)
+        キャッシュした結果を全て捨てる関数 (テスト用)
 
         Parameters
         ----------
@@ -343,7 +343,7 @@ def shape_text(dims: list[Any]) -> str:
     text: str
         決まらない次元を, 先頭なら「バッチ」, 他は「不定」と書いた形
     """
-    # ML-CreateArchitecture の知らせと同じ書き方
+    # ML-CreateArchitecture の通知と同じ書き方
     words = [
         str(dim) if dim is not None else "バッチ" if at == 0 else "不定"
         for at, dim in enumerate(dims)
@@ -373,7 +373,7 @@ def input_findings(
     found: list[str]
         合わない所の直し方の文
     notes: list[str]
-        形を書いていないので比べなかった入力の知らせ
+        形を書いていないので比べなかった入力の通知
     """
     # 形を省いた入力は ML-ModelControl で書けるので, 比べずに知らせるだけ
     found = []
@@ -440,7 +440,7 @@ def output_findings(
     found: list[str]
         合わない所の直し方の文
     note: Optional[str]
-        形を推定できず確認しなかった知らせ
+        形を推定できず確認しなかった通知
     """
     # 正解がファイルの組と, 数の決まらないデータセットは確認しない
     task = dataset.get("task")
@@ -608,7 +608,7 @@ def check_model_shape(
 ) -> Optional[ModelShapeCheck]:
     """
     列の予測のプロジェクトで, 定義の形がデータセットと合うかを確かめる
-    関数 (結果を覚えておく)
+    関数 (結果をキャッシュする)
 
     Parameters
     ----------
@@ -621,7 +621,7 @@ def check_model_shape(
     dataset: Path
         データセットのディレクトリ (あるもの)
     refresh: bool = False
-        覚えた結果を使わずに確かめ直す場合は True
+        キャッシュした結果を使わずに確かめ直す場合は True
 
     Returns
     ----------
@@ -657,7 +657,7 @@ def check_model_shape(
     )
 
     # 同じ鍵の確認は 1 つずつ. 待つ間に他の要求が確かめた結果は,
-    # 確かめ直しでもそのまま使用
+    # 再確認でもそのまま使用
     started = time.monotonic()
     with SHAPE_CACHE.key_lock(key):
         cached = SHAPE_CACHE.get(key, since=started if refresh else None)

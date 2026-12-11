@@ -108,7 +108,7 @@ JobStatus = Literal["running", "finished"]
 
 @dataclass(frozen=True, eq=False)
 class Interrupt:
-    # 自分で起動したジョブに送った SIGINT の覚え (送り直すかの確認に使う)
+    # 自分で起動したジョブに送った SIGINT の記録 (送り直すかの確認に使う)
     # 送った後の強制の中断の回数 (その後に強めていれば送り直さない)
     force_count: int
     # ジョブのプロジェクト (実験の状態を読む), 分からない場合は None
@@ -359,7 +359,7 @@ class JobManager:
         # (stalls と同じくメモリだけに保持)
         self.beats: dict[str, tuple[int, float, float]] = {}
 
-        # 自分で起動したジョブごとの, 最後に送った SIGINT の覚え (送り直すか
+        # 自分で起動したジョブごとの, 最後に送った SIGINT の記録 (送り直すか
         # を確かめる時までの間だけ. 自分で起動したプロセスにだけ送り直すので
         # メモリだけに保持)
         self.interrupts: dict[str, Interrupt] = {}
@@ -1104,7 +1104,7 @@ class JobManager:
 
     def watch_interrupt(self, job: Job, project: Optional[Project]) -> None:
         """
-        自分で起動したジョブに起動の直後に送った SIGINT を覚え,
+        自分で起動したジョブに起動の直後に送った SIGINT を記録し,
         STOP_RESEND_SEC 後に送り直すかを確かめる時を予約する関数
 
         プロセスの起動から STOP_RESEND_WINDOW_SEC より後に送った SIGINT は
@@ -1149,7 +1149,7 @@ class JobManager:
         job_id: str
             ジョブの ID
         interrupt: Interrupt
-            watch_interrupt で覚えた SIGINT (後に送ったものに置き換わって
+            watch_interrupt で記録した SIGINT (後に送ったものに置き換わって
             いれば, 置き換えたものの確認に任せる)
 
         Returns
@@ -1203,7 +1203,7 @@ class JobManager:
         job: Job
             ジョブ
         interrupt: Interrupt
-            送った SIGINT の覚え
+            送った SIGINT の記録
 
         Returns
         ----------

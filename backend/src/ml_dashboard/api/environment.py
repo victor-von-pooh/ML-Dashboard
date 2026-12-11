@@ -26,7 +26,7 @@ CONFLICT: dict[int | str, dict[str, str]] = {
 
 
 class EnvironmentRequest(BaseModel):
-    # 利用者が画面で確かめたコマンド (学習の準備の commands と同じもの)
+    # ユーザーが画面で確かめたコマンド (学習の準備の commands と同じもの)
     commands: list[list[str]]
     # 終わった後に起動する学習か候補のまとまり (どちらか片方か, どちらも
     # 無し). 「学習を開始」から環境を作るときに, 画面を離れても始めるため
@@ -87,7 +87,7 @@ def read_readiness(
     project_id: str
         プロジェクトの ID
     refresh: bool = False
-        覚えた確認の結果を使わずに確かめ直す場合は True
+        キャッシュした確認の結果を使わずに確かめ直す場合は True
 
     Returns
     ----------
@@ -136,7 +136,7 @@ def start_environment_job(
     """
     プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数
 
-    画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ
+    画面でユーザーが確かめたコマンドが, 今の確認の結果と同じ場合だけ
     動かす (確かめた内容と違うものを入れないため)
 
     Parameters
@@ -146,7 +146,7 @@ def start_environment_job(
     project_id: str
         プロジェクトの ID
     body: EnvironmentRequest
-        利用者が確かめたコマンド
+        ユーザーが確かめたコマンド
 
     Returns
     ----------

@@ -121,7 +121,7 @@ export function CandidatePicker({
 const ENVIRONMENT_MARK = 'environment'
 
 /**
- * このプロジェクトで進めている途中の候補のまとまりの知らせ. 普通の起動はできるが,
+ * このプロジェクトで進めている途中の候補のまとまりの通知. 普通の起動はできるが,
  * まとまりの次の候補は学習中のジョブを待つことと, 待っているジョブを出す
  */
 export function ActiveBatchNotice({ id, batch }: { id: string; batch: BatchInfo }) {

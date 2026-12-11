@@ -210,7 +210,7 @@ export function JobCard({
   const stop = useStopJob()
   const running = job.status === 'running'
   const status = jobStatus(job)
-  // 学習を終え, スクリプトが評価や推論の一式を書き出している間
+  // 学習を終え, スクリプトが評価や推論パッケージを書き出している間
   const finishing = status === 'finishing'
   // 起動し直した後の終了処理中のプロセスには, 同じプロセスと確かめられた場合
   // (attached) だけ割り込む. run.json が完了の後は, run.json だけでは同じ pid を

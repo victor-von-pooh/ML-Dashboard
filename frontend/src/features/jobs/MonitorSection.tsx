@@ -79,7 +79,7 @@ export function MonitorSection({
   projectPath: string
   /** 問題の設定の値を初めに入れるか (実験の設定でもう一度起動する場合は入れない) */
   autoFill: boolean
-  /** 利用者が指標を空にしたとき (config を選び直しても入れ直さないため) */
+  /** ユーザーが指標を空にしたとき (config を選び直しても入れ直さないため) */
   onCleared: () => void
   disabled: boolean
   onEdit: (change: (current: string) => string) => void
@@ -111,7 +111,7 @@ export function MonitorSection({
   }
 
   // このプロジェクトを記録した問題の設定の値を, 開いたときに 1 回だけ入れる
-  // (利用者が元に戻した後や書き換えた後には入れ直さない)
+  // (ユーザーが元に戻した後や書き換えた後には入れ直さない)
   const filled = useRef(false)
   // 同じプロジェクトを記録した問題の設定が複数あれば, ML-Studio で選んだものを先にする
   const { project: chosenProblem } = useStage()
@@ -127,7 +127,7 @@ export function MonitorSection({
     filled.current = true
     setSourcePath(recorded.problem_path)
     if (recorded.monitor) onAutoFilled?.({ monitor: recorded.monitor, problem: recorded.problem })
-    // 書いてある向きは利用者か default が決めたものなので, 書き換えない
+    // 書いてある向きはユーザーか default が決めたものなので, 書き換えない
     onEdit((text) =>
       writeMonitor(text, recorded.monitor ?? null, modeWritten ? null : (recorded.mode ?? null)),
     )
@@ -165,7 +165,7 @@ export function MonitorSection({
   )
   const unknown = monitor !== null && !invalid && known.size > 0 && !known.has(monitor)
 
-  // 値の出どころ: 入れた値のままか, 利用者が変えたか
+  // 値の出どころ: 入れた値のままか, ユーザーが変えたか
   const matches = source !== null && source.monitor === monitor && source.mode === mode
   const note =
     source === null || monitor === null

@@ -46,7 +46,7 @@ stop() {
 }
 trap stop EXIT
 
-# 起動を待つ. 途中で止まるか, 待ちきれなければログを出して止める
+# 起動を待つ. 途中で止まるか, タイムアウトしたらログを出して止める
 ready=0
 for _ in $(seq 60); do
   if ! kill -0 "$SERVER" 2> /dev/null; then

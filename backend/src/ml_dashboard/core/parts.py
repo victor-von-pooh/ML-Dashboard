@@ -36,7 +36,7 @@ class PartMiddleware:
 
     def __init__(self, app: ASGIApp) -> None:
         """
-        包むアプリを覚える関数
+        包むアプリを記録する関数
 
         Parameters
         ----------
