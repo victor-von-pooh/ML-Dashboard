@@ -271,9 +271,9 @@ def to_report(
         report = RequirementReport(
             python=python, checked_at=checked_at, ml_found=False,
             error=(
-                "プロジェクトの Python で ML-Found の describe_requirements "
-                "を読み込めません (ML-Found が無いか、describe_requirements "
-                f"が無いバージョン): {payload['error']}"
+                "プロジェクトの Python で、学習に必要な機能を調べられません "
+                "(ML-Found が入っていないか、古いバージョンです): "
+                f"{payload['error']}"
             )
         )
         return report
