@@ -35,6 +35,9 @@ MAX_LIST_VALUES = 100
 # 比べる相手との表の形の列の名前の終わり (ML-Found の docs/FORMAT.md)
 DIFF_SUFFIX = "_diff"
 
+# 判定の表の名前 (trivial_<分割>. 分割の名前に _ は入らない)
+TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
+
 # 指標の名前を語に分ける区切り
 METRIC_SEPARATORS = re.compile(r"[_\-.@/\s]+")
 
@@ -249,6 +252,50 @@ def evaluation_values(
     return values
 
 
+def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
+    """
+    判定の表 (trivial_<分割>) から, モデルの正解率を求める関数
+
+    判定の表はモデルが当てた数 (correct) と比べた行の数 (rows) を持つが,
+    正解率の列を持たない. 比べる画面で実験の正解率を並べられるように,
+    当てた数を行の数で割った値を足す. 行の数は学習に使っていない分割
+    (テスト用か全ての行) の数で, 指標の推移 (history.csv) のバッチの平均
+    の正解率は使わない (行の数が無く, 学習用の行の値も混ざるため)
+
+    Parameters
+    ----------
+    evaluation: Evaluation
+        テスト用か全ての行の評価
+
+    Returns
+    ----------
+    value: Optional[EvaluationValue]
+        正解率 (列の名前は accuracy). 判定の表でないか, どの行も同じ
+        当てた数と行の数を持たなければ None (行ごとに相手が違っても,
+        モデルの数は同じ)
+    """
+    if not TRIVIAL_NAME.fullmatch(evaluation.name) or not evaluation.rows:
+        return None
+    if evaluation.kind != "table" or "correct" not in evaluation.columns:
+        return None
+    pairs = {
+        (number_or_none(row.get("correct")), number_or_none(row.get("rows")))
+        for row in evaluation.rows
+    }
+    if len(pairs) != 1:
+        return None
+    correct, rows = next(iter(pairs))
+    if correct is None or rows is None or rows <= 0 or correct > rows:
+        return None
+    value = EvaluationValue(
+        evaluation=evaluation.name, column="accuracy", value=correct / rows,
+        guard=evaluation.guard, better="higher",
+        baseline=evaluation.baseline,
+    )
+
+    return value
+
+
 def is_worse(diff: float, better: Better) -> bool:
     """
     比べる相手との差が悪い向きかを判定する関数
@@ -398,6 +445,10 @@ def build_summary(
     has_guard = False
     for evaluation, data in tests:
         values += evaluation_values(evaluation, monitor, mode)
+        # 判定の表は, 当てた数と行の数から正解率を足す
+        accuracy = trivial_accuracy(evaluation)
+        if accuracy is not None:
+            values.append(accuracy)
         if evaluation.guard:
             has_guard = True
             found, unclear = judge_guard(

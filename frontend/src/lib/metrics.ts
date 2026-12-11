@@ -543,6 +543,10 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
     {
       rows: { label: '比べた行の数', note: null },
       correct: { label: 'モデルが当てた数', note: null },
+      accuracy: {
+        label: 'モデルの正解率',
+        note: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
+      },
       trivial_correct: { label: '相手が当てた数', note: 'いつも同じ答えを返す相手が当てた数' },
       trivial_answer: { label: '相手がいつも返す答え', note: null },
       trivial_name: { label: '比べる相手', note: null },
