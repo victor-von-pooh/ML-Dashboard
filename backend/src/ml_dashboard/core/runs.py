@@ -900,7 +900,7 @@ def get_monitor(
     mode: Mode
         min か max
     """
-    # 指定が無い場合は, ML-Found と同じく検証の損失か学習の損失
+    # 指定が無い場合は, ML-Found と同じく検証の loss か学習の loss
     trainer = section(config, "trainer")
     monitor = str(trainer.get("monitor") or "")
     if not monitor:
@@ -1193,7 +1193,7 @@ class RunData:
             run.json かログの値, 無ければ指標の推移から計算した値.
             ベストモデルを選ばない設定 (select_best: false) の実験は None
         """
-        # GAN のように損失で良し悪しを決められない実験には, ベストを出さない
+        # GAN のように loss で良し悪しを決められない実験には, ベストを出さない
         trainer = section(self.config, "trainer")
         if self.status.get("select_best") is False or (
             trainer.get("select_best") is False

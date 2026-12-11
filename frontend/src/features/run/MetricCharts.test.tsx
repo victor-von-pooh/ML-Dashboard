@@ -70,7 +70,7 @@ describe('MetricCharts', () => {
     expect(fidCard.queryByText(/推測/)).not.toBeInTheDocument()
     expect(fidCard.getByText('監視する指標')).toBeInTheDocument()
 
-    // 毎エポックの train/loss はつながず, 損失は名前から推測した向き
+    // 毎エポックの train/loss はつながず, loss は名前から推測した向き
     const loss = drawn.get('loss のエポックごとの推移')!
     expect(loss.find((item) => item.name === 'train/loss')!.sparse).toBeUndefined()
     expect(within(card('loss')).getByText(/小さいほど良い/)).toHaveTextContent('(推測)')
@@ -80,7 +80,7 @@ describe('MetricCharts', () => {
   })
 
   it('表を作る課題の valid/column_distance は小さいほど良いと出し, 最良のエポックに目印を置く', () => {
-    // ML-Quest の表の生成の骨組みの形 (損失と, 検証の列ごとの分布の近さ)
+    // ML-Quest の表の生成の骨組みの形 (loss と, 検証の列ごとの分布の近さ)
     const table: History = {
       columns: ['epoch', 'train/loss', 'valid/loss', 'valid/column_distance', 'lr'],
       rows: [

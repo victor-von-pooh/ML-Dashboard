@@ -264,12 +264,12 @@ def evaluation_values(
 
 def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     """
-    判定の表 (trivial_<分割>) から, モデルの正解率を求める関数
+    判定の表 (trivial_<分割>) から, モデルの accuracy を求める関数
 
     判定の表はモデルが当てた数 (correct) と比べた行の数 (rows) を持つが,
-    正解率の列を持たない. 比べる画面で実験の正解率を並べられるように,
+    accuracy の列を持たない. 比べる画面で実験の accuracy を並べられるように,
     当てた数を行の数で割った値を足す. 行の数は, 学習に使っていない分割
-    (テスト用か全ての行) の行の数. 指標の推移 (history.csv) の正解率
+    (テスト用か全ての行) の行の数. 指標の推移 (history.csv) の accuracy
     (バッチごとの平均) は使わない. 行の数が無く, 学習用の行の値も混ざるため
 
     Parameters
@@ -280,7 +280,7 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     Returns
     ----------
     value: Optional[EvaluationValue]
-        正解率 (列の名前は accuracy). 判定の表でないか, どの行も同じ
+        accuracy. 判定の表でないか, どの行も同じ
         当てた数と行の数を持たなければ None. 当てた数が負か整数でないとき,
         行の数より多いときも None (行ごとに相手が違っても, モデルが当てた
         数は同じ)
@@ -462,8 +462,8 @@ def build_summary(
         (evaluation, data, evaluation_values(evaluation, monitor, mode))
         for evaluation, data in tests
     ]
-    # 正解率の列 (accuracy) を既に持つ分割 (ガードレール指標の表に限らない).
-    # 判定の表から同じ行で測った正解率を足すと, 同じ値の列が 2 つ並んで,
+    # accuracy の列を既に持つ分割 (ガードレール指標の表に限らない).
+    # 判定の表から同じ行で測った accuracy を足すと, 同じ値の列が 2 つ並んで,
     # どちらを見ればよいか迷うため. 分割の無い評価は数えない
     measured = {
         data.get("split")
@@ -473,8 +473,8 @@ def build_summary(
     }
     for evaluation, data, listed in listed_values:
         values += listed
-        # 判定の表は, 当てた数と行の数から正解率を足す (同じ分割の正解率が
-        # 無いときだけ)
+        # 判定の表は, 当てた数と行の数から accuracy を足す
+        # (同じ分割の accuracy が無いときだけ)
         accuracy = (
             trivial_accuracy(evaluation)
             if data.get("split") not in measured else None

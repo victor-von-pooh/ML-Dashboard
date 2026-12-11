@@ -23,9 +23,7 @@ test.beforeAll(async ({ request }) => {
   projectId = ((await created.json()) as { id: string }).id
 })
 
-test('売れた数の平均絶対誤差の学習曲線に, 監視する指標と小さいほど良いを添える', async ({
-  page,
-}) => {
+test('売れた数の MAE の学習曲線に, 監視する指標と小さいほど良いを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
   const chart = page.getByRole('img', { name: 'mae のエポックごとの推移' })
   await expect(chart).toBeVisible()
@@ -55,7 +53,7 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
   const table = page.locator('section').filter({ hasText: 'price_test' })
   await expect(table.getByText('販売数の予測の誤差と見込みの利益')).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^販売数の平均絶対誤差\s*mae \(小さいほど良い\)$/ }),
+    table.getByRole('columnheader', { name: /^販売数の MAE\s*mae \(小さいほど良い\)$/ }),
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
@@ -80,8 +78,8 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   // 向きの分かる列 (売れた数の誤差と見込みの利益の差) を, 行の数より先に並べる
   const headers = page.getByRole('columnheader', { name: /price_test/ })
   await expect(headers).toHaveCount(3)
-  await expect(headers.nth(0)).toContainText('販売数の平均絶対誤差')
-  await expect(headers.nth(1)).toContainText('販売数の二乗平均平方根誤差')
+  await expect(headers.nth(0)).toContainText('販売数の MAE')
+  await expect(headers.nth(1)).toContainText('販売数の RMSE')
   await expect(headers.nth(2)).toContainText('見込みの利益の差')
   // 見出しに良い向きを添える
   await expect(headers.nth(0)).toContainText('(小さいほど良い)')
@@ -108,9 +106,9 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   const ratio = evaluations.getByRole('columnheader', { name: /見込みの利益の比/ })
   await expect(ratio).toBeVisible()
   await expect(ratio).toContainText('(大きいほど良い)')
-  await expect(
-    evaluations.getByRole('columnheader', { name: /販売数の平均絶対誤差/ }),
-  ).toContainText('(小さいほど良い)')
+  await expect(evaluations.getByRole('columnheader', { name: /販売数の MAE/ })).toContainText(
+    '(小さいほど良い)',
+  )
   await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
   // 比較では見込みの利益の比の見出しで良い順 (大きい順) に並べる
   await ratio.getByRole('button').click()

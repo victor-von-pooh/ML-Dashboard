@@ -108,17 +108,21 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 }
 
 /**
- * グラフの見出しの指標の名前. 名前の分かる指標は日本語の名前と説明を出し, 英字の名前は title に置く
- * (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証の」などを添える
+ * グラフの見出しの指標の名前. 名前の分かる指標は画面の名前 (日本語の名前か, loss などの機械学習の
+ * 言葉) と説明を出し, 記録の名前は title に置く (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証の」などを添える
  * (比較の画面で train/loss と valid/loss を見分けるため). 知らない名前は英字の名前のまま
  */
 export function MetricTitle({ name }: { name: string }) {
   const found = metricLabel(name)
   if (!found) return <span className="font-mono">{name}</span>
+  // 英字の名前 (loss など) は段階の言葉との間に空白を置く (「検証の loss」)
+  const phase = phaseWord(name)
+  const gap = phase && /^[A-Za-z]/.test(found.label) ? ' ' : ''
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
       <span>
-        {phaseWord(name)}
+        {phase}
+        {gap}
         {found.label}
       </span>
       {found.note && (

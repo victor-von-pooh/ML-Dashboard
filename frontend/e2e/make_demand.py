@@ -1,7 +1,7 @@
 """
 画面の E2E テスト用に, 需要の予測と発注の確認用のプロジェクトの 2 つの
 実験 (学習率を変えたもの) へ, ML-Quest の需要の予測と発注の骨組みと同じ形の
-評価 (分割ごとの需要の誤差と発注の数の損の比べの表と, 水準ごとの分位点の損失の
+評価 (分割ごとの需要の誤差と発注の数の損の比べの表と, 水準ごとの pinball loss の
 表) を ML-Found の save_evaluation で書き, 商品ごとの発注の数の表
 (demand_orders.csv) を書くスクリプト
 
@@ -22,8 +22,8 @@ MAX_ORDER = 60.0
 # 骨組みの評価の説明 (ML-Quest の EVALUATION_TEXT と LEVELS_TEXT と同じ形)
 TEXT = (
     "{split}の発注を決める日の行 ({rows} 行. 商品 {products}) の, 先の 7 日"
-    "の需要の 0.5 の分位点の平均絶対誤差 (mae), 学んだ水準 {levels} の分位点"
-    "の損失の平均 (pinball_loss) と, 水準 τ = {level} の分位点から在庫の数を"
+    "の需要の 0.5 の分位点の MAE (mae), 学んだ水準 {levels} の pinball"
+    " loss の平均 (pinball_loss) と, 水準 τ = {level} の分位点から在庫の数を"
     "引き, 0 から上限 {max_order} の間の整数にした発注の数での実際の損の和 "
     "(order_cost. 品切れの損 4 × 足りない数 + 売れ残りの損 1 × 余った数. "
     "売れる数は在庫の数 + 発注の数) と, 前の期間と同じ数を発注したときの損の"
@@ -31,7 +31,7 @@ TEXT = (
     "(order_cost_ratio. 小さいほど良い. 前の期間の損が 0 なら空). capped は"
     "上限で切った行の数 ({weights})"
 )
-LEVELS_TEXT = ("{split}の発注を決める日の行の, 学んだ水準ごとの分位点の損失 "
+LEVELS_TEXT = ("{split}の発注を決める日の行の, 学んだ水準ごとの pinball loss "
                "(小さいほど良い. {weights})")
 
 # 骨組みの評価の向き
@@ -43,7 +43,7 @@ BETTER = {"mae": "lower", "pinball_loss": "lower", "order_cost": "lower",
 SPLITS = {"valid": "検証用", "test": "テスト用"}
 
 # 実験ごとの (評価した重み, エポック, 分割ごとの (行の数, 商品の数, mae,
-# 水準ごとの分位点の損失, 選んだ発注の数での損, 前の期間と同じ数の発注での
+# 水準ごとの pinball loss, 選んだ発注の数での損, 前の期間と同じ数の発注での
 # 損, 上限で切った行の数))
 RUNS = {
     "outputs/weekly_demand/2026-11-26/09-00-00": (

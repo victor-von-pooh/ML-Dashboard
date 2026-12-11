@@ -25,7 +25,7 @@ export function groupMetrics(columns: string[]): MetricGroup[] {
     groups.set(name, [...(groups.get(name) ?? []), column])
   }
 
-  // 損失を先頭に, 学習率などの学習用と検証用に分かれない値を末尾に
+  // loss を先頭に, 学習率などの学習用と検証用に分かれない値を末尾に
   const entries = [...groups.entries()].map(([name, keys]) => ({ name, keys }))
   const rank = (group: MetricGroup) => {
     if (group.name === 'loss') return 0
@@ -256,9 +256,9 @@ export function directionLabel(direction: Direction): string {
 
 // 指標の名前 (最後の / の後) の日本語の名前と, 添える説明
 const METRIC_LABELS: Record<string, MetricLabel> = {
-  loss: { label: '損失', note: '予測と正解のずれ。学習ではこの値を小さくします。' },
-  accuracy: { label: '正解率', note: '予測が正解と合った行の割合' },
-  acc: { label: '正解率', note: '予測が正解と合った行の割合' },
+  loss: { label: 'loss', note: '予測と正解のずれ。学習ではこの値を小さくします。' },
+  accuracy: { label: 'accuracy', note: '予測が正解と合った行の割合' },
+  acc: { label: 'accuracy', note: '予測が正解と合った行の割合' },
   ari: {
     label: '調整ランド指数の平均',
     note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
@@ -266,12 +266,12 @@ const METRIC_LABELS: Record<string, MetricLabel> = {
   ari_min: { label: '調整ランド指数の最小', note: '作り直したグループとの一致度の最小値' },
   silhouette: { label: 'シルエット係数', note: 'グループのまとまりの良さ。-1 から 1。' },
   precision_at_k: {
-    label: '上位 K 件の適合率',
+    label: '上位 K 件の precision',
     note: '値の高い順の上位 K 件のうち、当たり (異常の行など) の割合',
   },
   average_precision: {
     label: 'PR-AUC',
-    note: '値の高い順に並べた適合率と再現率の曲線の下の面積 (平均適合率)',
+    note: '値の高い順に並べた precision と recall の曲線の下の面積。average precision とも呼ぶ。',
   },
   qini: {
     label: 'Qini の係数',
@@ -335,18 +335,18 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
   [
     /^anomaly_[^_]+$/,
-    '上位 K 件の適合率と PR-AUC',
+    '上位 K 件の precision と PR-AUC',
     {
       rows: { label: '行の数', note: null },
       anomalies: { label: '異常の行の数', note: '正解で異常の行' },
-      k: { label: '上位の件数 K', note: '上位 K 件の適合率の K' },
+      k: { label: '上位の件数 K', note: '上位 K 件の precision の K' },
       precision_at_k: {
-        label: '上位 K 件の適合率',
+        label: '上位 K 件の precision',
         note: '異常スコアの高い K 行のうち異常の行の割合。異常の割合が小さいと低く出ます。',
       },
       average_precision: {
         label: 'PR-AUC',
-        note: '異常スコアの順に並べた適合率と再現率の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合。',
+        note: '異常スコアの順に並べた precision と recall の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合。',
       },
     },
   ],
@@ -409,11 +409,11 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: null },
       products: { label: '商品の数', note: '値段を選ぶ商品の数。商品の id の列が無ければ行の数。' },
       mae: {
-        label: '販売数の平均絶対誤差',
+        label: '販売数の MAE',
         note: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
       },
       rmse: {
-        label: '販売数の二乗平均平方根誤差',
+        label: '販売数の RMSE',
         note: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます。',
       },
       elasticity: {
@@ -454,15 +454,15 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
 const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   [
     /^demand_levels_[^_]+$/,
-    '水準ごとの分位点の損失',
+    '水準ごとの pinball loss',
     {
       level: {
         label: '水準',
         note: '学んだ分位点の水準。0.9 は需要がこの数を超えない見込みが 90 %。',
       },
       loss: {
-        label: '分位点の損失',
-        note: 'この水準の分位点の予測と予測期間の需要から求めた分位点損失 (pinball loss) の、行の平均',
+        label: 'pinball loss',
+        note: 'この水準の分位点の予測と予測期間の需要から求めた pinball loss の、行の平均',
       },
     },
   ],
@@ -473,12 +473,12 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: '発注を決める日の行 (商品と日) の数' },
       products: { label: '商品の数', note: null },
       mae: {
-        label: '需要の平均絶対誤差',
+        label: '需要の MAE',
         note: '0.5 の分位点の予測と、予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
       },
       pinball_loss: {
-        label: '分位点の損失の平均',
-        note: '学んだ全ての水準の分位点の損失 (pinball loss) の平均。水準ごとの値は demand_levels の表。',
+        label: 'pinball loss の平均',
+        note: '学んだ全ての水準の pinball loss の平均。水準ごとの値は demand_levels の表。',
       },
       order_cost: {
         label: '選んだ発注の数での損',
@@ -544,9 +544,9 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '比べた行の数', note: null },
       correct: { label: 'モデルが当てた数', note: null },
       accuracy: {
-        // 他の評価の正解率と同じ名前にする (一部の実験にだけ正解率を持つ別の評価があると
+        // 他の評価の accuracy と同じ名前にする (一部の実験にだけ accuracy を持つ別の評価があると
         // 2 列並ぶので, 見出しでは評価の種類を添えて見分ける)
-        label: '正解率',
+        label: 'accuracy',
         note: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
       },
       trivial_correct: {
@@ -555,7 +555,7 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       },
       trivial_answer: { label: '相手がいつも返す答え', note: null },
       trivial_name: { label: '比べる相手', note: null },
-      trivial_rate: { label: '相手の正解率', note: '問題の設定に書いた、今のやり方の正解率' },
+      trivial_rate: { label: '相手の accuracy', note: '問題の設定に書いた、今のやり方の accuracy' },
       better_rows: { label: 'モデルのずれが小さい行の数', note: null },
       worse_rows: { label: 'モデルのずれが大きい行の数', note: null },
       error: { label: 'モデルのずれ', note: null },
