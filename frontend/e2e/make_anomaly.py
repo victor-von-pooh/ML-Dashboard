@@ -2,7 +2,7 @@
 画面の E2E テスト用に, 異常の検知の確認用のプロジェクトの 3 つの実験
 (自己符号化器と, 学習するパラメータの無い距離に基づく度合いの 2 つの形.
 ML-Found の fit で残した形と, run.json と history.csv の無い形) へ, ML-Quest の異常の検知の
-骨組みと同じ形の評価 (異常の行のある分割の上位 K 件の適合率と PR-AUC,
+骨組みと同じ形の評価 (異常の行のある分割の上位 K 件の precision と PR-AUC,
 異常の正解の無い分割の度合いの分布と上位の行の要約) を ML-Found の
 save_evaluation で書くスクリプト
 
@@ -26,7 +26,7 @@ SPLITS = {"valid": "検証用", "test": "テスト用"}
 UNLABELED = ("unlabeled", "正解なし")
 
 # 実験ごとの (度合いの決め方, 評価した重み, エポック, 分割ごとの (行の数,
-# 異常の行の数, 上位 K 件の適合率, PR-AUC), 正解の欠けた行の度合いの最も
+# 異常の行の数, 上位 K 件の precision, PR-AUC), 正解の欠けた行の度合いの最も
 # 大きい値). run.json の無い形の距離に基づく度合いは, エポックが無い
 RUNS = {
     "outputs/anomaly_autoencoder/2026-11-25/10-00-00": (
@@ -122,10 +122,10 @@ def main(project: Path) -> None:
                 description=(
                     f"{SPLITS[split]}の行 ({rows} 行, 異常 {anomalies} 行) "
                     f"の異常スコア ({score}) の, 上位 K 件 (K = {K}. 人が 1 回に"
-                    f"確かめる件数の上限は {CAPACITY}) の適合率 "
+                    f"確かめる件数の上限は {CAPACITY}) の precision "
                     f"precision_at_k と PR-AUC average_precision "
                     f"({weights}). 大きいほど良い. 異常の割合が小さいと上位 "
-                    "K 件の適合率は低く出る"
+                    "K 件の precision は低く出る"
                 ),
                 epoch=epoch, better=BETTER
             )

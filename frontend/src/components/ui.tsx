@@ -115,10 +115,14 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 export function MetricTitle({ name }: { name: string }) {
   const found = metricLabel(name)
   if (!found) return <span className="font-mono">{name}</span>
+  // 英字の名前 (loss など) は段階の言葉との間に空白を置く (「検証の loss」)
+  const phase = phaseWord(name)
+  const gap = phase && /^[A-Za-z]/.test(found.label) ? ' ' : ''
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
       <span>
-        {phaseWord(name)}
+        {phase}
+        {gap}
         {found.label}
       </span>
       {found.note && (

@@ -29,7 +29,7 @@ import {
 } from './metrics'
 
 describe('groupMetrics', () => {
-  it('学習用と検証用を同じ指標にまとめ, 損失を先頭, 学習率を末尾にする', () => {
+  it('学習用と検証用を同じ指標にまとめ, loss を先頭, 学習率を末尾にする', () => {
     const groups = groupMetrics([
       'epoch',
       'train/acc',
@@ -287,7 +287,7 @@ describe('指標の良い向き', () => {
   it('表を作る課題の列ごとの分布の近さ (column_distance) は小さいほど良い', () => {
     expect(guessDirection('valid/column_distance')).toBe('min')
     expect(guessDirection('distance')).toBe('min')
-    // 監視する指標なら ML-Found の向き, 監視が損失の実験でも名前から小さいほど良い
+    // 監視する指標なら ML-Found の向き, 監視が loss の実験でも名前から小さいほど良い
     expect(
       columnDirection('valid/column_distance', [{ monitor: 'valid/column_distance', mode: 'min' }]),
     ).toEqual({ direction: 'min', guessed: false })
@@ -302,7 +302,7 @@ describe('指標の良い向き', () => {
     expect(guessDirection('valid/recall_at_k')).toBe('max')
     expect(guessDirection('valid/ndcg')).toBe('max')
     expect(guessDirection('valid/mrr')).toBe('max')
-    // 監視が損失の実験でも名前から大きいほど良い (推測)
+    // 監視が loss の実験でも名前から大きいほど良い (推測)
     for (const key of ['valid/recall_at_k', 'valid/ndcg']) {
       expect(columnDirection(key, [{ monitor: 'valid/loss', mode: 'min' }])).toEqual({
         direction: 'max',
@@ -347,15 +347,15 @@ describe('指標の良い向き', () => {
     })
     expect(metricNote('k', 'ranking_test')).toBeNull()
     expect(metricNote('rows')).toBeNull()
-    expect(metricNote('valid/loss')).toBe('損失 (予測と正解のずれ。学習ではこの値を小さくします)')
-    expect(metricNote('valid/accuracy')).toBe('正解率 (予測が正解と合った行の割合)')
+    expect(metricNote('valid/loss')).toBe('loss (予測と正解のずれ。学習ではこの値を小さくします)')
+    expect(metricNote('valid/accuracy')).toBe('accuracy (予測が正解と合った行の割合)')
     expect(metricNote('valid/f1')).toBeNull()
     expect(metricNote('constructor')).toBeNull()
     expect(metricNote('k', 'constructor')).toBeNull()
   })
 
-  it('判定の表 (trivial_<分割>) の正解率は, ガードレール指標の表と同じく正解率と呼ぶ', () => {
-    expect(metricLabel('accuracy', 'trivial_test')?.label).toBe('正解率')
+  it('判定の表 (trivial_<分割>) の accuracy は, ガードレール指標の表と同じく accuracy と呼ぶ', () => {
+    expect(metricLabel('accuracy', 'trivial_test')?.label).toBe('accuracy')
     expect(metricLabel('correct', 'trivial_test')?.label).toBe('モデルが当てた数')
   })
 
@@ -376,8 +376,8 @@ describe('指標の良い向き', () => {
     expect(metricLabel('k', 'anomaly_test_extra')).toBeNull()
     expect(metricLabel('k', 'my_anomaly_test')).toBeNull()
     // 学習曲線の指標は評価の名前なしでも引く
-    expect(metricLabel('valid/precision_at_k')?.label).toBe('上位 K 件の適合率')
-    expect(evaluationTitle('anomaly_test')).toBe('上位 K 件の適合率と PR-AUC')
+    expect(metricLabel('valid/precision_at_k')?.label).toBe('上位 K 件の precision')
+    expect(evaluationTitle('anomaly_test')).toBe('上位 K 件の precision と PR-AUC')
     expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('異常スコアの分布')
     expect(evaluationTitle('anomaly_top_valid')).toBe('上位の行の要約')
     expect(evaluationTitle('group_stability')).toBeNull()
@@ -419,7 +419,7 @@ describe('指標の良い向き', () => {
   })
 
   it('価格の最適化の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の平均絶対誤差')
+    expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の MAE')
     expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の二乗平均平方根誤差')
     expect(metricNote('elasticity', 'price_test')).toMatch(
       /1 % 上げたとき.*良し悪しの向きはありません/,
@@ -445,18 +445,18 @@ describe('指標の良い向き', () => {
   })
 
   it('需要の予測と発注の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
-    expect(metricLabel('mae', 'demand_test')?.label).toBe('需要の平均絶対誤差')
-    expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('分位点の損失の平均')
+    expect(metricLabel('mae', 'demand_test')?.label).toBe('需要の MAE')
+    expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('pinball loss の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')
     expect(metricLabel('order_cost_saving', 'demand_test')?.label).toBe('発注の数の損の差')
     expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変化なし/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
-    expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('分位点の損失')
+    expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('pinball loss')
     // demand_levels_test は demand_<分割> の列の名前を引かない
     expect(metricLabel('mae', 'demand_levels_test')).toBeNull()
     expect(metricLabel('mae', 'demand_items_test')).toBeNull()
     expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の数の損')
-    expect(evaluationTitle('demand_levels_valid')).toBe('水準ごとの分位点の損失')
+    expect(evaluationTitle('demand_levels_valid')).toBe('水準ごとの pinball loss')
     expect(isDemandEvaluation('demand_levels_test')).toBe(true)
     expect(isDemandEvaluation('price_test')).toBe(false)
     expect(isPriceEvaluation('demand_test')).toBe(false)

@@ -22,7 +22,7 @@ test.beforeAll(async ({ request }) => {
   projectId = ((await created.json()) as { id: string }).id
 })
 
-test('監視が損失でも, Recall@K と NDCG の学習曲線は大きいほど良い (推測)', async ({ page }) => {
+test('監視が loss でも, Recall@K と NDCG の学習曲線は大きいほど良い (推測)', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
   for (const name of ['recall_at_k', 'ndcg']) {
     const chart = page.getByRole('img', { name: `${name} のエポックごとの推移` })

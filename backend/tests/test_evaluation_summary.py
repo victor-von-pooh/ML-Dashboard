@@ -131,7 +131,7 @@ def test_list_values_and_guard(
         "rows": 50, "split_rows": 60, "mae": 0.4, "mae_baseline": 0.5,
         "mae_diff": -0.1
     }])
-    # グループごとの守る指標. 1 つのグループで正解率が落ちた
+    # グループごとの守る指標. 1 つのグループで accuracy が落ちた
     write_evaluation(run_dir, "by_group", [
         {"group": "a", "accuracy": 0.9, "accuracy_diff": 0.02},
         {"group": "b", "accuracy": 0.7, "accuracy_diff": -0.05},
@@ -217,8 +217,8 @@ def test_guard_kept_and_unknown(
 
 def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
     """
-    判定の表 (trivial_test) から, 当てた数と行の数で正解率を足すことを
-    確認する関数 (比べる画面で実験の正解率を並べるため)
+    判定の表 (trivial_test) から, 当てた数と行の数で accuracy を足すことを
+    確認する関数 (比べる画面で実験の accuracy を並べるため)
 
     Parameters
     ----------
@@ -246,7 +246,7 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
     ]
     assert values == [("trivial_test", "accuracy", 210 / 225, "higher")]
 
-    # 1 行の表は数の列に正解率を足す. 検証用の判定の表は列にしない
+    # 1 行の表は数の列に accuracy を足す. 検証用の判定の表は列にしない
     write_evaluation(run_dir, "trivial_test", [
         {"rows": 225, "correct": 210, "trivial_correct": 171,
          "trivial_answer": "関係しない"},
@@ -277,8 +277,8 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         item.column for item in found_summary.values
     ]
 
-    # 同じ分割の守る指標の表が正解率を持てば, 判定の表から足さない (同じ行で
-    # 測った同じ値の列が 2 つ並ぶと, どちらを見ればよいか迷うため)
+    # 同じ分割の守る指標の表が accuracy を持てば, 判定の表から足さない
+    # (同じ行で測った同じ値の列が 2 つ並ぶと, どちらを見ればよいか迷うため)
     write_evaluation(run_dir, "baseline_test", [
         {"accuracy": 210 / 225, "accuracy_baseline": 0.9,
          "accuracy_diff": 210 / 225 - 0.9},
@@ -437,7 +437,7 @@ def test_group_values(client: TestClient, project_dir: Path) -> None:
 
 def test_anomaly_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の異常の検知の骨組みの形の, テスト用の上位 K 件の適合率と
+    ML-Quest の異常の検知の骨組みの形の, テスト用の上位 K 件の precision と
     PR-AUC を一覧が返し, better が無くても名前から大きいほど良いとし, 行の数,
     異常の行の数, K には向きを付けないことと, 度合いの分布 (曲線), 上位の行の
     要約 (行が 2 つ以上の表), 検証用の評価を列にしないことを確かめる関数.
@@ -638,7 +638,7 @@ def test_demand_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest の需要の予測と発注の骨組みの形の, テスト用の需要の誤差と
     発注の数の損の比べ (1 行の表) を一覧が返し, 書いた向き (better) を使い,
-    水準ごとの分位点の損失 (水準の数の行の表) と検証用の評価を列にしない
+    水準ごとの pinball loss (水準の数の行の表) と検証用の評価を列にしない
     ことと, better が無くても損の差 (order_cost_saving) を名前から小さい
     ほど良いとしないことを確かめる関数
 

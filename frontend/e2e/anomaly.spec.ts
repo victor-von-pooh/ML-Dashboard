@@ -44,12 +44,12 @@ test('評価のタブで, K と人が確かめる件数の上限と, 度合い�
   await expect(note.getByText('人が 1 回に確認する件数の上限', { exact: true })).toBeVisible()
   await expect(note.getByText('20 件')).toBeVisible()
 
-  // 異常の行のある分割: 上位 K 件の適合率と PR-AUC (大きいほど良い)
+  // 異常の行のある分割: 上位 K 件の precision と PR-AUC (大きいほど良い)
   const test_ = page.locator('section').filter({ hasText: 'anomaly_test' })
-  await expect(test_.getByText('上位 K 件の適合率と PR-AUC')).toBeVisible()
+  await expect(test_.getByText('上位 K 件の precision と PR-AUC')).toBeVisible()
   await expect(
     test_.getByRole('columnheader', {
-      name: /^上位 K 件の適合率\s*precision_at_k \(大きいほど良い\)$/,
+      name: /^上位 K 件の precision\s*precision_at_k \(大きいほど良い\)$/,
     }),
   ).toBeVisible()
   await expect(
@@ -70,14 +70,14 @@ test('評価のタブで, K と人が確かめる件数の上限と, 度合い�
   await expect(top.getByRole('row')).toHaveCount(11)
 })
 
-test('自己符号化器と距離に基づく度合いを, 一覧と比較で上位 K 件の適合率と PR-AUC で並べる', async ({
+test('自己符号化器と距離に基づく度合いを, 一覧と比較で上位 K 件の precision と PR-AUC で並べる', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}`)
-  // 向きの分かる列 (上位 K 件の適合率と PR-AUC) を, 行の数や K より先に並べる
+  // 向きの分かる列 (上位 K 件の precision と PR-AUC) を, 行の数や K より先に並べる
   const headers = page.getByRole('columnheader', { name: /anomaly_test/ })
   await expect(headers).toHaveCount(3)
-  await expect(headers.nth(0)).toContainText('上位 K 件の適合率')
+  await expect(headers.nth(0)).toContainText('上位 K 件の precision')
   await expect(headers.nth(1)).toContainText('PR-AUC')
   await expect(page.getByRole('row', { name: DISTANCE })).toContainText('0.741')
   await expect(page.getByRole('row', { name: AUTOENCODER })).toContainText('0.664')
@@ -93,7 +93,9 @@ test('自己符号化器と距離に基づく度合いを, 一覧と比較で上
   await page.getByRole('button', { name: /^比較/ }).click()
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   const evaluations = page.getByRole('region', { name: /^テスト用の評価/ })
-  await expect(evaluations.getByRole('columnheader', { name: /上位 K 件の適合率/ })).toBeVisible()
+  await expect(
+    evaluations.getByRole('columnheader', { name: /上位 K 件の precision/ }),
+  ).toBeVisible()
   await expect(evaluations.locator('[title*="異常の割合が小さいと低く出ます"]')).toBeVisible()
   await expect(evaluations.getByRole('columnheader', { name: /上位の件数 K/ })).toBeVisible()
 })
@@ -128,7 +130,7 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   // 詳細: 学習曲線は検証の指標だけで, 学習の記録が無い旨は出さない
   await page.goto(`/projects/${projectId}/runs/${FITTED}`)
   await expect(page.getByRole('img', { name: '状態: 完了' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: /^上位 K 件の適合率/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^上位 K 件の precision/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /^PR-AUC/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'lr' })).toHaveCount(0)
   await expect(

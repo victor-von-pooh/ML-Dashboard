@@ -39,13 +39,13 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(rows).toHaveCount(2)
 
   // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
-  // (先頭 20 点の最近傍の規則) よりクラスの正解率が落ちる
+  // (先頭 20 点の最近傍の規則) よりクラスの accuracy が落ちる
   await expect(page.getByRole('columnheader', { name: 'ガードレール指標' })).toBeVisible()
   // 見出しは日本語の名前だけで, 英字の列の名前 (accuracy_diff) は出さない
   await expect(
-    page.getByRole('columnheader', { name: /^正解率 \(比べる相手との差\)/ }),
+    page.getByRole('columnheader', { name: /^accuracy \(比べる相手との差\)/ }),
   ).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: /accuracy/ })).toHaveCount(0)
+  await expect(page.getByRole('columnheader', { name: /accuracy_diff/ })).toHaveCount(0)
   await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 状態の表示を押すと, 落ちた指標の説明が開く
   const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()
@@ -186,7 +186,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   // 評価: 守る指標の表を先頭に, しきい値の曲線
   await page.getByRole('tab', { name: /評価/ }).click()
   await expect(page.getByText('ガードレール指標').first()).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: /^正解率/ }).first()).toBeVisible()
+  await expect(page.getByRole('columnheader', { name: /^accuracy/ }).first()).toBeVisible()
   await expect(page.getByRole('img', { name: /threshold の曲線/ })).toBeVisible()
 
   // 見本: 点群を上から見た図と, 学習の後の要約の文
@@ -226,13 +226,13 @@ test('2 つの実験を比べ, 設定の違いと同じエポックの画像を�
   })
   await expect(evaluations.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 評価の列の並べ替えは URL に残り, 読み直しても同じ
-  // 同じ行で測った正解率の列は 1 つだけ並び, 判定の表の当てた数は日本語の名前で出す
-  await expect(evaluations.getByRole('columnheader', { name: /正解率/ })).toHaveCount(2)
+  // 同じ行で測った accuracy の列は 1 つだけ並び, 判定の表の当てた数は日本語の名前で出す
+  await expect(evaluations.getByRole('columnheader', { name: /accuracy/ })).toHaveCount(2)
   await expect(
     evaluations.getByRole('columnheader', { name: /^比べる相手が当てた数/ }),
   ).toBeVisible()
   const header = evaluations.getByRole('columnheader', {
-    name: /^正解率 \(比べる相手との差\)/,
+    name: /^accuracy \(比べる相手との差\)/,
   })
   await header.getByRole('button').click()
   await expect(page).toHaveURL(/sort=ev%3A/)

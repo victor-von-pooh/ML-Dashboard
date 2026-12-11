@@ -164,7 +164,7 @@ class SpiralClassifier(nn.Module):
 
 def step(model: nn.Module, batch: tuple, phase: str) -> dict:
     """
-    1 バッチ分の損失と正解率を求める関数
+    1 バッチ分の loss と accuracy を求める関数
 
     Parameters
     ----------
@@ -178,9 +178,9 @@ def step(model: nn.Module, batch: tuple, phase: str) -> dict:
     Returns
     ----------
     outputs: dict
-        交差エントロピー損失と正解率
+        交差エントロピーの loss と accuracy
     """
-    # 予測して損失と正解率を計算
+    # 予測して loss と accuracy を計算
     x, y = batch
     logits = model(x)
     ce = nn.CrossEntropyLoss()
@@ -327,7 +327,7 @@ def class_accuracy(
     predicted: torch.Tensor, y: torch.Tensor, label: int
 ) -> float:
     """
-    1 つのクラスの点の正解率を求める関数
+    1 つのクラスの点の accuracy を求める関数
 
     Parameters
     ----------
@@ -384,7 +384,7 @@ def write_test_results(
         train_x[:BASELINE_POINTS], train_y[:BASELINE_POINTS], test_x
     )
 
-    # 全体の正解率 (この実験, 比べる相手, 差の 3 列)
+    # 全体の accuracy (この実験, 比べる相手, 差の 3 列)
     accuracy = float((predicted == test_y).float().mean())
     base_accuracy = float((base == test_y).float().mean())
     save_evaluation(
@@ -393,10 +393,10 @@ def write_test_results(
             "accuracy_baseline": base_accuracy,
             "accuracy_diff": accuracy - base_accuracy
         }, split="test", baseline=BASELINE_NAME,
-        description=f"テスト用の点で, {BASELINE_NAME}と比べた正解率"
+        description=f"テスト用の点で, {BASELINE_NAME}と比べた accuracy"
     )
 
-    # クラスごとの正解率 (どちらのクラスも規則より落とさない守る指標)
+    # クラスごとの accuracy (どちらのクラスも規則より落とさない守る指標)
     rows = []
     for label in (0, 1):
         acc = class_accuracy(predicted, test_y, label)
@@ -409,7 +409,7 @@ def write_test_results(
         experiment, "by_class_test", rows, split="test", guard=True,
         baseline=BASELINE_NAME,
         description=(
-            "テスト用の点のクラスごとの正解率. どちらのクラスも"
+            "テスト用の点のクラスごとの accuracy. どちらのクラスも"
             f"{BASELINE_NAME}より落とさない"
         )
     )
@@ -478,7 +478,7 @@ def write_results(
         probs = model(valid_x.to(device)).softmax(dim=1)[:, 1].cpu()
     predicted = (probs >= 0.5).long()
 
-    # クラスごとの正解率 (どちらのクラスも落とさない守る指標)
+    # クラスごとの accuracy (どちらのクラスも落とさない守る指標)
     rows = []
     for label in (0, 1):
         mask = valid_y == label
@@ -490,10 +490,10 @@ def write_results(
         })
     save_evaluation(
         experiment, "by_class", rows, split="valid", guard=True,
-        description="クラスごとの正解率. どちらのクラスも落とさない"
+        description="クラスごとの accuracy. どちらのクラスも落とさない"
     )
 
-    # しきい値ごとのクラス 1 の適合率と再現率の曲線
+    # しきい値ごとのクラス 1 の precision と recall の曲線
     curve = []
     positives = int((valid_y == 1).sum())
     for index in range(1, 10):

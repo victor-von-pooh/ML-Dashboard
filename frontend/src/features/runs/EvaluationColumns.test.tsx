@@ -182,7 +182,7 @@ describe('ColumnLabel', () => {
       />,
     )
     // 相手の名前の無い評価は, 名前の分かる評価の日本語の名前で見分ける
-    expect(container.textContent).toContain('正解率比べる相手との比較')
+    expect(container.textContent).toContain('accuracy比べる相手との比較')
     rerender(<ColumnLabel column={{ ...column, key: 'x:f1', column: 'f1', better: null }} />)
     expect(container.textContent).toBe('f1 (group_stability)')
     // 価格の最適化の売れた数の誤差は小さいほど良い
@@ -199,7 +199,7 @@ describe('ColumnLabel', () => {
         }}
       />,
     )
-    expect(container.textContent).toBe('販売数の平均絶対誤差(小さいほど良い) (price_test)')
+    expect(container.textContent).toBe('販売数の MAE(小さいほど良い) (price_test)')
   })
 })
 

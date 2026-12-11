@@ -42,11 +42,11 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
     hasText: '需要の予測の誤差と発注の数の損',
   })
   await expect(
-    table.getByRole('columnheader', { name: /^需要の平均絶対誤差\s*mae \(小さいほど良い\)$/ }),
+    table.getByRole('columnheader', { name: /^需要の MAE\s*mae \(小さいほど良い\)$/ }),
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
-      name: /^分位点の損失の平均\s*pinball_loss \(小さいほど良い\)$/,
+      name: /^pinball loss の平均\s*pinball_loss \(小さいほど良い\)$/,
     }),
   ).toBeVisible()
   await expect(
@@ -65,11 +65,11 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   ).toBeVisible()
   await expect(table.getByRole('cell', { name: '76.81 %' })).toBeVisible()
 
-  // 水準ごとの分位点の損失 (水準の数の行)
+  // 水準ごとの pinball loss (水準の数の行)
   const levels = page.locator('section').filter({ hasText: 'demand_levels_test' })
-  await expect(levels.getByText('水準ごとの分位点の損失', { exact: true })).toBeVisible()
+  await expect(levels.getByText('水準ごとの pinball loss', { exact: true })).toBeVisible()
   await expect(
-    levels.getByRole('columnheader', { name: /^分位点の損失\s*loss \(小さいほど良い\)$/ }),
+    levels.getByRole('columnheader', { name: /^pinball loss\s*loss \(小さいほど良い\)$/ }),
   ).toBeVisible()
   await expect(levels.getByRole('row')).toHaveCount(5)
 
@@ -83,11 +83,11 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
 
 test('一覧と比較で, テスト用の需要の誤差と発注の数の損の比で実験を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}`)
-  // 向きの分かる列 (需要の誤差, 分位点の損失, 発注の数の損) を, 行の数より先に並べる
+  // 向きの分かる列 (需要の誤差, pinball loss, 発注の数の損) を, 行の数より先に並べる
   const headers = page.getByRole('columnheader', { name: /demand_test/ })
   await expect(headers).toHaveCount(3)
-  await expect(headers.nth(0)).toContainText('需要の平均絶対誤差')
-  await expect(headers.nth(1)).toContainText('分位点の損失の平均')
+  await expect(headers.nth(0)).toContainText('需要の MAE')
+  await expect(headers.nth(1)).toContainText('pinball loss の平均')
   await expect(headers.nth(2)).toContainText('選んだ発注の数での損')
   await expect(headers.nth(0)).toContainText('(小さいほど良い)')
   // 水準ごとの表 (水準の数の行) は列にしない

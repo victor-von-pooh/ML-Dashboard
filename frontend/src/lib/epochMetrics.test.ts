@@ -37,7 +37,7 @@ describe('epochMetrics', () => {
     expect(acc!.direction).toEqual({ direction: 'max', guessed: false })
     expect(acc!.cells.valid!.mark).toBe('best')
     expect(loss!.direction).toEqual({ direction: 'min', guessed: true })
-    // 学習用の損失はエポック 3 が最も小さい
+    // 学習用の loss はエポック 3 が最も小さい
     expect(loss!.cells.train!.mark).toBeNull()
     expect(loss!.cells.valid!.mark).toBe('guessed')
     expect(result.guessed).toBe(true)

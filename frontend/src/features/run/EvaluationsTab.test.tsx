@@ -251,13 +251,13 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('学習用の正常の行の中心からの距離')).toBeInTheDocument()
     expect(within(note).getByText('10 件')).toBeInTheDocument()
     expect(within(note).getByText('20 件')).toBeInTheDocument()
-    expect(screen.getByText('上位 K 件の適合率と PR-AUC')).toBeInTheDocument()
+    expect(screen.getByText('上位 K 件の precision と PR-AUC')).toBeInTheDocument()
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
     expect(headers).toEqual([
       '行の数rows',
       '異常の行の数anomalies',
       '上位の件数 Kk',
-      '上位 K 件の適合率precision_at_k (大きいほど良い)',
+      '上位 K 件の precisionprecision_at_k (大きいほど良い)',
       'PR-AUCaverage_precision (大きいほど良い)',
     ])
   })
@@ -409,7 +409,7 @@ describe('EvaluationsTab', () => {
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',
       '商品の数products',
-      '販売数の平均絶対誤差mae (小さいほど良い)',
+      '販売数の MAEmae (小さいほど良い)',
       '販売数の二乗平均平方根誤差rmse (小さいほど良い)',
       '値段の弾力性の平均elasticity',
       '弾力性を数えた商品の数elasticity_counted',
@@ -564,7 +564,7 @@ describe('EvaluationsTab', () => {
       ).toHaveTextContent('60')
       expect(within(note).getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeInTheDocument()
       expect(screen.getByText('需要の予測の誤差と発注の数の損')).toBeInTheDocument()
-      expect(screen.getByText('水準ごとの分位点の損失')).toBeInTheDocument()
+      expect(screen.getByText('水準ごとの pinball loss')).toBeInTheDocument()
       const [summary, perLevel] = screen.getAllByRole('table')
       expect(
         within(summary!)
@@ -573,8 +573,8 @@ describe('EvaluationsTab', () => {
       ).toEqual([
         '行の数rows',
         '商品の数products',
-        '需要の平均絶対誤差mae (小さいほど良い)',
-        '分位点の損失の平均pinball_loss (小さいほど良い)',
+        '需要の MAEmae (小さいほど良い)',
+        'pinball loss の平均pinball_loss (小さいほど良い)',
         '選んだ発注の数での損order_cost (小さいほど良い)',
         '前の期間と同じ数の発注での損baseline_cost (小さいほど良い)',
         '発注の数の損の差order_cost_saving (大きいほど良い)',
@@ -604,7 +604,7 @@ describe('EvaluationsTab', () => {
         within(perLevel!)
           .getAllByRole('columnheader')
           .map((cell) => cell.textContent),
-      ).toEqual(['水準level', '分位点の損失loss (小さいほど良い)'])
+      ).toEqual(['水準level', 'pinball lossloss (小さいほど良い)'])
       expect(within(perLevel!).getAllByRole('row')).toHaveLength(4)
     })
 

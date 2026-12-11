@@ -69,15 +69,18 @@ test('状態の表示は「状態: 完了」の名前で選べ, live にしな�
 })
 
 test('名前の分かる指標の見出しは日本語の名前を出し, 英字の名前は title に置く', () => {
-  const { container, rerender } = render(<MetricTitle name="loss" />)
-  expect(container).toHaveTextContent('損失予測と正解のずれ。学習ではこの値を小さくします')
-  expect(container).not.toHaveTextContent('loss')
-  expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: loss')
+  const { container, rerender } = render(<MetricTitle name="silhouette" />)
+  expect(container).toHaveTextContent('シルエット係数グループのまとまりの良さ')
+  expect(container).not.toHaveTextContent('silhouette')
+  expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: silhouette')
+  // 機械学習の言葉は訳さずに出す
+  rerender(<MetricTitle name="loss" />)
+  expect(container).toHaveTextContent('loss予測と正解のずれ。学習ではこの値を小さくします')
   // 段階のある名前は段階を添える (比較の画面で学習と検証を見分ける)
   rerender(<MetricTitle name="valid/accuracy" />)
-  expect(container).toHaveTextContent('検証の正解率')
+  expect(container).toHaveTextContent('検証の accuracy')
   rerender(<MetricTitle name="train/loss" />)
-  expect(container).toHaveTextContent('学習の損失')
+  expect(container).toHaveTextContent('学習の loss')
   // 知らない名前は英字の名前のまま
   rerender(<MetricTitle name="f1" />)
   expect(container).toHaveTextContent('f1')

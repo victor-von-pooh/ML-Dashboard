@@ -46,7 +46,7 @@ describe('compareCharts', () => {
     expect(fid.sparse).toEqual(['a'])
     expect(fid.direction).toEqual({ direction: 'min', guessed: false })
 
-    // 監視していない損失は名前から推測した向き
+    // 監視していない loss は名前から推測した向き
     const loss = charts.find((chart) => chart.column === 'valid/loss')!
     expect(loss.direction).toEqual({ direction: 'min', guessed: true })
   })
