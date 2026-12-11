@@ -437,6 +437,67 @@ def test_done_stale(
     assert get(client)["state"] == "done"
 
 
+def test_done_by_older_run(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    前の実験のコピーから前の定義で学習し直しても, 今の定義とデータセットで
+    完了した実験があれば done で, どの実験も合わなければ最も新しい実験で
+    戻る段階を決めて stale になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+
+    Returns
+    ----------
+    None
+    """
+    from conftest import write_run
+
+    put_problem(pathfinder_home, project)
+    set_config(
+        project, "data:\n  dataset: dataset\nmodel:\n  spec: m.yaml\n"
+    )
+    make_dataset(project, "a")
+    (project / "m.yaml").write_text("m2")
+    day = project / "outputs" / "demo" / "2026-11-08"
+
+    # 今の定義で学習した後に, 前の実験のコピー (前の定義) から学習し直す
+    current = day / "10-00-00"
+    finish(current, model=sha("m2"), dataset=sha("a"))
+    copied = day / "11-00-00"
+    finish(copied, model=sha("m1"), dataset=sha("a"))
+    body = get(client)
+    assert body["state"] == "done" and "分かりません" not in body["summary"]
+
+    # 前の定義に戻せば, 最も新しい実験が合うので done のまま
+    (project / "m.yaml").write_text("m1")
+    assert get(client)["state"] == "done"
+
+    # どの実験とも違う定義なら, 最も新しい実験の比べで stale
+    (project / "m.yaml").write_text("m3")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("stale", "model")
+
+    # データセットも変われば戻る段階は data
+    (project / "m.yaml").write_text("m2")
+    make_dataset(project, "b")
+    body = get(client)
+    assert (body["state"], body["back"]) == ("stale", "data")
+
+    # 合わない実験の他に目印の無い実験があれば, 新しさ不明の done
+    write_run(project, "09-00-00")
+    finish(day / "09-00-00")
+    body = get(client)
+    assert body["state"] == "done" and "分かりません" in body["summary"]
+
+
 def test_next(
     client: TestClient, project: Path, pathfinder_home: Path
 ) -> None:
@@ -972,10 +1033,10 @@ def test_shape_error_is_not_swallowed(
 
     put_problem(pathfinder_home, project)
 
-    def broken(place: Path) -> Path:
+    def broken(dirs: Any) -> Any:
         raise KeyError("形")
 
-    monkeypatch.setattr(progress, "latest_completed", broken)
+    monkeypatch.setattr(progress, "find_run_dirs", broken)
     quiet = TestClient(client.app, raise_server_exceptions=False, headers={
         key: value for key, value in client.headers.items()
     })

@@ -222,26 +222,6 @@ def latest_completed_run(project_dir: Path) -> Optional[tuple[str, Path]]:
     return None
 
 
-def latest_completed(project_dir: Path) -> Optional[Path]:
-    """
-    完了した最も新しい実験のディレクトリを返す関数
-
-    Parameters
-    ----------
-    project_dir: Path
-        プロジェクトのディレクトリ
-
-    Returns
-    ----------
-    run_dir: Optional[Path]
-        run.json の状態が completed の最も新しい実験 (無ければ None)
-    """
-    found = latest_completed_run(project_dir)
-    run_dir = found[1] if found is not None else None
-
-    return run_dir
-
-
 # プロセスの中で共有する, データセットのファイルの sha256
 DATASET_DIGESTS = DigestCache()
 
@@ -429,8 +409,11 @@ def stale_progress(
     place: Path, cfg: Any, needs: dict[str, bool]
 ) -> StageProgress:
     """
-    完了した最も新しい実験の目印を今の定義とデータセットと比べ, done か
-    stale を決める関数
+    完了した実験の目印を今の定義とデータセットと比べ, done か stale を
+    決める関数
+
+    完了した実験のどれかが今と合えば done (最も新しい実験に限らない). どれも
+    合わなければ, 最も新しい実験で戻る段階を決めて stale
 
     Parameters
     ----------
@@ -446,14 +429,29 @@ def stale_progress(
     progress: StageProgress
         none (完了した実験が無い), stale, done
     """
-    run_dir = latest_completed(place)
-    if run_dir is None:
+    # 完了した実験を新しい順に比べ, 全てが今と同じ実験を先に採る. 無ければ
+    # 違うものが無い (目印が無く比べられないものだけの) 最も新しい実験
+    newest: Optional[dict[str, Optional[bool]]] = None
+    unknown_run: Optional[dict[str, Optional[bool]]] = None
+    for _, run_dir in find_run_dirs(get_output_dirs(place)):
+        if read_json(run_dir / "run.json").get("status") != "completed":
+            continue
+        # 比べるものごとの, 同じか違うか比べられないか (目印が無いものは
+        # 比べない)
+        marks = compare_marks(read_source(run_dir), place, cfg, needs)
+        if newest is None:
+            newest = marks
+        if all(value is True for value in marks.values()):
+            return StageProgress(
+                state="done", summary="完了した実験があります"
+            )
+        if unknown_run is None and False not in marks.values():
+            unknown_run = marks
+    if newest is None:
         return StageProgress(
             state="none", summary="完了した実験がまだありません。"
         )
-
-    # 比べるものごとの, 同じか違うか比べられないか (目印が無いものは比べない)
-    same = compare_marks(read_source(run_dir), place, cfg, needs)
+    same = unknown_run if unknown_run is not None else newest
 
     # 変わった物のうち最も前の段階 (データセットが変われば data)
     if same.get("data") is False:
