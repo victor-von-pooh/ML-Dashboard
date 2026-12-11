@@ -45,6 +45,8 @@ import { TrajectoriesTab } from './TrajectoriesTab'
 import { RunTitleField } from './RunTitleField'
 import { TaskPanel } from './TaskPanel'
 import { VerdictCard } from './VerdictCard'
+import { NextTries } from './NextTries'
+import { nextTries, overfitOf } from '../../lib/nextTries'
 import { useShortPath } from '../../lib/useShortPath'
 
 // 同じファイルの一覧からは同じ並びを返し, 描画のたびに作り直さないようにする
@@ -122,6 +124,8 @@ export function RunDetailPage() {
   // 描画の間に合わせ, 別の実験に移ったら初めから見る
   // 判定が赤の実験で「承知の上で進む」を押した実験 (保存しない. 別の実験に移るか開き直すと止める)
   const [proceededRun, setProceededRun] = useState<string | null>(null)
+  // 判定のカードの「直し方を見る」で移る先 (次に試すことの見出し)
+  const triesRef = useRef<HTMLHeadingElement>(null)
   const [watch, setWatch] = useState({ runId, seen: false, ended: false, reread: false })
   if (watch.runId !== runId) {
     setWatch({ runId, seen: false, ended: false, reread: false })
@@ -324,6 +328,20 @@ export function RunDetailPage() {
           verdict={verdict}
           proceeded={proceeded}
           onProceed={() => setProceededRun(`${projectId}/${runId}`)}
+          onShowFixes={() => triesRef.current?.focus()}
+        />
+      )}
+      {verdict && (
+        <NextTriesCard
+          items={nextTries(verdict, overfitOf(history.data, data.best, data.early_stopped_epoch))}
+          canProceed={showNextStage && !verdictHolds}
+          relaunchTo={
+            relaunch.data?.reason
+              ? null
+              : `/projects/${projectId}/launch?${new URLSearchParams({ run: data.id }).toString()}`
+          }
+          relaunchReason={relaunch.data?.reason ?? null}
+          headingRef={triesRef}
         />
       )}
       {showNextStage && !verdictHolds && (
@@ -607,6 +625,67 @@ function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: 
   )
 }
 
+/**
+ * 次の段階へのボタンの行き先 (推論の段階への案内と「次に試すこと」の「推論へ進む」で同じ決まりにする)
+ *
+ * 段に分けた問題では, 学習が済んでいない段が残る間は推論の段階へ進ませない (推論は全ての段の
+ * 学習の結果を使うため. ジョブの画面の案内と同じ決まり). 段ごとの進捗は ML-Studio で問題を
+ * 選んでいるときだけ読む. 画面を開いてから読み終えるまでは, ボタンを出さない
+ */
+function useNextTarget() {
+  const { onStageChange, nextStage: next, project } = useStage()
+  const staged = onStageChange !== undefined && project !== null
+  const parts = usePartsProgress(staged ? project : null)
+  const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
+  const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
+  const blocked = !partsReady || sentences.length > 0
+  // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
+  const target = onStageChange !== undefined && next && !blocked ? next : null
+  return { staged, parts, partsReady, sentences, blocked, target }
+}
+
+/** 判定のすぐ下の「次に試すこと」. 推論へ進む候補のボタンは推論の段階への案内と同じ条件で出す */
+function NextTriesCard({
+  items,
+  canProceed,
+  relaunchTo,
+  relaunchReason,
+  headingRef,
+}: {
+  items: ReturnType<typeof nextTries>
+  /** 推論の段階への案内を出せる実験か */
+  canProceed: boolean
+  relaunchTo: string | null
+  relaunchReason: string | null
+  headingRef: React.Ref<HTMLHeadingElement>
+}) {
+  const { onStageChange } = useStage()
+  const { staged, parts, partsReady, sentences, target } = useNextTarget()
+  // 推論へ進めないときは, 理由と次にすることを出す (勧めた候補に行き先が無いと困るため).
+  // 段の進捗を読んでいる間は出さない
+  const inferNote = !canProceed
+    ? null
+    : onStageChange === undefined
+      ? 'ML-Studio から開くと、推論の段階へ進めます。'
+      : staged && parts.isError
+        ? '段ごとの学習の進捗を読めませんでした。全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。'
+        : partsReady && sentences.length > 0
+          ? `${sentences.join('')}全ての段の学習が済んでから、推論の段階へ進めます。`
+          : partsReady && target !== 'infer'
+            ? '上部の段階の並びから、推論の段階を開いてください。'
+            : null
+  return (
+    <NextTries
+      ref={headingRef}
+      items={items}
+      inferTarget={canProceed && target === 'infer' ? target : null}
+      inferNote={inferNote}
+      relaunchTo={relaunchTo}
+      relaunchReason={relaunchReason}
+    />
+  )
+}
+
 /** 比べて選んだ実験を次の段階 (推論) で使う案内 */
 function NextStageNote({
   hasBundle,
@@ -620,17 +699,8 @@ function NextStageNote({
   const short = useShortPath()
   const stage = useStage()
   const mainVariant = useMainVariant()
-  const { onStageChange, nextStage: next, project } = stage
-  // 段に分けた問題では, 学習が済んでいない段が残る間は推論の段階へ進ませない (推論は全ての段の
-  // 学習の結果を使うため. ジョブの画面の案内と同じ決まり). 段ごとの進捗は ML-Studio で問題を
-  // 選んでいるときだけ読む. 画面を開いてから読み終えるまでは, ボタンを出さない
-  const staged = onStageChange !== undefined && project !== null
-  const parts = usePartsProgress(staged ? project : null)
-  const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
-  const sentences = staged && parts.data ? remainingSentences(remainingParts(parts.data)) : []
-  const blocked = !partsReady || sentences.length > 0
-  // ML-Studio に載せたとき次の段階があるときだけボタンを出す (null と単独では文だけ)
-  const target = onStageChange !== undefined && next && !blocked ? next : null
+  const { onStageChange } = stage
+  const { staged, parts, partsReady, sentences, blocked, target } = useNextTarget()
   // ML-Studio で問題を選んでいるときは, 推論の段階が開いたときに最も新しい実験を自動で登録する
   // (ML-Provide の決まり). 自分で選ぶのは, この実験が最も新しくないときだけ
   const usage = !hasBundle

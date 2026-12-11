@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { CircleCheck, CircleHelp, CircleX, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import type { Verdict } from '../../api/client'
 import { Button } from '../../components/common'
 
@@ -16,26 +17,30 @@ const TONES: Record<Level, { border: string; text: string; icon: LucideIcon }> =
 
 /**
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
- * 赤では直し方の案内を開くボタンと, 承知の上で次の段階への案内を出すボタンを置く
+ * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く
  */
 export function VerdictCard({
   verdict,
   proceeded,
   onProceed,
+  onShowFixes,
 }: {
   verdict: Verdict
   /** 赤で「承知の上で進む」を押したか (押したら次の段階への案内を出す) */
   proceeded: boolean
   onProceed: () => void
+  /**
+   * 赤の「直し方を見る」の行き先. 関数なら押したときに呼ぶ (実験の詳細ですぐ下の「次に試すこと」へ
+   * 移る). 文字なら, 次に試すことのある実験の詳細へのリンクにする (ジョブの画面)
+   */
+  onShowFixes: (() => void) | string
 }) {
-  const [fixOpen, setFixOpen] = useState(false)
   // 「承知の上で進む」を押して消えたボタンの代わりに, 押した後の文へフォーカスを移す
   const proceededRef = useRef<HTMLParagraphElement>(null)
   const [justProceeded, setJustProceeded] = useState(false)
   useEffect(() => {
     if (justProceeded) proceededRef.current?.focus()
   }, [justProceeded])
-  const fixId = useId()
   const titleId = useId()
   const tone = TONES[verdict.level]
   const Icon = tone.icon
@@ -64,13 +69,16 @@ export function VerdictCard({
       {verdict.level === 'bad' && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
-            <Button
-              aria-expanded={fixOpen}
-              aria-controls={fixId}
-              onClick={() => setFixOpen((open) => !open)}
-            >
-              直し方を見る
-            </Button>
+            {typeof onShowFixes === 'string' ? (
+              <Link
+                to={onShowFixes}
+                className="inline-flex h-8 items-center rounded-lg border border-line bg-surface-2 px-3 text-sm text-ink hover:bg-line/40"
+              >
+                直し方を見る
+              </Link>
+            ) : (
+              <Button onClick={onShowFixes}>直し方を見る</Button>
+            )}
             {!proceeded && (
               <Button
                 variant="ghost"
@@ -83,7 +91,6 @@ export function VerdictCard({
               </Button>
             )}
           </div>
-          <FixHints id={fixId} rows={verdict.rows ?? null} hidden={!fixOpen} />
           {proceeded && (
             <p ref={proceededRef} tabIndex={-1} className="mt-2 text-xs text-ink-2">
               比べる相手を下回ったことを承知の上で、次の段階への案内を出しています。
@@ -92,26 +99,5 @@ export function VerdictCard({
         </>
       )}
     </section>
-  )
-}
-
-/** 赤のときの直し方の案内 (よくある原因の順) */
-function FixHints({ id, rows, hidden }: { id: string; rows: number | null; hidden: boolean }) {
-  return (
-    <ol id={id} hidden={hidden} className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-ink">
-      <li>
-        {rows != null ? `評価の行は ${rows.toLocaleString()} 行です。` : ''}
-        学習に使う行が少ないと、いつも同じ答えを返す方が当たることがあります。
-        データを足すと確かになります。
-      </li>
-      <li>
-        学習曲線で、検証用の値が学ぶほど悪くなっていないかを確認します。
-        悪くなっていれば覚えすぎなので、エポックを減らすか Early Stopping を使います。
-      </li>
-      <li>
-        答えの手がかりになる列が足りないことがあります。データの分析の段階で入力の列を見直します。
-      </li>
-      <li>上の「この設定で再実行」で、学習率やモデルの大きさを変えて学び直します。</li>
-    </ol>
   )
 }
