@@ -121,62 +121,133 @@ describe('failureCause', () => {
     )
   })
 
-  it('モデルの入力か出力の形がデータと合わないエラーは, モデルの作成・選定の段階へ案内する', () => {
+  it('モデルの入力か出力の形がデータセットと合わないエラーは, モデルの作成・選定の段階へ案内する', () => {
     for (const line of [
       'RuntimeError: mat1 and mat2 shapes cannot be multiplied (8x10 and 12x4)',
-      'RuntimeError: Error(s) in loading state_dict for Net:\n\tsize mismatch for fc.weight',
       'RuntimeError: The size of tensor a (3) must match the size of tensor b (2) at non-singleton dimension 1',
       'RuntimeError: Given groups=1, weight of size [8, 3, 3, 3], expected input[1, 1, 28, 28] to have 3 channels, but got 1 channels instead',
     ]) {
       const cause = fromOutput(line)
       expect(cause.kind).toBe('shape')
       expect(cause.stage).toBe('model')
+      expect(cause.fix).toMatch(/「入力と出力を作る」/)
       expect(cause.rerun).toBe(true)
     }
   })
 
-  it('正解のクラスの番号が出力の外にあるエラーは, 出力の大きさを直す案内にする', () => {
-    for (const line of [
-      'IndexError: Target 5 is out of bounds.',
-      'IndexError: Target -3 is out of bounds.',
-    ]) {
-      const cause = fromOutput(line)
-      expect(cause.kind).toBe('target')
-      expect(cause.stage).toBe('model')
-    }
+  it('重みの読み込みで形が合わないエラーは, 形の食い違いでなく既製の重みの原因にする', () => {
+    const header = fromOutput(
+      'RuntimeError: Error(s) in loading state_dict for Net:\n\tsize mismatch for fc.weight: copying a param with shape torch.Size([10, 512]) from checkpoint',
+    )
+    expect(header.kind).toBe('pretrained')
+    expect(header.stage).toBe('model')
+    expect(header.rerun).toBe(false)
+    // 部品ごとの行が多く, 見出しが末尾の行から外れたときも同じ
+    const lines = Array.from(
+      { length: 20 },
+      (_, index) =>
+        `\tsize mismatch for layer${index}.weight: copying a param with shape torch.Size([4]) from checkpoint`,
+    )
+    expect(
+      fromOutput(['RuntimeError: Error(s) in loading state_dict for Net:', ...lines].join('\n'))
+        .kind,
+    ).toBe('pretrained')
   })
 
-  it('正解の値の型が分類に合わないエラーは, 問題の設定へ案内し, やり直す案内を続けない', () => {
+  it('学習の途中の形の警告が末尾に残っていても, 別の理由の失敗を形の食い違いにしない', () => {
+    const warning =
+      'UserWarning: Using a target size (torch.Size([8])) that is different to the input size (torch.Size([8, 1])).'
+    expect(fromOutput(`${warning}\nepoch 3`, -9).kind).toBe('killed')
+    expect(fromOutput(`${warning}\nValueError: 壊れた値`).kind).toBe('unknown')
+  })
+
+  it('正解のクラスの番号が出力の数より大きいエラーは, 番号が 0 から始まるかの確認を先に書く', () => {
+    const cause = fromOutput('IndexError: Target 5 is out of bounds.')
+    expect(cause.kind).toBe('target')
+    expect(cause.title).toBe('正解のクラスの番号が、モデルの出力の数の範囲に入っていません。')
+    expect(cause.stage).toBe('data')
+    expect(cause.fix.indexOf('0 から始まっているか')).toBeLessThan(
+      cause.fix.indexOf('出力の数をクラスの数'),
+    )
+  })
+
+  it('正解のクラスの番号が負の数のエラーは, 出力の数でなくデータの分析へ案内する', () => {
+    const cause = fromOutput('IndexError: Target -3 is out of bounds.')
+    expect(cause.kind).toBe('target')
+    expect(cause.stage).toBe('data')
+    expect(cause.fix).not.toMatch(/出力の数/)
+  })
+
+  it('正解の値の型が分類に合わないエラーは, 整数に変える案内にし, やり直す案内を続けない', () => {
     const cause = fromOutput(
       'RuntimeError: expected target dtype to be Long or Byte, but got Float',
     )
     expect(cause.kind).toBe('targettype')
-    expect(cause.stage).toBe('problem')
+    expect(cause.stage).toBe('data')
+    expect(cause.fix).toMatch(/整数に変えて/)
     expect(cause.rerun).toBe(false)
+  })
+
+  it('埋め込みの添字の型のエラーは, 正解の値の型の原因にしない', () => {
+    expect(
+      fromOutput(
+        "RuntimeError: Expected tensor for argument #1 'indices' to have one of the following scalar types: Long, Int; but got torch.FloatTensor instead",
+      ).kind,
+    ).toBe('unknown')
+    expect(fromOutput('RuntimeError: expected scalar type Long but found Float').kind).toBe(
+      'unknown',
+    )
   })
 
   it('MPS で使えない計算は, デバイスを cpu にする案内にする', () => {
-    const cause = fromOutput(
+    for (const line of [
       "NotImplementedError: The operator 'aten::foo' is not currently implemented for the MPS device.",
-    )
-    expect(cause.kind).toBe('device')
-    expect(cause.fix).toMatch(/デバイスを cpu/)
-    expect(cause.rerun).toBe(false)
+      'TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework does not support float64.',
+    ]) {
+      const cause = fromOutput(line)
+      expect(cause.kind).toBe('device')
+      expect(cause.fix).toMatch(/device を cpu/)
+      expect(cause.rerun).toBe(false)
+    }
   })
 
-  it('ディスクの空きが無いエラーは, ディスクの原因にする', () => {
+  it('ディスクの空きが無いエラーは, 原因をディスクの空きにする', () => {
     expect(fromOutput('OSError: [Errno 28] No space left on device').kind).toBe('disk')
   })
 
-  it('雛形が学習の前に出すモデルの中身の文は, モデルの作成・選定の段階へ案内する', () => {
-    for (const line of [
+  it('雛形が出す学習するパラメータが無い文は, 頭を置く案内にする', () => {
+    const cause = fromOutput(
       '学習するパラメータがありません. 頭だけ学習するなら, 既製の重みを読むノードの後ろに頭 (nn.Linear など) を置いてください',
+    )
+    expect(cause.kind).toBe('model')
+    expect(cause.title).toBe('モデルに、学習する部品がありません。')
+    expect(cause.stage).toBe('model')
+  })
+
+  it('雛形が出す出力の数が水準の数と合わない文は, 「入力と出力を作る」へ案内する', () => {
+    const cause = fromOutput(
       'モデルの出力の形 [2, 1] が, 水準の数 3 と合いません. README の「次にすること」の 2 で, 出力の大きさを水準の数にしてください',
-    ]) {
-      const cause = fromOutput(line)
-      expect(cause.kind).toBe('model')
-      expect(cause.stage).toBe('model')
-    }
+    )
+    expect(cause.kind).toBe('model')
+    expect(cause.title).toBe('モデルの出力の数が、学ぶ分位点の水準の数と合いません。')
+    expect(cause.fix).toMatch(/「入力と出力を作る」/)
+  })
+
+  it('メモリとパッケージの原因は, 形の食い違いの文と一緒に出ても先に決める', () => {
+    expect(
+      fromOutput(
+        'RuntimeError: mat1 and mat2 shapes cannot be multiplied\nRuntimeError: CUDA out of memory.',
+      ).kind,
+    ).toBe('memory')
+    expect(fromOutput("size mismatch\nModuleNotFoundError: No module named 'timm'").kind).toBe(
+      'package',
+    )
+  })
+
+  it('PyTorch の形の言葉を含まない文は, 新しい原因のどれにもしない', () => {
+    expect(fromOutput('RuntimeError: CUDA error: device-side assert triggered').kind).toBe(
+      'unknown',
+    )
   })
 
   it('手がかりが無ければ, 原因が分からないと書く', () => {

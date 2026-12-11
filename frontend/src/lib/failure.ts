@@ -14,6 +14,7 @@ export type FailureKind =
   | 'package'
   | 'network'
   | 'shape'
+  | 'pretrained'
   | 'target'
   | 'targettype'
   | 'device'
@@ -68,25 +69,37 @@ const MODEL = [
   /の定義にエラーがあります/,
   /model\.spec に定義の場所/,
 ]
-// モデルの中身が学習に合わないときの雛形の文 (学習するパラメータが無い, 出力の幅が分位点の
-// 水準の数と合わない)
-const MODEL_CONTENT = [/学習するパラメータがありません/, /水準の数 \d+ と合いません/]
+// 雛形の学習のスクリプトが, モデルの中身が学習に合わないときに出す文
+// (学習するパラメータが無い, 出力の数が分位点の水準の数と合わない)
+const NO_TRAINABLE = /学習するパラメータがありません/
+const QUANTILE_WIDTH = /水準の数 \d+ と合いません/
 
-// モデルの入力か出力の形がデータと合わないときの PyTorch の文 (線形の層の入力の幅, 重みの
-// 読み込み, 出力と正解の形, 画像のチャンネルの数)
+// 既製の重みかチェックポイントを読むときに, 形が合わない部品があるときの PyTorch の文
+// (読み込みのエラーの後に部品ごとの行が続き, 末尾の行に見出しが残らないこともあるので,
+// 部品ごとの行も見る)
+const STATE_DICT = [
+  /size mismatch for \S+: copying a param/,
+  /loading state_dict[\s\S]*size mismatch/,
+]
+// モデルの入力か出力の形がデータと合わないときの PyTorch の例外の文 (線形の層の入力の数,
+// 出力と正解の形, 画像のチャンネルの数). 学習の途中に何度も出る警告 (UserWarning) の文は
+// 入れない (別の理由で止まったときに, 末尾に残った警告で取り違えるため)
 const SHAPE = [
   /shapes cannot be multiplied/,
   /size mismatch/,
   /must match the size of tensor/,
   /expected input\[.*\] to have \d+ channels/,
-  /Using a target size \(.*\) that is different to the input size/,
 ]
-// 正解のクラスの番号が, モデルの出力の数の外にあるとき
-const TARGET = /Target -?\d+ is out of bounds/
-// 正解の値の型が, 分類の loss に合わないとき (回帰の値を分類として学ぶなど)
-const TARGET_TYPE = /expected (scalar type|target dtype to be) Long/
+// 正解のクラスの番号が, モデルの出力の数の範囲に無いとき (負の番号は欠損などの値)
+const TARGET = /Target (-?)\d+ is out of bounds/
+// 分類の loss に渡した正解の値の型が整数でないとき (cross_entropy と nll_loss の文.
+// `expected scalar type Long` は埋め込みの添字などでも出るので見ない)
+const TARGET_TYPE = /expected target dtype to be Long/
 // GPU (Apple の MPS) で使えない計算があるとき
-const DEVICE = /not (currently )?implemented for the MPS device/i
+const DEVICE = [
+  /not (currently )?implemented for the MPS device/i,
+  /MPS (framework|does not support|backend)/,
+]
 // ディスクの空きが無いとき
 const DISK = /No space left on device/
 
@@ -114,6 +127,10 @@ const NETWORK = [
 // メモリが足りないときの直し方 (設定を変えるので, 同じ設定でやり直すボタンは案内しない)
 const MEMORY_FIX =
   '学習を起動する画面の「詳しく」でバッチサイズ (batch_size) を小さくして、「学習を開始」を押してください。モデルを小さくするか、ほかのアプリを閉じてメモリを空けるのも効きます。'
+
+// モデルの入力と出力の形をデータセットに合わせ直す直し方 (準備の確認の reshapeHint と同じボタンの名前)
+const RESHAPE_FIX =
+  'モデルの作成・選定の段階で「入力と出力を作る」を押し、定義を保存し直してください。入力と出力の形を、データセットに合わせて作り直します。'
 
 // OS に止められた終了コード (macOS と Linux は, メモリが足りないとき SIGKILL で止める)
 const KILLED = new Set([-9, 137])
@@ -257,11 +274,20 @@ export function failureCause({
       rerun: false,
     }
   }
-  if (MODEL_CONTENT.some((pattern) => pattern.test(text))) {
+  if (NO_TRAINABLE.test(text)) {
     return {
       kind: 'model',
-      title: 'モデルの中身が、この学習の設定に合っていません。',
-      fix: 'モデルの作成・選定の段階で、学習する部品と出力の大きさを確認して、モデルを保存し直してください。どちらが合わないかは、下の「エラーの文」を開くと分かります。',
+      title: 'モデルに、学習する部品がありません。',
+      fix: 'モデルの作成・選定の段階で、既製の重みを読むノードの後ろに頭 (全結合の層など) を置き、定義を保存し直してください。',
+      stage: 'model',
+      rerun: true,
+    }
+  }
+  if (QUANTILE_WIDTH.test(text)) {
+    return {
+      kind: 'model',
+      title: 'モデルの出力の数が、学ぶ分位点の水準の数と合いません。',
+      fix: RESHAPE_FIX,
       stage: 'model',
       rerun: true,
     }
@@ -275,6 +301,16 @@ export function failureCause({
       rerun: true,
     }
   }
+  const missing = PACKAGE.exec(text)
+  if (missing) {
+    return {
+      kind: 'package',
+      title: `学習に使うパッケージ「${missing[1] ?? ''}」が入っていません。`,
+      fix: '学習を起動する画面の右上にある「追加の依存」で、このパッケージを入れてください。',
+      stage: null,
+      rerun: true,
+    }
+  }
   if (DISK.test(text)) {
     return {
       kind: 'disk',
@@ -284,12 +320,12 @@ export function failureCause({
       rerun: true,
     }
   }
-  if (DEVICE.test(text)) {
+  if (DEVICE.some((pattern) => pattern.test(text))) {
     // デバイスを変えるので, 同じ設定でやり直す案内は続けない
     return {
       kind: 'device',
       title: 'モデルに、この PC の GPU では使えない計算があります。',
-      fix: '学習を起動する画面の「詳しく」で、デバイスを cpu にして「学習を開始」を押してください。',
+      fix: '学習を起動する画面の「詳しく」にある「学習の設定の中身」で、experiment の device を cpu にして、「学習を開始」を押してください。',
       stage: null,
       rerun: false,
     }
@@ -298,37 +334,48 @@ export function failureCause({
     // タスクを変えると学習のスクリプトを作り直すので, 同じ設定でやり直す案内は続けない
     return {
       kind: 'targettype',
-      title: '正解の列の値が、分類のタスクに合いません。',
-      fix: '問題の設定で、タスク (分類か回帰か) と正解の列が合っているかを確認してください。',
-      stage: 'problem',
+      title: '正解の列の値が、分類の正解に使える整数になっていません。',
+      fix: '正解の列が 0.0 や 1.0 のような小数で保存されているなら、データの分析の段階で整数に変えて、データセットを書き出し直してください。回帰の値を分類として学んでいるなら、問題の設定でタスクを確認してください。',
+      stage: 'data',
       rerun: false,
     }
   }
-  if (TARGET.test(text)) {
+  const target = TARGET.exec(text)
+  if (target?.[1] === '-') {
     return {
       kind: 'target',
-      title: '正解のクラスの番号が、モデルの出力の数を超えています。',
-      fix: 'モデルの作成・選定の段階で、出力の大きさをクラスの数に合わせてください。クラスの番号が 0 から始まっているかも、データの分析の段階で確認してください。',
-      stage: 'model',
+      title: '正解のクラスの番号に、負の数があります。',
+      fix: 'データの分析の段階で、正解の列の欠損 (-1 などで埋めた値) を埋め直すか、その行を消して、データセットを書き出し直してください。',
+      stage: 'data',
       rerun: true,
+    }
+  }
+  if (target) {
+    // 1 から始まる番号で出力の数を増やすと, 番号がずれたまま学習が通って結果が誤るので,
+    // データの確認を先に書く
+    return {
+      kind: 'target',
+      title: '正解のクラスの番号が、モデルの出力の数の範囲に入っていません。',
+      fix: 'クラスの番号が 0 から始まっているか (1 から始まっていないか) を、データの分析の段階で先に確認してください。0 から始まっていれば、モデルの作成・選定の段階で、出力の数をクラスの数に合わせてください。',
+      stage: 'data',
+      rerun: true,
+    }
+  }
+  if (STATE_DICT.some((pattern) => pattern.test(text))) {
+    return {
+      kind: 'pretrained',
+      title: '読み込んだ重みと形が合わない部品が、モデルにあります。',
+      fix: 'モデルの作成・選定の段階で、既製の重みを読むノードの設定と、その後ろに置いた頭の大きさを確認してください。',
+      stage: 'model',
+      rerun: false,
     }
   }
   if (SHAPE.some((pattern) => pattern.test(text))) {
     return {
       kind: 'shape',
-      title: 'モデルの入力か出力の形が、データと合いません。',
-      fix: 'モデルの作成・選定の段階で、入力と出力の大きさをデータセットの列やクラスの数に合わせてください。',
+      title: 'モデルの入力か出力の形が、データセットと合いません。',
+      fix: RESHAPE_FIX,
       stage: 'model',
-      rerun: true,
-    }
-  }
-  const missing = PACKAGE.exec(text)
-  if (missing) {
-    return {
-      kind: 'package',
-      title: `学習に使うパッケージ「${missing[1] ?? ''}」が入っていません。`,
-      fix: '学習を起動する画面の右上にある「追加の依存」で、このパッケージを入れてください。',
-      stage: null,
       rerun: true,
     }
   }
