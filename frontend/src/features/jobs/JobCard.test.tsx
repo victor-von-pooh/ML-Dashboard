@@ -112,9 +112,28 @@ describe('JobCard', () => {
       remaining_sec: 90,
     } as Partial<JobInfo>)
     const { rerender } = render(wrap(<JobCard job={running} />))
-    expect(screen.getByText(/残り約 1 分 30 秒/)).toBeInTheDocument()
-    rerender(wrap(<JobCard job={{ ...running, remaining_sec: null }} />))
+    expect(screen.getByText(/残り約 2 分/)).toBeInTheDocument()
+    rerender(wrap(<JobCard job={{ ...running, remaining_sec: null, remaining_after: 'epoch' }} />))
     expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
+    expect(screen.getByText(/残り時間は、最初のエポックが終わると出ます。/)).toBeInTheDocument()
+  })
+
+  it('早期終了を使う学習は, 残り時間を上限として書く', () => {
+    const running = job({
+      state: 'running',
+      run: { status: 'running', epochs: 1, planned_epochs: 3, diff: {} },
+      remaining_sec: 90,
+      may_stop_early: true,
+    } as Partial<JobInfo>)
+    render(wrap(<JobCard job={running} />))
+    expect(screen.getByText(/残りは長くて 2 分ほどです。/)).toBeInTheDocument()
+    expect(screen.getByText(/長くて残り 2 分ほど/)).toBeInTheDocument()
+  })
+
+  it('終了処理中は残りの時間を出さない', () => {
+    render(wrap(<JobCard job={job({ remaining_sec: 90 })} />))
+    expect(screen.getByText('終了処理中')).toBeInTheDocument()
+    expect(screen.queryByText(/残り(は|約|時間)/)).not.toBeInTheDocument()
   })
 
   it('学習中は今の段階と進み具合を言葉で出す', () => {
@@ -126,7 +145,7 @@ describe('JobCard', () => {
     } as Partial<JobInfo>)
     render(wrap(<JobCard job={running} detail />))
     expect(
-      screen.getByText('学習しています (3 エポックのうち 3 エポック目)。残りは約 42 秒です。'),
+      screen.getByText('学習しています (3 エポックのうち 3 エポック目)。残りは 1 分ほどです。'),
     ).toBeInTheDocument()
     const steps = screen.getByRole('list', { name: '学習が終わるまでの流れ' })
     expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('学習する')

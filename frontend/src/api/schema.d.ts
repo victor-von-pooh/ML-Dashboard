@@ -1848,6 +1848,13 @@ export interface components {
             state: "running" | "finishing" | "completed" | "stopped" | "failed" | "unknown";
             /** Remaining Sec */
             remaining_sec: number | null;
+            /**
+             * May Stop Early
+             * @default false
+             */
+            may_stop_early: boolean;
+            /** Remaining After */
+            remaining_after?: ("epoch" | "valid") | null;
             /** Problem Id */
             problem_id: string | null;
             /** Part */

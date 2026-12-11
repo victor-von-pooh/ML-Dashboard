@@ -23,6 +23,7 @@ import {
   formatWait,
   jobWaitStep,
   progressSentence,
+  remainingLabel,
   remainingSentence,
   secondsSince,
 } from '../../lib/waitSteps'
@@ -78,10 +79,13 @@ export function ProgressBar({
 export function ProgressBars({
   progress,
   remaining,
+  mayStopEarly = false,
 }: {
   progress: Progress
   /** 残りの秒の目安 (バックエンドの値. 見積もれなければ null) */
   remaining: number | null
+  /** 早期終了で早く終わりうるか (真なら残りを上限として書く) */
+  mayStopEarly?: boolean
 }) {
   const phase = phaseLabel(progress.phase, progress.stage)
   return (
@@ -92,7 +96,7 @@ export function ProgressBars({
         max={progress.total_epochs}
         detail={`${progress.epoch} / ${progress.total_epochs} · 経過 ${formatDuration(
           progress.elapsed_sec,
-        )}${remaining != null ? ` · 残り約 ${formatDuration(remaining)}` : ''}`}
+        )}${remaining != null ? ` · ${remainingLabel(remaining, mayStopEarly)}` : ''}`}
       />
       <ProgressBar
         label={`エポックの中 (${phase})`}
@@ -394,9 +398,13 @@ export function JobCard({
         <div className="mt-4 space-y-3">
           <p className="text-sm text-ink">
             {progressSentence(job.progress)}
-            {remainingSentence(job.remaining_sec)}
+            {remainingSentence(job.remaining_sec, job.may_stop_early, job.remaining_after)}
           </p>
-          <ProgressBars progress={job.progress} remaining={job.remaining_sec} />
+          <ProgressBars
+            progress={job.progress}
+            remaining={job.remaining_sec}
+            mayStopEarly={job.may_stop_early}
+          />
         </div>
       )}
       {running && !finishing && !job.progress && <PreparingNote job={job} />}

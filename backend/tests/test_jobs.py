@@ -29,6 +29,7 @@ from ml_dashboard.api.check_process import (
 from ml_dashboard.api.jobs import (
     describe,
     describe_missing_path,
+    read_run_config,
     uses_custom_classes,
 )
 from ml_dashboard.app import cookie_name, create_app
@@ -55,12 +56,15 @@ now = datetime.now()
 day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
 run = Path("outputs/demo") / day / clock
 run.mkdir(parents=True)
-(run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(run / "config.yaml").write_text(
+    "experiment:\\n  name: demo\\n"
+    "trainer:\\n  early_stopping:\\n    use: true\\n"
+)
 status = {"status": "running", "pid": os.getpid(), "planned_epochs": 100}
 (run / "run.json").write_text(json.dumps(status))
 (run / "progress.json").write_text(json.dumps({
-    "phase": "train", "epoch": 1, "total_epochs": 100, "batch": 3,
-    "total_batches": 10, "elapsed_sec": 0.5, "updated_at": now.isoformat()
+    "phase": "train", "epoch": 2, "total_epochs": 100, "batch": 3,
+    "total_batches": 10, "elapsed_sec": 1.3, "updated_at": now.isoformat()
 }))
 for _ in range(200):
     if (run / "STOP").exists():
@@ -237,9 +241,13 @@ def test_job_lifecycle(
     assert job["problem_id"] == "000000000002"
     # 段が 1 つの問題は段の名前が無い
     assert job["part"] is None
-    # 進みがあるジョブは残りの秒が入る (1 エポックの 3 割に 0.5 秒, 残り
-    # 99.7 エポック)
-    assert job["remaining_sec"] == pytest.approx(0.5 / 0.3 * 99.7)
+    # 最初のエポックを終えたジョブは残りの秒が入る (1.3 エポックに 1.3 秒,
+    # 残り 98.7 エポック)
+    assert job["remaining_sec"] == pytest.approx(98.7)
+    # config で早期終了を使うので, 早く終わりうる
+    assert job["may_stop_early"] is True
+    # 残りが出ているので, いつ出るかは返さない
+    assert job["remaining_after"] is None
 
     # 中断の要求で止まり, 実験は中断として残る
     stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
@@ -249,6 +257,7 @@ def test_job_lifecycle(
     assert job["run"]["status"] == "stopped"
     assert job["state"] == "stopped"
     assert job["remaining_sec"] is None
+    assert job["may_stop_early"] is False
     listed = client.get("/api/jobs").json()
     assert listed[0]["state"] == "stopped"
     assert listed[0]["problem_id"] == "000000000002"
@@ -565,6 +574,35 @@ def test_reused_pid_after_restart(
         process.kill()
         process.wait()
 
+
+
+def test_read_run_config_broken(tmp_path: Path) -> None:
+    """
+    実験の config.yaml が壊れていても, 残り時間のための読み込みは空の
+    辞書を返し, ジョブの一覧を 500 にしないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    path = tmp_path / "config.yaml"
+    # 無いファイル
+    assert read_run_config(tmp_path) == {}
+    # 壊れた YAML と, 書き込みの途中で切れた YAML
+    broken = ("trainer: [1, 2\n", "trainer:\n  early_stopping:\n    use: \x00")
+    for text in broken:
+        path.write_text(text)
+        assert read_run_config(tmp_path) == {}
+    # 読める config はそのまま
+    path.write_text("trainer:\n  valid_every_n_epochs: 5\n")
+    assert read_run_config(tmp_path) == {
+        "trainer": {"valid_every_n_epochs": 5}
+    }
 
 def test_stalled_run_with_reused_pid(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
