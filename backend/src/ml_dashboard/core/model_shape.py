@@ -120,7 +120,7 @@ def collect(spec_path, dataset_path):
         return payload
 
     # 推定できない理由. 出力, 出どころのノード, 推定の上限, 定義のエラー
-    # の順 (ML-CreateArchitecture の知らせと同じ)
+    # の順 (ML-CreateArchitecture の通知と同じ)
     ref = str(next(iter(outputs.values()))).partition(":")[0]
     nodes = result.get("nodes") or {{}}
     node = nodes.get(ref) if isinstance(nodes, dict) else None
