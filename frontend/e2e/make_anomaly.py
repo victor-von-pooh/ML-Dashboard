@@ -120,12 +120,12 @@ def main(project: Path) -> None:
                  "precision_at_k": precision, "average_precision": ap},
                 split,
                 description=(
-                    f"{SPLITS[split]}の行 ({rows} 行, 異常 {anomalies} 行) "
-                    f"の異常スコア ({score}) の, 上位 K 件 (K = {K}. 人が 1 回に"
-                    f"確かめる件数の上限は {CAPACITY}) の precision "
-                    f"precision_at_k と PR-AUC average_precision "
-                    f"({weights}). 大きいほど良い. 異常の割合が小さいと上位 "
-                    "K 件の precision は低く出る"
+                    f"{SPLITS[split]}の行 ({rows} 行、異常 {anomalies} 行) "
+                    f"の異常スコア ({score}) の、上位 K 件 (K = {K}。人が 1 回"
+                    f"に確かめる件数の上限は {CAPACITY}) の precision "
+                    "(precision_at_k) と PR-AUC (average_precision)。どちらも"
+                    f"大きいほど良い。評価したのは{weights}。異常の割合が小さいと"
+                    "上位 K 件の precision は低く出る。"
                 ),
                 epoch=epoch, better=BETTER
             )
@@ -134,18 +134,19 @@ def main(project: Path) -> None:
             project / run, f"anomaly_scores_{split}", distribution_rows(top),
             split,
             description=(
-                f"{title}の行 (300 行. 異常の正解が無い) の異常スコア ({score}) "
-                f"の分布 (quantile の分位点の異常スコア score. {weights})"
+                f"{title}の行 (300 行。異常の正解が無い) の異常スコア "
+                f"({score}) の分布 (quantile の分位点の異常スコア score。"
+                f"{weights})。"
             ),
             kind="curve", x="quantile", epoch=epoch
         )
         save_evaluation(
             project / run, f"anomaly_top_{split}", top_rows(top), split,
             description=(
-                f"{title}の行 (異常の正解が無い) の, 異常スコア ({score}) の高い"
-                f"順の上位 {K} 行 (人が 1 回に確かめる件数の上限は "
-                f"{CAPACITY}). column は異常スコアのうち最も大きい分の列, "
-                f"column_share はその割合 ({weights})"
+                f"{title}の行 (異常の正解が無い) の、異常スコア ({score}) の"
+                f"高い順の上位 {K} 行 (人が 1 回に確かめる件数の上限は "
+                f"{CAPACITY})。column は異常スコアのうち最も大きい分の列、"
+                f"column_share はその割合 ({weights})。"
             ),
             epoch=epoch
         )

@@ -294,7 +294,7 @@ describe('JobCard', () => {
         verdict: {
           level: 'bad',
           title: '比べる相手を明らかに下回りました',
-          text: 'テスト用の 12 行で正解率 41.7% (5/12).',
+          text: 'テスト用の 12 行で、accuracy は 41.7% (5/12) でした。',
           chance: 'この差が偶然で起きる見込み: 50 回に 1 回ほど',
           reason: null,
           split: 'test',
