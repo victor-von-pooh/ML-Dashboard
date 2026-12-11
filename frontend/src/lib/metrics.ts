@@ -271,7 +271,7 @@ const METRIC_LABELS: Record<string, MetricLabel> = {
   },
   average_precision: {
     label: 'PR-AUC',
-    note: '値の高い順に並べた precision と recall の曲線の下の面積 (average precision)',
+    note: '値の高い順に並べた precision と recall の曲線の下の面積。average precision とも呼ぶ。',
   },
   qini: {
     label: 'Qini の係数',
@@ -413,7 +413,7 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
         note: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
       },
       rmse: {
-        label: '販売数の二乗平均平方根誤差',
+        label: '販売数の RMSE',
         note: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます。',
       },
       elasticity: {

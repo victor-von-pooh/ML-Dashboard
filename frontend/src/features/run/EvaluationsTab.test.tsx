@@ -410,7 +410,7 @@ describe('EvaluationsTab', () => {
       '行の数rows',
       '商品の数products',
       '販売数の MAEmae (小さいほど良い)',
-      '販売数の二乗平均平方根誤差rmse (小さいほど良い)',
+      '販売数の RMSErmse (小さいほど良い)',
       '値段の弾力性の平均elasticity',
       '弾力性を数えた商品の数elasticity_counted',
       '選んだ値段での見込みの利益profit',

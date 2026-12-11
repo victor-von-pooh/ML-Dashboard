@@ -420,7 +420,7 @@ describe('指標の良い向き', () => {
 
   it('価格の最適化の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の MAE')
-    expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の二乗平均平方根誤差')
+    expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の RMSE')
     expect(metricNote('elasticity', 'price_test')).toMatch(
       /1 % 上げたとき.*良し悪しの向きはありません/,
     )

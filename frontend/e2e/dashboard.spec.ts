@@ -41,11 +41,14 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
   // (先頭 20 点の最近傍の規則) よりクラスの accuracy が落ちる
   await expect(page.getByRole('columnheader', { name: 'ガードレール指標' })).toBeVisible()
-  // 見出しは日本語の名前だけで, 英字の列の名前 (accuracy_diff) は出さない
+  // 見出しは画面の名前だけで, 列の名前 (accuracy_diff など) は出さない
   await expect(
     page.getByRole('columnheader', { name: /^accuracy \(比べる相手との差\)/ }),
   ).toBeVisible()
-  await expect(page.getByRole('columnheader', { name: /accuracy_diff/ })).toHaveCount(0)
+  // (括弧に添える評価の名前 baseline_test などは除く)
+  await expect(page.getByRole('columnheader', { name: /(?<!\(\s*)\b[a-z]+_[a-z]+\b/ })).toHaveCount(
+    0,
+  )
   await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
   // 状態の表示を押すと, 落ちた指標の説明が開く
   const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()

@@ -108,8 +108,8 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 }
 
 /**
- * グラフの見出しの指標の名前. 名前の分かる指標は日本語の名前と説明を出し, 英字の名前は title に置く
- * (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証の」などを添える
+ * グラフの見出しの指標の名前. 名前の分かる指標は画面の名前 (日本語の名前か, loss などの機械学習の
+ * 言葉) と説明を出し, 記録の名前は title に置く (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証の」などを添える
  * (比較の画面で train/loss と valid/loss を見分けるため). 知らない名前は英字の名前のまま
  */
 export function MetricTitle({ name }: { name: string }) {

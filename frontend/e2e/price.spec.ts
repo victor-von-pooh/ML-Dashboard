@@ -79,7 +79,7 @@ test('一覧と比較で, テスト用の売れた数の誤差と見込みの利
   const headers = page.getByRole('columnheader', { name: /price_test/ })
   await expect(headers).toHaveCount(3)
   await expect(headers.nth(0)).toContainText('販売数の MAE')
-  await expect(headers.nth(1)).toContainText('販売数の二乗平均平方根誤差')
+  await expect(headers.nth(1)).toContainText('販売数の RMSE')
   await expect(headers.nth(2)).toContainText('見込みの利益の差')
   // 見出しに良い向きを添える
   await expect(headers.nth(0)).toContainText('(小さいほど良い)')
