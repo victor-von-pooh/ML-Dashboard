@@ -215,6 +215,79 @@ def test_guard_kept_and_unknown(
     ]
 
 
+def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
+    """
+    判定の表 (trivial_test) から, 当てた数と行の数で正解率を足すことを
+    確認する関数 (比べる画面で実験の正解率を並べるため)
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+    # 相手が 2 つの表 (2 行) でも, モデルの当てた数と行の数は同じ
+    write_evaluation(run_dir, "trivial_test", [
+        {"rows": 225, "correct": 210, "trivial_correct": 171,
+         "trivial_answer": "関係しない"},
+        {"rows": 225, "correct": 210, "trivial_correct": 180,
+         "trivial_name": "今のやり方"},
+    ], baseline=None)
+    evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
+    values = [
+        (item["evaluation"], item["column"], item["value"], item["better"])
+        for item in evaluations["values"]
+    ]
+    assert values == [("trivial_test", "accuracy", 210 / 225, "higher")]
+
+    # 1 行の表は数の列に正解率を足す. 検証用の判定の表は列にしない
+    write_evaluation(run_dir, "trivial_test", [
+        {"rows": 225, "correct": 210, "trivial_correct": 171,
+         "trivial_answer": "関係しない"},
+    ], baseline=None)
+    write_evaluation(run_dir, "trivial_valid", [
+        {"rows": 100, "correct": 99, "trivial_correct": 70,
+         "trivial_answer": "関係しない"},
+    ], split="valid", baseline=None)
+    summary_module.EVALUATION_SUMMARY_CACHE.clear()
+    found_summary = summarize_evaluations(run_dir, None, None)
+    assert found_summary is not None
+    columns = [(item.column, item.value) for item in found_summary.values]
+    assert columns == [
+        ("rows", 225.0), ("correct", 210.0), ("trivial_correct", 171.0),
+        ("accuracy", 210 / 225),
+    ]
+
+    # 当てた数が行ごとに違う表と, 当てた数が行の数より多い表には足さない
+    found = summary_module.trivial_accuracy(Evaluation(
+        name="trivial_test", split="test", kind="table",
+        columns=["rows", "correct"], total_rows=2,
+        rows=[{"rows": 10, "correct": 5}, {"rows": 10, "correct": 6}],
+    ))
+    assert found is None
+    found = summary_module.trivial_accuracy(Evaluation(
+        name="trivial_test", split="test", kind="table",
+        columns=["rows", "correct"], total_rows=1,
+        rows=[{"rows": 10, "correct": 11}],
+    ))
+    assert found is None
+
+    # 当てた数が負か整数でない表にも足さない (ML-Quest の判定も出ないため)
+    for correct in (-5, 2.5):
+        found = summary_module.trivial_accuracy(Evaluation(
+            name="trivial_test", split="test", kind="table",
+            columns=["rows", "correct"], total_rows=1,
+            rows=[{"rows": 10, "correct": correct}],
+        ))
+        assert found is None
+
+
 def test_ranking_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest のランキングの骨組みの形の評価 (人気順との差) を, 一覧が値と差と

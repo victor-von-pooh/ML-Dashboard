@@ -354,6 +354,11 @@ describe('指標の良い向き', () => {
     expect(metricNote('k', 'constructor')).toBeNull()
   })
 
+  it('判定の表 (trivial_<分割>) の正解率は, モデルの正解率と呼ぶ', () => {
+    expect(metricLabel('accuracy', 'trivial_test')?.label).toBe('モデルの正解率')
+    expect(metricLabel('correct', 'trivial_test')?.label).toBe('モデルが当てた数')
+  })
+
   it('異常の検知の評価は, 名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
     expect(metricLabel('k', 'anomaly_test')?.label).toBe('上位の件数 K')
     expect(metricLabel('anomalies', 'anomaly_unlabeled')?.label).toBe('異常の行の数')
