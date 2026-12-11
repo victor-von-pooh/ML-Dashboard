@@ -178,13 +178,13 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
 
   // experiment の config で requires を空にすれば開始できる
   await openLaunchDetails(page)
-  await page.getByRole('textbox', { name: 'config の中身' }).fill('requires: []\n')
+  await page.getByRole('textbox', { name: '学習の設定の中身' }).fill('requires: []\n')
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   await expect(rl).toHaveCount(0)
 
   // 戻すと再び止まり, 確認のボタンも次の一手をエラーとして出す
-  await page.getByRole('textbox', { name: 'config の中身' }).fill('requires: [rl]\n')
+  await page.getByRole('textbox', { name: '学習の設定の中身' }).fill('requires: [rl]\n')
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'pip install' })).toBeVisible()
 })

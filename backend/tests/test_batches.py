@@ -650,7 +650,8 @@ def test_batch_refuses(client: TestClient, project_dir: Path) -> None:
     # model が辞書でない config と, 出力先を変える config
     response = post(["models/a.yaml", "models/b.yaml"], "model: 3\n")
     assert response.status_code == 400
-    assert "辞書ではありません" in response.json()["detail"]
+    detail = response.json()["detail"]
+    assert "model が「項目: 値」の形ではありません" in detail
     response = post(
         ["models/a.yaml", "models/b.yaml"],
         "experiment:\n  output_dir: elsewhere\n"

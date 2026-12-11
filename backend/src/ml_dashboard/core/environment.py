@@ -424,7 +424,7 @@ def check_readiness(
         cfg = OmegaConf.load(project_dir / DEFAULT_CONFIG)
     except Exception as error:
         dataset = ConfigPath(
-            key=DATASET_KEY, error=f"default の config を読めません: {error}"
+            key=DATASET_KEY, error=f"既定の学習の設定を読めません: {error}"
         )
     else:
         dataset = read_config_path(cfg, DATASET_KEY, project_dir)

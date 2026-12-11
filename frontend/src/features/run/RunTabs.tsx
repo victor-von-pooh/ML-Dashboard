@@ -70,15 +70,13 @@ export function ConfigTab({ run }: { run: RunDetail }) {
   return (
     <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
       <Card
-        name="default との差分"
-        title={
-          run.source?.default ? `default (${run.source.default}) との差分` : 'default との差分'
-        }
+        name="既定との違い"
+        title={run.source?.default ? `既定 (${run.source.default}) との違い` : '既定との違い'}
         padded={false}
       >
         {run.source && <SourceLine source={run.source} />}
         {changed.size === 0 ? (
-          <p className="px-4 py-6 text-sm text-ink-3">default のまま学習しました。</p>
+          <p className="px-4 py-6 text-sm text-ink-3">既定の学習の設定のまま学習しました。</p>
         ) : (
           // 長い値 (リストや入れ子) はカードの中で折り返す
           <table className="w-full table-fixed text-sm">
@@ -109,7 +107,7 @@ export function ConfigTab({ run }: { run: RunDetail }) {
         )}
       </Card>
       <Card
-        title="config 全体"
+        title="学習の設定の全体"
         padded={false}
         actions={<SearchInput value={query} onChange={setQuery} placeholder="項目を探す" />}
       >

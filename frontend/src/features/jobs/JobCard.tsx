@@ -244,9 +244,9 @@ export function JobCard({
           )}
           <p className="mt-1 truncate font-mono text-xs text-ink-3" title={job.config}>
             {batchLabel
-              ? '候補のまとまりの config'
+              ? '候補のまとまりの学習の設定'
               : job.config_text != null
-                ? '画面で書き換えた config'
+                ? '画面で書き換えた学習の設定'
                 : job.config.split('/').slice(-3).join('/')}
           </p>
           {/* 同じスクリプトのジョブを見分けるための, 進んだエポックと config の違い.
@@ -259,7 +259,7 @@ export function JobCard({
                 ? `${run.planned_epochs ?? job.progress?.total_epochs} エポックの予定`
                 : `${run.epochs}${run.planned_epochs != null ? ` / ${run.planned_epochs}` : ''} エポック`}
               {' · '}
-              {summarizeDiff(run.diff).slice(0, 3).join('、') || 'default との差分なし'}
+              {summarizeDiff(run.diff).slice(0, 3).join('、') || '既定との違いなし'}
               {Object.keys(run.diff).length > 3 && ' …'}
             </p>
           )}
@@ -287,7 +287,7 @@ export function JobCard({
               onClick={() =>
                 rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
               }
-              title="同じスクリプトと config で、もう一度学習を起動する (モデルは config の model.spec が指す定義で組み立てる。models/ なら今の中身)"
+              title="同じスクリプトと学習の設定で、もう一度学習を起動する (モデルは学習の設定の model.spec が指す定義で組み立てる。models/ なら今の中身)"
             >
               同じ設定でやり直す
             </Button>
@@ -415,9 +415,9 @@ export function JobCard({
       )}
       {job.config_text != null && (
         <details className="mt-3 text-xs">
-          <summary className="cursor-pointer text-ink-2">書き換えた config の中身</summary>
+          <summary className="cursor-pointer text-ink-2">書き換えた学習の設定の中身</summary>
           <pre className="mt-2 overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-ink-2">
-            {job.config_text || '(空: default のまま)'}
+            {job.config_text || '(空: 既定のまま)'}
           </pre>
         </details>
       )}

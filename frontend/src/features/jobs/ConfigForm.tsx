@@ -518,7 +518,7 @@ export function ConfigForm({
         <ErrorBox error={resolved.error} live={false} />
       ) : !config ? (
         <p className="text-sm text-ink-3">
-          config にエラーがあるのでフォームを表示できません。YAML の欄を直すか、
+          学習の設定にエラーがあるのでフォームを表示できません。YAML の欄を直すか、
           「確認する」で理由を見てください。
         </p>
       ) : (
@@ -528,7 +528,7 @@ export function ConfigForm({
             <>
               <ErrorBox error={resolved.data?.error} live={false} />
               <p className="text-xs text-ink-3">
-                最後に読めた config を表示しています。YAML
+                最後に読めた学習の設定を表示しています。YAML
                 の欄を直すまでフォームは書き換えられません。
               </p>
             </>

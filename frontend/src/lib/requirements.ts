@@ -65,20 +65,20 @@ export function describeMissing(missing: Requirement[]): {
     return {
       summary: `${absent.join('、')} が足りないので開始できません。`,
       title: '足りない追加の依存があるので開始できません',
-      text: 'config の requires に書いた機能がプロジェクトの Python にインストールされていません。',
+      text: '学習の設定の requires に書いた機能がプロジェクトの Python にインストールされていません。',
     }
   }
   if (absent.length === 0) {
     return {
       summary: `${oldNames} のバージョンが古いので開始できません。`,
       title: 'バージョンの古い追加の依存があるので開始できません',
-      text: `config の requires に書いた機能のうち、${oldNames} は入っているバージョンが古いです (${details})。`,
+      text: `学習の設定の requires に書いた機能のうち、${oldNames} は入っているバージョンが古いです (${details})。`,
     }
   }
   return {
     summary: `${absent.join('、')} が足りず、${oldNames} のバージョンが古いので開始できません。`,
     title: '足りないかバージョンの古い追加の依存があるので開始できません',
-    text: `config の requires に書いた機能のうち、${absent.join('、')} がプロジェクトの Python に入っておらず、${oldNames} は入っているバージョンが古いです (${details})。`,
+    text: `学習の設定の requires に書いた機能のうち、${absent.join('、')} がプロジェクトの Python に入っておらず、${oldNames} は入っているバージョンが古いです (${details})。`,
   }
 }
 

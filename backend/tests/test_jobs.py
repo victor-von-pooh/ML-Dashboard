@@ -3432,7 +3432,8 @@ def test_relaunch_model_spec(
     experiment.write_text("model: 3\n")
     result = plan()
     assert result["model_spec"] is None
-    assert any("辞書ではありません" in note for note in result["notes"])
+    message = "model が「項目: 値」の形ではありません"
+    assert any(message in note for note in result["notes"])
 
     # コピーから起動し直した実験の config (model.spec がコピーを指す) で
     # コピーが使えなければ, model.spec を消して default の値に戻す

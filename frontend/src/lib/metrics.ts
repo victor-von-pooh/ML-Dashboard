@@ -256,6 +256,9 @@ export function directionLabel(direction: Direction): string {
 
 // 指標の名前 (最後の / の後) の日本語の名前と, 添える説明
 const METRIC_LABELS: Record<string, MetricLabel> = {
+  loss: { label: '損失', note: '予測と正解のずれ。学習ではこの値を小さくします。' },
+  accuracy: { label: '正解率', note: '予測が正解と合った行の割合' },
+  acc: { label: '正解率', note: '予測が正解と合った行の割合' },
   ari: {
     label: '調整ランド指数の平均',
     note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
@@ -624,6 +627,22 @@ export function metricLabel(name: string, evaluation?: string): MetricLabel | nu
     }
   }
   return null
+}
+
+/** 列の名前の段階 (train/ など) の日本語. 比較の画面で同じ指標の段階を見分けるために添える */
+const PHASE_WORDS: Record<string, string> = {
+  train: '学習の',
+  train_eval: '評価し直した学習の',
+  valid: '検証の',
+  test: 'テストの',
+}
+
+/** 列の名前の段階を日本語にする (例: valid/loss は「検証の」). 段階の無い名前は空文字 */
+export function phaseWord(name: string): string {
+  const slash = name.indexOf('/')
+  if (slash < 0) return ''
+  const phase = name.slice(0, slash)
+  return Object.hasOwn(PHASE_WORDS, phase) ? (PHASE_WORDS[phase] ?? '') : ''
 }
 
 /** 日本語の名前と説明を 1 つの文にする (グラフの見出しに添える). 知らない名前は null */

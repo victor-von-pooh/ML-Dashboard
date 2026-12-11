@@ -67,7 +67,7 @@ test('記録した問題の監視する指標と向きが, 学習の起動の欄
   await expect(monitor).toHaveAccessibleDescription(
     /問題「e2e の売上」で選んだ指標から決めた、監視する指標と向きです/,
   )
-  const editor = page.getByRole('textbox', { name: 'config の中身' })
+  const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await expect(editor).toHaveValue(/monitor: valid\/mae/)
   // 自動で入れただけなら, 要約は書き換えたとは言わず, 入れた指標を出す
   const summary = page.getByRole('region', { name: '学習するもの' })
@@ -104,7 +104,7 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await picker.selectOption({ label: 'e2e の解約 (valid/accuracy, max)' })
   await expect(monitor).toHaveValue('valid/accuracy')
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('max')
-  await page.getByRole('button', { name: 'config を確認する' }).click()
+  await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await expect(page.getByText('trainer.monitor: null → valid/accuracy')).toBeVisible()
   await expect(page.getByText('trainer.mode: min → max')).toBeVisible()

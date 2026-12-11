@@ -40,7 +40,7 @@ describe('CandidatePicker', () => {
   it('0 個のときは, 選ばなければ今の config の定義で 1 つ学習すると出す', async () => {
     renderPicker([], 'models/model.yaml')
     expect(
-      await screen.findByText('選ばなければ今の config の models/model.yaml で 1 つ学習します'),
+      await screen.findByText('選ばなければ今の学習の設定の models/model.yaml で 1 つ学習します'),
     ).toBeInTheDocument()
     expect(screen.queryByText(/選んだ候補: 0 個/)).not.toBeInTheDocument()
   })
@@ -48,7 +48,7 @@ describe('CandidatePicker', () => {
   it('config に model.spec が無いときは default の定義と言う', async () => {
     renderPicker([])
     expect(
-      await screen.findByText('選ばなければ default の models/model.yaml で 1 つ学習します'),
+      await screen.findByText('選ばなければ既定の学習の設定の models/model.yaml で 1 つ学習します'),
     ).toBeInTheDocument()
   })
 

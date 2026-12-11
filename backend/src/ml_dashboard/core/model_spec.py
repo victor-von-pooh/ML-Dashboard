@@ -228,7 +228,7 @@ def find_model_spec_copy(
     path = (relative / MODEL_SPEC_FILE).as_posix()
     if "${" in path or path.startswith("~"):
         return None, (
-            "コピーした定義の場所が ${ を含むか ~ で始まるので、config に"
+            "コピーした定義の場所が ${ を含むか ~ で始まるので、学習の設定に"
             "書けません"
         )
 
@@ -430,12 +430,12 @@ def load_mapping(text: str) -> DictConfig:
     loaded = OmegaConf.create(text) if text.strip() else OmegaConf.create({})
     if not isinstance(loaded, DictConfig):
         raise ValueError(
-            "experiment の config が「項目: 値」の形ではありません。"
+            "実験用の学習の設定が「項目: 値」の形ではありません。"
         )
     model = loaded.get("model")
     if model is not None and not isinstance(model, DictConfig):
         raise ValueError(
-            "experiment の config の model が辞書ではありません。"
+            "実験用の学習の設定の model が「項目: 値」の形ではありません。"
         )
 
     return loaded

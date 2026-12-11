@@ -128,8 +128,8 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   // 詳細: 学習曲線は検証の指標だけで, 学習の記録が無い旨は出さない
   await page.goto(`/projects/${projectId}/runs/${FITTED}`)
   await expect(page.getByRole('img', { name: '状態: 完了' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'precision_at_k' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: 'average_precision' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^上位 K 件の適合率/ })).toBeVisible()
+  await expect(page.getByRole('heading', { name: /^PR-AUC/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'lr' })).toHaveCount(0)
   await expect(
     page.getByText(/学習の記録 \(run\.json と history\.csv\) が無い実験です/),

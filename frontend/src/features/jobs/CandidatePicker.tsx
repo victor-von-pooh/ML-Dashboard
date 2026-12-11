@@ -52,8 +52,8 @@ export function CandidatePicker({
     <Card title="モデルの定義の候補">
       <div className="space-y-2 text-sm">
         <p id={hintId} className="text-xs text-ink-3">
-          今の config の model.spec: <span className="font-mono break-all">{shown}</span>.{' '}
-          {MIN_CANDIDATES} つ以上選ぶと、同じスクリプトと config で定義ごとに 1 つずつ、
+          今の学習の設定の model.spec: <span className="font-mono break-all">{shown}</span>.{' '}
+          {MIN_CANDIDATES} つ以上選ぶと、同じスクリプトと学習の設定で定義ごとに 1 つずつ、
           選んだ順に学習します ({MAX_CANDIDATES} 個まで)。
         </p>
         {data.notice && <p className="text-xs text-ink-3">{data.notice}</p>}
@@ -107,8 +107,8 @@ export function CandidatePicker({
           <Layers className="size-3.5" aria-hidden />
           {chosen.length === 0
             ? typeof currentSpec === 'string' && currentSpec
-              ? `選ばなければ今の config の ${shown} で 1 つ学習します`
-              : `選ばなければ default の ${shown} で 1 つ学習します`
+              ? `選ばなければ今の学習の設定の ${shown} で 1 つ学習します`
+              : `選ばなければ既定の学習の設定の ${shown} で 1 つ学習します`
             : `選んだ候補: ${chosen.length} 個`}
           {full && ` (${MAX_CANDIDATES} 個まで選びました、他の候補は外してから選べます)`}
         </p>

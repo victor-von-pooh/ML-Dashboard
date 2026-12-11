@@ -791,7 +791,7 @@ class BatchManager:
             except OSError as error:
                 self.finish_candidate(
                     batch_id, index, "failed",
-                    f"候補の config を読めないため: {error}"
+                    f"候補の学習の設定を読めないため: {error}"
                 )
                 return None
             problem = hooks.check(candidate, text)

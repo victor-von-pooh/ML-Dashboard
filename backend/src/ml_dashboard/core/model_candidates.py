@@ -149,7 +149,7 @@ def spec_problem(project_dir: Path, path: Path) -> Optional[str]:
     # config の参照 (${) とホームの展開 (~) に読まれる場所
     text = relative.as_posix()
     if "${" in text or text.startswith("~"):
-        return "場所が ${ を含むか ~ で始まるので、config に書けません"
+        return "場所が ${ を含むか ~ で始まるので、学習の設定に書けません"
 
     # 普通のファイルで, ML-Found が写せる大きさまで
     try:
