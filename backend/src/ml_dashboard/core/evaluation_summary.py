@@ -38,7 +38,7 @@ DIFF_SUFFIX = "_diff"
 # 判定の表の名前 (trivial_<分割>. 分割の名前に _ は入らない)
 TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
 
-# 判定の表の列のうち, 一覧と比較の値にしない列. 相手がいつも返す答え
+# 判定の表の列のうち, 一覧と比較の値にしない列. 比べる相手がいつも返す答え
 # (trivial_answer) はクラスの値で, 測った数ではないため
 TRIVIAL_LABEL_COLUMNS = {"trivial_answer"}
 
@@ -218,7 +218,8 @@ def evaluation_values(
     ----------
     values: list[EvaluationValue]
         値. 1 行の表でなければ空. 差の列を持つ表では <指標> と <指標>_diff
-        だけ, 他の表では数の列全て (判定の表の, 相手がいつも返す答えを除く)
+        だけ, 他の表では数の列全て. 判定の表では, 比べる相手がいつも
+        返す答えを除く
     """
     values: list[EvaluationValue] = []
     if evaluation.kind != "table" or evaluation.total_rows != 1:
@@ -461,13 +462,14 @@ def build_summary(
         (evaluation, data, evaluation_values(evaluation, monitor, mode))
         for evaluation, data in tests
     ]
-    # 正解率の列 (accuracy) を既に持つ分割. 判定の表から同じ行で測った
-    # 正解率を足すと, 同じ値の列が 2 つ並んで, どちらを見ればよいか
-    # 迷うため
+    # 正解率の列 (accuracy) を既に持つ分割 (ガードレール指標の表に限らない).
+    # 判定の表から同じ行で測った正解率を足すと, 同じ値の列が 2 つ並んで,
+    # どちらを見ればよいか迷うため. 分割の無い評価は数えない
     measured = {
         data.get("split")
         for _, data, listed in listed_values
-        if any(value.column == "accuracy" for value in listed)
+        if data.get("split") is not None
+        and any(value.column == "accuracy" for value in listed)
     }
     for evaluation, data, listed in listed_values:
         values += listed

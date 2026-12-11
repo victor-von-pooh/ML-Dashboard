@@ -264,7 +264,7 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         ("accuracy", 210 / 225),
     ]
 
-    # 相手がいつも返す答えが数 (クラスの番号) でも, 測った数ではないので
+    # 比べる相手がいつも返す答えが数 (クラスの番号) でも, 測った数ではないので
     # 列にしない
     write_evaluation(run_dir, "trivial_test", [
         {"rows": 225, "correct": 210, "trivial_correct": 171,

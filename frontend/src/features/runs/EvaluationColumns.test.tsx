@@ -140,7 +140,7 @@ describe('ColumnLabel', () => {
       baseline: '列の特徴をそのまま k-means で分けたグループ',
     }
     const { container, rerender } = render(<ColumnLabel column={column} />)
-    // 評価の名前は読み上げの名前にだけ残す (画面には出さない)
+    // 評価の名前はスクリーンリーダー用の名前にだけ残す (画面には出さない)
     expect(container.textContent).toBe(
       'シルエット係数 (比べる相手との差)(大きいほど良い) (group_stability)',
     )
@@ -149,9 +149,40 @@ describe('ColumnLabel', () => {
     expect(container.firstElementChild?.getAttribute('title')).toContain(
       '列: group_stability:silhouette_diff',
     )
-    // 日本語の名前が同じ列と並ぶときは, 評価の名前を添えて見分ける
+    // 日本語の名前が同じ列と並ぶときは, 評価の種類を添えて見分ける
+    // 比べる相手の名前のある評価は, 相手の名前で見分ける (英字の評価の名前は出さない)
     rerender(<ColumnLabel column={column} withEvaluation />)
-    expect(screen.getByText('group_stability')).not.toHaveClass('sr-only')
+    expect(
+      screen.getByText('「列の特徴をそのまま k-means で分けたグループ」と比べた表'),
+    ).toBeVisible()
+    expect(screen.getByText('group_stability')).toHaveClass('sr-only')
+    rerender(
+      <ColumnLabel
+        column={{
+          ...column,
+          key: 'baseline_test:accuracy',
+          evaluation: 'baseline_test',
+          column: 'accuracy',
+          guard: true,
+        }}
+        withEvaluation
+      />,
+    )
+    expect(screen.getByText('ガードレール指標の表')).toBeVisible()
+    rerender(
+      <ColumnLabel
+        column={{
+          ...column,
+          key: 'trivial_test:accuracy',
+          evaluation: 'trivial_test',
+          column: 'accuracy',
+          baseline: null,
+        }}
+        withEvaluation
+      />,
+    )
+    // 相手の名前の無い評価は, 名前の分かる評価の日本語の名前で見分ける
+    expect(container.textContent).toContain('正解率比べる相手との比較')
     rerender(<ColumnLabel column={{ ...column, key: 'x:f1', column: 'f1', better: null }} />)
     expect(container.textContent).toBe('f1 (group_stability)')
     // 価格の最適化の売れた数の誤差は小さいほど良い
