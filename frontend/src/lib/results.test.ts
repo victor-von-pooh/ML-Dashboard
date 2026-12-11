@@ -57,6 +57,8 @@ describe('labelOf', () => {
     expect(labelOf(ROLE_LABELS, 'toString')).toBe('toString')
     expect(labelOf(ROLE_LABELS, null)).toBeNull()
     expect(labelOf(ORIGIN_LABELS, 'self')).toBe('データ自身から作った正解 (self)')
+    // 正解の無い実験 (クラスタリングなど) は「分からない」と出さない
+    expect(labelOf(ORIGIN_LABELS, 'none')).toBe('無い (none)')
     expect(labelOf(ORIGIN_LABELS, 'environment')).toBe('環境の報酬 (environment)')
     expect(labelOf(ORIGIN_LABELS, 'future_origin')).toBe('future_origin')
   })

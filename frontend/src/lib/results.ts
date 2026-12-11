@@ -40,6 +40,7 @@ export const ORIGIN_LABELS: Record<string, string> = {
   synthetic: '作った正確な正解',
   environment: '環境の報酬',
   self: 'データ自身から作った正解',
+  none: '無い',
   unknown: '分からない',
 }
 
