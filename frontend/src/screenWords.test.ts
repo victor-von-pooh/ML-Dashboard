@@ -1,30 +1,18 @@
 import ts from 'typescript'
 
-// 画面に出る文に, 使わない語と関数の名前が入っていないことを確認する. 使わない語は ML-Studio の
-// docs/DESIGN.md の「言い換える語」と, このテストの WORDS の表. 見るのは frontend の文字列と JSX の
-// 文字のうち日本語を含むもので, コメントとテストは除く. backend の文字列と README, GUIDE は
-// backend の tests/test_screen_words.py が見る (語の表は同じ)
+import screenWords from './screenWords.json'
 
-/** 使わない語と, 代わりに使う語. 動詞の「確かめる」「知らせる」と, 「文字の誤り率」「窓口」「お知らせ」は通す */
-const WORDS: [RegExp, string][] = [
-  [/利用者/g, 'ユーザー'],
-  [/(?<!お)知らせ(?=[のがをはもと])/g, '通知'],
-  [/確かめ(?=[のがをはもと]|なし)/g, '確認'],
-  [/誤り(?!率)/g, 'エラー'],
-  [/札/g, 'バッジ'],
-  [/窓(?!口)/g, 'ダイアログ'],
-  [/つなぐ先/g, '接続先'],
-  [/経路/g, 'パス, エンドポイント'],
-  [/見回り/g, '定期チェック'],
-  [/起こし直|流し直/g, '再実行'],
-  [/待ちきれ/g, 'タイムアウト'],
-  [/機械の負荷/g, 'PC の負荷'],
-  [/一式/g, '推論パッケージ'],
-  [/殻/g, 'ML-Studio'],
-  [/(?<!出)版/g, 'バージョン'],
-  [/答え残し/g, '答えていない問い'],
-  [/段に依らな/g, '段に関係のない'],
-]
+// 画面に出る文に, 使わない語と関数の名前が入っていないことを確認する. 使わない語の表は同じフォルダの
+// screenWords.json で, ML-Studio の parts/screen-words.json の写し. 写しを直さず, 語を足すときは
+// ML-Studio の正を直してから写す. 見るのは frontend の文字列と JSX の文字のうち日本語を含むもので,
+// コメントとテストは除く. backend の文字列と README, GUIDE は backend の tests/test_screen_words.py
+// が見る (同じ表の写しを読む)
+
+/** 使わない語と, 代わりに使う語 (screenWords.json から読む). 動詞の「確かめる」「知らせる」と, 「文字の誤り率」「窓口」「お知らせ」は通す */
+const WORDS: [RegExp, string][] = screenWords.map(({ pattern, instead }) => [
+  new RegExp(pattern, 'g'),
+  instead,
+])
 
 /** 画面の文に出る関数の名前 (コードを書かない人には意味が分からない) */
 const FUNCTION = /(?<![\w.])describe_[a-z_]+|(?<![\w.])[a-z]+(?:_[a-z0-9]+)+\(/g
