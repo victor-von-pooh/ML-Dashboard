@@ -38,11 +38,42 @@ export function progressSentence(progress: Progress): string {
   return `学習しています (${epochs})。`
 }
 
-/** 残り時間の 1 文 (秒は切り上げる. 1 秒より短ければ「まもなく」) */
-export function remainingSentence(seconds: number | null | undefined): string {
-  if (seconds == null || !Number.isFinite(seconds)) return '残り時間は、もう少し進むと出ます。'
+/**
+ * 残り時間の量を分までで書く (「約 8 分」「約 1 時間 5 分」. 1 分未満は「1 分ほど」)
+ *
+ * 見積もりなので, 秒まで書くと正確そうに見えすぎる. 分は四捨五入する
+ */
+export function remainingAmount(seconds: number): string {
+  if (seconds < 60) return '1 分ほど'
+  const minutes = Math.round(seconds / 60)
+  if (minutes < 60) return `約 ${minutes} 分`
+  const rest = minutes % 60
+  return `約 ${Math.floor(minutes / 60)} 時間${rest > 0 ? ` ${rest} 分` : ''}`
+}
+
+/**
+ * 「残り」の後ろに, 早期終了なら「最大で」と量をつなぐ (数で始まる量の前は空白を入れる)
+ */
+export function remainingPhrase(seconds: number, mayStopEarly = false): string {
+  const amount = remainingAmount(seconds)
+  const head = mayStopEarly ? '最大で' : ''
+  return `${head}${/^[0-9]/.test(amount) ? ' ' : ''}${amount}`
+}
+
+/**
+ * 残り時間の 1 文 (1 秒より短ければ「まもなく」)
+ *
+ * バックエンドは最初のエポックを終えるまで残りを見積もらない. 早期終了を使う
+ * 学習は予定より早く終わることがあるので, 上限として「最大で」と書く
+ */
+export function remainingSentence(
+  seconds: number | null | undefined,
+  mayStopEarly = false,
+): string {
+  if (seconds == null || !Number.isFinite(seconds))
+    return '残り時間は、最初のエポックが終わると出ます。'
   if (seconds < 1) return 'まもなく終わります。'
-  return `残りは約 ${formatWait(Math.ceil(seconds))}です。`
+  return `残りは${remainingPhrase(seconds, mayStopEarly)}です。`
 }
 
 /** 環境のジョブのコマンドを, 使う人の言葉にする (バーのラベルに使うので「。」で閉じない) */

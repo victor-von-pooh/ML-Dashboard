@@ -3362,6 +3362,11 @@
             ],
             "title": "Remaining Sec"
           },
+          "may_stop_early": {
+            "type": "boolean",
+            "title": "May Stop Early",
+            "default": false
+          },
           "problem_id": {
             "anyOf": [
               {

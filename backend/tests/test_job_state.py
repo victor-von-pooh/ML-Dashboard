@@ -6,6 +6,7 @@ from ml_dashboard.core.job_state import (
     JobState,
     decide_state,
     estimate_remaining,
+    may_stop_early,
     progress_ratio,
 )
 from ml_dashboard.core.models import Progress, RunStatus
@@ -61,7 +62,19 @@ def test_estimate_remaining() -> None:
     """
     # 2.5 エポックに 25 秒なので, 残りの 7.5 エポックは 75 秒
     assert estimate_remaining(make_progress()) == pytest.approx(75)
+    # 最初のエポックの間は, 準備の時間が入るので検証の後まで見積もらない
     assert estimate_remaining(make_progress(epoch=1, batch=0)) is None
+    assert estimate_remaining(make_progress(epoch=1, batch=9)) is None
+    first_valid = make_progress(epoch=1, phase="valid", elapsed_sec=10)
+    assert estimate_remaining(first_valid) is None
+    # 2 エポック目に入れば, 終えた 1 エポックの平均から出す
+    second = make_progress(epoch=2, batch=0, elapsed_sec=12)
+    assert estimate_remaining(second) == pytest.approx(108)
+    # 再開した学習は, 再開したエポックの間は見積もらない
+    started = make_progress(
+        epoch=51, total_epochs=100, elapsed_sec=5, start_epoch=51
+    )
+    assert estimate_remaining(started) is None
     assert estimate_remaining(make_progress(elapsed_sec=0)) is None
     # エポック 51 から再開し, 52 の半分まで 15 秒なので 1 エポック 10 秒,
     # 残り 48.5 エポック
@@ -77,6 +90,37 @@ def test_estimate_remaining() -> None:
     # 予定を超えても負にしない
     over = make_progress(epoch=12, total_epochs=10)
     assert estimate_remaining(over) == 0
+
+
+@pytest.mark.parametrize(
+    "config, expected",
+    [
+        ({"trainer": {"early_stopping": {"use": True, "patience": 5}}}, True),
+        ({"trainer": {"early_stopping": {"use": False}}}, False),
+        # 書いていなければ ML-Found の既定 (使わない)
+        ({"trainer": {"epochs": 3}}, False),
+        ({}, False),
+        # 形の崩れた config は使わないとみなす
+        ({"trainer": "x"}, False),
+        ({"trainer": {"early_stopping": {"use": "yes"}}}, False),
+    ],
+)
+def test_may_stop_early(config: dict[str, object], expected: bool) -> None:
+    """
+    早期終了を使う config だけ, 早く終わりうるとすることを確かめる関数
+
+    Parameters
+    ----------
+    config: dict[str, object]
+        実験の config
+    expected: bool
+        早く終わりうるか
+
+    Returns
+    ----------
+    None
+    """
+    assert may_stop_early(config) is expected
 
 
 @pytest.mark.parametrize(

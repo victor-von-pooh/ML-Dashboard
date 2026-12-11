@@ -71,10 +71,18 @@ describe('waitSteps', () => {
     expect(jobWaitStep({ state: 'finishing', progress: null })).toBe('finish')
   })
 
-  it('残り時間は秒を切り上げ, 1 秒より短ければまもなくと書く', () => {
-    expect(remainingSentence(41.2)).toBe('残りは約 42 秒です。')
+  it('残り時間は分までで書き, 1 秒より短ければまもなくと書く', () => {
+    // 見積もりなので分までにする (四捨五入. 1 分未満は「1 分ほど」)
+    expect(remainingSentence(41.2)).toBe('残りは 1 分ほどです。')
+    expect(remainingSentence(483)).toBe('残りは約 8 分です。')
+    expect(remainingSentence(3600)).toBe('残りは約 1 時間です。')
+    expect(remainingSentence(3900)).toBe('残りは約 1 時間 5 分です。')
     expect(remainingSentence(0.4)).toBe('まもなく終わります。')
-    expect(remainingSentence(null)).toBe('残り時間は、もう少し進むと出ます。')
+    expect(remainingSentence(null)).toBe('残り時間は、最初のエポックが終わると出ます。')
+    // 早期終了を使う学習は上限として書く
+    expect(remainingSentence(483, true)).toBe('残りは最大で約 8 分です。')
+    expect(remainingSentence(41.2, true)).toBe('残りは最大で 1 分ほどです。')
+    expect(remainingSentence(0.4, true)).toBe('まもなく終わります。')
   })
 
   it('待った時間は 1 分まで秒の整数で書く', () => {

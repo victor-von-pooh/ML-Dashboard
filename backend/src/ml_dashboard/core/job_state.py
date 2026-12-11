@@ -5,7 +5,7 @@
 1 か所だけに置く
 """
 
-from typing import Literal, Optional
+from typing import Any, Literal, Optional
 
 from ml_dashboard.core.models import Progress, RunStatus
 
@@ -52,18 +52,47 @@ def estimate_remaining(progress: Progress) -> Optional[float]:
     Returns
     ----------
     remaining: Optional[float]
-        残りの秒数 (見積もれなければ None)
+        残りの秒数 (最初のエポックの間など, 見積もれなければ None)
     """
+    # 最初のエポックは準備の時間が入って途中の速さが当てにならないので,
+    # このプロセスで 1 エポックを終えるまでは見積もらない
+    if progress.epoch - progress.start_epoch < 1 or progress.elapsed_sec <= 0:
+        return None
     # 経過はこのプロセスの分だけなので, 再開した場合は再開してからの
-    # エポックで割る
+    # エポックで割る. 1 エポックの時間は終えた分の平均にする (エポックごと
+    # のばらつきで値が跳ねないため)
     ratio = progress_ratio(progress)
     done = progress.epoch - progress.start_epoch + ratio
-    if done <= 0 or progress.elapsed_sec <= 0:
-        return None
     left = progress.total_epochs - (progress.epoch - 1) - ratio
     remaining = max(0.0, progress.elapsed_sec / done * left)
 
     return remaining
+
+
+def may_stop_early(config: dict[str, Any]) -> bool:
+    """
+    実験の config から, 早期終了で予定より早く終わりうるかを求める関数
+
+    Parameters
+    ----------
+    config: dict[str, Any]
+        実験の config.yaml の中身
+
+    Returns
+    ----------
+    early: bool
+        trainer.early_stopping.use が真なら真
+    """
+    trainer = config.get("trainer")
+    early_stopping = (
+        trainer.get("early_stopping") if isinstance(trainer, dict) else None
+    )
+    early = (
+        isinstance(early_stopping, dict)
+        and early_stopping.get("use") is True
+    )
+
+    return early
 
 
 def decide_state(

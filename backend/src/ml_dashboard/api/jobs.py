@@ -27,6 +27,7 @@ from ml_dashboard.core.job_state import (
     JobState,
     decide_state,
     estimate_remaining,
+    may_stop_early,
 )
 from ml_dashboard.core.jobs import Job, JobManager, JobSignalError
 from ml_dashboard.core.loader import import_ml_found
@@ -61,6 +62,7 @@ from ml_dashboard.core.requirements import (
 )
 from ml_dashboard.core.runs import (
     RunNotFoundError,
+    load_yaml,
     read_progress,
     read_source,
     resolve_run_dir,
@@ -257,6 +259,9 @@ class JobInfo(BaseModel):
     # 予定のエポックを終えるまでの残りの秒の目安 (進みが無いか見積もれな
     # ければ None)
     remaining_sec: Optional[float]
+    # 早期終了で予定より早く終わりうるか (実験の config で早期終了を使う
+    # か. 進みが無ければ偽. 画面は残りの秒を上限として出す)
+    may_stop_early: bool = False
     # ジョブのプロジェクトの場所を記録した問題の識別子 (無ければ None)
     problem_id: Optional[str]
     # 記録が段に分けた問題の段のものなら, その段の名前 (段が 1 つの問題と
@@ -1324,6 +1329,7 @@ def to_job_info(
     run = None
     progress = None
     run_dir = None
+    stops_early = False
     if project is not None and job.run_id is not None:
         try:
             output_dirs = jobs.output_dirs(job, project)
@@ -1331,6 +1337,10 @@ def to_job_info(
             run = summarize_run(run_dir.parent.parent.parent, run_dir)
             if job.status == "running":
                 progress = read_progress(run_dir)
+                if progress is not None:
+                    stops_early = may_stop_early(
+                        load_yaml(run_dir / "config.yaml")
+                    )
         except (ProjectError, RunNotFoundError):
             pass
     # 画面で書き換えた config は, 何で学習したかが分かるように中身も返却
@@ -1354,7 +1364,7 @@ def to_job_info(
             job.stop_requested, job.force_count
         ),
         remaining_sec=estimate_remaining(progress) if progress else None,
-        problem_id=problem_id, part=part
+        may_stop_early=stops_early, problem_id=problem_id, part=part
     )
 
     return info

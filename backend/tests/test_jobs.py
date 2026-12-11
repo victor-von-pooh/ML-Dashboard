@@ -55,12 +55,15 @@ now = datetime.now()
 day, clock = now.strftime("%Y-%m-%d"), now.strftime("%H-%M-%S")
 run = Path("outputs/demo") / day / clock
 run.mkdir(parents=True)
-(run / "config.yaml").write_text("experiment:\\n  name: demo\\n")
+(run / "config.yaml").write_text(
+    "experiment:\\n  name: demo\\n"
+    "trainer:\\n  early_stopping:\\n    use: true\\n"
+)
 status = {"status": "running", "pid": os.getpid(), "planned_epochs": 100}
 (run / "run.json").write_text(json.dumps(status))
 (run / "progress.json").write_text(json.dumps({
-    "phase": "train", "epoch": 1, "total_epochs": 100, "batch": 3,
-    "total_batches": 10, "elapsed_sec": 0.5, "updated_at": now.isoformat()
+    "phase": "train", "epoch": 2, "total_epochs": 100, "batch": 3,
+    "total_batches": 10, "elapsed_sec": 1.3, "updated_at": now.isoformat()
 }))
 for _ in range(200):
     if (run / "STOP").exists():
@@ -237,9 +240,11 @@ def test_job_lifecycle(
     assert job["problem_id"] == "000000000002"
     # 段が 1 つの問題は段の名前が無い
     assert job["part"] is None
-    # 進みがあるジョブは残りの秒が入る (1 エポックの 3 割に 0.5 秒, 残り
-    # 99.7 エポック)
-    assert job["remaining_sec"] == pytest.approx(0.5 / 0.3 * 99.7)
+    # 最初のエポックを終えたジョブは残りの秒が入る (1.3 エポックに 1.3 秒,
+    # 残り 98.7 エポック)
+    assert job["remaining_sec"] == pytest.approx(98.7)
+    # config で早期終了を使うので, 早く終わりうる
+    assert job["may_stop_early"] is True
 
     # 中断の要求で止まり, 実験は中断として残る
     stopped = client.post(f"/api/jobs/{job_id}/stop", json={"force": False})
@@ -249,6 +254,7 @@ def test_job_lifecycle(
     assert job["run"]["status"] == "stopped"
     assert job["state"] == "stopped"
     assert job["remaining_sec"] is None
+    assert job["may_stop_early"] is False
     listed = client.get("/api/jobs").json()
     assert listed[0]["state"] == "stopped"
     assert listed[0]["problem_id"] == "000000000002"
