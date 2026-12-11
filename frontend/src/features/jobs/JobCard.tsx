@@ -23,7 +23,7 @@ import {
   formatWait,
   jobWaitStep,
   progressSentence,
-  remainingPhrase,
+  remainingLabel,
   remainingSentence,
   secondsSince,
 } from '../../lib/waitSteps'
@@ -96,7 +96,7 @@ export function ProgressBars({
         max={progress.total_epochs}
         detail={`${progress.epoch} / ${progress.total_epochs} · 経過 ${formatDuration(
           progress.elapsed_sec,
-        )}${remaining != null ? ` · 残り${remainingPhrase(remaining, mayStopEarly)}` : ''}`}
+        )}${remaining != null ? ` · ${remainingLabel(remaining, mayStopEarly)}` : ''}`}
       />
       <ProgressBar
         label={`エポックの中 (${phase})`}
@@ -398,7 +398,7 @@ export function JobCard({
         <div className="mt-4 space-y-3">
           <p className="text-sm text-ink">
             {progressSentence(job.progress)}
-            {remainingSentence(job.remaining_sec, job.may_stop_early)}
+            {remainingSentence(job.remaining_sec, job.may_stop_early, job.remaining_after)}
           </p>
           <ProgressBars
             progress={job.progress}

@@ -6,6 +6,7 @@ import {
   formatWait,
   jobWaitStep,
   progressSentence,
+  remainingLabel,
   remainingSentence,
 } from './waitSteps'
 
@@ -72,17 +73,33 @@ describe('waitSteps', () => {
   })
 
   it('残り時間は分までで書き, 1 秒より短ければまもなくと書く', () => {
-    // 見積もりなので分までにする (四捨五入. 1 分未満は「1 分ほど」)
-    expect(remainingSentence(41.2)).toBe('残りは 1 分ほどです。')
+    // 見積もりなので分まで (四捨五入). 1 分未満は「1 分ほど」
+    expect(remainingSentence(59.9)).toBe('残りは 1 分ほどです。')
+    expect(remainingSentence(60)).toBe('残りは約 1 分です。')
+    expect(remainingSentence(89)).toBe('残りは約 1 分です。')
+    expect(remainingSentence(90)).toBe('残りは約 2 分です。')
     expect(remainingSentence(483)).toBe('残りは約 8 分です。')
-    expect(remainingSentence(3600)).toBe('残りは約 1 時間です。')
+    expect(remainingSentence(3599)).toBe('残りは約 1 時間です。')
     expect(remainingSentence(3900)).toBe('残りは約 1 時間 5 分です。')
     expect(remainingSentence(0.4)).toBe('まもなく終わります。')
-    expect(remainingSentence(null)).toBe('残り時間は、最初のエポックが終わると出ます。')
-    // 早期終了を使う学習は上限として書く
-    expect(remainingSentence(483, true)).toBe('残りは最大で約 8 分です。')
-    expect(remainingSentence(41.2, true)).toBe('残りは最大で 1 分ほどです。')
+    // 早期終了を使う学習は上限として書く (「約」は付けない)
+    expect(remainingSentence(483, true)).toBe('残りは長くて 8 分ほどです。')
+    expect(remainingSentence(41.2, true)).toBe('残りは長くて 1 分ほどです。')
+    expect(remainingSentence(3900, true)).toBe('残りは長くて 1 時間 5 分ほどです。')
     expect(remainingSentence(0.4, true)).toBe('まもなく終わります。')
+    // バーの横のラベル
+    expect(remainingLabel(483)).toBe('残り約 8 分')
+    expect(remainingLabel(30)).toBe('残り 1 分ほど')
+    expect(remainingLabel(483, true)).toBe('長くて残り 8 分ほど')
+    expect(remainingLabel(30, true)).toBe('長くて残り 1 分ほど')
+  })
+
+  it('残りがまだ無いときは, いつ出るかを書き, 終わるまで出ない学習では書かない', () => {
+    expect(remainingSentence(null, false, 'epoch')).toBe(
+      '残り時間は、最初のエポックが終わると出ます。',
+    )
+    expect(remainingSentence(null, true, 'valid')).toBe('残り時間は、最初の検証が終わると出ます。')
+    expect(remainingSentence(null)).toBe('')
   })
 
   it('待った時間は 1 分まで秒の整数で書く', () => {

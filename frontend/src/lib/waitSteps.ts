@@ -38,42 +38,49 @@ export function progressSentence(progress: Progress): string {
   return `学習しています (${epochs})。`
 }
 
-/**
- * 残り時間の量を分までで書く (「約 8 分」「約 1 時間 5 分」. 1 分未満は「1 分ほど」)
- *
- * 見積もりなので, 秒まで書くと正確そうに見えすぎる. 分は四捨五入する
- */
-export function remainingAmount(seconds: number): string {
-  if (seconds < 60) return '1 分ほど'
+/** 分を「8 分」「1 時間 5 分」「1 時間」にする (60 秒以上の残りに使う. 四捨五入) */
+function remainingMinutes(seconds: number): string {
   const minutes = Math.round(seconds / 60)
-  if (minutes < 60) return `約 ${minutes} 分`
+  if (minutes < 60) return `${minutes} 分`
   const rest = minutes % 60
-  return `約 ${Math.floor(minutes / 60)} 時間${rest > 0 ? ` ${rest} 分` : ''}`
+  return `${Math.floor(minutes / 60)} 時間${rest > 0 ? ` ${rest} 分` : ''}`
 }
 
 /**
- * 「残り」の後ろに, 早期終了なら「最大で」と量をつなぐ (数で始まる量の前は空白を入れる)
+ * バーの横に置く残り時間のラベル (「残り約 8 分」「残り 1 分ほど」. 早期終了を使う学習は
+ * 「長くて残り 8 分ほど」)
+ *
+ * 見積もりなので, 秒まで書くと正確そうに見えすぎる. 分までにし, 1 分未満は「1 分ほど」.
+ * 上限には「約」を付けない (「最大で約」は上限とおおよそが重なり, 意味が崩れるため)
  */
-export function remainingPhrase(seconds: number, mayStopEarly = false): string {
-  const amount = remainingAmount(seconds)
-  const head = mayStopEarly ? '最大で' : ''
-  return `${head}${/^[0-9]/.test(amount) ? ' ' : ''}${amount}`
+export function remainingLabel(seconds: number, mayStopEarly = false): string {
+  const amount = seconds < 60 ? '1 分' : remainingMinutes(seconds)
+  if (mayStopEarly) return `長くて残り ${amount}ほど`
+  return seconds < 60 ? '残り 1 分ほど' : `残り約 ${amount}`
 }
 
 /**
  * 残り時間の 1 文 (1 秒より短ければ「まもなく」)
  *
- * バックエンドは最初のエポックを終えるまで残りを見積もらない. 早期終了を使う
- * 学習は予定より早く終わることがあるので, 上限として「最大で」と書く
+ * バックエンドは, 最初の検証を含むエポックを終えるまで残りを見積もらない. その間は
+ * いつ出るかを書く ([after] が epoch なら最初のエポック, valid なら最初の検証). 終わるまで
+ * 出ない学習 (1 エポックだけなど) は何も書かない. 早期終了を使う学習は予定より早く
+ * 終わることがあるので, 上限として「長くて」と書く
  */
 export function remainingSentence(
   seconds: number | null | undefined,
   mayStopEarly = false,
+  after: 'epoch' | 'valid' | null = null,
 ): string {
-  if (seconds == null || !Number.isFinite(seconds))
-    return '残り時間は、最初のエポックが終わると出ます。'
+  if (seconds == null || !Number.isFinite(seconds)) {
+    if (after === 'epoch') return '残り時間は、最初のエポックが終わると出ます。'
+    if (after === 'valid') return '残り時間は、最初の検証が終わると出ます。'
+    return ''
+  }
   if (seconds < 1) return 'まもなく終わります。'
-  return `残りは${remainingPhrase(seconds, mayStopEarly)}です。`
+  const amount = seconds < 60 ? '1 分' : remainingMinutes(seconds)
+  if (mayStopEarly) return `残りは長くて ${amount}ほどです。`
+  return seconds < 60 ? '残りは 1 分ほどです。' : `残りは約 ${amount}です。`
 }
 
 /** 環境のジョブのコマンドを, 使う人の言葉にする (バーのラベルに使うので「。」で閉じない) */

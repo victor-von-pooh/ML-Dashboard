@@ -1853,6 +1853,8 @@ export interface components {
              * @default false
              */
             may_stop_early: boolean;
+            /** Remaining After */
+            remaining_after?: ("epoch" | "valid") | null;
             /** Problem Id */
             problem_id: string | null;
             /** Part */

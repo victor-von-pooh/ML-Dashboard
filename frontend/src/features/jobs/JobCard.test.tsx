@@ -113,12 +113,12 @@ describe('JobCard', () => {
     } as Partial<JobInfo>)
     const { rerender } = render(wrap(<JobCard job={running} />))
     expect(screen.getByText(/残り約 2 分/)).toBeInTheDocument()
-    rerender(wrap(<JobCard job={{ ...running, remaining_sec: null }} />))
+    rerender(wrap(<JobCard job={{ ...running, remaining_sec: null, remaining_after: 'epoch' }} />))
     expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
     expect(screen.getByText(/残り時間は、最初のエポックが終わると出ます。/)).toBeInTheDocument()
   })
 
-  it('早期終了を使う学習は, 残りの時間を最大でと書く', () => {
+  it('早期終了を使う学習は, 残り時間を上限として書く', () => {
     const running = job({
       state: 'running',
       run: { status: 'running', epochs: 1, planned_epochs: 3, diff: {} },
@@ -126,8 +126,8 @@ describe('JobCard', () => {
       may_stop_early: true,
     } as Partial<JobInfo>)
     render(wrap(<JobCard job={running} />))
-    expect(screen.getByText(/残りは最大で約 2 分です。/)).toBeInTheDocument()
-    expect(screen.getByText(/残り最大で約 2 分/)).toBeInTheDocument()
+    expect(screen.getByText(/残りは長くて 2 分ほどです。/)).toBeInTheDocument()
+    expect(screen.getByText(/長くて残り 2 分ほど/)).toBeInTheDocument()
   })
 
   it('終了処理中は残りの時間を出さない', () => {

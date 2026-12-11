@@ -3367,6 +3367,21 @@
             "title": "May Stop Early",
             "default": false
           },
+          "remaining_after": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "epoch",
+                  "valid"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining After"
+          },
           "problem_id": {
             "anyOf": [
               {

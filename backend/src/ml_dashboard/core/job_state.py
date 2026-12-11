@@ -39,7 +39,65 @@ def progress_ratio(progress: Progress) -> float:
     return ratio
 
 
-def estimate_remaining(progress: Progress) -> Optional[float]:
+# 残りの秒が出る時点 (epoch は最初のエポックの後, valid は最初の検証の後)
+RemainingAfter = Literal["epoch", "valid"]
+
+
+def valid_every(config: dict[str, Any]) -> int:
+    """
+    実験の config から, 検証するエポックの間隔を求める関数
+
+    Parameters
+    ----------
+    config: dict[str, Any]
+        実験の config.yaml の中身
+
+    Returns
+    ----------
+    every: int
+        trainer.valid_every_n_epochs (1 以上の整数でなければ 1)
+    """
+    trainer = config.get("trainer")
+    value = (
+        trainer.get("valid_every_n_epochs") if isinstance(trainer, dict)
+        else None
+    )
+    every = 1
+    if isinstance(value, int) and not isinstance(value, bool) and value >= 1:
+        every = value
+
+    return every
+
+
+def first_judged_epoch(progress: Progress, every: int) -> int:
+    """
+    このプロセスで最初に検証するエポックを求める関数
+
+    ML-Found は, 番号が間隔で割り切れるエポックと予定の最後のエポックで
+    検証する (番号は通しなので, 再開しても同じエポック)
+
+    Parameters
+    ----------
+    progress: Progress
+        進み具合
+    every: int
+        検証するエポックの間隔
+
+    Returns
+    ----------
+    epoch: int
+        最初に検証するエポックの番号
+    """
+    start = progress.start_epoch
+    multiple = (start + every - 1) // every * every
+    epoch = min(multiple, progress.total_epochs)
+
+    return epoch
+
+
+def estimate_remaining(
+    progress: Progress, every: int = 1
+) -> Optional[float]:
     """
     これまでの速さから, 予定のエポックを終えるまでの残りの秒数を見積もる
     関数
@@ -48,15 +106,22 @@ def estimate_remaining(progress: Progress) -> Optional[float]:
     ----------
     progress: Progress
         進み具合
+    every: int = 1
+        検証するエポックの間隔
 
     Returns
     ----------
     remaining: Optional[float]
-        残りの秒数 (最初のエポックの間など, 見積もれなければ None)
+        残りの秒数 (最初の検証を含むエポックを終えるまでなど, 見積もれな
+        ければ None)
     """
-    # 最初のエポックは準備の時間が入って途中の速さが当てにならないので,
-    # このプロセスで 1 エポックを終えるまでは見積もらない
-    if progress.epoch - progress.start_epoch < 1 or progress.elapsed_sec <= 0:
+    # 最初のエポックは準備の時間が入って途中の速さが当てにならない. 検証
+    # の時間も, 検証するエポックを終えるまで分からない. そのため, この
+    # プロセスで最初に検証するエポックを終えるまでは見積もらない
+    if (
+        progress.epoch <= first_judged_epoch(progress, every)
+        or progress.elapsed_sec <= 0
+    ):
         return None
     # 経過はこのプロセスの分だけなので, 再開した場合は再開してからの
     # エポックで割る. 1 エポックの時間は終えた分の平均にする (エポックごと
@@ -67,6 +132,34 @@ def estimate_remaining(progress: Progress) -> Optional[float]:
     remaining = max(0.0, progress.elapsed_sec / done * left)
 
     return remaining
+
+
+def remaining_after(
+    progress: Progress, every: int = 1
+) -> Optional[RemainingAfter]:
+    """
+    残りの秒がまだ無いときに, いつ出るかを求める関数
+
+    Parameters
+    ----------
+    progress: Progress
+        進み具合
+    every: int = 1
+        検証するエポックの間隔
+
+    Returns
+    ----------
+    after: Optional[RemainingAfter]
+        毎エポック検証するなら epoch, 間を空けるなら valid. 残りが出せる
+        ときと, 最初に検証するエポックが予定の最後のエポックで, 終わる
+        まで出ないとき (1 エポックだけの学習など) は None
+    """
+    judged = first_judged_epoch(progress, every)
+    if progress.epoch > judged or judged >= progress.total_epochs:
+        return None
+    after: RemainingAfter = "epoch" if every == 1 else "valid"
+
+    return after
 
 
 def may_stop_early(config: dict[str, Any]) -> bool:

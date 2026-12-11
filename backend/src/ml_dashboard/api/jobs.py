@@ -25,9 +25,12 @@ from ml_dashboard.core.env_refs import (
 )
 from ml_dashboard.core.job_state import (
     JobState,
+    RemainingAfter,
     decide_state,
     estimate_remaining,
     may_stop_early,
+    remaining_after,
+    valid_every,
 )
 from ml_dashboard.core.jobs import Job, JobManager, JobSignalError
 from ml_dashboard.core.loader import import_ml_found
@@ -259,9 +262,12 @@ class JobInfo(BaseModel):
     # 予定のエポックを終えるまでの残りの秒の目安 (進みが無いか見積もれな
     # ければ None)
     remaining_sec: Optional[float]
-    # 早期終了で予定より早く終わりうるか (実験の config で早期終了を使う
-    # か. 進みが無ければ偽. 画面は残りの秒を上限として出す)
+    # 早期終了で予定より早く終わりうるか (実験の config で早期終了を
+    # 使うなら真. 進みが無ければ偽. 画面は残りの秒を上限として出す)
     may_stop_early: bool = False
+    # 残りの秒がまだ無いときに, いつ出るか (epoch は最初のエポックの後,
+    # valid は最初の検証の後. 出ているときと, 終わるまで出ないときは None)
+    remaining_after: Optional[RemainingAfter] = None
     # ジョブのプロジェクトの場所を記録した問題の識別子 (無ければ None)
     problem_id: Optional[str]
     # 記録が段に分けた問題の段のものなら, その段の名前 (段が 1 つの問題と
@@ -1302,6 +1308,32 @@ def problem_ids_of(
     return ids
 
 
+def read_run_config(run_dir: Path) -> dict[str, Any]:
+    """
+    実験の config.yaml を, 残り時間の見積もりのために読む関数
+
+    書き込みの途中や壊れた YAML でも, ジョブの一覧を読めなくしない
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    config: dict[str, Any]
+        config の中身. 読めなければ空の辞書
+    """
+    try:
+        config = load_yaml(run_dir / "config.yaml")
+    except Exception:
+        # 壊れた YAML は OmegaConf と YAML の色々な例外になるので, 全て
+        # 読めないものとする (残り時間の言い方が変わるだけのため)
+        config = {}
+
+    return config
+
+
 def to_job_info(
     jobs: JobManager, job: Job, project: Optional[Project],
     problem_ids: Optional[dict[str, tuple[str, Optional[str]]]] = None
@@ -1330,6 +1362,7 @@ def to_job_info(
     progress = None
     run_dir = None
     stops_early = False
+    every = 1
     if project is not None and job.run_id is not None:
         try:
             output_dirs = jobs.output_dirs(job, project)
@@ -1338,9 +1371,9 @@ def to_job_info(
             if job.status == "running":
                 progress = read_progress(run_dir)
                 if progress is not None:
-                    stops_early = may_stop_early(
-                        load_yaml(run_dir / "config.yaml")
-                    )
+                    config = read_run_config(run_dir)
+                    stops_early = may_stop_early(config)
+                    every = valid_every(config)
         except (ProjectError, RunNotFoundError):
             pass
     # 画面で書き換えた config は, 何で学習したかが分かるように中身も返却
@@ -1363,8 +1396,12 @@ def to_job_info(
             job.status, run.status if run else None, job.return_code,
             job.stop_requested, job.force_count
         ),
-        remaining_sec=estimate_remaining(progress) if progress else None,
-        may_stop_early=stops_early, problem_id=problem_id, part=part
+        remaining_sec=(
+            estimate_remaining(progress, every) if progress else None
+        ),
+        may_stop_early=stops_early,
+        remaining_after=remaining_after(progress, every) if progress else None,
+        problem_id=problem_id, part=part
     )
 
     return info
