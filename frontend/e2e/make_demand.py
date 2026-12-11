@@ -21,18 +21,18 @@ MAX_ORDER = 60.0
 
 # 骨組みの評価の説明 (ML-Quest の EVALUATION_TEXT と LEVELS_TEXT と同じ形)
 TEXT = (
-    "{split}の発注を決める日の行 ({rows} 行. 商品 {products}) の, 先の 7 日"
-    "の需要の 0.5 の分位点の MAE (mae), 学んだ水準 {levels} の pinball"
-    " loss の平均 (pinball_loss) と, 水準 τ = {level} の分位点から在庫の数を"
-    "引き, 0 から上限 {max_order} の間の整数にした発注の数での実際の損の和 "
-    "(order_cost. 品切れの損 4 × 足りない数 + 売れ残りの損 1 × 余った数. "
-    "売れる数は在庫の数 + 発注の数) と, 前の期間と同じ数を発注したときの損の"
-    "和 (baseline_cost), その差 (order_cost_saving. 大きいほど良い) と比 "
-    "(order_cost_ratio. 小さいほど良い. 前の期間の損が 0 なら空). capped は"
-    "上限で切った行の数 ({weights})"
+    "{split}の発注を決める日の行 ({rows} 行。商品 {products}) の、先の 7 日"
+    "の需要の 0.5 の分位点の MAE (mae)、学んだ水準 {levels} の pinball"
+    " loss の平均 (pinball_loss) と、水準 τ = {level} の分位点から在庫の数を"
+    "引き、0 から上限 {max_order} の間の整数にした発注の数での実際の損の和 "
+    "(order_cost。品切れの損 4 × 足りない数 + 売れ残りの損 1 × 余った数。"
+    "売れる数は在庫の数 + 発注の数) と、前の期間と同じ数を発注したときの損の"
+    "和 (baseline_cost)、その差 (order_cost_saving。大きいほど良い) と比 "
+    "(order_cost_ratio。小さいほど良い。前の期間の損が 0 なら空)。capped は"
+    "上限で切った行の数 ({weights})。"
 )
-LEVELS_TEXT = ("{split}の発注を決める日の行の, 学んだ水準ごとの pinball loss "
-               "(小さいほど良い. {weights})")
+LEVELS_TEXT = ("{split}の発注を決める日の行の、学んだ水準ごとの pinball loss "
+               "(小さいほど良い。{weights})。")
 
 # 骨組みの評価の向き
 BETTER = {"mae": "lower", "pinball_loss": "lower", "order_cost": "lower",
