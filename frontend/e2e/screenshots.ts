@@ -1,4 +1,4 @@
-// README の画面の図 7 枚 (1600x900 の窓) と操作ガイドの実験の一覧の図を撮る.
+// README の画面の図 7 枚 (1600x900 のウィンドウ) と操作ガイドの実験の一覧の図を撮る.
 // e2e/screenshots.sh がデモの実験を作ってダッシュボードを起動してから, node で動かす
 import os from 'node:os'
 import path from 'node:path'
@@ -19,7 +19,7 @@ const shownDirs: [string, string][] = [
   // 残りのホームの下の場所 (問題の設定の段階の保存場所など)
   [os.homedir(), '~'],
 ]
-// README の図の窓の大きさ
+// README の図のウィンドウの大きさ
 const WIDTH = 1600
 const HEIGHT = 900
 // 写ってはいけない注意 (評価を読めない実験. 図の例として誤解を招くため)
@@ -57,8 +57,8 @@ async function settle(page: Page): Promise<void> {
 }
 
 /**
- * 画面の中で縦に流れる部分ごと写るように, 窓の高さを中身に合わせる (画面は
- * 窓の高さに収め, 中の部分を流すので, fullPage では下が写らないため)
+ * 画面の中で縦に流れる部分ごと写るように, ウィンドウの高さを中身に合わせる (画面は
+ * ウィンドウの高さに収め, 中の部分を流すので, fullPage では下が写らないため)
  */
 async function fitHeight(page: Page, width: number): Promise<void> {
   const height = (await page.evaluate(
@@ -68,7 +68,7 @@ async function fitHeight(page: Page, width: number): Promise<void> {
   await settle(page)
 }
 
-/** 窓の大きさを README の図に戻して, 見えている範囲を撮る */
+/** ウィンドウの大きさを README の図に戻して, 見えている範囲を撮る */
 async function shoot(page: Page, name: string): Promise<void> {
   await assertNoNotice(page)
   await hidePaths(page)
@@ -76,7 +76,7 @@ async function shoot(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: path.join(imagesDir, name) })
 }
 
-/** 実験の詳細のタブの並びを窓の上端まで流し, タブの中身を見せる */
+/** 実験の詳細のタブの並びをウィンドウの上端まで流し, タブの中身を見せる */
 async function showTabs(page: Page): Promise<void> {
   await page.evaluate(`document.querySelector('[role=tablist]').scrollIntoView({ block: 'start' })`)
 }
@@ -144,7 +144,7 @@ try {
   await assertNoNotice(page)
   await hidePaths(page)
   await fitHeight(page, listWidth)
-  // 窓の大きさを変えると説明は閉じるので, 合わせた後に開く
+  // ウィンドウの大きさを変えると説明は閉じるので, 合わせた後に開く
   const dropped = page.getByRole('button', { name: 'ガードレール指標: 低下' })
   if ((await dropped.count()) === 0) throw new Error('「低下」の目印のある実験がありません')
   await dropped.first().click()

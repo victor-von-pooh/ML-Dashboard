@@ -13,7 +13,7 @@ PORT="${E2E_PORT:-8791}"
 rm -rf "$WORK"
 mkdir -p "$WORK"
 rsync -a --exclude outputs ../../demo/ "$WORK/demo/"
-# 強化学習の実験 (Gymnasium を入れずに方策の一式を見るため, 学習せずに置いたもの)
+# 強化学習の実験 (Gymnasium を入れずに方策パッケージを見るため, 学習せずに置いたもの)
 rsync -a fixtures/rl/ "$WORK/rl/"
 # 領域と点群の見本の確認用のプロジェクト (見本は下で ML-Found の save_sample で書く)
 rsync -a fixtures/samples/ "$WORK/samples/"

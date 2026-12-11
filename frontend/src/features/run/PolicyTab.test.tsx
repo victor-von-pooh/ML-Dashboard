@@ -46,7 +46,7 @@ describe('PolicyTab', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
-  it('読めない一式は中身を出さずに理由だけを出す', () => {
+  it('読めない方策パッケージは中身を出さずに理由だけを出す', () => {
     render(
       <PolicyTab
         policy={{

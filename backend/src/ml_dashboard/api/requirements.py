@@ -44,7 +44,7 @@ def read_requirements(
     project_id: str
         プロジェクトの ID
     refresh: bool = False
-        覚えた結果を使わずに確かめ直す場合は True
+        キャッシュした結果を使わずに確かめ直す場合は True
 
     Returns
     ----------

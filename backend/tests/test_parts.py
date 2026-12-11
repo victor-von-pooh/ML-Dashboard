@@ -66,7 +66,7 @@ def test_middleware() -> None:
     ----------
     None
     """
-    # 読んだ値を返すだけの経路
+    # 読んだ値を返すだけのエンドポイント
     app = FastAPI()
 
     @app.get("/part")

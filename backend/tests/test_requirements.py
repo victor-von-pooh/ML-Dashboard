@@ -126,7 +126,8 @@ def test_report_uses_project_python_and_dir(
 ) -> None:
     """
     登録簿の全ての機能を, プロジェクトの Python とディレクトリで import
-    せずに確かめ, 結果を覚えて確認し直すときに読み直すことを確かめる関数
+    せずに確かめ, 結果をキャッシュして確認し直すときに読み直すことを
+    確かめる関数
 
     Parameters
     ----------
@@ -156,7 +157,8 @@ def test_report_uses_project_python_and_dir(
     assert items["rl"]["install"]["extra_command"]
     rl_before = items["rl"]["available"]
 
-    # 覚えた結果を返し, 確かめ直しではプロジェクトの中のパッケージも見つける
+    # キャッシュした結果を返し, 確かめ直しではプロジェクトの中のパッケージも
+    # 見つける
     package = add_fake_gymnasium(project_dir)
     cached = client.get(url).json()
     assert cached["checked_at"] == report["checked_at"]

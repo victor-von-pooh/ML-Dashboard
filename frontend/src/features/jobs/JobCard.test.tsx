@@ -17,7 +17,7 @@ function wrap(children: ReactNode) {
   )
 }
 
-/** fit の後に評価と推論の一式を書き出すジョブ. 実験の状態は完了 */
+/** fit の後に評価と推論パッケージを書き出すジョブ. 実験の状態は完了 */
 function job(extra: Partial<JobInfo> = {}): JobInfo {
   return {
     id: '0123456789ab',
@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
-  it('推論の一式を書き出すまで「完了」を出さず, 終了処理の途中であることを出す', () => {
+  it('推論パッケージを書き出すまで「完了」を出さず, 終了処理の途中であることを出す', () => {
     const { rerender } = render(wrap(<JobCard job={job()} />))
     expect(screen.getByText('終了処理中')).toBeInTheDocument()
     expect(screen.queryByText('完了')).not.toBeInTheDocument()
@@ -71,13 +71,13 @@ describe('JobCard', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     // エポックで止める要求を読む学習は終えたので, すぐに止めるだけを出す
     expect(screen.queryByRole('button', { name: /エポック/ })).not.toBeInTheDocument()
-    // 止める前の確認は, 一式が残らないことを伝える
+    // 止める前の確認は, 推論パッケージが残らないことを伝える
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
     fireEvent.click(screen.getByRole('button', { name: /すぐに止める/ }))
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('推論パッケージは残りません'))
 
-    // プロセスが終わる (一式を書き終える) と完了
+    // プロセスが終わる (推論パッケージを書き終える) と完了
     rerender(
       wrap(
         <JobCard
@@ -220,7 +220,7 @@ describe('JobCard', () => {
       )
     }
 
-    it('完了したジョブで推論の一式があれば, 殻の中で「推論の段階へ」を出し押すと移る', async () => {
+    it('完了したジョブで推論パッケージがあれば, ML-Studio の中で「推論の段階へ」を出し押すと移る', async () => {
       const onStageChange = vi.fn()
       const getRun = vi.fn(async () => ({ status: 'completed', files }))
       render(
@@ -242,7 +242,7 @@ describe('JobCard', () => {
     }
     const listJobs = () => vi.fn(async () => [finished()])
 
-    it('推論の一式もモデルの定義も無い実験では出さない', async () => {
+    it('推論パッケージもモデルの定義も無い実験では出さない', async () => {
       const getRun = vi.fn(async () => ({ status: 'completed', files: [] }))
       const jobs = listJobs()
       render(staged({ getRun, listJobs: jobs }, { onStageChange: vi.fn(), nextStage: 'infer' }))
@@ -250,7 +250,7 @@ describe('JobCard', () => {
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
     })
 
-    it('殻の外では出さない', async () => {
+    it('ML-Studio の外では出さない', async () => {
       const getRun = vi.fn(async () => ({ status: 'completed', files }))
       const jobs = listJobs()
       render(staged({ getRun, listJobs: jobs }, {}))

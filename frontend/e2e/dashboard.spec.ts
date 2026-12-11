@@ -109,7 +109,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(opener).toBeFocused()
 })
 
-test('画面ごとに h1 が 1 つで, 知らない経路は段階の名前の見出しと一覧へのリンクを出す', async ({
+test('画面ごとに h1 が 1 つで, 知らないパスは段階の名前の見出しと一覧へのリンクを出す', async ({
   page,
 }) => {
   await page.goto('/')

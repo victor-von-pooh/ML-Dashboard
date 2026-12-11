@@ -28,7 +28,7 @@ import { ThemeProvider } from './lib/theme'
 
 /** 学習・評価の段階の画面のルートの部品の props (ML-Studio と単独で同じ形) */
 export interface StageAppProps {
-  /** 画面の経路の頭 (例 `/train`). 単独では `""` */
+  /** 画面のパスの頭 (例 `/train`). 単独では `""` */
   basename: string
   /** API の頭 (例 `/api/train`). 単独では `/api` */
   apiBase: string
@@ -60,7 +60,7 @@ function makeQueryClient(): QueryClient {
       queries: {
         staleTime: 10_000,
         refetchOnWindowFocus: true,
-        // 見つからないなどの利用者側のエラーは繰り返さない
+        // 見つからないなどのユーザー側のエラーは繰り返さない
         retry: (count, error) => !(error instanceof ApiError && error.status < 500) && count < 1,
       },
     },
@@ -81,7 +81,7 @@ function FollowProject() {
   const reportedBack = useContext(ReportedBackContext)
   const navigate = useNavigate()
   const { pathname } = useLocation()
-  // 経路は移動のたびに変わるので, 移すかを決めるときだけ読む
+  // パスは移動のたびに変わるので, 移すかを決めるときだけ読む
   const path = useRef(pathname)
   useLayoutEffect(() => {
     path.current = pathname
@@ -100,7 +100,7 @@ function FollowProject() {
   return null
 }
 
-/** 経路の一番外の要素 (ML-Studio での選択に合わせる見張りと, サイドバーと本文の枠) */
+/** パスの一番外の要素 (ML-Studio での選択に合わせる見張りと, サイドバーと本文の枠) */
 function StageRoot() {
   useNotifyJobEnd()
   return (
@@ -111,7 +111,7 @@ function StageRoot() {
   )
 }
 
-/** 部品の中の経路 (basename の下) */
+/** 部品の中のパス (basename の下) */
 function makeRouter(basename: string) {
   return createBrowserRouter(
     [
@@ -144,10 +144,10 @@ class RouterHolder {
   /** 生きているルーター (捨てた後は null) */
   private router: StageRouter | null = null
 
-  /** 画面の経路の頭 */
+  /** 画面のパスの頭 */
   private readonly basename: string
 
-  /** @param basename - 画面の経路の頭 */
+  /** @param basename - 画面のパスの頭 */
   constructor(basename: string) {
     this.basename = basename
   }
@@ -180,9 +180,9 @@ class RouterHolder {
  * 残るのは使われないルーターの見張りだけで画面に影響しないため). 外すとき (layout
  * effect の後始末) に捨て, 付け直されたとき (StrictMode の 2 度目の付け) だけ作り直して
  * 塗る前に描き直す. 使うときの起動では付け直しが無いので, 最初の描画からルーターを出し,
- * 描き直しも無い. 経路の頭は最初の値を使う
+ * 描き直しも無い. パスの頭は最初の値を使う
  *
- * @param basename - 画面の経路の頭
+ * @param basename - 画面のパスの頭
  * @returns 生きているルーター
  */
 function useMountedRouter(basename: string): StageRouter {
@@ -218,7 +218,7 @@ export function StageApp({
   part = null,
 }: StageAppProps) {
   const [queryClient] = useState(makeQueryClient)
-  // ルーターは部品ごとに 1 つ (ML-Studio は段階を移るたびに部品を作り直す). 経路の頭は最初の値を使う
+  // ルーターは部品ごとに 1 つ (ML-Studio は段階を移るたびに部品を作り直す). パスの頭は最初の値を使う
   const router = useMountedRouter(basename)
   const api = useMemo(() => createApi(apiBase, part), [apiBase, part])
   // 部品が ML-Studio の画面に知らせた値 (返ってきたときにプロジェクトの画面へ移さないため)

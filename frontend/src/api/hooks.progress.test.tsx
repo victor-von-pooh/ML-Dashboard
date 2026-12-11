@@ -123,7 +123,7 @@ describe('useNotifyJobEnd', () => {
     })
     renderHook(() => useNotifyJobEnd(), { wrapper })
     await waitFor(() => expect(client.getQueryData(['jobs'])).toBeDefined())
-    // 最初の読み込みを覚える効果が走り終わるまで待つ
+    // 最初の読み込みを記録する効果が走り終わるまで待つ
     await act(async () => {})
     const next = async () => {
       index += 1

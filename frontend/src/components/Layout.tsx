@@ -92,7 +92,7 @@ type CloseFocus = 'main' | 'button' | null
  *
  * 開くとメニューの最初の項目へフォーカスを移す (ボタンを押してもフォーカスが移らない
  * ブラウザでも, Esc とフォーカスの出入りの判定が効くように). 閉じ方でフォーカスの
- * 行き先を決める. 項目を選ぶか経路が替わったら本文へ, Esc かボタンで閉じたらボタンへ,
+ * 行き先を決める. 項目を選ぶかパスが替わったら本文へ, Esc かボタンで閉じたらボタンへ,
  * 外を押すかフォーカスが外へ出たら移さない. 閉じていても実行中のジョブの数はボタンの
  * 表示で分かる
  */
@@ -112,7 +112,7 @@ function NavMenu() {
     setOpen(false)
   }
 
-  // 経路が替わったら閉じる (戻る・進む, サイドバーでの移動, ML-Studio の段階の移動も同じ).
+  // パスが替わったら閉じる (戻る・進む, サイドバーでの移動, ML-Studio の段階の移動も同じ).
   // 閉じた後のフォーカスは既定の本文へ
   const [shownPath, setShownPath] = useState(pathname)
   if (shownPath !== pathname) {
@@ -196,7 +196,7 @@ function NavMenu() {
           tabIndex={-1}
           className="absolute inset-x-0 top-full z-30 flex max-h-[70vh] flex-col gap-0.5 overflow-y-auto border-b border-line bg-surface px-2 py-3 shadow-lg outline-none"
         >
-          {/* 今の画面の項目を選んでも経路は替わらないので, 選んだら閉じて本文へ */}
+          {/* 今の画面の項目を選んでもパスは替わらないので, 選んだら閉じて本文へ */}
           <NavItems onNavigate={() => close('main')} />
         </nav>
       )}

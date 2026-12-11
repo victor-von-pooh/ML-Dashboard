@@ -211,7 +211,7 @@ function LaunchForm({
   const batches = useBatches()
   // 選んだモデルの定義の候補 (選んだ順). どのスクリプトと default で選んだかと組で保存
   const [chosen, setChosen] = useState<{ key: string; paths: string[] }>({ key: '', paths: [] })
-  // 監視する指標を利用者が空にしたか (フォームは config ごとに作り直すので, ここで持つ)
+  // 監視する指標をユーザーが空にしたか (フォームは config ごとに作り直すので, ここで持つ)
   const [monitorCleared, setMonitorCleared] = useState(false)
 
   // 最初はプロジェクトの train.py と既定の experiment の config を選択
@@ -282,7 +282,7 @@ function LaunchForm({
     !environment.state.needed && (missingRequirements.length > 0 || requiresError !== null)
   // 環境のジョブの間と, 環境が必要かを読む前は始めない
   const waitingEnvironment = environment.busy || environment.loading
-  // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず知らせだけ出す.
+  // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず通知だけ出す.
   // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に確かめ直しが始まり, ボタンを止めると
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
@@ -290,13 +290,13 @@ function LaunchForm({
   // 書き換えた中身を下書きに残す (ML-Studio の画面の中で段階を移るなど, 確認なしに外されても戻せるように).
   // 元の中身を読む間と読めない間は, 書き換えたかが分からないので触らない
   const knownEdited = usingRunConfig || config.data !== undefined
-  // 実験から開いたときに重ねた上書きのままなら, 利用者の書きかけではないので残さない
+  // 実験から開いたときに重ねた上書きのままなら, ユーザーの書きかけではないので残さない
   const untouched =
     fromRun?.config_path != null &&
     draft !== null &&
     draft.path === fromRun.config_path &&
     draft.text === runText
-  // 利用者の書き換え (下書きに残すもの)
+  // ユーザーの書き換え (下書きに残すもの)
   const ownEdit = edited && !untouched && configPath !== null
   const discardDraft = useDraftWriter(
     draftPlace,
@@ -313,7 +313,7 @@ function LaunchForm({
   const dropDraft = () => {
     if (stale === null) discardDraft()
   }
-  // 戻さなかった下書きがあり利用者の書き換えが無ければ (開いたとき, 書き換えを元に戻したか
+  // 戻さなかった下書きがありユーザーの書き換えが無ければ (開いたとき, 書き換えを元に戻したか
   // 捨てたとき), まだ書いていない書き換えを捨て, 戻さなかった下書きを書いた時刻のまま保存し直す
   const keepStale = stale !== null && !ownEdit
   const discardRef = useRef(discardDraft)
@@ -386,7 +386,7 @@ function LaunchForm({
   }
 
   const editText = (value: string) => {
-    // 問題の設定の監視する指標を自動で入れた直後の書き換えなら, その中身を覚える
+    // 問題の設定の監視する指標を自動で入れた直後の書き換えなら, その中身を記録する
     // (それ以外を書き換えていない間は, 要約に「書き換えた」でなく入れた指標を出すため)
     const fill = autoFillPending.current
     autoFillPending.current = null
@@ -429,7 +429,7 @@ function LaunchForm({
     return false
   }
 
-  // 外されたか (外された後の応答で, ML-Studio の経路を動かさないため)
+  // 外されたか (外された後の応答で, ML-Studio のパスを動かさないため)
   const mounted = useRef(true)
   useEffect(() => {
     mounted.current = true
@@ -536,7 +536,7 @@ function LaunchForm({
             onClick={() => {
               discardDraft()
               setStale(null)
-              // 押したボタンごと知らせが消えるので, config の欄に移る
+              // 押したボタンごと通知が消えるので, config の欄に移る
               document.getElementById(configId)?.focus()
             }}
           >
@@ -631,7 +631,7 @@ function LaunchForm({
           id={requiresNoticeId}
           projectId={projectId}
           requires={requires.data?.requires ?? []}
-          // 環境を作る場合は, 足りない機能もその中で入れるので止める知らせを出さない
+          // 環境を作る場合は, 足りない機能もその中で入れるので止める通知を出さない
           missing={environment.state.needed ? [] : missingRequirements}
           error={requiresError}
           unknown={requires.data?.unknown ?? []}
@@ -728,7 +728,7 @@ function LaunchForm({
                 script={selectedScript}
                 text={text}
                 // 実験の設定でもう一度起動する場合は, その実験と同じ値で学習するために入れない.
-                // 利用者が指標を空にした後は, config を選び直しても入れ直さない
+                // ユーザーが指標を空にした後は, config を選び直しても入れ直さない
                 autoFillMonitor={fromRun === null && !monitorCleared}
                 onMonitorCleared={() => setMonitorCleared(true)}
                 onMonitorAutoFilled={onMonitorAutoFilled}

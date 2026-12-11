@@ -1,7 +1,7 @@
 """
 ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問題の単位で決める
 
-登録したプロジェクトを介さず, 問題の設定の記録の場所から読む (登録は利用者が
+登録したプロジェクトを介さず, 問題の設定の記録の場所から読む (登録はユーザーが
 押したときだけ行うため). 要否は ML-Quest の `stage_needs` を読むだけで,
 役割から組み立てない
 """
@@ -65,7 +65,7 @@ class ProblemMissingError(Exception):
 
 
 class ProblemBrokenError(Exception):
-    # 問題の設定を読めないこと (応答は 422. 文は利用者に見せる理由)
+    # 問題の設定を読めないこと (応答は 422. 文はユーザーに見せる理由)
     pass
 
 
@@ -551,7 +551,7 @@ def job_failed(job: Optional[Job]) -> bool:
     ----------
     failed: bool
         終わったジョブの終了コードが 0 でなく, 中断を要求していなければ
-        True (中断は利用者が止めたものなので失敗に数えない)
+        True (中断はユーザーが止めたものなので失敗に数えない)
     """
     failed = (
         job is not None and job.status == "finished"
@@ -672,7 +672,7 @@ def next_step(
     failure: Optional[NextStep] = None
 ) -> Optional[NextStep]:
     """
-    none と stale の進みに, 段階の中で利用者が次に押すものを決める関数
+    none と stale の進みに, 段階の中でユーザーが次に押すものを決める関数
 
     Parameters
     ----------

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test'
 
 // e2e/serve.sh がコピーし, ML-Quest の異常の検知の骨組みと同じ形の評価を
 // e2e/make_anomaly.py で書いた確認用のプロジェクト (自己符号化器の実験と,
-// モデルの定義の記録が無く推論の一式を持つ, 学習するパラメータの無い距離に基づく
+// モデルの定義の記録が無く推論パッケージを持つ, 学習するパラメータの無い距離に基づく
 // 度合いの 2 つの形の実験. ML-Found の fit で残した形と, run.json と history.csv
 // の無い形)
 const ANOMALY_DIR = path.resolve(import.meta.dirname, '.work', 'anomaly')
@@ -98,7 +98,7 @@ test('自己符号化器と距離に基づく度合いを, 一覧と比較で上
   await expect(evaluations.getByRole('columnheader', { name: /上位の件数 K/ })).toBeVisible()
 })
 
-test('モデルの定義が無く推論の一式がある実験に, 実験の一覧から登録する案内だけを出す', async ({
+test('モデルの定義が無く推論パッケージがある実験に, 実験の一覧から登録する案内だけを出す', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)

@@ -106,7 +106,7 @@ export function formatLogTime(
 /**
  * ホームの下を ~ にした短いパス (全体のパスは呼ぶ側が title などで見せる)
  *
- * ホームはサーバー (backend) が動いている利用者のホームで, `/api/info` の `home` から受け取る.
+ * ホームはサーバー (backend) が動いているユーザーのホームで, `/api/info` の `home` から受け取る.
  * まだ受け取っていないか受け取れないとき (home が無い) は, 間違って縮めないよう全体のパスのまま
  */
 export function shortPath(path: string, home?: string | null): string {

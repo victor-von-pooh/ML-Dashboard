@@ -19,7 +19,7 @@ export type ReadinessItem = {
   stage?: StageKey
   // 直す所の文の並び (モデルの定義の形がデータセットと合わない所など)
   problems?: string[]
-  // 確認していないことなどの小さな知らせ
+  // 確認していないことなどの小さな通知
   note?: string
   // 進みに関わらず stage の段階へのボタンを出すか (直す所がその段階にあるとき)
   goStage?: boolean

@@ -22,7 +22,7 @@ import {
 } from 'react'
 
 /**
- * 欄の枠の色の形. accent は知らせの欄, warning は決めてほしいことなどの注意を促す
+ * 欄の枠の色の形. accent は通知の欄, warning は決めてほしいことなどの注意を促す
  * 欄, highlight は並びの中で 1 つを目立たせる欄 (色だけで違いを表さず, 文やアイコンと
  * 併せて使う)
  */
@@ -367,7 +367,7 @@ export function Tabs<T extends string>({
  * 画面の頭の見出し (h1). 段階の頭の画面は段階の名前を title にし, 下の画面は
  * 物の名前を title にして, breadcrumb の頭に段階の頭の画面へのリンクを置く.
  * 読み込み中 (物の名前が分からない間は段階の名前), 開けないとき (「<物>を
- * 開けません」), 知らない経路 (段階の名前) の画面にも置く
+ * 開けません」), 知らないパス (段階の名前) の画面にも置く
  */
 export function PageHeader({
   title,
@@ -426,8 +426,8 @@ export function Dialog({
   // 押し始めが背景だったか (枠の中で押し始めて外で離したときに閉じないため)
   const downOnBackdrop = useRef(false)
   const titleId = useId()
-  // 開く前に操作していた所 (最初の描画のときに覚え, 開発時の 2 回の実行でも
-  // 枠の中を覚えない)
+  // 開く前に操作していた所 (最初の描画のときに記録し, 開発時の 2 回の実行でも
+  // 枠の中は記録しない)
   const [before] = useState(() => document.activeElement)
   // 最初の focus の先 (開いたときだけ読む)
   const [focusTarget] = useState(() => initialFocus)
@@ -458,11 +458,11 @@ export function Dialog({
     <dialog
       ref={ref}
       aria-labelledby={titleId}
-      // 途中の Esc はブラウザに閉じさせない. 中のダイアログの知らせは見ない
+      // 途中の Esc はブラウザに閉じさせない. 中のダイアログの通知は見ない
       onCancel={(event) => {
         if (event.target === ref.current && busy) event.preventDefault()
       }}
-      // 中のダイアログ (ファイルを選ぶなど) の閉じる知らせは, 外の枠を閉じない. 途中に
+      // 中のダイアログ (ファイルを選ぶなど) の閉じる通知は, 外の枠を閉じない. 途中に
       // ブラウザが閉じた場合 (Esc を続けて押したなど) は開き直す
       onClose={(event) => {
         if (event.target !== ref.current) return

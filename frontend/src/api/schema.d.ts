@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Get Info
-         * @description 画面が場所を ~ から書くための, このアプリを動かしている利用者のホームを
+         * @description 画面が場所を ~ から書くための, このアプリを動かしているユーザーのホームを
          *     返す関数
          *
          *     Parameters
@@ -1228,7 +1228,7 @@ export interface paths {
          *         まとまりの ID
          *     force: bool = False
          *         別のプロセスが持ち主のまとまりも取りやめるか (持ち主が応答しない
-         *         と利用者が確かめた場合)
+         *         とユーザーが確かめた場合)
          *
          *     Returns
          *     ----------
@@ -1363,7 +1363,7 @@ export interface paths {
          *     project_id: str
          *         プロジェクトの ID
          *     refresh: bool = False
-         *         覚えた結果を使わずに確かめ直す場合は True
+         *         キャッシュした結果を使わずに確かめ直す場合は True
          *
          *     Returns
          *     ----------
@@ -1434,7 +1434,7 @@ export interface paths {
          *     project_id: str
          *         プロジェクトの ID
          *     refresh: bool = False
-         *         覚えた確認の結果を使わずに確かめ直す場合は True
+         *         キャッシュした確認の結果を使わずに確かめ直す場合は True
          *
          *     Returns
          *     ----------
@@ -1479,7 +1479,7 @@ export interface paths {
          * Start Environment Job
          * @description プロジェクトの .venv を作るか, 足りないものを入れるジョブを始める関数
          *
-         *     画面で利用者が確かめたコマンドが, 今の確認の結果と同じ場合だけ
+         *     画面でユーザーが確かめたコマンドが, 今の確認の結果と同じ場合だけ
          *     動かす (確かめた内容と違うものを入れないため)
          *
          *     Parameters
@@ -1489,7 +1489,7 @@ export interface paths {
          *     project_id: str
          *         プロジェクトの ID
          *     body: EnvironmentRequest
-         *         利用者が確かめたコマンド
+         *         ユーザーが確かめたコマンド
          *
          *     Returns
          *     ----------

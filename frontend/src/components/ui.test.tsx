@@ -63,7 +63,7 @@ test('状態の表示は「状態: 完了」の名前で選べ, live にしな�
   expect(done).toHaveTextContent('完了')
   expect(done).toHaveAccessibleDescription('最後まで学習しました')
   expect(screen.getByRole('img', { name: '状態: 終了処理中' })).toBeInTheDocument()
-  // 動きの知らせ (status, live) にしない
+  // 動きの通知 (status, live) にしない
   expect(screen.queryByRole('status')).toBeNull()
   expect(done).not.toHaveAttribute('aria-live')
 })

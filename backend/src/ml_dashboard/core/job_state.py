@@ -95,7 +95,7 @@ def decide_state(
         ジョブの状態
     """
     # 実験は完了でもプロセスが動いている間は, 学習の終了処理の途中
-    # (ML-Found は fit の終わりに完了を書き, 推論の一式はその後に書き出す)
+    # (ML-Found は fit の終わりに完了を書き, 推論パッケージはその後に書き出す)
     state: JobState
     if status == "running" and run_status == "completed":
         state = "finishing"

@@ -18,7 +18,7 @@ export function phaseLabel(phase: string, stage?: string | null): string {
 
 /**
  * ジョブの状態の表示. 実験の状態に, 学習を終えてスクリプトが終了処理
- * (評価や推論の一式の書き出しなど) をしている間の「終了処理中」を足したもの
+ * (評価や推論パッケージの書き出しなど) をしている間の「終了処理中」を足したもの
  */
 export type JobStatus = RunStatus | 'finishing'
 

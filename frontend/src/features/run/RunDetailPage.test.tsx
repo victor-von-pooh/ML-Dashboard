@@ -21,7 +21,7 @@ const PROJECT: ProjectDetail = {
   experiment_configs: ['configs/experiment/train.yaml'],
 }
 
-/** fit を終えた (run.json が完了の) 実験. bundle は推論の一式を書き出したか */
+/** fit を終えた (run.json が完了の) 実験. bundle は推論パッケージを書き出したか */
 function runOf(bundle: boolean, id = RUN_ID): RunDetail {
   const files = ['run.json', 'final_model.pt', ...(bundle ? ['inference/inference.yaml'] : [])]
   return {
@@ -88,7 +88,7 @@ function jobOf(status: 'running' | 'finished', returnCode = 0): JobInfo {
 interface ApiState {
   /** ジョブの一覧 (error は 500 で答える) */
   jobs: JobInfo[] | 'error'
-  /** RUN_ID の実験が推論の一式を書き出したか */
+  /** RUN_ID の実験が推論パッケージを書き出したか */
   bundle: boolean
   /** 実験の詳細の答えを待たせる間の約束 (null は待たせない) */
   runGate: Promise<void> | null
@@ -116,7 +116,7 @@ function stubApi(base: string, state: ApiState) {
       const run = `/projects/p1/runs/${id}`
       if (path === run) {
         if (id === OTHER_ID) return Response.json(runOf(true, OTHER_ID))
-        // 待たせる前に決めた中身を返す (待つ間に書き出した一式は, 次の読み直しで見える)
+        // 待たせる前に決めた中身を返す (待つ間に書き出した推論パッケージは, 次の読み直しで見える)
         const bundle = state.bundle
         if (state.runGate) await state.runGate
         return Response.json(runOf(bundle))
@@ -149,7 +149,7 @@ function stubApi(base: string, state: ApiState) {
   return fetchMock
 }
 
-/** 経路 path (basename の下) を開いてルートの部品を描く */
+/** パス path (basename の下) を開いてルートの部品を描く */
 function renderAt(
   path: string,
   basename = '',
@@ -196,7 +196,7 @@ afterEach(() => {
 describe('実験の詳細の次の段階への案内', () => {
   it.each([
     { label: '単独', basename: '', apiBase: '/api', embedded: false },
-    { label: '殻の下', basename: '/train', apiBase: '/api/train', embedded: true },
+    { label: 'ML-Studio の下', basename: '/train', apiBase: '/api/train', embedded: true },
   ])(
     '$label: 学習の終了処理の間は案内を出さず, ジョブが終わると開き直さずに推論パッケージの案内に変わる',
     async ({ basename, apiBase, embedded }) => {
@@ -215,7 +215,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.queryByText(/学習の結果から作る/)).not.toBeInTheDocument()
 
       // ジョブが終わっても, 実験の詳細の読み直しが解けるまでは古いファイルの一覧
-      // (一式なし) で「学習の結果から作る」を出さない
+      // (推論パッケージなし) で「学習の結果から作る」を出さない
       let release = () => {}
       state.runGate = new Promise((resolve) => {
         release = resolve
@@ -229,7 +229,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.queryByText('この実験を推論の段階で使うには')).not.toBeInTheDocument()
       expect(screen.queryByText(/学習の結果から作る/)).not.toBeInTheDocument()
 
-      // 読み直した実験の詳細 (一式あり) で, 開き直さずに「実験の一覧から登録」の案内に変わる
+      // 読み直した実験の詳細 (推論パッケージあり) で, 開き直さずに「実験の一覧から登録」の案内に変わる
       state.runGate = null
       release()
       expect(await screen.findByText(/実験の一覧から登録/, {}, SLOW)).toBeInTheDocument()
@@ -290,7 +290,7 @@ describe('実験の詳細の次の段階への案内', () => {
     renderAt(`/projects/p1/runs/${RUN_ID}`)
     expect(await screen.findByText(/スクリプトが学習後の処理/, {}, SLOW)).toBeInTheDocument()
 
-    // 同じ画面の部品のまま, ジョブの無い実験 (一式あり) に移る
+    // 同じ画面の部品のまま, ジョブの無い実験 (推論パッケージあり) に移る
     act(() => {
       window.history.pushState({}, '', `/projects/p1/runs/${OTHER_ID}`)
       window.dispatchEvent(new PopStateEvent('popstate'))
@@ -300,7 +300,7 @@ describe('実験の詳細の次の段階への案内', () => {
   })
 
   describe('次の段階へのボタン', () => {
-    /** ML-Studio に載せたとき一式のある実験の詳細を開く */
+    /** ML-Studio に載せたとき推論パッケージのある実験の詳細を開く */
     async function openShell(extra: Partial<StageAppProps>) {
       stubApi('/api/train', { jobs: [], bundle: true, runGate: null })
       renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, extra)

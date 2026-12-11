@@ -39,7 +39,7 @@ export function asStageKey(value: string | null | undefined): StageKey | null {
   return value != null && Object.hasOwn(STAGE_NAMES, value) ? (value as StageKey) : null
 }
 
-/** ルートの部品が受け取った, ML-Studio とのやり取り (単独では選びを持たず, 知らせはどこにも届かない) */
+/** ルートの部品が受け取った, ML-Studio とのやり取り (単独では選びを持たず, 通知はどこにも届かない) */
 export interface StageValue {
   /** ML-Studio で選んだ問題の識別子 (null は選んでいない) */
   project: string | null

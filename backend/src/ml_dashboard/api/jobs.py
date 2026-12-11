@@ -756,7 +756,8 @@ def check_config(
     default: Optional[Path] = None
         元にする default の config, None の場合はスクリプトから選択
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------
@@ -990,7 +991,8 @@ def run_checks(
     default_path: Path
         元にする default の config
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------
@@ -1019,7 +1021,8 @@ def run_checks(
         warnings, notes, value_error = check_loaded(cfg, project_dir)
 
     # config の requires に書いた機能をプロジェクトの Python で確かめ,
-    # 足りなければ次の一手を添えたエラー (起動では覚えた結果を使わない確認)
+    # 足りなければ次の一手を添えたエラー (起動ではキャッシュした結果を
+    # 使わない確認)
     requires_error, requires_warnings = check_requires(
         cfg, project, refresh_requires
     )
@@ -1087,7 +1090,7 @@ def check_requires(
     project: Project
         プロジェクト
     refresh: bool = False
-        覚えた結果を使わずに確かめる場合は True
+        キャッシュした結果を使わずに確かめる場合は True
 
     Returns
     ----------
@@ -1235,7 +1238,8 @@ def validate_text(
     default: Optional[Path] = None
         元にする default の config, None の場合はスクリプトから選択
     refresh_requires: bool = False
-        requires の機能を, 覚えた結果を使わずに確かめる場合は True (起動)
+        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
+        (起動)
 
     Returns
     ----------

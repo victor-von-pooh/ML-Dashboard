@@ -116,7 +116,7 @@ export function ScatterChart({
           backgroundColor: surface,
           borderColor: grid,
           textStyle: { color: cssVar('--text'), fontSize: 12 },
-          // 実験の ID と config の値は利用者の書いた文字列なので, HTML として扱わないように変換
+          // 実験の ID と config の値はユーザーの書いた文字列なので, HTML として扱わないように変換
           formatter: (params: { data: { ids: string[]; value: [number | string, number] } }) => {
             const [x, y] = params.data.value
             const escape = echarts.format.encodeHTML

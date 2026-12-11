@@ -731,7 +731,7 @@ def test_next_failed_job(
     make_dataset(project, "a")
     assert get(client)["next"]["label"] == "失敗した学習を確認する"
 
-    # 利用者が中断した物は失敗に数えない
+    # ユーザーが中断した物は失敗に数えない
     add("2026-11-08T12:00:00+09:00", -2, stop_requested=True)
     step = get(client)["next"]
     assert (step["label"], step["path"]) == ("学習を開始", launch)
@@ -770,7 +770,7 @@ def test_next_other_environment(
     tmp_path: Path
 ) -> None:
     """
-    利用者が選んだ別の環境 (プロジェクトの .venv でない) は, 環境を作る
+    ユーザーが選んだ別の環境 (プロジェクトの .venv でない) は, 環境を作る
     手を出さずに学習を開始する手を返すことを確かめる関数
 
     Parameters

@@ -280,14 +280,14 @@ def to_info(
 
 
 class AppInfo(BaseModel):
-    # このアプリを動かしている利用者のホームの実パス
+    # このアプリを動かしているユーザーのホームの実パス
     home: str
 
 
 @router.get("/info")
 def get_info() -> AppInfo:
     """
-    画面が場所を ~ から書くための, このアプリを動かしている利用者のホームを
+    画面が場所を ~ から書くための, このアプリを動かしているユーザーのホームを
     返す関数
 
     Parameters
@@ -1393,7 +1393,7 @@ def get_file(
     except RunNotFoundError as error:
         raise HTTPException(404, str(error)) from error
 
-    # 方策の一式を持つ実験の重みは配らない (使ってよいかは画面の外で人が
+    # 方策パッケージを持つ実験の重みは配らない (使ってよいかは画面の外で人が
     # 決めるため)
     if is_withheld_weights(run_dir, path):
         raise HTTPException(

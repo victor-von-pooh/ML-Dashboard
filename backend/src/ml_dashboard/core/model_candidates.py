@@ -17,7 +17,7 @@ from ml_dashboard.core.models import (
 )
 from ml_dashboard.core.projects import ProjectError, get_output_dirs
 
-# プロジェクトのモデルの定義の保存場所 (利用者の決め) と, 候補にする拡張子
+# プロジェクトのモデルの定義の保存場所 (ユーザーの決め) と, 候補にする拡張子
 MODELS_DIR = "models"
 SPEC_SUFFIXES = (".yaml", ".yml")
 

@@ -60,7 +60,7 @@ CHURN_INFO = {
 @pytest.fixture(autouse=True)
 def clear_cache() -> Iterator[None]:
     """
-    確かめた結果の覚えをテストごとに捨てる関数
+    確かめた結果のキャッシュをテストごとに捨てる関数
 
     Parameters
     ----------
@@ -241,7 +241,7 @@ def test_input_width_mismatch(
 ) -> None:
     """
     入力の幅がデータセットと違う定義は準備ができていないとし, 直した定義を
-    覚えた結果を使わずに確かめ直すことを確かめる関数
+    キャッシュした結果を使わずに確かめ直すことを確かめる関数
 
     Parameters
     ----------
@@ -460,7 +460,7 @@ def test_compare_shapes() -> None:
         "(今は [4, 2, 1])。",
     ]
 
-    # 次元の数の違いと, 推定できない出力の知らせ
+    # 次元の数の違いと, 推定できない出力の通知
     check = compare_shapes({
         "dataset": regression, "spec_inputs": {"x": [8, 6]},
         "spec_outputs": ["y"], "inferred": {"reason": "壊れています"},
@@ -495,8 +495,8 @@ def test_compare_shapes() -> None:
 
 def test_forgotten_result_not_kept() -> None:
     """
-    覚えを捨てた時刻より前に始めた確認の結果は覚えない (環境のジョブの
-    途中の結果を残さない) ことを確かめる関数
+    キャッシュを捨てた時刻より前に始めた確認の結果はキャッシュしない (環境の
+    ジョブの途中の結果を残さない) ことを確かめる関数
 
     Parameters
     ----------

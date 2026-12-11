@@ -87,7 +87,7 @@ EVALUATIONS_DIR = "evaluations"
 SAMPLES_DIR = "samples"
 SAMPLES_INDEX = "index.json"
 
-# 方策の一式 (ML-Found の docs/FORMAT.md の「方策の一式」)
+# 方策パッケージ (ML-Found の docs/FORMAT.md の「方策パッケージ」)
 POLICY_DIR = "policy"
 POLICY_SPEC = "policy.json"
 
@@ -163,7 +163,7 @@ def has_results(run_dir: Path) -> bool:
 
 def has_policy(run_dir: Path) -> bool:
     """
-    方策の一式 (policy/policy.json) を持つかを判定する関数
+    方策パッケージ (policy/policy.json) を持つかを判定する関数
 
     Parameters
     ----------
@@ -1246,10 +1246,12 @@ DIGEST_CACHE = DigestCache()
 
 def read_policy(run_dir: Path) -> Optional[RunPolicy]:
     """
-    方策の一式 (policy/policy.json) を ML-Found の read_policy_spec で読む関数
+    方策パッケージ (policy/policy.json) を ML-Found の read_policy_spec で
+    読む関数
 
-    守りを読み違えないように, バージョンと形を確かめられない一式は中身を出さず,
-    読めない理由だけを返す. 重みは sha256 を確かめるだけで読み込まない
+    守りを読み違えないように, バージョンと形を確かめられない方策パッケージは
+    中身を出さず, 読めない理由だけを返す. 重みは sha256 を確かめるだけで
+    読み込まない
 
     Parameters
     ----------
@@ -1259,7 +1261,7 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
     Returns
     ----------
     policy: Optional[RunPolicy]
-        方策の一式, 無い実験は None
+        方策パッケージ, 無い実験は None
     """
     from ml_found.rl import read_policy_spec
 
@@ -1282,7 +1284,7 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
         )
         return policy
 
-    # 重みは一式の中の決まったファイル (read_policy_spec が確認済み)
+    # 重みは方策パッケージの中の決まったファイル (read_policy_spec が確認済み)
     weights = folder / spec["weights"]
     status: Literal["match", "mismatch", "missing"] = "missing"
     size = None
@@ -1510,7 +1512,7 @@ def read_results(
     Returns
     ----------
     results: RunResults
-        何の実験か, 評価, 見本, 方策の一式, 守り付きの評価の割合.
+        何の実験か, 評価, 見本, 方策パッケージ, 守り付きの評価の割合.
         無い実験は空 (ML-Found を読み込まない)
     """
     # 問題の言葉 (見出しと要点. 評価の無い実験も見出しは出す)
