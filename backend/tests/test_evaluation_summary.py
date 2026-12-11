@@ -264,7 +264,7 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         ("accuracy", 210 / 225),
     ]
 
-    # 当てた数が行ごとに違うか, 行の数より多い表には足さない
+    # 当てた数が行ごとに違う表と, 当てた数が行の数より多い表には足さない
     found = summary_module.trivial_accuracy(Evaluation(
         name="trivial_test", split="test", kind="table",
         columns=["rows", "correct"], total_rows=2,
@@ -277,6 +277,15 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         rows=[{"rows": 10, "correct": 11}],
     ))
     assert found is None
+
+    # 当てた数が負か整数でない表にも足さない (ML-Quest の判定も出ないため)
+    for correct in (-5, 2.5):
+        found = summary_module.trivial_accuracy(Evaluation(
+            name="trivial_test", split="test", kind="table",
+            columns=["rows", "correct"], total_rows=1,
+            rows=[{"rows": 10, "correct": correct}],
+        ))
+        assert found is None
 
 
 def test_ranking_values(client: TestClient, project_dir: Path) -> None:

@@ -258,9 +258,9 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
 
     判定の表はモデルが当てた数 (correct) と比べた行の数 (rows) を持つが,
     正解率の列を持たない. 比べる画面で実験の正解率を並べられるように,
-    当てた数を行の数で割った値を足す. 行の数は学習に使っていない分割
-    (テスト用か全ての行) の数で, 指標の推移 (history.csv) のバッチの平均
-    の正解率は使わない (行の数が無く, 学習用の行の値も混ざるため)
+    当てた数を行の数で割った値を足す. 行の数は, 学習に使っていない分割
+    (テスト用か全ての行) の行の数. 指標の推移 (history.csv) の正解率
+    (バッチごとの平均) は使わない. 行の数が無く, 学習用の行の値も混ざるため
 
     Parameters
     ----------
@@ -271,8 +271,9 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     ----------
     value: Optional[EvaluationValue]
         正解率 (列の名前は accuracy). 判定の表でないか, どの行も同じ
-        当てた数と行の数を持たなければ None (行ごとに相手が違っても,
-        モデルの数は同じ)
+        当てた数と行の数を持たなければ None. 当てた数が負か整数でないとき,
+        行の数より多いときも None (行ごとに相手が違っても, モデルが当てた
+        数は同じ)
     """
     if not TRIVIAL_NAME.fullmatch(evaluation.name) or not evaluation.rows:
         return None
@@ -285,7 +286,11 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     if len(pairs) != 1:
         return None
     correct, rows = next(iter(pairs))
-    if correct is None or rows is None or rows <= 0 or correct > rows:
+    if correct is None or rows is None or rows <= 0 or correct < 0:
+        return None
+    if correct > rows or not float(correct).is_integer():
+        return None
+    if not float(rows).is_integer():
         return None
     value = EvaluationValue(
         evaluation=evaluation.name, column="accuracy", value=correct / rows,
