@@ -121,6 +121,64 @@ describe('failureCause', () => {
     )
   })
 
+  it('モデルの入力か出力の形がデータと合わないエラーは, モデルの作成・選定の段階へ案内する', () => {
+    for (const line of [
+      'RuntimeError: mat1 and mat2 shapes cannot be multiplied (8x10 and 12x4)',
+      'RuntimeError: Error(s) in loading state_dict for Net:\n\tsize mismatch for fc.weight',
+      'RuntimeError: The size of tensor a (3) must match the size of tensor b (2) at non-singleton dimension 1',
+      'RuntimeError: Given groups=1, weight of size [8, 3, 3, 3], expected input[1, 1, 28, 28] to have 3 channels, but got 1 channels instead',
+    ]) {
+      const cause = fromOutput(line)
+      expect(cause.kind).toBe('shape')
+      expect(cause.stage).toBe('model')
+      expect(cause.rerun).toBe(true)
+    }
+  })
+
+  it('正解のクラスの番号が出力の外にあるエラーは, 出力の大きさを直す案内にする', () => {
+    for (const line of [
+      'IndexError: Target 5 is out of bounds.',
+      'IndexError: Target -3 is out of bounds.',
+    ]) {
+      const cause = fromOutput(line)
+      expect(cause.kind).toBe('target')
+      expect(cause.stage).toBe('model')
+    }
+  })
+
+  it('正解の値の型が分類に合わないエラーは, 問題の設定へ案内し, やり直す案内を続けない', () => {
+    const cause = fromOutput(
+      'RuntimeError: expected target dtype to be Long or Byte, but got Float',
+    )
+    expect(cause.kind).toBe('targettype')
+    expect(cause.stage).toBe('problem')
+    expect(cause.rerun).toBe(false)
+  })
+
+  it('MPS で使えない計算は, デバイスを cpu にする案内にする', () => {
+    const cause = fromOutput(
+      "NotImplementedError: The operator 'aten::foo' is not currently implemented for the MPS device.",
+    )
+    expect(cause.kind).toBe('device')
+    expect(cause.fix).toMatch(/デバイスを cpu/)
+    expect(cause.rerun).toBe(false)
+  })
+
+  it('ディスクの空きが無いエラーは, ディスクの原因にする', () => {
+    expect(fromOutput('OSError: [Errno 28] No space left on device').kind).toBe('disk')
+  })
+
+  it('雛形が学習の前に出すモデルの中身の文は, モデルの作成・選定の段階へ案内する', () => {
+    for (const line of [
+      '学習するパラメータがありません. 頭だけ学習するなら, 既製の重みを読むノードの後ろに頭 (nn.Linear など) を置いてください',
+      'モデルの出力の形 [2, 1] が, 水準の数 3 と合いません. README の「次にすること」の 2 で, 出力の大きさを水準の数にしてください',
+    ]) {
+      const cause = fromOutput(line)
+      expect(cause.kind).toBe('model')
+      expect(cause.stage).toBe('model')
+    }
+  })
+
   it('手がかりが無ければ, 原因が分からないと書く', () => {
     const cause = fromOutput('ValueError: 壊れた値')
     expect(cause.kind).toBe('unknown')

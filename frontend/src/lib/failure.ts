@@ -13,6 +13,11 @@ export type FailureKind =
   | 'based'
   | 'package'
   | 'network'
+  | 'shape'
+  | 'target'
+  | 'targettype'
+  | 'device'
+  | 'disk'
   | 'unknown'
 
 /** 失敗の原因を使う人の言葉で書いたもの */
@@ -63,6 +68,28 @@ const MODEL = [
   /の定義にエラーがあります/,
   /model\.spec に定義の場所/,
 ]
+// モデルの中身が学習に合わないときの雛形の文 (学習するパラメータが無い, 出力の幅が分位点の
+// 水準の数と合わない)
+const MODEL_CONTENT = [/学習するパラメータがありません/, /水準の数 \d+ と合いません/]
+
+// モデルの入力か出力の形がデータと合わないときの PyTorch の文 (線形の層の入力の幅, 重みの
+// 読み込み, 出力と正解の形, 画像のチャンネルの数)
+const SHAPE = [
+  /shapes cannot be multiplied/,
+  /size mismatch/,
+  /must match the size of tensor/,
+  /expected input\[.*\] to have \d+ channels/,
+  /Using a target size \(.*\) that is different to the input size/,
+]
+// 正解のクラスの番号が, モデルの出力の数の外にあるとき
+const TARGET = /Target -?\d+ is out of bounds/
+// 正解の値の型が, 分類の loss に合わないとき (回帰の値を分類として学ぶなど)
+const TARGET_TYPE = /expected (scalar type|target dtype to be) Long/
+// GPU (Apple の MPS) で使えない計算があるとき
+const DEVICE = /not (currently )?implemented for the MPS device/i
+// ディスクの空きが無いとき
+const DISK = /No space left on device/
+
 // 作り方が既製の重みを元に学ぶ (頭だけ, 一部, 全体の微調整) のに, 定義に既製の重みを読む
 // ノードが無いとき (ML-Quest の雛形の BASED_CHECK の文)
 const BASED = /既製の重みを読むノードがありません/
@@ -230,11 +257,67 @@ export function failureCause({
       rerun: false,
     }
   }
+  if (MODEL_CONTENT.some((pattern) => pattern.test(text))) {
+    return {
+      kind: 'model',
+      title: 'モデルの中身が、この学習の設定に合っていません。',
+      fix: 'モデルの作成・選定の段階で、学習する部品と出力の大きさを確認して、モデルを保存し直してください。どちらが合わないかは、下の「エラーの文」を開くと分かります。',
+      stage: 'model',
+      rerun: true,
+    }
+  }
   if (MODEL.some((pattern) => pattern.test(text))) {
     return {
       kind: 'model',
       title: 'モデルの定義が無いか、定義にエラーがあります。',
       fix: 'モデルの作成・選定の段階で、モデルを組んで保存してください。',
+      stage: 'model',
+      rerun: true,
+    }
+  }
+  if (DISK.test(text)) {
+    return {
+      kind: 'disk',
+      title: 'ディスクの空きが無くなって止まりました。',
+      fix: '使わないファイルや古い実験を消して、ディスクの空きを増やしてください。',
+      stage: null,
+      rerun: true,
+    }
+  }
+  if (DEVICE.test(text)) {
+    // デバイスを変えるので, 同じ設定でやり直す案内は続けない
+    return {
+      kind: 'device',
+      title: 'モデルに、この PC の GPU では使えない計算があります。',
+      fix: '学習を起動する画面の「詳しく」で、デバイスを cpu にして「学習を開始」を押してください。',
+      stage: null,
+      rerun: false,
+    }
+  }
+  if (TARGET_TYPE.test(text)) {
+    // タスクを変えると学習のスクリプトを作り直すので, 同じ設定でやり直す案内は続けない
+    return {
+      kind: 'targettype',
+      title: '正解の列の値が、分類のタスクに合いません。',
+      fix: '問題の設定で、タスク (分類か回帰か) と正解の列が合っているかを確認してください。',
+      stage: 'problem',
+      rerun: false,
+    }
+  }
+  if (TARGET.test(text)) {
+    return {
+      kind: 'target',
+      title: '正解のクラスの番号が、モデルの出力の数を超えています。',
+      fix: 'モデルの作成・選定の段階で、出力の大きさをクラスの数に合わせてください。クラスの番号が 0 から始まっているかも、データの分析の段階で確認してください。',
+      stage: 'model',
+      rerun: true,
+    }
+  }
+  if (SHAPE.some((pattern) => pattern.test(text))) {
+    return {
+      kind: 'shape',
+      title: 'モデルの入力か出力の形が、データと合いません。',
+      fix: 'モデルの作成・選定の段階で、入力と出力の大きさをデータセットの列やクラスの数に合わせてください。',
       stage: 'model',
       rerun: true,
     }
