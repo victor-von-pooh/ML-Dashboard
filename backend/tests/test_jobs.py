@@ -2965,7 +2965,7 @@ def test_validate_notes_filled_scheduler(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    ML-Found が補う Scheduler の引数を, 注意ではなくお知らせで返すことを
+    ML-Found が補う Scheduler の引数を, 注意ではなく通知で返すことを
     確かめる関数
 
     Parameters
@@ -3006,14 +3006,14 @@ def test_validate_notes_filled_scheduler(
         else:
             assert "下がりきりません" in result["warnings"][0]
 
-    # 総ステップ数を書いた場合はお知らせなし
+    # 総ステップ数を書いた場合は通知なし
     text += "    total_steps: 10\n"
     result = client.post(
         f"/api/projects/{project_id}/validate", json={"text": text}
     ).json()
     assert result["notes"] == []
 
-    # auto と書いた引数は, 学習全体のステップ数で補うお知らせ
+    # auto と書いた引数は, 学習全体のステップ数で補う通知
     text = (
         "scheduler:\n  name: CosineAnnealingLR\n  interval: step\n"
         "  params:\n    T_max: auto\n"
@@ -3028,7 +3028,7 @@ def test_validate_notes_filled_scheduler(
         "します。"
     ]
 
-    # warmup の割合を書いた場合は, auto は残りで, 回数に直すこともお知らせ
+    # warmup の割合を書いた場合は, auto は残りで, 回数に直すことも通知
     result = client.post(
         f"/api/projects/{project_id}/validate",
         json={"text": text + "  warmup_ratio: 0.1\n"}
@@ -3051,7 +3051,7 @@ def test_validate_named_optimizers(
 ) -> None:
     """
     名前付きの複数の Optimizer (optimizers) の config で, 引数の範囲のエラーと
-    補う Scheduler の引数のお知らせを, 名前を付けて返すことを確かめる関数
+    補う Scheduler の引数の通知を, 名前を付けて返すことを確かめる関数
 
     Parameters
     ----------
@@ -3081,7 +3081,7 @@ def test_validate_named_optimizers(
     assert "optimizers.generator" in result["error"]
     assert "lr は 0.0 以上" in result["error"]
 
-    # Scheduler の auto は, 名前を付けたお知らせ
+    # Scheduler の auto は, 名前を付けた通知
     text = (
         "optimizers:\n  generator:\n    scheduler:\n"
         "      name: CosineAnnealingLR\n      params:\n        T_max: auto\n"
@@ -3318,7 +3318,7 @@ def test_relaunch_plan(
     assert result["script"] == "train.py"
     assert "load_config" in result["reason"]
 
-    # configs/default に無い default は使わず, お知らせ
+    # configs/default に無い default は使わず, 通知
     result = plan(
         "script: train.py\ndefault: /elsewhere/train.yaml\n"
         "experiment: configs/experiment/train.yaml\n"

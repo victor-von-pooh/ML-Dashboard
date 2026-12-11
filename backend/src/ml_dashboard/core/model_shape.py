@@ -657,7 +657,7 @@ def check_model_shape(
     )
 
     # 同じ鍵の確認は 1 つずつ. 待つ間に他の要求が確かめた結果は,
-    # 確かめ直しでもそのまま使用
+    # 再確認でもそのまま使用
     started = time.monotonic()
     with SHAPE_CACHE.key_lock(key):
         cached = SHAPE_CACHE.get(key, since=started if refresh else None)

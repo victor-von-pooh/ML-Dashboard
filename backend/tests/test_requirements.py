@@ -157,7 +157,7 @@ def test_report_uses_project_python_and_dir(
     assert items["rl"]["install"]["extra_command"]
     rl_before = items["rl"]["available"]
 
-    # キャッシュした結果を返し, 確かめ直しではプロジェクトの中のパッケージも
+    # キャッシュした結果を返し, 再確認ではプロジェクトの中のパッケージも
     # 見つける
     package = add_fake_gymnasium(project_dir)
     cached = client.get(url).json()

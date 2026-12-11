@@ -461,7 +461,7 @@ test('エポック数を書き換えた直後に「学習を開始」を 1 回�
   const start = page.getByRole('button', { name: '学習を開始' })
   await expect(start).toBeEnabled()
 
-  // 欄に打った直後, Enter も Tab も使わず, 確かめ直しの待ち (400ms) の間に押す.
+  // 欄に打った直後, Enter も Tab も使わず, 再確認の待ち (400ms) の間に押す.
   // force は押せるまで待たない. 止まっているボタンを押しても何も起きないので,
   // ボタンを止める作りだとここで起動しない
   await page.getByLabel('エポック数').fill('2')

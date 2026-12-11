@@ -839,7 +839,7 @@ def test_training_recheck(
     ----------
     None
     """
-    # 最初の確認は通り, 起動の前の確かめ直しで動いていると答える
+    # 最初の確認は通り, 起動の前の再確認で動いていると答える
     project_id = register(client, project_dir)
     stub = RunningStub()
     monkeypatch.setattr(EnvironmentJobs, "running", stub.running)

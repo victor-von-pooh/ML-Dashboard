@@ -408,7 +408,7 @@ def check_requirements(
         機能ごとの説明, 確かめられない場合は理由
     """
     # 同じプロジェクトの確認は 1 つずつ. 待つ間に他の要求が確かめた
-    # 結果は, 確かめ直しでもそのまま使用
+    # 結果は, 再確認でもそのまま使用
     key = (python, str(project_dir))
     started = time.monotonic()
     with REPORT_CACHE.key_lock(key):

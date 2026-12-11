@@ -552,7 +552,7 @@ def check_copy_for_launch(project_dir: Path, text: str) -> Optional[str]:
     if run_dir is None:
         return None
 
-    # 写した実験の記録と, コピーの中身の確かめ直し
+    # 写した実験の記録と, コピーの中身の再確認
     source = read_source(run_dir)
     if not run_dir.is_dir():
         reason: Optional[str] = "その実験がありません (消した実験のコピー)"

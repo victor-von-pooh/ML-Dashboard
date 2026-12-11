@@ -120,7 +120,7 @@ def run_check_process(
     warnings: list[str]
         注意
     notes: list[str]
-        お知らせ
+        通知
     value_error: Optional[str]
         引数の値のエラー, 無ければ None
     """

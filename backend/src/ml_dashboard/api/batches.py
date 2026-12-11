@@ -611,7 +611,7 @@ def create_batch(
         )
     candidates = build_candidates(project, body, default)
 
-    # 確かめ直しと作るのを同じロックの中で行い, 2 つのまとまりを同時に
+    # 再確認と作るのを同じロックの中で行い, 2 つのまとまりを同時に
     # 作らない. 作ってから進め方のスレッドを開始
     manager = get_batches(request)
     with manager.create_lock:

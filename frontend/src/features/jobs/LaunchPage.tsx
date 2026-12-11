@@ -248,7 +248,7 @@ function LaunchForm({
     draft.text !== original
   const text = draft !== null && draft.path === configPath ? draft.text : original
   const loadingConfig = filePath !== null && config.isPending
-  // 実験に写したモデルの定義を使う間 (model.spec がコピーを指す間) だけ, そのお知らせと
+  // 実験に写したモデルの定義を使う間 (model.spec がコピーを指す間) だけ, その通知と
   // 今の定義に戻すボタンを出す
   const copySpec = fromRun?.model_spec ?? null
   const usingCopy = copySpec !== null && getYamlValue(text, 'model.spec') === copySpec
@@ -283,7 +283,7 @@ function LaunchForm({
   // 環境のジョブの間と, 環境が必要かを読む前は始めない
   const waitingEnvironment = environment.busy || environment.loading
   // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず通知だけ出す.
-  // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に確かめ直しが始まり, ボタンを止めると
+  // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に再確認が始まり, ボタンを止めると
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
   const requiresPending = requires.pending
 
