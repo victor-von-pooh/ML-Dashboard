@@ -38,6 +38,10 @@ DIFF_SUFFIX = "_diff"
 # 判定の表の名前 (trivial_<分割>. 分割の名前に _ は入らない)
 TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
 
+# 判定の表の列のうち, 一覧と比較の値にしない列. 相手がいつも返す答え
+# (trivial_answer) はクラスの値で, 測った数ではないため
+TRIVIAL_LABEL_COLUMNS = {"trivial_answer"}
+
 # 指標の名前を語に分ける区切り
 METRIC_SEPARATORS = re.compile(r"[_\-.@/\s]+")
 
@@ -214,7 +218,7 @@ def evaluation_values(
     ----------
     values: list[EvaluationValue]
         値. 1 行の表でなければ空. 差の列を持つ表では <指標> と <指標>_diff
-        だけ, 他の表では数の列全て
+        だけ, 他の表では数の列全て (判定の表の, 相手がいつも返す答えを除く)
     """
     values: list[EvaluationValue] = []
     if evaluation.kind != "table" or evaluation.total_rows != 1:
@@ -232,9 +236,14 @@ def evaluation_values(
             )
         ]
     else:
+        labels = (
+            TRIVIAL_LABEL_COLUMNS if TRIVIAL_NAME.fullmatch(evaluation.name)
+            else set()
+        )
         columns = [
             column for column in evaluation.columns
             if number_or_none(row.get(column)) is not None
+            and column not in labels
         ]
     for column in columns:
         diff = bool(metrics) and column.endswith(DIFF_SUFFIX)
@@ -448,10 +457,26 @@ def build_summary(
     dropped: list[str] = []
     unknown: list[str] = []
     has_guard = False
-    for evaluation, data in tests:
-        values += evaluation_values(evaluation, monitor, mode)
-        # 判定の表は, 当てた数と行の数から正解率を足す
-        accuracy = trivial_accuracy(evaluation)
+    listed_values = [
+        (evaluation, data, evaluation_values(evaluation, monitor, mode))
+        for evaluation, data in tests
+    ]
+    # 正解率の列 (accuracy) を既に持つ分割. 判定の表から同じ行で測った
+    # 正解率を足すと, 同じ値の列が 2 つ並んで, どちらを見ればよいか
+    # 迷うため
+    measured = {
+        data.get("split")
+        for _, data, listed in listed_values
+        if any(value.column == "accuracy" for value in listed)
+    }
+    for evaluation, data, listed in listed_values:
+        values += listed
+        # 判定の表は, 当てた数と行の数から正解率を足す (同じ分割の正解率が
+        # 無いときだけ)
+        accuracy = (
+            trivial_accuracy(evaluation)
+            if data.get("split") not in measured else None
+        )
         if accuracy is not None:
             values.append(accuracy)
         if evaluation.guard:

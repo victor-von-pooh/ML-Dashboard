@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { EvaluationValue } from '../../api/client'
-import { collectColumns } from '../../lib/evaluations'
+import { collectColumns, sameLabelKeys } from '../../lib/evaluations'
 import {
   ColumnLabel,
   EvaluationCell,
@@ -129,7 +129,7 @@ describe('EvaluationCell', () => {
 })
 
 describe('ColumnLabel', () => {
-  it('群分けの指標は列の名前の上に日本語の説明を添え, 知らない列は名前だけ. 向きの分かる列は向きを添える', () => {
+  it('名前の分かる列は日本語の名前だけを出し, 英字の名前は見出しの説明に下げる. 知らない列は名前のまま. 向きの分かる列は向きを添える', () => {
     const column = {
       key: 'group_stability:silhouette_diff',
       evaluation: 'group_stability',
@@ -140,9 +140,18 @@ describe('ColumnLabel', () => {
       baseline: '列の特徴をそのまま k-means で分けたグループ',
     }
     const { container, rerender } = render(<ColumnLabel column={column} />)
+    // 評価の名前は読み上げの名前にだけ残す (画面には出さない)
     expect(container.textContent).toBe(
-      'シルエット係数 (比べる相手との差)silhouette_diff(大きいほど良い) (group_stability)',
+      'シルエット係数 (比べる相手との差)(大きいほど良い) (group_stability)',
     )
+    expect(screen.getByText('group_stability')).toHaveClass('sr-only')
+    // 英字の列の名前と評価の名前は, 絞り込みに書く形で見出しの説明に置く
+    expect(container.firstElementChild?.getAttribute('title')).toContain(
+      '列: group_stability:silhouette_diff',
+    )
+    // 日本語の名前が同じ列と並ぶときは, 評価の名前を添えて見分ける
+    rerender(<ColumnLabel column={column} withEvaluation />)
+    expect(screen.getByText('group_stability')).not.toHaveClass('sr-only')
     rerender(<ColumnLabel column={{ ...column, key: 'x:f1', column: 'f1', better: null }} />)
     expect(container.textContent).toBe('f1 (group_stability)')
     // 価格の最適化の売れた数の誤差は小さいほど良い
@@ -159,7 +168,24 @@ describe('ColumnLabel', () => {
         }}
       />,
     )
-    expect(container.textContent).toBe('販売数の平均絶対誤差mae(小さいほど良い) (price_test)')
+    expect(container.textContent).toBe('販売数の平均絶対誤差(小さいほど良い) (price_test)')
+  })
+})
+
+describe('sameLabelKeys', () => {
+  it('日本語の名前が他の列と同じ列だけを返す', () => {
+    const base = {
+      guard: false,
+      diff: false,
+      better: 'higher' as const,
+      baseline: null,
+    }
+    const keys = sameLabelKeys([
+      { ...base, key: 'a_test:accuracy', evaluation: 'a_test', column: 'accuracy' },
+      { ...base, key: 'b_test:accuracy', evaluation: 'b_test', column: 'accuracy' },
+      { ...base, key: 'trivial_test:rows', evaluation: 'trivial_test', column: 'rows' },
+    ])
+    expect([...keys]).toEqual(['a_test:accuracy', 'b_test:accuracy'])
   })
 })
 

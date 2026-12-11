@@ -547,7 +547,10 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
         label: 'モデルの正解率',
         note: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
       },
-      trivial_correct: { label: '相手が当てた数', note: 'いつも同じ答えを返す相手が当てた数' },
+      trivial_correct: {
+        label: '比べる相手が当てた数',
+        note: 'いつも同じ答えを返す相手が当てた数',
+      },
       trivial_answer: { label: '相手がいつも返す答え', note: null },
       trivial_name: { label: '比べる相手', note: null },
       trivial_rate: { label: '相手の正解率', note: '問題の設定に書いた、今のやり方の正解率' },

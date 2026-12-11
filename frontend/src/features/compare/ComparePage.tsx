@@ -29,6 +29,7 @@ import {
   findValue,
   initialDesc,
   readEvaluationSort,
+  sameLabelKeys,
   writeEvaluationSort,
   type EvaluationColumn,
   type EvaluationSort,
@@ -584,6 +585,8 @@ function EvaluationCompare({
 }) {
   const columns = useMemo(() => collectColumns(slots.map((slot) => slot.run.evaluations)), [slots])
   const shown = chooseColumns(columns, requested, MAX_COMPARE_COLUMNS)
+  // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
+  const sameLabel = sameLabelKeys(shown)
   // 並べていない列での並べ替えは URL から捨てる (一覧とそろえる)
   const stale = !loading && sort !== null && !shown.some((column) => column.key === sort.key)
   useEffect(() => {
@@ -660,7 +663,7 @@ function EvaluationCompare({
                         sorted && 'text-ink',
                       )}
                     >
-                      <ColumnLabel column={column} />
+                      <ColumnLabel column={column} withEvaluation={sameLabel.has(column.key)} />
                       {sorted && <Icon className="size-3" aria-hidden />}
                     </button>
                   </th>

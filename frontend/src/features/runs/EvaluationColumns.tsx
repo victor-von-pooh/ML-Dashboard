@@ -228,11 +228,20 @@ export function EvaluationCell({
 }
 
 /**
- * 評価の列の見出しの中身. 名前の分かる列は日本語の名前を主にして列の名前を小さく添え,
- * 向きの分かる列は良い向きを添え (並べ替える前に良い向きが分かるように), その下に
- * 評価の名前
+ * 評価の列の見出しの中身. 名前の分かる列は日本語の名前だけを出し, 向きの分かる列は良い向きを
+ * 添える (並べ替える前に良い向きが分かるように). 英字の列の名前と評価の名前 (絞り込みに書く
+ * `<評価の名前>:<列>`) は, 見出しに並べると読めないので, 見出しの説明 (title) に下げる.
+ * 評価の名前は読み上げの名前にだけ残し, 日本語の名前が同じ列が並ぶとき (`withEvaluation`) は
+ * 見分けるために画面にも添える.
+ * 名前の分からない列は, 英字の列の名前のまま出す
  */
-export function ColumnLabel({ column }: { column: EvaluationColumn }) {
+export function ColumnLabel({
+  column,
+  withEvaluation = false,
+}: {
+  column: EvaluationColumn
+  withEvaluation?: boolean
+}) {
   const name = metricLabel(column.column, column.evaluation)
   const direction =
     column.better === 'lower'
@@ -240,21 +249,26 @@ export function ColumnLabel({ column }: { column: EvaluationColumn }) {
       : column.better === 'higher'
         ? '大きいほど良い'
         : null
+  const title = [name?.note, `列: ${column.key}`].filter(Boolean).join('\n')
   return (
-    <span className="inline-flex flex-col items-end leading-tight" title={name?.note ?? undefined}>
+    <span className="inline-flex flex-col items-end leading-tight" title={title}>
       {name ? (
-        <>
-          <span className="max-w-40 text-right whitespace-normal">{name.label}</span>
-          <span className="font-mono text-[10px] font-normal text-ink-3">{column.column}</span>
-        </>
+        <span className="max-w-40 text-right whitespace-normal">{name.label}</span>
       ) : (
         <span className="font-mono">{column.column}</span>
       )}
       {direction && (
         <span className="text-[10px] font-normal whitespace-nowrap text-ink-3">({direction})</span>
       )}
+      {/* 評価の名前は読み上げの名前に残す (画面の位置で見分けられないため) */}
       <span className="sr-only"> (</span>
-      <span className="font-mono text-[10px] font-normal text-ink-3">{column.evaluation}</span>
+      <span
+        className={
+          withEvaluation || !name ? 'font-mono text-[10px] font-normal text-ink-3' : 'sr-only'
+        }
+      >
+        {column.evaluation}
+      </span>
       <span className="sr-only">)</span>
     </span>
   )
