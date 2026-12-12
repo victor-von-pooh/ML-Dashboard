@@ -83,7 +83,8 @@ export function summarizeDiff(diff: Record<string, unknown>): DiffItem[] {
       value && typeof value === 'object' && 'experiment' in value
         ? (value as { experiment: unknown }).experiment
         : value
-    const shown = typeof experiment === 'string' ? experiment : JSON.stringify(experiment)
+    // undefined は JSON にならないので, text と同じく null と出す
+    const shown = typeof experiment === 'string' ? experiment : JSON.stringify(experiment ?? null)
     return {
       key,
       text: `${configLabel(key)}: ${configValueText(experiment)}`,

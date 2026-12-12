@@ -103,6 +103,12 @@ describe('summarizeDiff', () => {
       ['Early Stopping: しない', 'trainer.early_stopping.use=false'],
     ])
   })
+
+  it('実験の値が無い項目は, 名前の形もキーの形も null と出す', () => {
+    expect(summarizeDiff({ 'model.depth': { default: 3, experiment: undefined } })).toEqual([
+      { key: 'model.depth', text: 'model.depth: null', raw: 'model.depth=null' },
+    ])
+  })
 })
 
 describe('toPoints', () => {

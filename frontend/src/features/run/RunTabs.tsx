@@ -115,7 +115,7 @@ export function ConfigTab({ run }: { run: RunDetail }) {
         title="学習の設定の全体"
         padded={false}
         actions={
-          <SearchInput value={query} onChange={setQuery} placeholder="項目の名前かキーで探す" />
+          <SearchInput value={query} onChange={setQuery} placeholder="項目の名前、キー、値で探す" />
         }
       >
         <div className="max-h-[560px] overflow-y-auto">

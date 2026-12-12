@@ -969,7 +969,7 @@ function RunRow({
               className="text-[11px] text-ink-3"
               title={diff
                 .slice(4)
-                .map((item) => item.text)
+                .map((item) => `${item.text}\n${item.raw}`)
                 .join('\n')}
             >
               +{diff.length - 4}
