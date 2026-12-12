@@ -378,24 +378,106 @@ describe('ML-Studio で選んだ問題', () => {
     expect(within(main).queryByRole('link', { name: 'churn' })).toBeNull()
   })
 
-  it('登録していなければ開いたときに 1 度だけ登録し, 進捗の次にすることでなくプロジェクトの画面へ移る (ML-Studio には知らせない)', async () => {
+  /** 進捗の次にすることを `next` で答える fetch (`next` が undefined なら進捗を読めない) */
+  function stubProgress(next?: { label: string; detail: string; path: string | null } | null) {
     const inner = stubApi()
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).startsWith('/api/train/progress?')
-        ? Response.json({
-            state: 'none',
-            summary: '完了した実験がまだありません',
-            back: null,
-            next: { label: '学習を開始', detail: '', path: '/projects/p3/launch' },
-          })
+        ? next === undefined
+          ? Response.json({ detail: '読めません' }, { status: 500 })
+          : Response.json({
+              state: 'none',
+              summary: '完了した実験がまだありません',
+              back: null,
+              next,
+            })
         : inner(input, init),
     )
     vi.stubGlobal('fetch', fetchMock)
+    return fetchMock
+  }
+  const LAUNCH = { label: '学習を開始', detail: '', path: '/projects/p3/launch' }
+
+  it('登録していなければ開いたときに 1 度だけ登録し, 次にすることの行き先へ移る (ML-Studio には知らせない)', async () => {
+    const fetchMock = stubProgress(LAUNCH)
     const { onProjectChange } = renderStage('/train', { project: 'fresh' })
-    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3/launch'))
     const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(posted.map(([input]) => String(input))).toEqual(['/api/train/problems/fresh/project'])
     expect(onProjectChange).not.toHaveBeenCalled()
+  })
+
+  /** 問題 fresh の進捗の応答を release まで待たせる fetch */
+  function holdProgress() {
+    const inner = stubProgress(LAUNCH)
+    const state = { asked: false, release: () => {} }
+    const held = new Promise<void>((resolve) => {
+      state.release = resolve
+    })
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith('/api/train/progress?problem=fresh')) {
+        state.asked = true
+        await held
+      }
+      return inner(input, init)
+    })
+    return state
+  }
+
+  it('進捗の応答を待つ間に他の画面へ移ったら, 応答が届いても前の問題の行き先へ移らない', async () => {
+    const progress = holdProgress()
+    renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(progress.asked).toBe(true))
+    fireEvent.click(screen.getAllByRole('link', { name: 'ジョブ' })[0]!)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/jobs'))
+    progress.release()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(window.location.pathname).toBe('/train/jobs')
+  })
+
+  it('進捗の応答を待つ間に ML-Studio が登録済みの問題を選び直したら, 前の問題の行き先へ移らない', async () => {
+    const progress = holdProgress()
+    const view = renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(progress.asked).toBe(true))
+    view.rerender({ project: 'sales' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p1'))
+    progress.release()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(window.location.pathname).toBe('/train/projects/p1')
+  })
+
+  it.each([
+    { name: '次にすることに行き先が無い', next: { ...LAUNCH, path: null } },
+    { name: '次にすることが無い', next: null },
+    { name: '進捗を読めない', next: undefined },
+  ])('登録した後に$nameときは, プロジェクトの画面へ移る', async ({ next }) => {
+    stubProgress(next)
+    renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
+  })
+
+  it('単独 (ML-Studio の外) では進捗を読まず, 登録した後はプロジェクトの画面へ移る', async () => {
+    const fetchMock = stubProgress(LAUNCH)
+    renderStage('/train', { project: 'fresh', embedded: false })
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3'))
+    expect(calledUrls(fetchMock).some((url) => url.includes('/progress?'))).toBe(false)
+  })
+
+  it('登録に失敗したら移らず, やり直して登録できたら次にすることの行き先へ移る', async () => {
+    const inner = stubProgress(LAUNCH)
+    let fail = true
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      fail && String(input) === '/api/train/problems/fresh/project' && init?.method === 'POST'
+        ? Response.json({ detail: '登録できません' }, { status: 500 })
+        : inner(input, init),
+    )
+    renderStage('/train', { project: 'fresh' })
+    const card = await screen.findByRole('region', { name: '選んだ問題' })
+    expect(await screen.findByText('登録できません')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/train')
+    fail = false
+    fireEvent.click(within(card).getByRole('button', { name: '登録して開く' }))
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3/launch'))
   })
 
   it('開けない問題は理由を, 保存場所に無い識別子は無いことを出し, 一覧を絞らない', async () => {

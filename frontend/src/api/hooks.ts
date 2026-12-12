@@ -173,15 +173,32 @@ export function useAddProject() {
 
 /**
  * ML-Studio で選んだ問題が記録したプロジェクトを登録する (登録済みなら同じプロジェクトを返す).
- * 登録した後は, 進捗の次にすること (登録した後の行き先) を読み直して返す
+ * 返すのは登録した後に移る先. ML-Studio の中では進捗を読み直し, 次にすることの行き先 (学習の前なら
+ * 起動の画面) があればそこ, 無いか読めなければプロジェクトの画面. 単独ではプロジェクトの画面.
+ * 移る先は, 問題との対応や一覧を読み直す前に onRegistered に渡す (読み直すと段階の頭がプロジェクト
+ * の画面へ移すため)
  */
-export function useRegisterProblemProject() {
+export function useRegisterProblemProject(
+  onRegistered?: (problemId: string, path: string) => void,
+) {
   const api = useApi()
   const client = useQueryClient()
-  const { onProgressChange } = useStage()
+  const { onProgressChange, embedded } = useStage()
   return useMutation({
-    mutationFn: (problemId: string) => api.registerProblemProject(problemId),
-    onSuccess: () => {
+    mutationFn: async (problemId: string) => {
+      const project = await api.registerProblemProject(problemId)
+      const fallback = `/projects/${project.id}`
+      if (!embedded) return fallback
+      try {
+        const progress = await api.getProgress(problemId)
+        return progress.next?.path ?? fallback
+      } catch {
+        // 進捗を読めなくても登録はできているので, プロジェクトの画面へ移る
+        return fallback
+      }
+    },
+    onSuccess: (path, problemId) => {
+      onRegistered?.(problemId, path)
       onProgressChange()
       return Promise.all([
         client.invalidateQueries({ queryKey: keys.projects }),
