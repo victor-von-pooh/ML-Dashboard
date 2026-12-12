@@ -198,7 +198,8 @@ describe('StageApp', () => {
   it('API を全て apiBase の下に呼び, 部品の中の移動を basename の下に留める', async () => {
     const fetchMock = stubApi()
     renderStage('/train')
-    expect(await screen.findByRole('link', { name: 'sales' })).toHaveAttribute(
+    // ファイルで最初のテストは画面を初めて描く時間も負うので, CI の遅い機械に合わせて 5 秒まで待つ
+    expect(await screen.findByRole('link', { name: 'sales' }, { timeout: 5000 })).toHaveAttribute(
       'href',
       '/train/projects/p1',
     )
