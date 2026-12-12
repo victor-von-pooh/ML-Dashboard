@@ -10,9 +10,9 @@ import { useShortPath, useShortPathsIn } from '../../lib/useShortPath'
 
 /**
  * ML-Studio で選んだ問題の欄. 記録したプロジェクトを登録していなければ, 開いたときに自動で
- * 登録し, そのプロジェクトの画面へ移る (登録済みなら, 段階の頭の画面が欄を出さずに移す). 登録
- * できなければ理由と「登録して開く」(やり直し) を, 開けなければ理由を出す. 一覧の絞りを切り
- * 替えるボタンも置く
+ * 登録し, 次にすることの行き先 (学習の前なら起動の画面. 無ければそのプロジェクトの画面) へ移る
+ * (登録済みなら, 段階の頭の画面が欄を出さずに移す). 登録できなければ理由と「登録して開く」
+ * (やり直し) を, 開けなければ理由を出す. 一覧の絞りを切り替えるボタンも置く
  */
 export function SelectedProblem({
   problemId,
@@ -29,7 +29,6 @@ export function SelectedProblem({
   const short = useShortPath()
   const shortIn = useShortPathsIn()
   const problem = useProblemProject(problemId)
-  const add = useRegisterProblemProject()
   // 自動の登録は問題ごとに 1 度だけ (失敗したらユーザーがボタンでやり直す)
   const tried = useRef<string | null>(null)
   const { onStageChange } = useStage()
@@ -40,23 +39,17 @@ export function SelectedProblem({
   // 保存場所に無い識別子 (ML-Studio での選択が古いなど) は, エラーの箱でなく文で出す
   const missing = problem.error instanceof ApiError && problem.error.status === 404
 
-  // 登録したら, そのプロジェクトの画面へ移る (段階を開いたときの行き先を 1 つにするため)
-  const { mutate } = add
   // 今の問題 (応答の前に ML-Studio が選び直したら, 前の問題の行き先へ移らないため)
   const latest = useRef(problemId)
   useEffect(() => {
     latest.current = problemId
   }, [problemId])
-  const register = useCallback(
-    () =>
-      mutate(problemId, {
-        onSuccess: (project) => {
-          if (latest.current === problemId)
-            void navigate(`/projects/${project.id}`, { replace: true })
-        },
-      }),
-    [mutate, problemId, navigate],
-  )
+  // 登録したら, 次にすることの行き先 (学習の前なら起動の画面) へ移る. 無ければプロジェクトの画面
+  const add = useRegisterProblemProject((registered, path) => {
+    if (latest.current === registered) void navigate(path, { replace: true })
+  })
+  const { mutate } = add
+  const register = useCallback(() => mutate(problemId), [mutate, problemId])
   // 記録したプロジェクトを開けて, まだ登録していなければ, 自動で登録する (登録はユーザーの
   // 判断ではないため). 登録済みの場所なら API は同じプロジェクトを返すので二重にならない
   const pending = data?.project_path != null && data.project_id == null
