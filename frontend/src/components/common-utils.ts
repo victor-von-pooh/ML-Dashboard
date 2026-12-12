@@ -78,3 +78,57 @@ export function tabPanelProps(idBase: string, value: string) {
     'aria-labelledby': `${idBase}-tab-${value}`,
   } as const
 }
+
+/**
+ * 長いパスを末尾の keep 個の名前だけにする. 省いたときは頭に「…」と区切りの記号を
+ * 付ける. 区切りの記号は「/」と「\」のどちらでもよく, 出す記号は元のパスのまま.
+ * 記号の間が空の所 (末尾の記号の後, UNC の頭の「\\」の間など) は名前に数えない
+ *
+ * @param path - 元のパス
+ * @param keep - 残す名前の数 (既定は 3. 1 以上の整数に丸める)
+ */
+export function shortPath(path: string, keep = 3): string {
+  const count = Number.isFinite(keep) ? Math.max(1, Math.floor(keep)) : 1
+  const separator = path.includes('\\') && !path.includes('/') ? '\\' : '/'
+  const parts = path.split(/[\\/]/).filter((part) => part !== '')
+  if (parts.length <= count) return path
+  return `…${separator}${parts.slice(-count).join(separator)}`
+}
+
+/** 2 桁にそろえる (時刻の月, 日, 時, 分) */
+function pad2(value: number): string {
+  return String(value).padStart(2, '0')
+}
+
+// 日付だけの値 (時刻を持たない「2026-12-12」)
+const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/
+
+/**
+ * 時刻を画面の 1 つの形「2026-12-12 01:19」(手元の時刻, 分まで) にする. 日付だけの
+ * 値は日付だけを返す (時差で日がずれないよう, Date に読ませない). 値が無いか
+ * 読めないときは「-」. 各アプリの API が返す形 (時差付きか時差無しの ISO 8601,
+ * 秒の小数が 6 桁のもの, 日付と時刻の間が空白のもの) を読む. 時差の無い値は
+ * 手元の時刻として読む
+ *
+ * @param value - ISO 8601 の文か Date (無ければ null か undefined)
+ */
+export function formatDateTime(value: string | Date | null | undefined): string {
+  // 型の外の値 (API が数やオブジェクトを返したときなど) も例外にせず「-」にする
+  const raw: unknown = value
+  let date: Date
+  if (raw instanceof Date) {
+    date = raw
+  } else if (typeof raw !== 'string') {
+    return '-'
+  } else {
+    const text = raw.trim()
+    if (text === '') return '-'
+    if (DATE_ONLY.test(text)) return text
+    // 空白の区切りを T にし, 秒の小数を 3 桁までにする (ブラウザが読める形にそろえる)
+    const normal = text.replace(/^(\d{4}-\d{2}-\d{2}) /, '$1T').replace(/(\.\d{3})\d+/, '$1')
+    date = new Date(normal)
+  }
+  if (Number.isNaN(date.getTime())) return '-'
+  const day = `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+  return `${day} ${pad2(date.getHours())}:${pad2(date.getMinutes())}`
+}
