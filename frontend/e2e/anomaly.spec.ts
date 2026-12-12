@@ -106,7 +106,9 @@ test('モデルの定義が無く推論パッケージがある実験に, 実験
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)
   await page.getByText('この実験を推論の段階で使うには').click()
   await expect(
-    page.getByText(/推論の段階の「実験の一覧から登録」で、この実験を選びます/),
+    page.getByText(
+      /推論の段階の「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます/,
+    ),
   ).toBeVisible()
   await expect(page.getByText(/学習の結果から作る/)).toHaveCount(0)
   await expect(page.getByText(/model\.spec は変わりません/)).toHaveCount(0)
@@ -140,7 +142,9 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   // 次の段階への案内は「実験の一覧から登録」だけ
   await page.getByText('この実験を推論の段階で使うには').click()
   await expect(
-    page.getByText(/推論の段階の「実験の一覧から登録」で、この実験を選びます/),
+    page.getByText(
+      /推論の段階の「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます/,
+    ),
   ).toBeVisible()
   await expect(page.getByText(/学習の結果から作る/)).toHaveCount(0)
 

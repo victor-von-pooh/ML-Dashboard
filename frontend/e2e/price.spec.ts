@@ -124,7 +124,9 @@ test('推論パッケージがある価格の最適化の実験に, 実験の一
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
   await page.getByText('この実験を推論の段階で使うには').click()
   await expect(
-    page.getByText(/推論の段階の「実験の一覧から登録」で、この実験を選びます/),
+    page.getByText(
+      /推論の段階の「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます/,
+    ),
   ).toBeVisible()
   await expect(page.getByText(/学習の結果から作る/)).toHaveCount(0)
   await expect(page.getByRole('button', { name: /実験のフォルダの場所/ })).toBeVisible()
