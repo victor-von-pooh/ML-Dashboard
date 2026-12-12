@@ -1151,3 +1151,174 @@ def test_environment_then_refused(
     assert job["then_id"] is None
     assert "まだ足りないもの" in job["then_error"]
     assert client.get("/api/jobs").json() == []
+
+
+def test_add_git_settings() -> None:
+    """
+    既にある git の設定の後ろに足し, それらを壊さないことを確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    settings = environment.GIT_SETTINGS
+
+    # 何も無ければ 0 番から足す
+    added = environment.add_git_settings({"HOME": "/home"}, settings)
+    assert added == {
+        "HOME": "/home", "GIT_CONFIG_COUNT": "2",
+        "GIT_CONFIG_KEY_0": "maintenance.autoDetach",
+        "GIT_CONFIG_VALUE_0": "false",
+        "GIT_CONFIG_KEY_1": "gc.autoDetach",
+        "GIT_CONFIG_VALUE_1": "false",
+    }
+
+    # 既にある 2 つは残し, 2 番から足す. 元の辞書は書き換えない
+    env = {
+        "GIT_CONFIG_COUNT": "2",
+        "GIT_CONFIG_KEY_0": "http.proxy", "GIT_CONFIG_VALUE_0": "p",
+        "GIT_CONFIG_KEY_1": "core.askPass", "GIT_CONFIG_VALUE_1": "",
+    }
+    added = environment.add_git_settings(env, settings)
+    assert added["GIT_CONFIG_COUNT"] == "4"
+    assert added["GIT_CONFIG_KEY_0"] == "http.proxy"
+    assert added["GIT_CONFIG_VALUE_0"] == "p"
+    assert added["GIT_CONFIG_KEY_1"] == "core.askPass"
+    assert added["GIT_CONFIG_KEY_2"] == "maintenance.autoDetach"
+    assert added["GIT_CONFIG_VALUE_2"] == "false"
+    assert added["GIT_CONFIG_KEY_3"] == "gc.autoDetach"
+    assert added["GIT_CONFIG_VALUE_3"] == "false"
+    assert env["GIT_CONFIG_COUNT"] == "2"
+    assert "GIT_CONFIG_KEY_2" not in env
+
+    # 空の値は 0 とみなす. 数でない値は git がエラーにするので足さない
+    added = environment.add_git_settings({"GIT_CONFIG_COUNT": ""}, settings)
+    assert added["GIT_CONFIG_COUNT"] == "2"
+    bogus = {"GIT_CONFIG_COUNT": "x"}
+    assert environment.add_git_settings(bogus, settings) == bogus
+
+
+def fake_uv(tmp_path: Path, failures: int) -> Path:
+    """
+    初めの何回かは失敗し, 受け取った git の設定を記録する uv の代わりを
+    作る関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        置く場所
+    failures: int
+        失敗する回数
+
+    Returns
+    ----------
+    script: Path
+        実行できるスクリプト
+    """
+    script = tmp_path / "uv"
+    script.write_text(
+        f"#!{sys.executable}\n"
+        "import os, pathlib, sys\n"
+        f"calls = pathlib.Path({str(tmp_path / 'calls')!r})\n"
+        "with calls.open('a') as f:\n"
+        "    keys = [os.environ.get(f'GIT_CONFIG_KEY_{i}') for i in\n"
+        "            range(int(os.environ.get('GIT_CONFIG_COUNT', '0')))]\n"
+        "    f.write(','.join(str(k) for k in keys) + '\\n')\n"
+        f"sys.exit(1 if len(calls.read_text().splitlines()) <= {failures}"
+        " else 0)\n",
+        encoding="utf-8"
+    )
+    script.chmod(0o755)
+
+    return script
+
+
+def run_fake(
+    tmp_path: Path, commands: list[list[str]]
+) -> tuple[int, list[str], str]:
+    """
+    環境のジョブのコマンドを動かし, 終了コード, 呼ばれた記録, 出力を返す
+    関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        作業の場所
+    commands: list[list[str]]
+        動かすコマンド
+
+    Returns
+    ----------
+    return_code: int
+        最後のコマンドの終了コード
+    calls: list[str]
+        uv の代わりが呼ばれるたびに記録した git の設定の名前
+    output: str
+        ジョブの出力
+    """
+    jobs = EnvironmentJobs(tmp_path / "data", SimpleNamespace())
+    job: Any = SimpleNamespace(commands=commands)
+    project: Any = SimpleNamespace(path=str(tmp_path))
+    path = tmp_path / "output.log"
+    return_code = jobs.run_commands(job, project, path)
+    calls_path = tmp_path / "calls"
+    calls = (
+        calls_path.read_text().splitlines() if calls_path.exists() else []
+    )
+    output = path.read_text(encoding="utf-8")
+
+    return return_code, calls, output
+
+
+def test_install_retried_once(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    入れるコマンドだけを 1 回やり直し, git の設定を足して渡すことを確かめる
+    関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        作業の場所
+    monkeypatch: pytest.MonkeyPatch
+        親の環境変数の差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    # 親が渡す設定は残し, その後ろに足す
+    monkeypatch.setenv("GIT_CONFIG_COUNT", "1")
+    monkeypatch.setenv("GIT_CONFIG_KEY_0", "http.proxy")
+    monkeypatch.setenv("GIT_CONFIG_VALUE_0", "p")
+    install = [str(fake_uv(tmp_path, 1)), "pip", "install", "x"]
+    return_code, calls, output = run_fake(tmp_path, [install])
+    assert return_code == 0
+    assert calls == ["http.proxy,maintenance.autoDetach,gc.autoDetach"] * 2
+    assert output.count(environment.RETRY_NOTE) == 1
+
+    # 2 回目も失敗したら止めて失敗とし, 後のコマンドは動かさない
+    (tmp_path / "calls").unlink()
+    (tmp_path / "output.log").unlink()
+    after = [sys.executable, "-c", "open('after', 'w')"]
+    install = [str(fake_uv(tmp_path, 2)), "pip", "install", "x"]
+    return_code, calls, output = run_fake(tmp_path, [install, after])
+    assert return_code == 1
+    assert len(calls) == 2
+    assert output.count(environment.RETRY_NOTE) == 1
+    assert not (tmp_path / "after").exists()
+
+    # 入れるコマンドでなければ, やり直さない
+    (tmp_path / "calls").unlink()
+    (tmp_path / "output.log").unlink()
+    other = [str(fake_uv(tmp_path, 1)), "venv", "x"]
+    return_code, calls, output = run_fake(tmp_path, [other])
+    assert return_code == 1
+    assert len(calls) == 1
+    assert environment.RETRY_NOTE not in output
+    assert environment.is_install([sys.executable, "-m", "pip", "install"])

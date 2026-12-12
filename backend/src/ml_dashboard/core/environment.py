@@ -44,6 +44,27 @@ MODEL_PLACEHOLDER_KEY = "model.placeholder"
 # プロジェクトに ML-Found を submodule で置く場合のディレクトリ
 FOUND_SUBMODULE = "ML-Found"
 
+# 環境のジョブで git に足す設定. uv は git の依存を cache の db に fetch
+# した直後に, そこから clone して checkout する. git は fetch の後に自動の
+# 片付け (`git maintenance run --auto --detach`. 古い pack を消す repack を
+# 含む) を裏で始めるので, uv の clone と重なると object が見つからずに
+# 入れるのに失敗する. maintenance.autoDetach=false (古い git では
+# gc.autoDetach=false) にすると片付けが fetch の中で動き, 終わってから
+# clone が始まる
+GIT_SETTINGS = (
+    ("maintenance.autoDetach", "false"),
+    ("gc.autoDetach", "false"),
+)
+
+# 入れるコマンドが失敗したときに, 同じコマンドをやり直す回数 (上の重なり
+# のように, もう一度動かせば通る失敗を利用者に見せないため)
+INSTALL_RETRIES = 1
+
+# やり直す前に出力に残す行
+RETRY_NOTE = (
+    "パッケージを入れるのに失敗したので、同じコマンドをもう一度動かします。"
+)
+
 
 def venv_python(project_dir: Path) -> Path:
     """
@@ -256,6 +277,65 @@ def install_command(
     command = [python, "-m", "pip", "install", *arguments]
 
     return command
+
+
+def add_git_settings(
+    env: dict[str, str], settings: tuple[tuple[str, str], ...]
+) -> dict[str, str]:
+    """
+    環境変数の GIT_CONFIG_COUNT, GIT_CONFIG_KEY_n, GIT_CONFIG_VALUE_n で
+    git の設定を足す関数
+
+    利用者や親のプロセスが既に同じ環境変数で渡している設定は残し, その
+    後ろに足す. GIT_CONFIG_COUNT が 0 以上の整数でなければ git が自分で
+    エラーにするので, 何も足さない. 空なら 0 とみなす
+
+    Parameters
+    ----------
+    env: dict[str, str]
+        元の環境変数 (書き換えない)
+    settings: tuple[tuple[str, str], ...]
+        足す設定の名前と値の組
+
+    Returns
+    ----------
+    added: dict[str, str]
+        設定を足した環境変数
+    """
+    added = dict(env)
+    count = env.get("GIT_CONFIG_COUNT", "0").strip() or "0"
+    if not count.isdecimal():
+        return added
+    index = int(count)
+    for key, value in settings:
+        added[f"GIT_CONFIG_KEY_{index}"] = key
+        added[f"GIT_CONFIG_VALUE_{index}"] = value
+        index += 1
+    added["GIT_CONFIG_COUNT"] = str(index)
+
+    return added
+
+
+def is_install(command: list[str]) -> bool:
+    """
+    パッケージを入れるコマンド (uv pip install か python -m pip install)
+    かを返す関数
+
+    Parameters
+    ----------
+    command: list[str]
+        引数のリスト
+
+    Returns
+    ----------
+    install: bool
+        入れるコマンドなら True
+    """
+    install = command[1:3] == ["pip", "install"] or (
+        command[1:4] == ["-m", "pip", "install"]
+    )
+
+    return install
 
 
 def reinstall_arguments(project_dir: Path, uv: Optional[str]) -> list[str]:
@@ -820,6 +900,9 @@ class EnvironmentJobs:
         """
         コマンドを順に動かし, 失敗したところで止める関数
 
+        入れるコマンドだけは, 失敗したら出力に 1 行残して 1 回だけやり直す.
+        コマンドの環境変数に GIT_SETTINGS の git の設定を足す
+
         Parameters
         ----------
         job: EnvironmentJob
@@ -835,15 +918,23 @@ class EnvironmentJobs:
             最後に動かしたコマンドの終了コード (無ければ 0)
         """
         return_code = 0
+        env = add_git_settings(child_env(), GIT_SETTINGS)
         with path.open("ab") as output:
             for command in job.commands:
                 output.write(f"$ {' '.join(command)}\n".encode())
                 output.flush()
-                return_code = subprocess.call(
-                    command, cwd=project.path, stdout=output,
-                    stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
-                    env=child_env()
-                )
+                retries = INSTALL_RETRIES if is_install(command) else 0
+                while True:
+                    return_code = subprocess.call(
+                        command, cwd=project.path, stdout=output,
+                        stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                        env=env
+                    )
+                    if return_code == 0 or retries == 0:
+                        break
+                    retries -= 1
+                    output.write(f"{RETRY_NOTE}\n".encode())
+                    output.flush()
                 if return_code != 0:
                     break
 
