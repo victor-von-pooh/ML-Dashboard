@@ -1,5 +1,6 @@
 import hashlib
 import os
+import sys
 from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import quote
@@ -1151,18 +1152,13 @@ def test_found_not_importable(
     ----------
     None
     """
-    from ml_dashboard.core import loader
-
     put_problem(pathfinder_home, project)
     set_config(project, "data:\n  dataset: dataset\n")
     make_dataset(project, "a")
     run = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
     finish(run, dataset=sha("zzz"))
 
-    def fail() -> None:
-        raise ImportError("無い")
-
-    monkeypatch.setattr(loader, "import_ml_found", fail)
+    monkeypatch.setitem(sys.modules, "ml_found", None)
     body = get(client)
     assert (body["state"], body["back"]) == ("stale", "data")
     finish(run, dataset=sha("a"))

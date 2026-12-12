@@ -1,12 +1,13 @@
 """
-進捗が比べる, 今の data.dataset のデータセットのハッシュ値を求める
+進捗で実験と比べるデータセットのハッシュ値を, 今の data.dataset から求める
 
 ML-Found の read_dataset_mark (ml_found.experiment.dataset_mark) と同じ規則で,
-実験の source.yaml の dataset の sha256 と比べられる値を求める. ML-Found を
+実験の source.yaml に残る dataset.sha256 と比べられる値を求める. ML-Found を
 通さないのは, ML-Found のパッケージを読み込むと PyTorch まで読み込み,
 起動の直後の最初の進捗が数秒かかるため (docs/DESIGN.md の「学習・評価の
-段階の進捗」). 規則が ML-Found とずれないことは, 同じ場所を両方で求めて
-比べるテスト (tests/test_dataset_digest.py) で確かめる
+段階の進み」). 規則のずれは, ML-Found の submodule を上げたときに, 同じ
+場所を両方で求めて比べるテストと, ML-Found の規則のソースのハッシュ値を
+固定したテスト (tests/test_dataset_digest.py) で分かる
 """
 
 import hashlib
@@ -52,8 +53,8 @@ def hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
         求められなかった理由 (missing, invalid, not_file, unreadable),
         求めた場合は None
     """
-    # FIFO で止まらない O_NONBLOCK で開き, 開いたものが普通のファイルかを
-    # 開いた後に確かめる (確かめた後の入れ替えに備えるため)
+    # FIFO で止まらないように O_NONBLOCK で開き, 普通のファイルかは開いた
+    # 後に確かめる (確かめてから開くと, その間に入れ替えられるため)
     flags = (
         os.O_RDONLY | getattr(os, "O_NONBLOCK", 0)
         | getattr(os, "O_BINARY", 0)
@@ -174,7 +175,7 @@ def dataset_sha256(
     hasher: Callable[[Path], tuple[Optional[str], Optional[str]]] = hash_file
 ) -> Optional[str]:
     """
-    config の data.dataset のデータセットのハッシュ値を, ML-Found の
+    config の data.dataset が指すデータセットのハッシュ値を, ML-Found の
     read_dataset_mark が status を hashed にする場合だけ求める関数
 
     Parameters
@@ -191,7 +192,8 @@ def dataset_sha256(
     ----------
     sha256: Optional[str]
         ハッシュ値. data.dataset が無い, 空, 文字でない, 参照を解決できない,
-        場所として読めない, 無い, 普通のファイルでない, 読めない場合は None
+        場所として読めない, 場所に何も無い, 普通のファイルでない, 読めない
+        場合は None
     """
     # 場所として読めない値は比べない
     try:

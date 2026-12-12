@@ -228,7 +228,7 @@ DATASET_DIGESTS = DigestCache()
 
 def cached_hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
     """
-    hash_file と同じ値を, 変わらない間はキャッシュから返す関数
+    hash_file と同じ値を, ファイルが変わらない間はキャッシュから返す関数
 
     求められなかった場合 (読めない, 無い, 普通のファイルでない) は
     キャッシュしない
@@ -289,7 +289,8 @@ def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     規則で求める関数
 
     ML-Found は読み込まない (PyTorch まで読み込み, 起動の直後の最初の進捗が
-    遅くなるため. 規則は core/dataset_digest.py が ML-Found と同じに持つ)
+    遅くなるため). 規則は ML-Found と同じものを core/dataset_digest.py に
+    持つ
 
     Parameters
     ----------

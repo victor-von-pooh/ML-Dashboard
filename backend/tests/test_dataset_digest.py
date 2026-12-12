@@ -65,20 +65,30 @@ def place(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     os.symlink(project / "table.csv", project / "linked.csv")
     os.symlink(project / "dataset", project / "linkdir")
     os.mkfifo(project / "pipe")
+    (project / "ylink").mkdir()
+    os.symlink(project / "dataset" / "dataset.yaml",
+               project / "ylink" / "dataset.yaml")
+    (project / "ydir" / "dataset.yaml").mkdir(parents=True)
+    (project / "locked.csv").write_text("x\n")
+    (project / "locked.csv").chmod(0)
+    os.symlink(project / "nowhere", project / "broken")
 
     return project
 
 
-# 比べる書き方 (ディレクトリ, ファイル, 無い, 末尾の区切り, 絶対, 外,
-# ホーム, リンク, リンクの後の .., 無い場所の後の .., FIFO, 空, 文字でない,
-# NUL を含む)
+# 比べる書き方 (ディレクトリ, ファイル, 無い, 末尾の区切り, 絶対パス, 外,
+# ホーム, 無いユーザーのホーム, リンク, 壊れたリンク, リンクの後の ..,
+# 無い場所の後の .., FIFO, dataset.yaml がリンクかディレクトリ, 読めない
+# ファイル, 空, 文字でない, NUL を含む)
 VALUES: list[Any] = [
     "dataset", "dataset/", "dataset/.", "./dataset", "empty", "table.csv",
     "table.csv/", "table.csv/.", "missing", "missing/", "linked.csv",
     "linkdir", "linkdir/../table.csv", "missing/../table.csv",
     "dataset/../table.csv", "table.csv/../table.csv", "pipe",
     "../outside.csv", "~/data", "~/data/", "", "  ", 123, None,
-    "a\x00b", "{abs}/table.csv", "{abs}/dataset",
+    "a\x00b", "{abs}/table.csv", "{abs}/dataset", "ylink", "ydir",
+    "locked.csv", "~nosuchuser/x", "broken", "broken/", "linkdir/",
+    "dataset/dataset.yaml/", "dataset/dataset.yaml",
 ]
 
 
@@ -132,7 +142,7 @@ def test_same_as_ml_found_other_forms(place: Path, tmp_path: Path) -> None:
         assert dataset_sha256(cfg, place) == found_sha256(cfg, place)
     assert dataset_sha256(forms[0], place) is not None
 
-    # リンクで書いたプロジェクトの場所 (絶対の場所はリンクの先で書く)
+    # リンクで書いたプロジェクトの場所 (絶対パスはリンクの先で書く)
     alias = tmp_path / "alias"
     os.symlink(place, alias)
     for value in ("dataset", str(place / "table.csv"), "table.csv"):
@@ -140,8 +150,90 @@ def test_same_as_ml_found_other_forms(place: Path, tmp_path: Path) -> None:
         assert dataset_sha256(cfg, alias) == found_sha256(cfg, alias)
 
 
-# 新しい Python で, 進捗を読んでも ML-Found と PyTorch を読み込まないことを
-# 確かめる (データセットの比べは行う)
+# 規則を作る ML-Found の関数 (モジュール, 名前) と定数. コードの形の
+# ハッシュ値を固定し, ML-Found の submodule を上げたときに規則の所が
+# 変われば落とす (core/dataset_digest.py を見直すきっかけにする)
+RULE_FUNCTIONS = [
+    ("ml_found.experiment.dataset_mark", "hash_file"),
+    ("ml_found.experiment.dataset_mark", "read_dataset_mark"),
+    ("ml_found.experiment.model_spec", "is_link"),
+    ("ml_found.experiment.model_spec", "check_climbs"),
+    ("ml_found.experiment.model_spec", "rebase_on_project"),
+    ("ml_found.experiment.model_spec", "locate_spec"),
+]
+RULE_CONSTANTS = [
+    ("ml_found.experiment.dataset_mark", "DATASET_KEY"),
+    ("ml_found.experiment.dataset_mark", "DATASET_FILE"),
+    ("ml_found.experiment.model_spec", "CHUNK_BYTES"),
+    ("ml_found.experiment.model_spec", "TRAILING_SEPARATORS"),
+    ("ml_found.utils.files", "JUNCTION_TAG"),
+]
+
+# 今の ML-Found の規則のハッシュ値 (変わったら, dataset_digest.py を ML-Found
+# に合わせてから書き換える)
+RULE_DIGEST = (
+    "456dad6b228afbbf3737b927fd4e5c9c6685b52051a6ee66c1ee508fce0f756e"
+)
+
+
+def rule_digest() -> str:
+    """
+    規則を作る ML-Found の関数と定数から, ハッシュ値を求める関数
+
+    関数はコメントと docstring を除き, ast で書き直したコードで比べる (説明を
+    直しただけでは落とさないため)
+
+    Returns
+    ----------
+    digest: str
+        16 進の sha256
+    """
+    import ast
+    import hashlib
+    import importlib
+    import inspect
+    import textwrap
+
+    digest = hashlib.sha256()
+    for module_name, name in RULE_FUNCTIONS:
+        source = inspect.getsource(
+            getattr(importlib.import_module(module_name), name)
+        )
+        tree = ast.parse(textwrap.dedent(source))
+        function = tree.body[0]
+        assert isinstance(function, ast.FunctionDef)
+        first = function.body[0]
+        if isinstance(first, ast.Expr) and isinstance(
+            first.value, ast.Constant
+        ):
+            function.body = function.body[1:]
+        digest.update(f"{module_name}.{name}\n".encode())
+        digest.update(ast.unparse(function).encode())
+    for module_name, name in RULE_CONSTANTS:
+        value = getattr(importlib.import_module(module_name), name)
+        digest.update(f"{module_name}.{name}={value!r}\n".encode())
+
+    return digest.hexdigest()
+
+
+def test_ml_found_rule_unchanged() -> None:
+    """
+    規則を作る ML-Found の関数と定数が, dataset_digest.py を合わせた
+    ときと同じであることを確かめる関数
+
+    Returns
+    ----------
+    None
+    """
+    assert rule_digest() == RULE_DIGEST, (
+        "ML-Found のデータセットの目印の規則が変わりました。"
+        "core/dataset_digest.py を ML-Found に合わせてから、RULE_DIGEST を"
+        f" {rule_digest()} に書き換えてください。"
+    )
+
+
+# 別のプロセスの Python で, 進捗を読んでも ML-Found と PyTorch を読み込まない
+# ことを確かめる (データセットの比べは行う)
 CHILD = """
 import hashlib, json, sys
 from pathlib import Path
