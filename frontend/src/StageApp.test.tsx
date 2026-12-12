@@ -398,13 +398,52 @@ describe('ML-Studio で選んだ問題', () => {
   }
   const LAUNCH = { label: '学習を開始', detail: '', path: '/projects/p3/launch' }
 
-  it('登録していなければ開いたときに 1 度だけ登録し, 進捗の次にすることの行き先へ移る (ML-Studio には知らせない)', async () => {
+  it('登録していなければ開いたときに 1 度だけ登録し, 次にすることの行き先へ移る (ML-Studio には知らせない)', async () => {
     const fetchMock = stubProgress(LAUNCH)
     const { onProjectChange } = renderStage('/train', { project: 'fresh' })
     await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p3/launch'))
     const posted = fetchMock.mock.calls.filter(([, init]) => init?.method === 'POST')
     expect(posted.map(([input]) => String(input))).toEqual(['/api/train/problems/fresh/project'])
     expect(onProjectChange).not.toHaveBeenCalled()
+  })
+
+  /** 問題 fresh の進捗の応答を release まで待たせる fetch */
+  function holdProgress() {
+    const inner = stubProgress(LAUNCH)
+    const state = { asked: false, release: () => {} }
+    const held = new Promise<void>((resolve) => {
+      state.release = resolve
+    })
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).startsWith('/api/train/progress?problem=fresh')) {
+        state.asked = true
+        await held
+      }
+      return inner(input, init)
+    })
+    return state
+  }
+
+  it('進捗の応答を待つ間に他の画面へ移ったら, 応答が届いても前の問題の行き先へ移らない', async () => {
+    const progress = holdProgress()
+    renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(progress.asked).toBe(true))
+    fireEvent.click(screen.getAllByRole('link', { name: 'ジョブ' })[0]!)
+    await waitFor(() => expect(window.location.pathname).toBe('/train/jobs'))
+    progress.release()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(window.location.pathname).toBe('/train/jobs')
+  })
+
+  it('進捗の応答を待つ間に ML-Studio が登録済みの問題を選び直したら, 前の問題の行き先へ移らない', async () => {
+    const progress = holdProgress()
+    const view = renderStage('/train', { project: 'fresh' })
+    await waitFor(() => expect(progress.asked).toBe(true))
+    view.rerender({ project: 'sales' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train/projects/p1'))
+    progress.release()
+    await new Promise((resolve) => setTimeout(resolve, 200))
+    expect(window.location.pathname).toBe('/train/projects/p1')
   })
 
   it.each([

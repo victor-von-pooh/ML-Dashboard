@@ -39,10 +39,14 @@ export function SelectedProblem({
   // 保存場所に無い識別子 (ML-Studio での選択が古いなど) は, エラーの箱でなく文で出す
   const missing = problem.error instanceof ApiError && problem.error.status === 404
 
-  // 今の問題 (応答の前に ML-Studio が選び直したら, 前の問題の行き先へ移らないため)
-  const latest = useRef(problemId)
+  // 今の問題 (応答の前に ML-Studio が選び直したら, 前の問題の行き先へ移らないため). 欄が外れたら
+  // null にし, 外れた後に届いた応答では移らない (選び直しや他の画面への移動を上書きしないため)
+  const latest = useRef<string | null>(problemId)
   useEffect(() => {
     latest.current = problemId
+    return () => {
+      latest.current = null
+    }
   }, [problemId])
   // 登録したら, 次にすることの行き先 (学習の前なら起動の画面) へ移る. 無ければプロジェクトの画面
   const add = useRegisterProblemProject((registered, path) => {

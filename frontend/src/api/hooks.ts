@@ -175,8 +175,8 @@ export function useAddProject() {
  * ML-Studio で選んだ問題が記録したプロジェクトを登録する (登録済みなら同じプロジェクトを返す).
  * 返すのは登録した後に移る先. ML-Studio の中では進捗を読み直し, 次にすることの行き先 (学習の前なら
  * 起動の画面) があればそこ, 無いか読めなければプロジェクトの画面. 単独ではプロジェクトの画面.
- * 移る先は読み直しの前に onRegistered に渡す (読み直しで段階の頭がプロジェクトの画面へ移す前に
- * 移るため)
+ * 移る先は, 問題との対応や一覧を読み直す前に onRegistered に渡す (読み直すと段階の頭がプロジェクト
+ * の画面へ移すため)
  */
 export function useRegisterProblemProject(
   onRegistered?: (problemId: string, path: string) => void,

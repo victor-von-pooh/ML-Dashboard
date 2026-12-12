@@ -130,8 +130,8 @@ export function ProjectsPage() {
     ? projects.data?.filter((item) => item.id === problem.data?.project_id)
     : projects.data
 
-  // 問題を選んでいる間は, 記録したプロジェクトを登録していれば, その画面へ移す (段階を開いたときの
-  // 行き先を 1 つにするため)
+  // 問題を選んでいる間は, 記録したプロジェクトを登録していれば, その画面へ移す (登録済みなら, 段階を
+  // 開いたときはまずプロジェクトの画面を出すため)
   const own = problem.data?.project_id
   if (problemId !== null && own) return <Navigate to={`/projects/${own}`} replace />
   // 問題を読む間は一覧を出さない (一覧が一瞬出てから移らないように. 欄は残す. 欄を外すと, 付け
