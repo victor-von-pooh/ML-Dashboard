@@ -70,6 +70,14 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(page.getByText('条件に合う実験はありません。')).toBeVisible()
   await search.fill('')
   await expect(rows).toHaveCount(2)
+  // 既定との違いは項目の名前で出し, 名前でもキーの形でも絞り込める
+  await expect(page.getByText('Optimizer の種類: SGD', { exact: true })).toBeVisible()
+  await search.fill('Optimizer の種類: SGD')
+  await expect(rows).toHaveCount(1)
+  await search.fill('optimizer.name=SGD')
+  await expect(rows).toHaveCount(1)
+  await search.fill('')
+  await expect(rows).toHaveCount(2)
 
   // 絞り込みの文字は URL に残り, 詳細を開いて戻っても同じ
   await page

@@ -3,26 +3,22 @@ import { Ban, Download, ExternalLink, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
 import { useApi, type LogEntry, type ModelParam, type RunDetail } from '../../api/client'
+import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { Button, Card, Dialog } from '../../components/ui'
-import { formatBytes, formatLogTime, formatValue } from '../../lib/format'
+import { configName, configValueText } from '../../lib/configNames'
+import { formatBytes, formatLogTime } from '../../lib/format'
 import { flattenConfig } from '../../lib/metrics'
 import { describeModelSpec } from '../../lib/modelSpec'
 import { countParams, filterParams } from '../../lib/modelSummary'
 import { SchedulerParams } from './SchedulerParams'
 
-/** 検索できる「項目名 = 値」の表 */
-function KeyValueTable({ rows, highlight }: { rows: [string, string][]; highlight?: Set<string> }) {
+/** 「項目名 = 値」の表 */
+function KeyValueTable({ rows }: { rows: [string, string][] }) {
   return (
     <table className="w-full text-sm">
       <tbody>
         {rows.map(([key, value]) => (
-          <tr
-            key={key}
-            className={clsx(
-              'border-b border-line last:border-b-0',
-              highlight?.has(key) && 'bg-accent-soft/70',
-            )}
-          >
+          <tr key={key} className="border-b border-line last:border-b-0">
             <td className="w-2/5 px-4 py-1.5 align-top font-mono text-xs text-ink-2">{key}</td>
             <td className="px-4 py-1.5 font-mono text-xs break-all text-ink">{value}</td>
           </tr>
@@ -58,13 +54,16 @@ function SearchInput({
 export function ConfigTab({ run }: { run: RunDetail }) {
   const [query, setQuery] = useState('')
   const changed = useMemo(() => new Set(Object.keys(run.diff)), [run.diff])
+  // 項目の名前とキーと値のどれでも探せるようにする
   const rows = useMemo(() => {
     const flat = Object.entries(flattenConfig(run.config)).map<[string, string]>(([key, value]) => [
       key,
-      formatValue(value),
+      configValueText(value),
     ])
     const word = query.toLowerCase()
-    return flat.filter(([key, value]) => `${key} ${value}`.toLowerCase().includes(word))
+    return flat.filter(([key, value]) =>
+      `${configName(key) ?? ''} ${key} ${value}`.toLowerCase().includes(word),
+    )
   }, [run.config, query])
 
   return (
@@ -80,6 +79,12 @@ export function ConfigTab({ run }: { run: RunDetail }) {
         ) : (
           // 長い値 (リストや入れ子) はカードの中で折り返す
           <table className="w-full table-fixed text-sm">
+            {/* 項目の欄は名前とキーの 2 行になるので, 値の欄より広くとる */}
+            <colgroup>
+              <col className="w-2/5" />
+              <col />
+              <col />
+            </colgroup>
             <thead className="text-left text-xs text-ink-3">
               <tr className="border-b border-line">
                 <th className="px-4 py-2 font-medium">項目</th>
@@ -92,12 +97,12 @@ export function ConfigTab({ run }: { run: RunDetail }) {
                 const item = (value ?? {}) as { default?: unknown; experiment?: unknown }
                 return (
                   <tr key={key} className="border-b border-line last:border-b-0">
-                    <td className="px-4 py-1.5 font-mono text-xs break-all text-ink-2">{key}</td>
-                    <td className="px-4 py-1.5 font-mono text-xs break-all text-ink-3 line-through decoration-ink-3/40">
-                      {formatValue(item.default)}
+                    <ConfigKeyCell configKey={key} />
+                    <td className="px-4 py-1.5 align-top font-mono text-xs break-all text-ink-3 line-through decoration-ink-3/40">
+                      {configValueText(item.default)}
                     </td>
-                    <td className="px-4 py-1.5 font-mono text-xs font-medium break-all">
-                      {formatValue(item.experiment)}
+                    <td className="px-4 py-1.5 align-top font-mono text-xs font-medium break-all">
+                      {configValueText(item.experiment)}
                     </td>
                   </tr>
                 )
@@ -109,10 +114,33 @@ export function ConfigTab({ run }: { run: RunDetail }) {
       <Card
         title="学習の設定の全体"
         padded={false}
-        actions={<SearchInput value={query} onChange={setQuery} placeholder="項目を探す" />}
+        actions={
+          <SearchInput value={query} onChange={setQuery} placeholder="項目の名前、キー、値で探す" />
+        }
       >
         <div className="max-h-[560px] overflow-y-auto">
-          <KeyValueTable rows={rows} highlight={changed} />
+          <table className="w-full table-fixed text-sm">
+            <colgroup>
+              <col className="w-2/5" />
+              <col />
+            </colgroup>
+            <tbody>
+              {rows.map(([key, value]) => (
+                <tr
+                  key={key}
+                  className={clsx(
+                    'border-b border-line last:border-b-0',
+                    changed.has(key) && 'bg-accent-soft/70',
+                  )}
+                >
+                  <ConfigKeyCell configKey={key} />
+                  <td className="px-4 py-1.5 align-top font-mono text-xs break-all text-ink">
+                    {value}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       </Card>
     </div>

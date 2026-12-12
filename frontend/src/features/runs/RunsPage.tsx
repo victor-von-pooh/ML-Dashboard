@@ -299,7 +299,8 @@ function RunsPage({ projectId }: { projectId: string }) {
       // メモとタグの文字でも絞り込めるように対象に追加
       const text = [
         run.id,
-        ...summarizeDiff(run.diff),
+        // 項目の名前 (学習率: 0.001) とキーの形 (lr=0.001) のどちらでも探せるようにする
+        ...summarizeDiff(run.diff).flatMap((item) => [item.text, item.raw]),
         otherDefault(run, commonDefault) ?? '',
         run.model ? (labelOfModel.get(modelKey(run.model)) ?? '') : '',
         note?.note ?? '',
@@ -465,8 +466,8 @@ function RunsPage({ projectId }: { projectId: string }) {
                       placeholder={
                         (hasModel ? '名前、モデルの定義、' : '名前、') +
                         (evaluationColumns.length > 0
-                          ? '既定との違い、評価の値で絞り込む (例: lr=0.001, accuracy>=0.9)'
-                          : '既定との違いで絞り込む (例: lr=0.001)')
+                          ? '既定との違い、評価の値で絞り込む (例: 学習率, accuracy>=0.9)'
+                          : '既定との違いで絞り込む (例: 学習率)')
                       }
                       className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
                     />
@@ -953,17 +954,24 @@ function RunRow({
               既定: {otherBase.split('/').pop()}
             </span>
           )}
+          {/* 項目は名前で出し, キーの形は title に入れる (起動の画面の YAML の欄で探せるように) */}
           {diff.slice(0, 4).map((item) => (
             <span
-              key={item}
-              className="max-w-full truncate rounded bg-surface-2 px-1.5 py-0.5 font-mono text-[11px] text-ink-2"
-              title={item}
+              key={item.key}
+              className="max-w-full truncate rounded bg-surface-2 px-1.5 py-0.5 text-[11px] text-ink-2"
+              title={`${item.text}\n${item.raw}`}
             >
-              {item}
+              {item.text}
             </span>
           ))}
           {diff.length > 4 && (
-            <span className="text-[11px] text-ink-3" title={diff.slice(4).join('\n')}>
+            <span
+              className="text-[11px] text-ink-3"
+              title={diff
+                .slice(4)
+                .map((item) => `${item.text}\n${item.raw}`)
+                .join('\n')}
+            >
               +{diff.length - 4}
             </span>
           )}

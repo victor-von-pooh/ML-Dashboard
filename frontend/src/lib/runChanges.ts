@@ -1,5 +1,5 @@
 import type { RunNote, RunSummary } from '../api/client'
-import { configName, configValueText } from './configNames'
+import { configLabel, configValueText } from './configNames'
 
 /**
  * 前処理の手順の日本語の名前 (キーは ML-EDA の手順の名前 op)
@@ -64,11 +64,6 @@ function experimentValue(entry: unknown): unknown {
   return entry && typeof entry === 'object' && !Array.isArray(entry) && 'experiment' in entry
     ? (entry as { experiment: unknown }).experiment
     : entry
-}
-
-/** 文に出す項目の名前 (名前の無い項目はキーのまま) */
-function configLabel(key: string): string {
-  return configName(key) ?? key
 }
 
 /**

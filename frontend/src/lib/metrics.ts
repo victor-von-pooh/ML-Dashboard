@@ -1,4 +1,5 @@
 import type { BestValue, History } from '../api/client'
+import { configLabel, configValueText } from './configNames'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
 export const MAX_COMPARE = 8
@@ -60,15 +61,35 @@ export function diffConfigs(configs: Record<string, unknown>[]): string[] {
     .sort()
 }
 
-/** 実験の config の差分を「trainer.epochs=10」の短い文字列の一覧にする */
-export function summarizeDiff(diff: Record<string, unknown>): string[] {
+/** 実験の config の差分の 1 項目 */
+export interface DiffItem {
+  /** config のキー (trainer.epochs など) */
+  key: string
+  /** 画面に出す「<項目の名前>: <値>」(名前の無い項目はキー. 真偽値は「する」「しない」) */
+  text: string
+  /** キーの形の「<キー>=<値>」(検索と, キーを探すときの補足に使う) */
+  raw: string
+}
+
+/**
+ * 実験の config の差分を, 項目ごとの短い文字列の一覧にする
+ *
+ * 画面には項目の名前で出す (config を書いていない人にはキーでは何の条件か分からないため).
+ * キーの形も残し, 前と同じ「lr=0.001」の検索が効くようにする
+ */
+export function summarizeDiff(diff: Record<string, unknown>): DiffItem[] {
   return Object.entries(diff).map(([key, value]) => {
     const experiment =
       value && typeof value === 'object' && 'experiment' in value
         ? (value as { experiment: unknown }).experiment
         : value
-    const shown = typeof experiment === 'string' ? experiment : JSON.stringify(experiment)
-    return `${key}=${shown}`
+    // undefined は JSON にならないので, text と同じく null と出す
+    const shown = typeof experiment === 'string' ? experiment : JSON.stringify(experiment ?? null)
+    return {
+      key,
+      text: `${configLabel(key)}: ${configValueText(experiment)}`,
+      raw: `${key}=${shown}`,
+    }
   })
 }
 

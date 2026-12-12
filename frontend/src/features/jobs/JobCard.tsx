@@ -268,7 +268,10 @@ export function JobCard({
                 ? `${run.planned_epochs ?? job.progress?.total_epochs} エポックの予定`
                 : `${run.epochs}${run.planned_epochs != null ? ` / ${run.planned_epochs}` : ''} エポック`}
               {' · '}
-              {summarizeDiff(run.diff).slice(0, 3).join('、') || '既定との違いなし'}
+              {summarizeDiff(run.diff)
+                .slice(0, 3)
+                .map((item) => item.text)
+                .join('、') || '既定との違いなし'}
               {Object.keys(run.diff).length > 3 && ' …'}
             </p>
           )}

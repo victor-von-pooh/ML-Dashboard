@@ -86,13 +86,6 @@ export function formatBytes(bytes: number): string {
   return `${value.toFixed(value < 10 ? 1 : 0)} ${units[index]}`
 }
 
-/** config の値を 1 行の文字列で表す */
-export function formatValue(value: unknown): string {
-  if (value === null || value === undefined) return 'null'
-  if (typeof value === 'string') return value
-  return JSON.stringify(value)
-}
-
 /** ログの時刻. 最初の記録と日付が違う場合は月日も付ける */
 export function formatLogTime(
   time: string | null | undefined,

@@ -106,6 +106,9 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await expect(page.getByLabel('向き', { exact: true })).toHaveValue('max')
   await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
-  await expect(page.getByText('trainer.monitor: null → valid/accuracy')).toBeVisible()
-  await expect(page.getByText('trainer.mode: min → max')).toBeVisible()
+  // 項目は名前で出し, 横の YAML の欄で探せるようにキーを添える
+  await expect(
+    page.getByText('監視する指標 (trainer.monitor): null → valid/accuracy'),
+  ).toBeVisible()
+  await expect(page.getByText('監視する指標の良い向き (trainer.mode): min → max')).toBeVisible()
 })
