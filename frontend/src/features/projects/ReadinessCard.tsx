@@ -162,7 +162,7 @@ function ReadinessBody({
               key={item.label}
               className="flex items-start gap-3.5 border-b border-line px-6 py-3.5"
             >
-              <span className="w-14 shrink-0 text-center">
+              <span className="w-[4.5rem] shrink-0 text-center">
                 <Badge tone={state.tone}>{state.label}</Badge>
               </span>
               <div className="min-w-0 flex-1">
