@@ -1133,8 +1133,8 @@ def test_found_not_importable(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    ML-Found を読み込めなければ, データセットの新しさ不明の done に
-    なることを確かめる関数
+    ML-Found を読み込めなくても, データセットのハッシュ値を求めて実験と
+    比べることを確かめる関数 (進捗では ML-Found を読み込まないため)
 
     Parameters
     ----------
@@ -1151,22 +1151,23 @@ def test_found_not_importable(
     ----------
     None
     """
-    from ml_dashboard.core import progress
+    from ml_dashboard.core import loader
 
     put_problem(pathfinder_home, project)
     set_config(project, "data:\n  dataset: dataset\n")
     make_dataset(project, "a")
-    finish(
-        project / "outputs" / "demo" / "2026-11-08" / "10-00-00",
-        dataset=sha("zzz")
-    )
+    run = project / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    finish(run, dataset=sha("zzz"))
 
     def fail() -> None:
         raise ImportError("無い")
 
-    monkeypatch.setattr(progress, "import_ml_found", fail)
+    monkeypatch.setattr(loader, "import_ml_found", fail)
     body = get(client)
-    assert body["state"] == "done" and "データセット" in body["summary"]
+    assert (body["state"], body["back"]) == ("stale", "data")
+    finish(run, dataset=sha("a"))
+    body = get(client)
+    assert body["state"] == "done" and "データセット" not in body["summary"]
 
 
 def test_dataset_sha_cache(
@@ -1192,19 +1193,17 @@ def test_dataset_sha_cache(
     ----------
     None
     """
-    from ml_found.experiment import dataset_mark
-
     from ml_dashboard.core import digest_cache, progress
 
-    # 読み込んだ回数 (ML-Found の読み込みをラップする前に差し替える)
-    original = dataset_mark.hash_file
+    # 読み込んだ回数
+    original = progress.hash_file
     reads: list[Path] = []
 
     def counting(path: Path) -> tuple[Optional[str], Optional[str]]:
         reads.append(path)
         return original(path)
 
-    monkeypatch.setattr(dataset_mark, "hash_file", counting)
+    monkeypatch.setattr(progress, "hash_file", counting)
     monkeypatch.setattr(digest_cache, "RACY_NS", 0)
     monkeypatch.setattr(progress, "DATASET_DIGESTS", progress.DigestCache())
 

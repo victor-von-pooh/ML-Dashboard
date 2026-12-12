@@ -20,6 +20,7 @@ import yaml
 from omegaconf import OmegaConf
 from omegaconf.errors import OmegaConfBaseException
 
+from ml_dashboard.core.dataset_digest import dataset_sha256, hash_file
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.environment import (
     DATASET_KEY,
@@ -29,7 +30,6 @@ from ml_dashboard.core.environment import (
     target_python,
 )
 from ml_dashboard.core.jobs import Job
-from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import matches_current
 from ml_dashboard.core.models import NextStep, RunSource, StageProgress
 from ml_dashboard.core.parts import CURRENT_PART, PartError, scoped
@@ -226,55 +226,70 @@ def latest_completed_run(project_dir: Path) -> Optional[tuple[str, Path]]:
 DATASET_DIGESTS = DigestCache()
 
 
-def install_hash_cache(dataset_mark: Any) -> None:
+def cached_hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
     """
-    ML-Found の hash_file を, 変わらない間はキャッシュを返すものに替える関数
+    hash_file と同じ値を, 変わらない間はキャッシュから返す関数
 
-    場所の決め方 (リンク, 末尾の区切り, ディレクトリの dataset.yaml) は
-    ML-Found の read_dataset_mark に任せ, 重いファイルの読み込みだけを
-    キャッシュする. 求められなかった場合 (読めない, 無い) はキャッシュしない
+    求められなかった場合 (読めない, 無い, 普通のファイルでない) は
+    キャッシュしない
 
     Parameters
     ----------
-    dataset_mark: Any
-        ml_found.experiment.dataset_mark のモジュール
+    path: Path
+        ファイルの場所 (リンクは辿る)
 
     Returns
     ----------
-    None
+    sha256: Optional[str]
+        中身の SHA-256, 求められなかった場合は None
+    reason: Optional[str]
+        求められなかった理由 (hash_file と同じ), 求めた場合は None
     """
-    original = getattr(dataset_mark, "hash_file", None)
-    if original is None or getattr(original, "cached", False):
-        return
+    # 普通のファイルでなければ, キャッシュせずに hash_file の判定に任せる
+    try:
+        if not path.is_file():
+            return hash_file(path)
+        digest = DATASET_DIGESTS.digest(path, hash_or_raise)
+    except OSError:
+        return hash_file(path)
 
-    def hash_file(path: Path) -> tuple[Optional[str], Optional[str]]:
-        # 普通のファイルでなければ, キャッシュせずに ML-Found の判定に任せる
-        try:
-            if not path.is_file():
-                plain: tuple[Optional[str], Optional[str]] = original(path)
-                return plain
-            digest = DATASET_DIGESTS.digest(path, compute)
-        except OSError:
-            fallback: tuple[Optional[str], Optional[str]] = original(path)
-            return fallback
+    return digest, None
 
-        return digest, None
 
-    def compute(path: Path) -> str:
-        sha256, reason = original(path)
-        if sha256 is None:
-            raise OSError(reason)
+def hash_or_raise(path: Path) -> str:
+    """
+    ファイルの sha256 を求め, 求められなければ例外にする関数 (キャッシュに
+    入れない)
 
-        return str(sha256)
+    Parameters
+    ----------
+    path: Path
+        ファイルの場所
 
-    hash_file.cached = True  # type: ignore[attr-defined]
-    dataset_mark.hash_file = hash_file
+    Returns
+    ----------
+    sha256: str
+        中身の SHA-256
+
+    Raises
+    ----------
+    OSError
+        求められなかった場合
+    """
+    sha256, reason = hash_file(path)
+    if sha256 is None:
+        raise OSError(reason)
+
+    return sha256
 
 
 def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     """
     今の data.dataset のデータセットのハッシュ値 (sha256) を, ML-Found と同じ
     規則で求める関数
+
+    ML-Found は読み込まない (PyTorch まで読み込み, 起動の直後の最初の進捗が
+    遅くなるため. 規則は core/dataset_digest.py が ML-Found と同じに持つ)
 
     Parameters
     ----------
@@ -286,20 +301,9 @@ def current_dataset_sha(cfg: Any, project_dir: Path) -> Optional[str]:
     Returns
     ----------
     sha256: Optional[str]
-        今の目印. 求められないか, ML-Found を読み込めなければ None
+        今の目印. 求められなければ None
     """
-    # 取り方は実験の source.yaml に残す ML-Found と同じ関数
-    try:
-        import_ml_found()
-        from ml_found.experiment import dataset_mark
-    except ImportError:
-        return None
-
-    install_hash_cache(dataset_mark)
-    record = dataset_mark.read_dataset_mark(cfg, project_dir)
-    if record is None or record.get("status") != "hashed":
-        return None
-    sha256: Optional[str] = record.get("sha256")
+    sha256 = dataset_sha256(cfg, project_dir, cached_hash_file)
 
     return sha256
 
