@@ -506,7 +506,9 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(details).not.toHaveAttribute('open')
       expect(details).toContainElement(screen.getByText('デバイス'))
       // 推論の段階の案内に内部の場所を出さない (「詳しく」の中だけ)
-      expect(screen.getByText(/「実験の一覧から登録」で、この実験を選びます。/)).toBeInTheDocument()
+      expect(
+        screen.getByText(/「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます。/),
+      ).toBeInTheDocument()
     })
 
     it('結果の読み込み中は見出しを出さず, 読み込みが終わってから予測することを出す', async () => {
