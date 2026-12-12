@@ -1155,8 +1155,7 @@ def test_environment_then_refused(
 
 def test_add_git_settings() -> None:
     """
-    git の設定を環境変数の後ろに足し, 既にある設定を壊さないことを確かめる
-    関数
+    既にある git の設定の後ろに足し, それらを壊さないことを確かめる関数
 
     Parameters
     ----------
@@ -1166,35 +1165,39 @@ def test_add_git_settings() -> None:
     ----------
     None
     """
-    settings = (("maintenance.autoDetach", "false"),)
+    settings = environment.GIT_SETTINGS
 
     # 何も無ければ 0 番から足す
     added = environment.add_git_settings({"HOME": "/home"}, settings)
     assert added == {
-        "HOME": "/home", "GIT_CONFIG_COUNT": "1",
+        "HOME": "/home", "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "maintenance.autoDetach",
         "GIT_CONFIG_VALUE_0": "false",
+        "GIT_CONFIG_KEY_1": "gc.autoDetach",
+        "GIT_CONFIG_VALUE_1": "false",
     }
 
-    # 既にある 2 つは残し, 2 番に足す. 元の辞書は書き換えない
+    # 既にある 2 つは残し, 2 番から足す. 元の辞書は書き換えない
     env = {
         "GIT_CONFIG_COUNT": "2",
         "GIT_CONFIG_KEY_0": "http.proxy", "GIT_CONFIG_VALUE_0": "p",
         "GIT_CONFIG_KEY_1": "core.askPass", "GIT_CONFIG_VALUE_1": "",
     }
     added = environment.add_git_settings(env, settings)
-    assert added["GIT_CONFIG_COUNT"] == "3"
+    assert added["GIT_CONFIG_COUNT"] == "4"
     assert added["GIT_CONFIG_KEY_0"] == "http.proxy"
     assert added["GIT_CONFIG_VALUE_0"] == "p"
     assert added["GIT_CONFIG_KEY_1"] == "core.askPass"
     assert added["GIT_CONFIG_KEY_2"] == "maintenance.autoDetach"
     assert added["GIT_CONFIG_VALUE_2"] == "false"
+    assert added["GIT_CONFIG_KEY_3"] == "gc.autoDetach"
+    assert added["GIT_CONFIG_VALUE_3"] == "false"
     assert env["GIT_CONFIG_COUNT"] == "2"
     assert "GIT_CONFIG_KEY_2" not in env
 
     # 空の値は 0 とみなす. 数でない値は git がエラーにするので足さない
     added = environment.add_git_settings({"GIT_CONFIG_COUNT": ""}, settings)
-    assert added["GIT_CONFIG_COUNT"] == "1"
+    assert added["GIT_CONFIG_COUNT"] == "2"
     bogus = {"GIT_CONFIG_COUNT": "x"}
     assert environment.add_git_settings(bogus, settings) == bogus
 
@@ -1296,7 +1299,7 @@ def test_install_retried_once(
     install = [str(fake_uv(tmp_path, 1)), "pip", "install", "x"]
     return_code, calls, output = run_fake(tmp_path, [install])
     assert return_code == 0
-    assert calls == ["http.proxy,maintenance.autoDetach"] * 2
+    assert calls == ["http.proxy,maintenance.autoDetach,gc.autoDetach"] * 2
     assert output.count(environment.RETRY_NOTE) == 1
 
     # 2 回目も失敗したら止めて失敗とし, 後のコマンドは動かさない
