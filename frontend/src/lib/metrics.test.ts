@@ -80,13 +80,28 @@ describe('diffConfigs', () => {
 })
 
 describe('summarizeDiff', () => {
-  it('diff.yaml の形を「項目=値」にする', () => {
+  it('diff.yaml の形を項目の名前と値にし, キーの形も残す', () => {
     expect(
       summarizeDiff({
-        'optimizer.lr': { default: 0.01, experiment: 0.001 },
+        'optimizer.params.lr': { default: 0.01, experiment: 0.001 },
         'experiment.device': { default: 'auto', experiment: 'cpu' },
       }),
-    ).toEqual(['optimizer.lr=0.001', 'experiment.device=cpu'])
+    ).toEqual([
+      { key: 'optimizer.params.lr', text: '学習率: 0.001', raw: 'optimizer.params.lr=0.001' },
+      { key: 'experiment.device', text: 'デバイス: cpu', raw: 'experiment.device=cpu' },
+    ])
+  })
+
+  it('名前の無い項目はキーで出し, 真偽値は「する」「しない」にする', () => {
+    expect(
+      summarizeDiff({
+        'train.amp': { default: false, experiment: true },
+        'trainer.early_stopping.use': { default: true, experiment: false },
+      }).map((item) => [item.text, item.raw]),
+    ).toEqual([
+      ['train.amp: する', 'train.amp=true'],
+      ['Early Stopping: しない', 'trainer.early_stopping.use=false'],
+    ])
   })
 })
 

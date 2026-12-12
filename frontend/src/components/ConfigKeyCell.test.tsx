@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { ConfigKeyCell } from './ConfigKeyCell'
+import { ConfigKeyCell, ConfigKeyName } from './ConfigKeyCell'
 
 /** 表の中に置いて描く (th は tr の中にしか置けないため) */
 function renderCell(configKey: string) {
@@ -30,5 +30,17 @@ describe('ConfigKeyCell', () => {
     const cell = renderCell('model.depth')
     expect(cell).toHaveTextContent(/^model\.depth$/)
     expect(cell).toHaveAttribute('title', 'model.depth')
+  })
+})
+
+describe('ConfigKeyName', () => {
+  it('日本語の名前の後ろに元のキーを括弧で添える', () => {
+    const { container } = render(<ConfigKeyName configKey="trainer.mode" />)
+    expect(container).toHaveTextContent(/^監視する指標の良い向き \(trainer\.mode\)$/)
+  })
+
+  it('名前の無い項目はキーだけを出す', () => {
+    const { container } = render(<ConfigKeyName configKey="model.depth" />)
+    expect(container).toHaveTextContent(/^model\.depth$/)
   })
 })

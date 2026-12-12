@@ -62,7 +62,7 @@ import {
   EvaluationColumnPicker,
   GuardBadge,
 } from '../runs/EvaluationColumns'
-import { ConfigKeyCell } from './ConfigKeyCell'
+import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { ImageCompare } from './ImageCompare'
 
 interface Slot {

@@ -32,8 +32,10 @@ import {
   useRequiresStatus,
   useValidateConfig,
 } from '../../api/hooks'
+import { ConfigKeyName } from '../../components/ConfigKeyCell'
 import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
-import { formatDateTime, formatValue } from '../../lib/format'
+import { configValueText } from '../../lib/configNames'
+import { formatDateTime } from '../../lib/format'
 import { reshapeHint } from '../../lib/readiness'
 import { describeMissing } from '../../lib/requirements'
 import { deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
@@ -766,10 +768,13 @@ function LaunchForm({
                         既定: <span className="font-mono">{validate.data.default_config}</span>
                       </p>
                     )}
-                    <ul className="space-y-0.5 font-mono text-xs text-ink-2">
+                    <ul className="space-y-0.5 text-xs text-ink-2">
                       {Object.entries(validate.data.diff).map(([key, value]) => (
-                        <li key={key} className="break-all">
-                          {key}: {formatValue(value.default)} → {formatValue(value.experiment)}
+                        <li key={key} className="break-words">
+                          <ConfigKeyName configKey={key} />:{' '}
+                          <span className="font-mono break-all">
+                            {configValueText(value.default)} → {configValueText(value.experiment)}
+                          </span>
                         </li>
                       ))}
                     </ul>

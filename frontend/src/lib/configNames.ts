@@ -2,7 +2,8 @@
  * 学習の設定 (config) の項目に付ける日本語の名前
  *
  * 使う人は config を自分で書いていないので, キー (optimizer.params.lr など) では何の条件かが
- * 分からない. よく出る項目に名前を付けて, 比較の画面に出す.
+ * 分からない. よく出る項目に名前を付けて, config を出す画面 (実験の一覧, 実験の詳細の config のタブ,
+ * 学習の起動の画面の確認の結果, 比較の画面) に出す.
  * ML-Found の項目の名前は, ML-Found の config の型 (config/schema.py) のコメントに合わせる.
  * Optimizer と Scheduler の引数の名前は, ML-Found のレジストリの説明 (PARAM_NOTES と
  * CLASS_PARAM_NOTES) をもとにし, 分かりやすさのためと名前の重なりを避けるために一部を言い換える.
@@ -145,6 +146,11 @@ export function configName(key: string): string | null {
     return Object.hasOwn(table, param[2]!) ? table[param[2]!]! : null
   }
   return null
+}
+
+/** 画面に出す項目の名前 (名前の無い項目はキーのまま) */
+export function configLabel(key: string): string {
+  return configName(key) ?? key
 }
 
 /**
