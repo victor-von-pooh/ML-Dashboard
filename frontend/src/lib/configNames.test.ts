@@ -54,7 +54,7 @@ describe('configName', () => {
 
   it('Optimizer と Scheduler の引数は, ML-Found のレジストリの説明から名前を付ける', () => {
     expect(configName('optimizer.params.lr')).toBe('学習率')
-    expect(configName('scheduler.params.min_lr')).toBe('学習率の下限')
+    expect(configName('scheduler.params.min_lr')).toBe('学習率の下限 (ReduceLROnPlateau)')
     // Optimizer の引数の名前を Scheduler の引数に使わない
     expect(configName('scheduler.params.lr')).toBeNull()
   })
@@ -63,10 +63,37 @@ describe('configName', () => {
     expect(configName('optimizers.generator.params.lr')).toBe('学習率 (generator)')
     expect(configName('optimizers.generator.name')).toBe('Optimizer の種類 (generator)')
     expect(configName('optimizers.generator.scheduler.name')).toBe('Scheduler の種類 (generator)')
-    expect(configName('optimizers.generator.scheduler.params.gamma')).toBe(
-      '学習率を下げる倍率 (generator)',
+    expect(configName('optimizers.generator.scheduler.params.factor')).toBe(
+      '学習率に掛ける倍率 (generator)',
     )
-    expect(configName('optimizers.generator.modules')).toBeNull()
+    // 種類の名前の括弧があれば, 同じ括弧に Optimizer の名前を足す (括弧を続けない)
+    expect(configName('optimizers.generator.params.etas')).toBe(
+      '更新の幅を減らす倍率と増やす倍率 (Rprop、generator)',
+    )
+    expect(configName('optimizers.generator.modules')).toBe('担当するモデルの部分 (generator)')
+  })
+
+  it('意味が Scheduler で違う引数と, Optimizer の種類に固有の引数にも名前を付ける', () => {
+    expect(configName('scheduler.params.mode')).toBe(
+      'mode (ReduceLROnPlateau は監視する指標の向き、CyclicLR は周期の形)',
+    )
+    expect(configName('optimizer.params.alpha')).toBe(
+      'alpha (RMSprop は勾配の 2 乗の移動平均の係数、ASGD は学習率を下げる指数)',
+    )
+    expect(configName('optimizer.params.etas')).toBe('更新の幅を減らす倍率と増やす倍率 (Rprop)')
+    expect(configName('optimizer.params.t0')).toBe('平均を取り始めるステップ (ASGD)')
+    expect(configName('optimizer.params.beta2_decay')).toBe(
+      '2 次モーメントの減衰の指数 (Adafactor)',
+    )
+    expect(configName('optimizers.generator.params.foreach')).toBe(
+      'まとめて計算する実装 (generator)',
+    )
+  })
+
+  it('括弧は種類の名前を添えるときだけに使い, 引数の名前を括弧に入れない', () => {
+    const names = [...Object.values(OPTIMIZER_PARAM_NAMES), ...Object.values(SCHEDULER_PARAM_NAMES)]
+    // 括弧の中が英小文字の引数の名前だけの名前は無い
+    expect(names.filter((name) => /\([a-z_0-9, ]+\)/.test(name))).toEqual([])
   })
 
   it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {
