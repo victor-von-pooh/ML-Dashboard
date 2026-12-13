@@ -18,8 +18,6 @@
     - なぜ: 外出先や狭い画面で, どの列が弱いかを一目で読めるようにするため
     - 差が小さいとみなす線 (`SMALL_SKILL`, 20%) と判定の語を, ML-Quest から読む形にする (今は ML-Dashboard と ML-Provide に写してある)
 
-- ML-Dashboard #314 の実験の一覧の API は, 実験ごとに `inference/dataset/dataset.yaml` と `inference/dataset/recipe.yaml` を毎回読む. 実験の数が増えると一覧が遅くなるので, そのときにキャッシュを置く
-
 ## 優先度 低
 
 - 設定の違いの表で, 文字列の "1" と数の 1 が同じ「1」に見え, 見分けられない (`configValueText` は文字列をそのまま出すため)
