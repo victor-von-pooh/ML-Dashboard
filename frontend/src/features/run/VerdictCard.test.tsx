@@ -89,6 +89,36 @@ describe('VerdictCard', () => {
     expect(rows[3]).toHaveTextContent('差が小さい (9%)')
   })
 
+  it('表では判定を列の名前のすぐ後ろに置く (横にスクロールしても判定が先に見えるように)', () => {
+    renderCard(MANY)
+    const table = screen.getByRole('table', { name: '予測する列ごとの判定' })
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent)
+    expect(headers).toEqual(['列', '判定', '指標', '値', '比べる相手', '相手の値'])
+    const cells = within(within(table).getAllByRole('row')[1]!).getAllByRole('cell')
+    expect(cells[0]).toHaveTextContent('差がはっきりしない')
+  })
+
+  it('狭い幅では列ごとに 1 枚のカードにし, 1 行目に列の名前と判定を並べる', () => {
+    renderCard(MANY)
+    const list = screen.getByRole('list', { name: '予測する列ごとの判定' })
+    // 表は sm から, カードは sm より狭い幅だけで出す (同じ中身を 2 回読み上げないように片方は隠れる)
+    expect(list).toHaveClass('sm:hidden')
+    expect(screen.getByRole('table', { name: '予測する列ごとの判定' }).parentElement).toHaveClass(
+      'hidden',
+      'sm:block',
+    )
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(3)
+    const [head, metric, rival] = Array.from(items[0]!.querySelectorAll('p'))
+    expect(head).toHaveTextContent('temp_mean')
+    expect(head).toHaveTextContent('差がはっきりしない')
+    expect(metric).toHaveTextContent('2.514')
+    expect(rival).toHaveTextContent('2.442')
+    expect(items[2]).toHaveTextContent('差が小さい (9%)')
+  })
+
   it('予測する列が 1 つなら表を出さず, 1 文だけにする', () => {
     renderCard({
       ...MANY,
@@ -108,6 +138,7 @@ describe('VerdictCard', () => {
     })
     expect(screen.getByText(/cross-entropy loss は 0.297 でした/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.queryByRole('list', { name: '予測する列ごとの判定' })).toBeNull()
   })
 
   it('差が小さい列でも, 表の相手との割合が 20% 以上なら割合を出さない', () => {
