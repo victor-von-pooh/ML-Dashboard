@@ -1,12 +1,16 @@
 import json
+import os
 import shutil
 import time
 from pathlib import Path
 
+import ml_found.experiment.name
 import ml_quest
 import pytest
 from fastapi.testclient import TestClient
+from ml_found import read_experiment_name, write_experiment_name
 
+from ml_dashboard.api.notes import NAME_FILE
 from ml_dashboard.core.runs import optimizers_from_config
 
 from conftest import write_run
@@ -667,6 +671,103 @@ def test_notes(client: TestClient, project_dir: Path) -> None:
     client.put(url, json={"title": ""})
     notes = client.get(f"/api/projects/{project_id}/notes").json()
     assert "demo/2026-11-08/10-00-00" not in notes
+
+
+def test_notes_title_in_run_dir(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    名前を実験のディレクトリの name.yaml にも書き, 一覧と詳細で読む名前は
+    name.yaml を先に見ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    run = "demo/2026-11-08/10-00-00"
+    other = "demo/2026-11-08/11-00-00"
+    outputs = project_dir / "outputs"
+    url = f"/api/projects/{project_id}/runs/{run}/note"
+    notes_url = f"/api/projects/{project_id}/notes"
+
+    # 名前を付けると, 実験のディレクトリに name.yaml ができる
+    saved = client.put(url, json={"title": "rain の列を足した"})
+    assert saved.status_code == 200
+    assert read_experiment_name(outputs / run) == "rain の列を足した"
+    assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
+
+    # name.yaml の名前を, 保存場所の名前より先に出す
+    write_experiment_name(outputs / run, "別の名前")
+    assert client.get(notes_url).json()[run]["title"] == "別の名前"
+
+    # name.yaml の無い前の実験は, 保存場所の名前を出す
+    (outputs / run / "name.yaml").unlink()
+    assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
+
+    # メモの無い実験も, name.yaml があれば名前を出す
+    write_experiment_name(outputs / other, "lr を下げた")
+    assert client.get(notes_url).json()[other] == {
+        "title": "lr を下げた", "note": "", "tags": [], "starred": False
+    }
+    # ダッシュボードの上限 (60 文字) を超える name.yaml の名前は使わない
+    write_experiment_name(outputs / other, "x" * 61)
+    assert other not in client.get(notes_url).json()
+
+    # ダッシュボードが有る無しを見るファイルの名前は ML-Found と同じ
+    assert NAME_FILE == ml_found.experiment.name.NAME_FILE
+
+    # 名前を消すと, 保存場所と name.yaml の両方から消える
+    client.put(url, json={"title": "付け直した"})
+    client.put(url, json={"title": ""})
+    assert not (outputs / run / "name.yaml").exists()
+    assert run not in client.get(notes_url).json()
+
+
+@pytest.mark.skipif(
+    hasattr(os, "geteuid") and os.geteuid() == 0,
+    reason="root は書き込みの権限を無視するため"
+)
+def test_notes_title_unwritable_run_dir(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    実験のディレクトリに書けなくても, 名前を保存場所に残して成功を返すことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    run = "demo/2026-11-08/10-00-00"
+    run_dir = project_dir / "outputs" / run
+    run_dir.chmod(0o555)
+    try:
+        saved = client.put(
+            f"/api/projects/{project_id}/runs/{run}/note",
+            json={"title": "rain の列を足した"}
+        )
+    finally:
+        run_dir.chmod(0o755)
+    assert saved.status_code == 200
+    assert not (run_dir / "name.yaml").exists()
+    notes = client.get(f"/api/projects/{project_id}/notes").json()
+    assert notes[run]["title"] == "rain の列を足した"
 
 
 def test_notes_corrupt_file_and_remove(

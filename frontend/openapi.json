@@ -1929,7 +1929,7 @@
     "/api/projects/{project_id}/notes": {
       "get": {
         "summary": "List Notes",
-        "description": "プロジェクトの実験のメモ, タグ, 星を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nnotes: dict[str, RunNote]\n    実験の ID ごとのメモ (書いた実験だけ)",
+        "description": "プロジェクトの実験の名前, メモ, タグ, 星を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nnotes: dict[str, RunNote]\n    実験の ID ごとのメモ (名前かメモを書いた実験だけ)",
         "operationId": "list_notes",
         "parameters": [
           {
@@ -1976,7 +1976,7 @@
     "/api/projects/{project_id}/runs/{name}/{date}/{time}/note": {
       "put": {
         "summary": "Save Note",
-        "description": "実験のメモ, タグ, 星を保存する関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\nbody: RunNote\n    保存するメモ, 空にすると削除\n\nReturns\n----------\nnote: RunNote\n    保存したメモ",
+        "description": "実験の名前, メモ, タグ, 星を保存する関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\nbody: RunNote\n    保存するメモ, 空にすると削除\n\nReturns\n----------\nnote: RunNote\n    保存したメモ",
         "operationId": "save_note",
         "parameters": [
           {
