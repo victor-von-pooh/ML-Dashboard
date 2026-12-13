@@ -64,12 +64,15 @@ def list_notes(request: Request, project_id: str) -> dict[str, RunNote]:
     project = get_project(request, project_id)
     notes = get_notes(request).load(project.id)
 
-    # 名前は実験のディレクトリの name.yaml を先に使い, 無ければメモと同じ
-    # 保存場所の名前 (name.yaml を書く前に付けた名前も出すため)
+    # 名前は保存場所の名前を先に使い, 無ければ実験のディレクトリの
+    # name.yaml (ダッシュボードで付けた名前は保存場所が正で, name.yaml は
+    # 推論の段階に渡す写しのため. 書き込みに失敗した古い name.yaml を出さ
+    # ない. 保存場所に名前の無い実験だけ name.yaml の名前を出す)
     try:
         output_dirs = get_output_dirs(Path(project.path))
     except ProjectError:
         return notes
+    # 出力先が重なって同じ ID の実験が複数あるときは, 先の出力先を使う
     seen: set[str] = set()
     for output_dir in output_dirs:
         # 同じ ID の実験は, 詳細と同じく先の出力先のものを使う
@@ -78,10 +81,13 @@ def list_notes(request: Request, project_id: str) -> dict[str, RunNote]:
             if run_id in seen:
                 continue
             seen.add(run_id)
+            stored = notes.get(run_id)
+            if stored is not None and stored.title:
+                continue
             title = read_title(run_dir)
             if title is None:
                 continue
-            note = with_title(notes.get(run_id), title)
+            note = with_title(stored, title)
             if note is not None:
                 notes[run_id] = note
 
@@ -122,7 +128,7 @@ def read_title(run_dir: Path) -> Optional[str]:
 
 def with_title(note: Optional[RunNote], title: str) -> Optional[RunNote]:
     """
-    メモの名前を実験のディレクトリの名前に置き換える関数
+    保存場所に名前の無いメモに, 実験のディレクトリの名前を入れる関数
 
     Parameters
     ----------
@@ -178,7 +184,15 @@ def save_note(
     """
     # 実在する実験にだけ保存 (メモ, タグ, 星は実験のディレクトリに書かない)
     data = get_run_data(request, project_id, name, date, time)
-    note = get_notes(request).save(project_id, f"{name}/{date}/{time}", body)
+    run_id = f"{name}/{date}/{time}"
+    store = get_notes(request)
+    before = store.load(project_id).get(run_id)
+    note = store.save(project_id, run_id, body)
+
+    # 名前を変えていない保存 (メモや星だけ) では name.yaml に触らない
+    # (保存場所に名前の無い実験の name.yaml を消さないため)
+    if (before.title if before is not None else "") == note.title:
+        return note
 
     # 推論の段階も同じ名前を使えるように, 名前は実験のディレクトリの
     # name.yaml にも書く (名前が空なら消す). 書けなくても保存場所には

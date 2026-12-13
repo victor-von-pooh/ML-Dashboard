@@ -704,11 +704,12 @@ def test_notes_title_in_run_dir(
     assert read_experiment_name(outputs / run) == "rain の列を足した"
     assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
 
-    # name.yaml の名前を, 保存場所の名前より先に出す
+    # 保存場所に名前があれば, name.yaml より保存場所の名前を出す
+    # (name.yaml は推論の段階に渡す写しのため)
     write_experiment_name(outputs / run, "別の名前")
-    assert client.get(notes_url).json()[run]["title"] == "別の名前"
+    assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
 
-    # name.yaml の無い前の実験は, 保存場所の名前を出す
+    # name.yaml の無い前の実験も, 保存場所の名前を出す
     (outputs / run / "name.yaml").unlink()
     assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
 
@@ -720,6 +721,14 @@ def test_notes_title_in_run_dir(
     # ダッシュボードの上限 (60 文字) を超える name.yaml の名前は使わない
     write_experiment_name(outputs / other, "x" * 61)
     assert other not in client.get(notes_url).json()
+    # 名前を変えないメモや星だけの保存では, その name.yaml を消さない
+    other_url = f"/api/projects/{project_id}/runs/{other}/note"
+    assert client.put(
+        other_url, json={"note": "メモだけ", "starred": True}
+    ).status_code == 200
+    assert read_experiment_name(outputs / other) == "x" * 61
+    assert client.put(other_url, json={"note": ""}).status_code == 200
+    assert read_experiment_name(outputs / other) == "x" * 61
 
     # ダッシュボードが有る無しを見るファイルの名前は ML-Found と同じ
     assert NAME_FILE == ml_found.experiment.name.NAME_FILE
@@ -756,18 +765,30 @@ def test_notes_title_unwritable_run_dir(
     project_id = register(client, project_dir)
     run = "demo/2026-11-08/10-00-00"
     run_dir = project_dir / "outputs" / run
+    url = f"/api/projects/{project_id}/runs/{run}/note"
+    notes_url = f"/api/projects/{project_id}/notes"
     run_dir.chmod(0o555)
     try:
-        saved = client.put(
-            f"/api/projects/{project_id}/runs/{run}/note",
-            json={"title": "rain の列を足した"}
-        )
+        saved = client.put(url, json={"title": "rain の列を足した"})
     finally:
         run_dir.chmod(0o755)
     assert saved.status_code == 200
     assert not (run_dir / "name.yaml").exists()
-    notes = client.get(f"/api/projects/{project_id}/notes").json()
+    notes = client.get(notes_url).json()
     assert notes[run]["title"] == "rain の列を足した"
+
+    # name.yaml がある実験で付け直しの書き込みに失敗しても, 一覧には古い
+    # name.yaml でなく新しい名前を出す
+    assert client.put(url, json={"title": "前の名前"}).status_code == 200
+    assert read_experiment_name(run_dir) == "前の名前"
+    run_dir.chmod(0o555)
+    try:
+        saved = client.put(url, json={"title": "新しい名前"})
+    finally:
+        run_dir.chmod(0o755)
+    assert saved.status_code == 200
+    assert read_experiment_name(run_dir) == "前の名前"
+    assert client.get(notes_url).json()[run]["title"] == "新しい名前"
 
 
 def test_notes_corrupt_file_and_remove(
