@@ -3,8 +3,9 @@
 
 学習のスクリプトが実験のディレクトリにコピーした問題の設定 (problem.yaml.
 段に分けた問題は 1 つの段だけのもの) を読み, 判定の比べる相手の名前と,
-見出しと要点の文を作る. 行動の言い方と答え合わせの文は推論の段階
-(ML-Provide の terms.py と briefs.py) とそろえる
+見出しと要点の文を作る. 行動の言い方の動詞の部分と否定は ML-Quest の
+`verb_of` と `negate` を呼び, 推論の段階 (ML-Provide) と同じ言い方にする.
+答え合わせの文は推論の段階 (ML-Provide の briefs.py) とそろえる
 """
 
 import logging
@@ -12,7 +13,7 @@ import math
 from pathlib import Path
 from typing import Any, Optional
 
-from ml_quest import TERMS_PARTICLES
+from ml_quest import TERMS_PARTICLES, negate, verb_of
 from ml_quest.problem import active_value, load_problem
 from ml_quest.verdict import SPLIT_LABELS
 
@@ -28,16 +29,6 @@ PROBLEM_FILE = "problem.yaml"
 # 学習中に何度も読み直しても軽いように低くする
 MAX_PROBLEM_BYTES = 256 * 1024
 
-# 五段活用の語尾から「ない」の前の仮名 (ML-Provide の terms.py と同じ.
-# 「る」は一段か五段か決められないので含めない)
-GODAN = {
-    "う": "わ", "く": "か", "ぐ": "が", "す": "さ", "つ": "た",
-    "ぬ": "な", "ぶ": "ば", "む": "ま",
-}
-
-# 丁寧の形は否定にしない
-POLITE = ("ます", "です")
-
 # 何期先かの言い方 (データの行の間隔の秒数から)
 LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
 
@@ -45,83 +36,6 @@ LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
 # 雛形が evaluations/<前半><分割>.json に書く)
 OUTCOMES_PREFIX = "outcomes_"
 TARGET_ERRORS_PREFIX = "target_errors_"
-
-
-def verb_of(action: str) -> str:
-    """
-    行動の言い方から, 頭の助詞を除いた動詞の部分を返す関数
-
-    Parameters
-    ----------
-    action: str
-        行動の言い方 (助詞から書く. 例: に傘を持っていく)
-
-    Returns
-    ----------
-    verb: str
-        助詞を除いた部分 (例: 傘を持っていく). 除くと 1 文字しか残らない
-        言い方はそのまま
-    """
-    text = action.strip()
-    head = text[:1] in TERMS_PARTICLES and len(text) > 2
-    verb = text[1:] if head else text
-
-    return verb
-
-
-def is_sahen_base(char: str) -> bool:
-    """
-    「する」の前の 1 文字が, 漢字かカタカナ (サ変) かを返す関数
-
-    Parameters
-    ----------
-    char: str
-        1 文字
-
-    Returns
-    ----------
-    found: bool
-        漢字かカタカナ (長音の「ー」を含む) なら True
-    """
-    code = ord(char)
-    found = (
-        0x4E00 <= code <= 0x9FFF or char == "々" or 0x30A0 <= code <= 0x30FF
-    )
-
-    return found
-
-
-def negate(action: str) -> Optional[str]:
-    """
-    行動の言い方 (動詞の終止形) を, 行動しない言い方にする関数
-
-    ML-Provide の terms.py の negate と同じ決まり. 確実に作れるときだけ返す
-
-    Parameters
-    ----------
-    action: str
-        行動の言い方 (例: 傘を持っていく)
-
-    Returns
-    ----------
-    negative: Optional[str]
-        行動しない言い方 (例: 傘を持っていかない). 作れなければ None
-    """
-    text = action.strip()
-    negative: Optional[str] = None
-    if text.endswith(POLITE) or len(text) < 2:
-        negative = None
-    elif text.endswith("する"):
-        if len(text) > 2 and is_sahen_base(text[-3]):
-            negative = text[:-2] + "しない"
-    elif text.endswith("来る"):
-        negative = text[:-2] + "来ない"
-    elif text.endswith(("てくる", "でくる")):
-        negative = text[:-2] + "こない"
-    elif text[-1] in GODAN:
-        negative = text[:-1] + GODAN[text[-1]] + "ない"
-
-    return negative
 
 
 def clean_text(value: Any) -> Optional[str]:
