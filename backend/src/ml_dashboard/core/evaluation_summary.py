@@ -42,6 +42,11 @@ TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
 # (trivial_answer) はクラスの値で, 測った数ではないため
 TRIVIAL_LABEL_COLUMNS = {"trivial_answer"}
 
+# 判定の表で, 問題の設定で選んだ指標で比べた行に値のある列 (ML-Quest の
+# docs/DESIGN.md の「結果の良し悪しの判定の表」). この列が null か無い行だけが
+# 判定に使う行
+TRIVIAL_METRIC_COLUMN = "metric"
+
 # 指標の名前を語に分ける区切り
 METRIC_SEPARATORS = re.compile(r"[_\-.@/\s]+")
 
@@ -199,6 +204,41 @@ def diff_metrics(columns: list[str]) -> list[str]:
     return metrics
 
 
+def verdict_rows(evaluation: Evaluation) -> Optional[list[dict[str, Any]]]:
+    """
+    判定の表から, 判定に使う行 (metric が null か無い行) だけを取り出す関数
+
+    判定の表は, 判定に使う行の後ろに, 問題の設定で選んだ指標で正解の列ごとに
+    比べた行 (metric のある行) を持つことがある. その行は列ごと × 相手の数
+    だけあり, 判定に使わないので, 一覧と比較の値からは除く
+
+    Parameters
+    ----------
+    evaluation: Evaluation
+        判定の表 (trivial_<分割>)
+
+    Returns
+    ----------
+    rows: Optional[list[dict[str, Any]]]
+        判定に使う行. 返した行で切った表の最後の行も判定に使う行で, 後ろに
+        判定に使う行が残るかもしれない場合は None
+    """
+    rows = [
+        row for row in evaluation.rows
+        if row.get(TRIVIAL_METRIC_COLUMN) is None
+    ]
+    # 判定に使う行は先に置くので, 切った表の最後の行が判定に使う行なら,
+    # 返していない行にも判定に使う行が残るかもしれない
+    cut = evaluation.total_rows > len(evaluation.rows)
+    if cut and (
+        not evaluation.rows
+        or evaluation.rows[-1].get(TRIVIAL_METRIC_COLUMN) is None
+    ):
+        return None
+
+    return rows
+
+
 def evaluation_values(
     evaluation: Evaluation, monitor: Optional[str], mode: Optional[Mode]
 ) -> list[EvaluationValue]:
@@ -218,13 +258,23 @@ def evaluation_values(
     ----------
     values: list[EvaluationValue]
         値. 1 行の表でなければ空. 差の列を持つ表では <指標> と <指標>_diff
-        だけ, 他の表では数の列全て. 判定の表では, 比べる相手がいつも
-        返す答えを除く
+        だけ, 他の表では数の列全て. 判定の表では, 判定に使う行 (metric の
+        無い行) が 1 つのときにその行の値を出し, 比べる相手がいつも返す答えを
+        除く
     """
     values: list[EvaluationValue] = []
-    if evaluation.kind != "table" or evaluation.total_rows != 1:
+    if evaluation.kind != "table":
         return values
-    row = evaluation.rows[0]
+    trivial = bool(TRIVIAL_NAME.fullmatch(evaluation.name))
+    if trivial:
+        rows = verdict_rows(evaluation)
+        if rows is None or len(rows) != 1:
+            return values
+        row = rows[0]
+    else:
+        if evaluation.total_rows != 1:
+            return values
+        row = evaluation.rows[0]
 
     # 差の列を持つ表は指標と差の列, それ以外は数の値を持つ列
     metrics = diff_metrics(evaluation.columns)
@@ -237,10 +287,7 @@ def evaluation_values(
             )
         ]
     else:
-        labels = (
-            TRIVIAL_LABEL_COLUMNS if TRIVIAL_NAME.fullmatch(evaluation.name)
-            else set()
-        )
+        labels = TRIVIAL_LABEL_COLUMNS if trivial else set()
         columns = [
             column for column in evaluation.columns
             if number_or_none(row.get(column)) is not None
@@ -280,8 +327,8 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     Returns
     ----------
     value: Optional[EvaluationValue]
-        accuracy. 判定の表でないか, どの行も同じ
-        当てた数と行の数を持たなければ None. 当てた数が負か整数でないとき,
+        accuracy. 判定の表でないか, 判定に使うどの行 (metric の無い行) も
+        同じ当てた数と行の数を持たなければ None. 当てた数が負か整数でないとき,
         行の数より多いときも None (行ごとに相手が違っても, モデルが当てた
         数は同じ)
     """
@@ -289,9 +336,14 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
         return None
     if evaluation.kind != "table" or "correct" not in evaluation.columns:
         return None
+    # 選んだ指標で比べた行の行の数は判定の行と違うことがあるので, 判定に
+    # 使う行だけで比べる
+    rows = verdict_rows(evaluation)
+    if not rows:
+        return None
     pairs = {
         (number_or_none(row.get("correct")), number_or_none(row.get("rows")))
-        for row in evaluation.rows
+        for row in rows
     }
     if len(pairs) != 1:
         return None
