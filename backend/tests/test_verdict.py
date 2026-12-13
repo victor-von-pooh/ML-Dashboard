@@ -95,3 +95,48 @@ def test_results_verdict_errors(
     assert response.status_code == 200
     assert response.json()["verdict"]["reason"] == UNREADABLE
     assert read_verdict(run_dir).reason == UNREADABLE
+
+
+def test_results_verdict_columns(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    選んだ指標で列ごとに比べた行があれば, 判定の応答に列ごとの結果が
+    入ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 2 つの列の MAE を, いつも平均を返す場合と比べた行
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    rows = [
+        {"metric": "mae", "metric_name": "MAE", "column": column,
+         "value": value, "trivial_value": rival,
+         "diff_mean": value - rival, "diff_sd": 2.0, "rows": 547,
+         "trivial_name": "いつも平均を返す場合"}
+        for column, value, rival in (
+            ("humidity", 9.474, 12.28), ("pressure", 4.865, 5.352)
+        )
+    ]
+    write_evaluation(run_dir, "trivial_test", rows, baseline=None)
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "good"
+    columns = verdict["columns"]
+    assert [column["column"] for column in columns] == [
+        "humidity", "pressure"
+    ]
+    assert columns[0]["metric_name"] == "MAE"
+    assert columns[0]["small"] is False
+    # pressure は緑だが, 差の割合 (約 9%) が小さい
+    assert columns[1]["small"] is True
+    assert columns[1]["skill"] == pytest.approx(1 - 4.865 / 5.352)
