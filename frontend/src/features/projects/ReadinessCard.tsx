@@ -11,7 +11,7 @@ import {
   useRecheckReadiness,
   useStartEnvironmentJob,
 } from '../../api/hooks'
-import { Badge, Button, Card, ErrorBox, Spinner, type BadgeTone } from '../../components/ui'
+import { Badge, Button, Card, ErrorBox, type BadgeTone } from '../../components/ui'
 import {
   JOB_STATUS,
   environmentAction,
@@ -119,13 +119,22 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
     )
   }
 
+  // 読み込み中は畳んだ行と同じ高さの 1 行にする (読み終えて畳んだときに, 下の実験の表が
+  // 上下にずれないため)
+  if (readiness.isPending) {
+    return (
+      <section aria-label="学習の準備" className="rounded-xl border border-line bg-surface">
+        <p role="status" className="flex items-center gap-3 px-6 py-3 text-[15px] text-ink-3">
+          <Loader2 className="size-4 animate-spin motion-reduce:animate-none" aria-hidden />
+          学習の準備を確認しています
+        </p>
+      </section>
+    )
+  }
+
   return (
     <Card title="学習の準備" padded={false} actions={recheckButton}>
-      {readiness.isPending ? (
-        <div className="p-6">
-          <Spinner label="学習の準備を確認しています" />
-        </div>
-      ) : readiness.error ? (
+      {readiness.error ? (
         <div className="p-6">
           <ErrorBox error={readiness.error} live={false} />
         </div>
