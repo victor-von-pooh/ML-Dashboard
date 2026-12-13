@@ -268,9 +268,10 @@ export function RunDetailPage() {
                 「予測すること」に変わり, ユーザーが読んでいる間に見出しが入れ替わるため) */}
             {results.isPending ? (
               <>
+                {/* 帯は枠線の色にする (bg-surface-2 は地と同じ色で見えず, バッジだけが浮くため) */}
                 <span
                   aria-hidden
-                  className="inline-block h-6 w-48 rounded bg-surface-2 motion-safe:animate-pulse"
+                  className="inline-block h-6 w-48 rounded bg-line motion-safe:animate-pulse"
                 />
                 <span className="sr-only">見出しを読み込み中</span>
               </>
