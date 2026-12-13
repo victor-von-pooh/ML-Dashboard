@@ -71,7 +71,13 @@ export const CONFIG_NAMES: Readonly<Record<string, string>> = {
   'model.dropout': 'Dropout の割合',
 }
 
-/** Optimizer の引数の名前 (ML-Found の PARAM_NOTES の説明) */
+/**
+ * Optimizer の引数の名前 (ML-Found の PARAM_NOTES の説明と, PyTorch の引数の説明)
+ *
+ * Optimizer によって意味が違う引数 (alpha) は, それぞれの意味を「か」でつないだ共通の名前にする.
+ * 比較の画面では種類の違う Optimizer の実験が同じ行に並ぶので, 種類で名前を変えると 1 つの行に
+ * 2 つの名前が要るため. 実装の都合の引数 (foreach, fused など. ML-Found の ADVANCED) には名前を付けない
+ */
 export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
   lr: '学習率',
   weight_decay: '重み減衰の強さ',
@@ -81,19 +87,38 @@ export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
   betas: 'Adam のモーメントの減衰率 (beta1, beta2)',
   amsgrad: 'AMSGrad',
   eps: '0 除算を避ける小さな値',
-  alpha: '勾配の 2 乗の移動平均の係数 (alpha)',
+  // RMSprop では勾配の 2 乗の移動平均の係数, ASGD では学習率を下げる式の指数
+  alpha: '移動平均の係数か学習率の減衰の指数 (alpha)',
   centered: '勾配の中心化',
   rho: '勾配の 2 乗の移動平均の係数 (rho)',
   lr_decay: '学習率の減衰',
   max_iter: '1 ステップの最大の反復回数',
   history_size: '保存する過去の勾配の数',
+  max_eval: '1 ステップの最大の関数の評価回数',
+  tolerance_grad: '勾配による停止の閾値',
+  tolerance_change: '変化量による停止の閾値',
+  line_search_fn: '直線探索の方法',
+  initial_accumulator_value: '勾配の 2 乗の和の初期値',
+  momentum_decay: 'NAdam のモメンタムの減衰率 (momentum_decay)',
+  decoupled_weight_decay: '重み減衰の切り離し',
+  // ASGD
+  lambd: '学習率の減衰の係数 (lambd)',
+  t0: '重みの平均を取り始めるステップ',
+  // Rprop
+  etas: 'ステップ幅を縮める倍率と伸ばす倍率 (etas)',
+  step_sizes: 'ステップ幅の下限と上限',
+  // Adafactor
+  beta2_decay: '2 次のモーメントの減衰率の指数 (beta2_decay)',
+  d: '更新のクリッピングの閾値 (d)',
 }
 
 /**
  * Scheduler の引数の名前 (ML-Found の PARAM_NOTES と CLASS_PARAM_NOTES の説明)
  *
  * gamma と factor, eta_min と min_lr のように似た意味の引数も, 種類の違う Scheduler の実験を
- * 比べたときに見分けられる名前にする. mode は Scheduler によって意味が違うので名前を付けない
+ * 比べたときに見分けられる名前にする. Scheduler によって意味が違う引数 (mode) は, それぞれの意味を
+ * 「か」でつないだ共通の名前にする (Optimizer の alpha と同じ理由). 実装の都合の引数 (last_epoch など)
+ * と, YAML に書けない関数の引数 (scale_fn) には名前を付けない
  */
 export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   gamma: '学習率を下げる倍率',
@@ -123,6 +148,21 @@ export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   start_factor: '最初の学習率の倍率',
   end_factor: '最後の学習率の倍率',
   power: '学習率を下げる多項式の次数',
+  // ReduceLROnPlateau では監視する指標の良い向き (min, max), CyclicLR では周期の形 (triangular など)
+  mode: '指標の良い向きか学習率の周期の形 (mode)',
+  threshold_mode: '改善とみなす変化の測り方',
+  step_size_down: '学習率を下げるステップ数',
+  scale_mode: '周期の倍率を計算する単位',
+  cycle_momentum: 'モメンタムの周期的な変化',
+  base_momentum: 'モメンタムの下限',
+  max_momentum: 'モメンタムの上限',
+  anneal_strategy: '学習率を下げる曲線の形',
+  three_phase: '3 段階の学習率の変化',
+}
+
+/** 名前付きの複数の Optimizer (optimizers.<名前>.…) だけにある項目の名前 */
+const NAMED_OPTIMIZER_NAMES: Readonly<Record<string, string>> = {
+  modules: '担当するモデルの部分',
 }
 
 /**
@@ -136,6 +176,8 @@ export function configName(key: string): string | null {
   const named = /^optimizers\.([^.]+)\.(.+)$/.exec(key)
   if (named) {
     const [, name, rest] = named
+    if (Object.hasOwn(NAMED_OPTIMIZER_NAMES, rest!))
+      return `${NAMED_OPTIMIZER_NAMES[rest!]!} (${name!})`
     const inner = rest!.startsWith('scheduler.') ? rest! : `optimizer.${rest!}`
     const found = configName(inner)
     return found ? `${found} (${name!})` : null

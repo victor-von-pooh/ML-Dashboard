@@ -66,7 +66,28 @@ describe('configName', () => {
     expect(configName('optimizers.generator.scheduler.params.gamma')).toBe(
       '学習率を下げる倍率 (generator)',
     )
-    expect(configName('optimizers.generator.modules')).toBeNull()
+    expect(configName('optimizers.generator.modules')).toBe('担当するモデルの部分 (generator)')
+  })
+
+  it('Optimizer と Scheduler によって意味が違う引数は, 意味を「か」でつないだ共通の名前にする', () => {
+    expect(configName('scheduler.params.mode')).toBe('指標の良い向きか学習率の周期の形 (mode)')
+    expect(configName('optimizers.generator.scheduler.params.mode')).toBe(
+      '指標の良い向きか学習率の周期の形 (mode) (generator)',
+    )
+    expect(configName('optimizer.params.alpha')).toBe('移動平均の係数か学習率の減衰の指数 (alpha)')
+  })
+
+  it('Adafactor, ASGD, Rprop などに固有の引数にも名前を付ける', () => {
+    expect(configName('optimizer.params.beta2_decay')).toBe(
+      '2 次のモーメントの減衰率の指数 (beta2_decay)',
+    )
+    expect(configName('optimizer.params.lambd')).toBe('学習率の減衰の係数 (lambd)')
+    expect(configName('optimizer.params.etas')).toBe('ステップ幅を縮める倍率と伸ばす倍率 (etas)')
+    expect(configName('optimizer.params.step_sizes')).toBe('ステップ幅の下限と上限')
+    expect(configName('scheduler.params.anneal_strategy')).toBe('学習率を下げる曲線の形')
+    // 実装の都合の引数には名前を付けない
+    expect(configName('optimizer.params.foreach')).toBeNull()
+    expect(configName('scheduler.params.last_epoch')).toBeNull()
   })
 
   it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {
@@ -84,6 +105,7 @@ describe('configName', () => {
       ...Object.values(CONFIG_NAMES),
       ...Object.values(OPTIMIZER_PARAM_NAMES),
       ...Object.values(SCHEDULER_PARAM_NAMES),
+      '担当するモデルの部分',
     ]
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
   })
