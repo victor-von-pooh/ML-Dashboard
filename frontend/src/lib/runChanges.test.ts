@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { RunSummary } from '../api/client'
 import {
   changesBetween,
+  cutTitle,
   derivedText,
   runTitle,
   stepText,
@@ -554,9 +555,12 @@ describe('前処理の手順の違い', () => {
     expect(changesBetween(one, two).map((change) => change.text)).toEqual([
       '前処理の「列の削除」の列を cloud から cloud、rain にした',
     ])
+    // 列の無い列の削除は無いのと同じなので, 足したことだけを言う
     expect(changesBetween(none, one).map((change) => change.text)).toEqual([
       '前処理に「列の削除 (cloud)」を足した',
-      '前処理から「列の削除」を外した',
+    ])
+    expect(changesBetween(one, none).map((change) => change.text)).toEqual([
+      '前処理から「列の削除 (cloud)」を外した',
     ])
   })
 
@@ -647,6 +651,18 @@ describe('前処理の手順の違い', () => {
     const cut = suggestedTitle(long, [BEFORE, long])!
     expect(cut).toHaveLength(TITLE_LIMIT)
     expect(cut.endsWith('…」')).toBe(true)
+  })
+
+  it('切る範囲の末尾に「があり, その前に」が無いときは「の前で切る', () => {
+    const title = `${'あ'.repeat(TITLE_LIMIT - 2)}「欠損のある行の削除」を足した`
+    expect(title.indexOf('「')).toBe(TITLE_LIMIT - 2)
+    const cut = cutTitle(title)
+    expect(cut).toBe(`${'あ'.repeat(TITLE_LIMIT - 2)}…`)
+    expect(cut.length).toBeLessThanOrEqual(TITLE_LIMIT)
+    expect(cut).not.toContain('」')
+    // 「の中に 1 文字も残らないときも, 空の「」にせず「の前で切る
+    const empty = `${'あ'.repeat(TITLE_LIMIT - 3)}「欠損のある行の削除」を足した`
+    expect(cutTitle(empty)).toBe(`${'あ'.repeat(TITLE_LIMIT - 3)}…`)
   })
 
   it('並びだけが違えば, 並びを変えたと書く', () => {

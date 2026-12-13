@@ -329,10 +329,13 @@ function stepName(op: string): string {
  * 手順の列を名前の順にそろえる (違いを比べるとき)
  *
  * 手順の列の並びは, 手順が作る列の並びしか変えない. 使った列は並びを問わずに比べるので, 列の
- * 並びだけの違いは違いにしない (列の削除は表でもこの順に出す. sortedSteps)
+ * 並びだけの違いは違いにしない (列の削除は表でもこの順に出す. sortedSteps). 列の無い列の削除は,
+ * 削除が無いのと同じなので除く
  */
 function columnsSorted(steps: Step[]): Step[] {
-  return steps.map((step) => ({ ...step, columns: [...(step.columns ?? [])].sort() }))
+  return steps
+    .filter((step) => !(step.op === 'drop_columns' && (step.columns ?? []).length === 0))
+    .map((step) => ({ ...step, columns: [...(step.columns ?? [])].sort() }))
 }
 
 /**
@@ -340,10 +343,10 @@ function columnsSorted(steps: Step[]): Step[] {
  *
  * 手順は名前と列 (stepText. 列は名前の順にそろえたもの) で数え合わせる. 同じ名前の手順が 1 つずつ
  * 減って増え, 列だけが違えば「前処理の「標準化」の列を A から B にした」(列を書かない手順は
- * 「自動」. 列の削除の列が空になるか空から増えたときは, 足した・外したと言う). 増えた手順は
- * 「前処理に「欠損のある行の削除」を足した」, 減った手順は「前処理から「…」を外した」, 並びだけが
- * 違えば「前処理の手順の並びを変えた」. 手順の引数と当てはめた値は記録に無いので, 名前と列が
- * 同じ手順の違いは分からない
+ * 「自動」. 列の無い列の削除は比べる前に除くので, 列が空から増えれば足した, 空になれば外したと
+ * だけ言う). 増えた手順は「前処理に「欠損のある行の削除」を足した」, 減った手順は
+ * 「前処理から「…」を外した」, 並びだけが違えば「前処理の手順の並びを変えた」. 手順の引数と
+ * 当てはめた値は記録に無いので, 名前と列が同じ手順の違いは分からない
  */
 function stepChanges(before: Step[], after: Step[]): RunChange[] {
   const remaining = after.map(stepText)
@@ -369,9 +372,6 @@ function stepChanges(before: Step[], after: Step[]): RunChange[] {
     if (was.length !== 1 || now.length !== 1) continue
     const from = was[0]!.columns ?? []
     const to = step.columns ?? []
-    // 列の削除の列が空なのは削除が無いのと同じなので, 足した・外したと言う
-    const dropping = step.op === 'drop_columns'
-    if (dropping && (from.length === 0 || to.length === 0)) continue
     const columns = (list: string[]) => (list.length > 0 ? list.join('、') : '自動')
     const words = [columns(from), 'から', columns(to), 'にした'].reduce(
       joinWords,
@@ -493,13 +493,19 @@ export const TITLE_LIMIT = 60
  * 除く (「前処理に「A」と「B」と「C…」でなく「前処理に「A」と「B」…」). 戻すと閉じた「」が 1 つも
  * 残らなければ, 「」の中を「…」で切って閉じる (「前処理に「欠損のある…」」)
  */
-function cutTitle(title: string): string {
+export function cutTitle(title: string): string {
   const cut = title.slice(0, TITLE_LIMIT - 1)
   const open = cut.lastIndexOf('「')
   if (open <= cut.lastIndexOf('」')) return `${cut.trimEnd()}…`
   const kept = cut.slice(0, open).replace(/[と\s]+$/, '')
   if (kept.includes('」')) return `${kept}…`
-  return `${title.slice(0, TITLE_LIMIT - 2).trimEnd()}…」`
+  // 「の中を切って閉じる. 切る範囲の末尾に「があって中が残らないときは, 「の前で切る
+  const inner = title.slice(0, TITLE_LIMIT - 2)
+  const inside = inner.lastIndexOf('「')
+  if (inside > inner.lastIndexOf('」') && inside < inner.length - 1) {
+    return `${inner.trimEnd()}…」`
+  }
+  return `${kept.trimEnd()}…`
 }
 
 /**
