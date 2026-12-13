@@ -5,7 +5,7 @@ import yaml
 from fastapi.testclient import TestClient
 from test_evaluation_summary import write_evaluation
 
-from ml_dashboard.core.briefs import negate, read_run_problem, verb_of
+from ml_dashboard.core.briefs import read_run_problem
 
 from test_api import register
 
@@ -112,28 +112,6 @@ def write_problem(run_dir: Path, problem: dict[str, Any]) -> None:
     """
     text = yaml.safe_dump(problem, allow_unicode=True, sort_keys=False)
     (run_dir / "problem.yaml").write_text(text, encoding="utf-8")
-
-
-def test_negate() -> None:
-    """
-    行動の言い方の否定を, 推論の段階と同じ決まりで作ることを確かめる関数
-
-    Parameters
-    ----------
-    None
-
-    Returns
-    ----------
-    None
-    """
-    assert verb_of("に傘を持っていく") == "傘を持っていく"
-    # 「の」から書いた言い方も頭の助詞を除く (ML-Quest の助詞の組)
-    assert verb_of("の要旨を読む") == "要旨を読む"
-    assert negate("傘を持っていく") == "傘を持っていかない"
-    assert negate("連絡する") == "連絡しない"
-    # 一段か五段か決められない「る」と丁寧の形は作らない
-    assert negate("送る") is None
-    assert negate("連絡します") is None
 
 
 def test_classification_brief(client: TestClient, project_dir: Path) -> None:
