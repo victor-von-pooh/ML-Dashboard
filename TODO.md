@@ -10,6 +10,11 @@
     - 先に: 判定は ML-Quest が作るので, 先に ML-Quest の TODO.md の「判定を問題の設定で選んだ指標で決める」を行う
     - その後ここで: ML-Quest を取り込み, `core/models.py` の `Verdict` に列ごとの結果を足し, `make api` で型を作り直す. 判定のカード (`VerdictCard.tsx`) に列の表を出し, docs/DESIGN.md と GUIDE.md を合わせる. 予測する列が 1 つのときは表を出さず, 今と同じ 1 文にする
     - 「差が小さい」のしきい値は, ひとまず 20% にする
+- ML-Quest を取り込むときに, 評価の表に足した行に画面を合わせる (ML-Quest #293 から). ML-Quest の判定を直す 2 本目を待たず, 先に入れる
+    - 何を: 雛形の学習が書く評価の表 (`evaluations/trivial_<分割>.json`) に, 問題の設定で選んだ指標で列ごとに比べた行 (`metric`, `metric_name`, `column`, `value`, `trivial_value`, `diff_mean`, `diff_sd`) が足された. 次の 2 つを直す
+    - 実験の「評価」のタブ: 足した列に名前が無く, キーのまま出る. `frontend/src/lib/metrics.ts` の `VERDICT_EVALUATIONS` に名前を足す
+    - 比べる画面の一覧: `core/evaluation_summary.py` の `evaluation_values` は 1 行の表だけを値にする. 分類の実験は表が 2 行以上になり, 比べた行の数, 当てた数, 相手が当てた数が一覧から消える. 判定に使う行 (`metric` の無い行) だけを見るようにする
+    - 理由: ML-Studio に取り込むと, 判定は変わらないのに評価のタブに英字の列が増え, 比べる画面の値が消えるため
 
 ## 優先度 中
 
