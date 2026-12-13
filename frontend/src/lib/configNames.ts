@@ -153,14 +153,61 @@ export function configLabel(key: string): string {
   return configName(key) ?? key
 }
 
+// 数として読める文字列 (整数, 小数, 指数の形, 16 進と 8 進と 2 進の整数)
+const NUMBER_LIKE = /^[-+]?((\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?|0x[0-9a-f]+|0o[0-7]+|0b[01]+)$/i
+
+// 他の型の値と同じ見た目になる語 (YAML が真偽値か null と読む語, 無限と非数, 真偽値の表示の「する」「しない」)
+const VALUE_LIKE = new Set([
+  'true',
+  'false',
+  'yes',
+  'no',
+  'on',
+  'off',
+  'null',
+  '~',
+  'nan',
+  '.nan',
+  'inf',
+  '+inf',
+  '-inf',
+  '.inf',
+  '+.inf',
+  '-.inf',
+  'infinity',
+  '+infinity',
+  '-infinity',
+  'する',
+  'しない',
+])
+
+/** 文字列が, 他の型の値の表示と同じ見た目になるか (引用符で囲んで見分ける) */
+function looksLikeValue(value: string): boolean {
+  // 空の文字列と, 前後に空白がある文字列 (画面では空白が見えないため)
+  if (value === '' || value !== value.trim()) return true
+  if (NUMBER_LIKE.test(value) || VALUE_LIKE.has(value.toLowerCase())) return true
+  // 配列と辞書の表示 (JSON) と同じ形の文字列 ("[0.9,0.999]" など)
+  if (/^[[{]/.test(value)) {
+    try {
+      JSON.parse(value)
+      return true
+    } catch {
+      return false
+    }
+  }
+  return false
+}
+
 /**
- * 設定の値の表示 (真偽値は「する」「しない」. 空の文字列は "", 他の文字列はそのまま, 他の値は JSON)
+ * 設定の値の表示 (真偽値は「する」「しない」, 文字列は原則そのまま, 他の値は JSON)
  *
- * true と false では, config を書いていない人に意味が伝わらないため
+ * true と false では, config を書いていない人に意味が伝わらないため. 他の型の値と同じ見た目になる
+ * 文字列 (空の文字列, "1", "true", "する", "[0.9,0.999]" など) は引用符で囲む (文字列の "1" と数の 1 を
+ * 見分けるため)
  */
 export function configValueText(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'する' : 'しない'
   if (value === null || value === undefined) return 'null'
-  if (typeof value === 'string') return value === '' ? '""' : value
+  if (typeof value === 'string') return looksLikeValue(value) ? JSON.stringify(value) : value
   return JSON.stringify(value)
 }
