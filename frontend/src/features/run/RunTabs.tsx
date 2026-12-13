@@ -118,7 +118,7 @@ export function ConfigTab({ run }: { run: RunDetail }) {
           <SearchInput value={query} onChange={setQuery} placeholder="項目の名前、キー、値で探す" />
         }
       >
-        <div className="max-h-[560px] overflow-y-auto">
+        <div className="relative max-h-[560px] overflow-y-auto">
           <table className="w-full table-fixed text-sm">
             <colgroup>
               <col className="w-2/5" />
@@ -165,7 +165,7 @@ function ParamTable({ rows, total }: { rows: ModelParam[]; total: number }) {
         {counts.frozen.toLocaleString()} · バッファ {counts.buffer.toLocaleString()}
         {total > rows.length && ` (先頭の ${rows.length} 行で数えた値)`}
       </p>
-      <div className="max-h-[480px] overflow-auto">
+      <div className="relative max-h-[480px] overflow-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead className="sticky top-0 bg-surface text-left text-xs text-ink-3">
             <tr className="border-b border-line">
@@ -288,7 +288,7 @@ export function ModelTab({ run }: { run: RunDetail }) {
           {noParams && title !== 'モデルの構造' ? (
             <p className="text-sm text-ink-3">{NO_PARAMS_TEXT}</p>
           ) : text ? (
-            <pre className="max-h-[520px] overflow-auto font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">
+            <pre className="relative max-h-[520px] overflow-auto font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2 [overflow-wrap:anywhere]">
               {text}
             </pre>
           ) : (
@@ -357,7 +357,7 @@ export function EnvTab({ run, projectId }: { run: RunDetail; projectId: string }
         padded={false}
         actions={<SearchInput value={query} onChange={setQuery} placeholder="パッケージを探す" />}
       >
-        <div className="max-h-[560px] overflow-y-auto">
+        <div className="relative max-h-[560px] overflow-y-auto">
           <KeyValueTable rows={packages} />
         </div>
       </Card>
@@ -430,7 +430,7 @@ export function LogTab({ entries }: { entries: LogEntry[] }) {
         </>
       }
     >
-      <div className="max-h-[640px] overflow-auto py-1 font-mono text-xs">
+      <div className="relative max-h-[640px] overflow-auto py-1 font-mono text-xs">
         {visible.map((entry, index) => {
           const group = levelGroup(entry.level)
           return (

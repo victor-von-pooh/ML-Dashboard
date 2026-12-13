@@ -70,7 +70,7 @@ function CsvGrid({
   const position = new Map(table.columns.map((column, index) => [column, index]))
   return (
     <div className="space-y-1">
-      <div className="max-h-[420px] overflow-auto rounded-lg border border-line">
+      <div className="relative max-h-[420px] overflow-auto rounded-lg border border-line">
         <table aria-label={label} className="w-full text-sm">
           <thead className="sticky top-0 bg-surface-2 text-left text-xs text-ink-2">
             <tr>

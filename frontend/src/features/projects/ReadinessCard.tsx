@@ -395,7 +395,7 @@ export function JobLog({
           role="log"
           tabIndex={0}
           aria-label="環境のジョブの出力"
-          className="max-h-72 overflow-auto border-t border-line bg-surface-2 px-3 py-2 font-mono text-xs whitespace-pre-wrap"
+          className="relative max-h-72 overflow-auto border-t border-line bg-surface-2 px-3 py-2 font-mono text-xs whitespace-pre-wrap"
         >
           {job.output || '(出力はまだありません)'}
         </pre>

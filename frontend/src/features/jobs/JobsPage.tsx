@@ -149,7 +149,7 @@ export function JobDetailPage() {
                 }}
                 tabIndex={0}
                 aria-label="学習の標準出力"
-                className="max-h-[480px] overflow-auto bg-surface-2/40 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
+                className="relative max-h-[480px] overflow-auto bg-surface-2/40 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
               >
                 {output.isPending ? '読み込み中' : output.data?.text || '(まだ出力はありません)'}
               </pre>

@@ -59,7 +59,7 @@ export function CandidatePicker({
         {data.notice && <p className="text-xs text-ink-3">{data.notice}</p>}
         {data.specs.length > 0 && (
           <ul
-            className="max-h-64 overflow-auto"
+            className="relative max-h-64 overflow-auto"
             aria-label="モデルの定義の候補"
             aria-describedby={hintId}
           >

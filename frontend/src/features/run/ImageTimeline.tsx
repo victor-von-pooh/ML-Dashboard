@@ -130,7 +130,7 @@ function SeriesViewer({
 
         {/* 保存された全ての番号を縮小画像で並べ, どの番号があるかと最初との違いを見やすくする */}
         <div
-          className="flex gap-2 relative overflow-x-auto pb-1"
+          className="relative flex gap-2 overflow-x-auto pb-1"
           role="list"
           aria-label="保存された画像"
         >

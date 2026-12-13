@@ -53,7 +53,7 @@ function percentFormat(evaluation: string, column: string): ((value: number) => 
 function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
   const numeric = useMemo(() => numericColumns(evaluation), [evaluation])
   return (
-    <div className="max-h-[480px] overflow-auto rounded-lg border border-line">
+    <div className="relative max-h-[480px] overflow-auto rounded-lg border border-line">
       <table className="w-full text-sm">
         <thead className="sticky top-0 bg-surface-2 text-left text-xs text-ink-2">
           <tr>

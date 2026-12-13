@@ -103,7 +103,7 @@ export function FailureCard({
             {error && <p className="text-xs text-critical-text">{error}</p>}
             <pre
               aria-label="標準出力の最後の行"
-              className="overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
+              className="relative overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
             >
               {loading
                 ? '読み込み中'

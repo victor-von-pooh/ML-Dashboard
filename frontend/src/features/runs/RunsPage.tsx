@@ -697,7 +697,7 @@ function RunsPage({ projectId }: { projectId: string }) {
 
             {visible.length > 0 && (
               // relative: 表の中の sr-only (position: absolute) の基準をこの枠にする.
-              // 無いと枠の外の基準で置かれ, 横にスクロールする枠から出てページの横幅を広げる
+              // 無いと, 中の要素が枠の外を基準に置かれて枠からはみ出し, ページの横幅を広げる
               <div className="relative overflow-x-auto rounded-xl border border-line bg-surface">
                 <table
                   className="w-full text-sm"
