@@ -64,30 +64,48 @@ describe('configName', () => {
     expect(configName('optimizers.generator.name')).toBe('Optimizer の種類 (generator)')
     expect(configName('optimizers.generator.scheduler.name')).toBe('Scheduler の種類 (generator)')
     expect(configName('optimizers.generator.scheduler.params.gamma')).toBe(
-      '学習率を下げる倍率 (generator)',
+      '学習率か周期の振幅に掛ける倍率 (gamma) (generator)',
     )
     expect(configName('optimizers.generator.modules')).toBe('担当するモデルの部分 (generator)')
   })
 
   it('Optimizer と Scheduler によって意味が違う引数は, 意味を「か」でつないだ共通の名前にする', () => {
-    expect(configName('scheduler.params.mode')).toBe('指標の良い向きか学習率の周期の形 (mode)')
+    expect(configName('scheduler.params.mode')).toBe('改善の向きか周期の形 (mode)')
     expect(configName('optimizers.generator.scheduler.params.mode')).toBe(
-      '指標の良い向きか学習率の周期の形 (mode) (generator)',
+      '改善の向きか周期の形 (mode) (generator)',
     )
-    expect(configName('optimizer.params.alpha')).toBe('移動平均の係数か学習率の減衰の指数 (alpha)')
+    expect(configName('optimizer.params.alpha')).toBe('移動平均の係数か減衰の指数 (alpha)')
   })
 
   it('Adafactor, ASGD, Rprop などに固有の引数にも名前を付ける', () => {
     expect(configName('optimizer.params.beta2_decay')).toBe(
-      '2 次のモーメントの減衰率の指数 (beta2_decay)',
+      '2 次モーメントの減衰の指数 (beta2_decay)',
     )
-    expect(configName('optimizer.params.lambd')).toBe('学習率の減衰の係数 (lambd)')
+    expect(configName('optimizer.params.lambd')).toBe('重みと学習率の減衰の係数 (lambd)')
     expect(configName('optimizer.params.etas')).toBe('ステップ幅を縮める倍率と伸ばす倍率 (etas)')
     expect(configName('optimizer.params.step_sizes')).toBe('ステップ幅の下限と上限')
-    expect(configName('scheduler.params.anneal_strategy')).toBe('学習率を下げる曲線の形')
+    expect(configName('scheduler.params.anneal_strategy')).toBe(
+      '学習率を変える曲線の形 (anneal_strategy)',
+    )
     // 実装の都合の引数には名前を付けない
     expect(configName('optimizer.params.foreach')).toBeNull()
     expect(configName('scheduler.params.last_epoch')).toBeNull()
+  })
+
+  it('名前の表の全ての引数で, 表の名前を返す', () => {
+    for (const [param, name] of Object.entries(OPTIMIZER_PARAM_NAMES)) {
+      expect(configName(`optimizer.params.${param}`)).toBe(name)
+    }
+    for (const [param, name] of Object.entries(SCHEDULER_PARAM_NAMES)) {
+      expect(configName(`scheduler.params.${param}`)).toBe(name)
+    }
+    // 実装の都合の引数 (ML-Found の ADVANCED) と関数の引数は名前を付けずキーのまま
+    for (const param of ['foreach', 'capturable', 'differentiable', 'fused', 'maximize']) {
+      expect(configName(`optimizer.params.${param}`)).toBeNull()
+    }
+    for (const param of ['last_epoch', 'verbose', 'scale_fn']) {
+      expect(configName(`scheduler.params.${param}`)).toBeNull()
+    }
   })
 
   it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {
