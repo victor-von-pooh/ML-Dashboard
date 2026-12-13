@@ -58,7 +58,12 @@ function columnMark(column: ColumnVerdict): { mark: string; label: string; text:
 function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
   return (
     <>
-      <ul aria-label="予測する列ごとの判定" className="mt-2 space-y-2 sm:hidden">
+      <ul
+        // Safari と VoiceOver は list-style: none のリストを読み上げでリストと扱わないので, 役割を明示する
+        role="list"
+        aria-label="予測する列ごとの判定"
+        className="mt-2 space-y-2 sm:hidden"
+      >
         {columns.map((column, index) => {
           const mark = columnMark(column)
           return (
@@ -73,13 +78,18 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
                   {mark.label}
                 </span>
               </p>
-              <p className="mt-1 text-ink-2">
-                {column.metric_name}{' '}
-                <span className="tabular-nums text-ink">{columnValue(column, column.value)}</span>
+              {/* 名前が折り返しても値を右端に置き, 名前と値の境目を分かりやすくする */}
+              <p className="mt-1 flex justify-between gap-3 text-ink-2">
+                <span>{column.metric_name}</span>
+                <span className="shrink-0 tabular-nums text-ink">
+                  {columnValue(column, column.value)}
+                </span>
               </p>
-              <p className="text-ink-2">
-                {column.trivial_name}{' '}
-                <span className="tabular-nums">{columnValue(column, column.trivial_value)}</span>
+              <p className="flex justify-between gap-3 text-ink-2">
+                <span>{column.trivial_name}</span>
+                <span className="shrink-0 tabular-nums">
+                  {columnValue(column, column.trivial_value)}
+                </span>
               </p>
             </li>
           )
