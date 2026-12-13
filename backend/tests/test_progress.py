@@ -1362,7 +1362,7 @@ def test_parts_progress(
     path = pathfinder_home / "problems" / NAME / "problem.yaml"
     path.write_text(yaml.safe_dump(problem, allow_unicode=True))
     body = client.get(url, params={"problem": NAME}).json()
-    assert body["parts"][1]["name"] == "2 番目の段"
+    assert body["parts"][1]["name"] == "2 段目"
     assert body["parts"][1]["state"] == "blocked"
     assert body["parts"][1]["selectable"] is False
 

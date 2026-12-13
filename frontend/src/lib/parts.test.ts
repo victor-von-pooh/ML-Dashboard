@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { quoteParts, remainingParts, remainingSentences } from './parts'
+import { joinParts, partTitle, remainingParts, remainingSentences } from './parts'
 
 const part = (name: string, state: string, selectable = true, summary = '') =>
   ({ name, state, summary, selectable }) as never
@@ -19,14 +19,15 @@ describe('remainingParts', () => {
         part('7 段目', 'blocked'),
       ],
     })
+    // 段は段の順と名前の題で返す (名前が既定の「N 段目」なら番号だけ)
     expect(remaining).toEqual({
       none: ['4 段目'],
-      stale: ['傘'],
+      stale: ['3 段目「傘」'],
       blocked: ['7 段目'],
       reasons: {},
       running: ['2 段目'],
       unnamed: [],
-      first: { name: '傘', state: 'stale' },
+      first: { name: '3 段目「傘」', state: 'stale' },
     })
   })
 
@@ -40,11 +41,11 @@ describe('remainingParts', () => {
       parts: [part('1 段目', 'done'), part('傘', 'none')],
     })
     expect(remainingSentences(none).join('')).toBe(
-      '「傘」の段の学習がまだ済んでいません。まず上部のバーにある「段」の欄で「傘」を選び、学習してください。全ての段の学習が済むと、推論の段階へ進めます。',
+      '2 段目「傘」の学習がまだ済んでいません。まず上部のバーにある「段」の欄で 2 段目「傘」を選び、学習してください。全ての段の学習が済むと、推論の段階へ進めます。',
     )
     const stale = remainingParts({ current: '1 段目', parts: [part('傘', 'stale')] })
     expect(remainingSentences(stale).join('')).toContain(
-      '「傘」の段の学習の結果が古くなっています。',
+      '1 段目「傘」の学習の結果が古くなっています。',
     )
     expect(remainingSentences(stale).join('')).toContain('学習し直してください。')
   })
@@ -52,7 +53,7 @@ describe('remainingParts', () => {
   it('学習中の段だけが残れば, 終わるのを待つ案内にする', () => {
     const running = remainingParts({ current: '1 段目', parts: [part('傘', 'running')] })
     expect(remainingSentences(running)).toEqual([
-      '「傘」の段は学習中です。',
+      '1 段目「傘」は学習中です。',
       '学習が終わるのを待ってください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
@@ -63,17 +64,17 @@ describe('remainingParts', () => {
       current: '傘',
       parts: [part('1 段目', 'done'), part('傘', 'none')],
     })
-    expect(remaining.none).toEqual(['傘'])
+    expect(remaining.none).toEqual(['2 段目「傘」'])
   })
 
   it('名前の無い段は選ぶ段にせず, 名前を付ける案内を出す', () => {
     const remaining = remainingParts({
       current: '1 段目',
-      parts: [part('1 段目', 'done'), part('2 番目の段', 'blocked', false)],
+      parts: [part('1 段目', 'done'), part('2 段目', 'blocked', false)],
     })
     expect(remaining.first).toBeNull()
     expect(remainingSentences(remaining)).toEqual([
-      '「2 番目の段」には名前が無いので選べません。問題の設定の段階で名前を付けてください。',
+      '2 段目には名前が無いので選べません。問題の設定の段階で名前を付けてください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
   })
@@ -94,27 +95,34 @@ describe('remainingParts', () => {
       ],
     })
     expect(remainingSentences(remaining)).toEqual([
-      '「傘」の段は、まだ学習を始められません。データセットがありません (データの分析の段階で書き出してください)。',
-      '「3 段目」の段は、まだ学習を始められません。モデルの定義がありません。',
-      '「4 段目」の段は、まだ学習を始められません。',
-      'まず上部のバーにある「段」の欄で「傘」を選び、上の理由のとおりに直してから、学習してください。',
+      '2 段目「傘」は、まだ学習を始められません。データセットがありません (データの分析の段階で書き出してください)。',
+      '3 段目は、まだ学習を始められません。モデルの定義がありません。',
+      '4 段目は、まだ学習を始められません。',
+      'まず上部のバーにある「段」の欄で 2 段目「傘」を選び、上の理由のとおりに直してから、学習してください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
   })
 
-  it('同じ名前の段は 1 回だけ書き, 理由の無い段は足りないものを用意する案内にする', () => {
+  it('同じ名前の段は段の順で見分け, 理由の無い段は足りないものを用意する案内にする', () => {
     const remaining = remainingParts({
       current: '1 段目',
       parts: [part('1 段目', 'done'), part('傘', 'blocked'), part('傘', 'blocked')],
     })
     expect(remainingSentences(remaining)).toEqual([
-      '「傘」の段は、まだ学習を始められません。',
-      'まず上部のバーにある「段」の欄で「傘」を選び、その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください。',
+      '2 段目「傘」、3 段目「傘」は、まだ学習を始められません。',
+      'まず上部のバーにある「段」の欄で 2 段目「傘」を選び、その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください。',
       '全ての段の学習が済むと、推論の段階へ進めます。',
     ])
   })
 
-  it('段の名前を括って並べる', () => {
-    expect(quoteParts(['傘', '2 段目'])).toBe('「傘」、「2 段目」')
+  it('段の題を並べる', () => {
+    expect(joinParts(['1 段目', '2 段目「傘」'])).toBe('1 段目、2 段目「傘」')
+  })
+
+  it('段の題は段の順と名前で, 名前が既定の「N 段目」なら番号だけ', () => {
+    expect(partTitle('傘', 1)).toBe('2 段目「傘」')
+    expect(partTitle('1 段目', 0)).toBe('1 段目')
+    // 既定の名前でも順と番号が違えば名前を添える (「1 段目「1 段目」」とは並べない)
+    expect(partTitle('1 段目', 1)).toBe('2 段目「1 段目」')
   })
 })

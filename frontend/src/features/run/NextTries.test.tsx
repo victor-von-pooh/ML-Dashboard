@@ -83,10 +83,10 @@ describe('NextTries', () => {
       onStageChange: vi.fn(),
       inferTarget: null,
       inferNote:
-        '「傘」の段の学習がまだ済んでいません。全ての段の学習が済んでから、推論の段階へ進めます。',
+        '2 段目「傘」の学習がまだ済んでいません。全ての段の学習が済んでから、推論の段階へ進めます。',
     })
     expect(screen.queryByRole('button', { name: '推論へ進む' })).toBeNull()
-    expect(screen.getByText(/「傘」の段の学習がまだ済んでいません/)).toBeInTheDocument()
+    expect(screen.getByText(/2 段目「傘」の学習がまだ済んでいません/)).toBeInTheDocument()
   })
 
   it('候補が無ければ何も出さない', () => {

@@ -333,7 +333,7 @@ describe('実験の詳細の次の段階への案内', () => {
         project: 'q1',
       })
       expect(
-        await screen.findByText(/「傘」の段の学習がまだ済んでいません/, {}, SLOW),
+        await screen.findByText(/2 段目「傘」の学習がまだ済んでいません/, {}, SLOW),
       ).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
       expect(screen.queryByText(/次にすること: 推論の段階へ進みます/)).toBeNull()
