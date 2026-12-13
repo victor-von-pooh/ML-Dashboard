@@ -13,6 +13,7 @@ import {
   groupMetrics,
   integerAxis,
   judgedOnly,
+  metricText,
   pointStyle,
   toPoints,
 } from '../../lib/metrics'
@@ -94,7 +95,8 @@ export function MetricCharts({
         group,
         series: [
           ...group.keys.map<ChartSeries>((key, position) => ({
-            name: key,
+            // 凡例は見出しと同じ指標の名前 (「検証の loss」). 名前の表に無い指標は記録の名前のまま
+            name: metricText(key),
             color: seriesVar(colorIndex(key, position)),
             points: toPoints(history, key, axis),
             sparse: judgedOnly(key, validInterval) || undefined,

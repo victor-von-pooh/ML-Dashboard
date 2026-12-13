@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 
 import {
   axisAt,
@@ -17,6 +17,7 @@ import {
   isPriceEvaluation,
   isUpliftEvaluation,
   metricLabel,
+  knownMetricText,
   metricNote,
   metricText,
   hasAxis,
@@ -28,6 +29,8 @@ import {
   toPoints,
   validInterval,
 } from './metrics'
+import { setNames } from './names'
+import names from '../test/names.json'
 
 describe('groupMetrics', () => {
   it('学習用と検証用を同じ指標にまとめ, loss を先頭, 学習率を末尾にする', () => {
@@ -530,8 +533,23 @@ describe('metricText', () => {
     expect(metricText('valid/column_distance')).toBe('検証の作った表と本物の表の列ごとの分布の近さ')
   })
 
+  afterEach(() => {
+    setNames(names)
+  })
+
+  it('名前の表を読めなかったときは, 説明を持つ指標だけ段階の言葉とキーで出す', () => {
+    setNames({})
+    // 説明を持つ指標は名前の代わりにキーを使う (記録の名前の valid/qini とは違う)
+    expect(metricText('valid/qini')).toBe('検証の qini')
+    // 説明の無い指標は記録の名前のまま
+    expect(metricText('valid/mae')).toBe('valid/mae')
+  })
+
   it('名前の分からない指標は記録の名前のまま出す', () => {
     expect(metricText('valid/f1')).toBe('valid/f1')
     expect(metricText('my_metric')).toBe('my_metric')
+    // 名前がキーと同じ指標 (loss) も, 名前の分かる指標として扱う
+    expect(knownMetricText('loss')).toBe('loss')
+    expect(knownMetricText('valid/f1')).toBeNull()
   })
 })

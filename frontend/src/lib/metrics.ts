@@ -712,17 +712,22 @@ export function phaseWord(name: string): string {
 /**
  * 指標の列の名前 (valid/qini など) を画面の名前にする (「検証の Qini 係数」). 段階 (valid/ など) は
  * 「検証の」などにして前に添え, 英字の名前 (loss など) との間には空白を置く. 説明の無い指標 (MAE など)
- * も名前の表にあれば名前で出し, 名前の表に無い指標は記録の名前のまま
+ * も名前の表にあれば名前で出す. 名前の分からない指標は null
  */
-export function metricText(name: string): string {
+export function knownMetricText(name: string): string | null {
   const metric = name.slice(name.lastIndexOf('/') + 1)
   const label =
     metricLabel(name)?.label ??
     (Object.hasOwn(getNames().metrics, metric) ? metricName(metric) : null)
-  if (label === null) return name
+  if (label === null) return null
   const phase = phaseWord(name)
   const gap = phase && /^[A-Za-z]/.test(label) ? ' ' : ''
   return `${phase}${gap}${label}`
+}
+
+/** 指標の列の名前を画面の名前にする (knownMetricText). 名前の分からない指標は記録の名前のまま */
+export function metricText(name: string): string {
+  return knownMetricText(name) ?? name
 }
 
 /** 日本語の名前と説明を 1 つの文にする (グラフの見出しに添える). 知らない名前は null */

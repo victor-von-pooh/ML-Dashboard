@@ -10,7 +10,7 @@ import {
   type HistoryIndex,
 } from '../../lib/epochMetrics'
 import { formatMetric } from '../../lib/format'
-import { metricText } from '../../lib/metrics'
+import { knownMetricText, metricText } from '../../lib/metrics'
 
 /** 見本の横に並べる, 見本と同じエポックの評価 */
 export interface EpochMetricsSource {
@@ -134,9 +134,9 @@ export function EpochMetrics({
                       scope="row"
                       className="min-w-[7.5rem] px-2 py-1 text-left align-top font-normal"
                     >
-                      {metricText(row.name) !== row.name ? (
+                      {knownMetricText(row.name) !== null ? (
                         <span className="text-ink" title={`記録の名前: ${row.name}`}>
-                          {metricText(row.name)}
+                          {knownMetricText(row.name)}
                         </span>
                       ) : (
                         <span className="font-mono text-ink">{row.name}</span>

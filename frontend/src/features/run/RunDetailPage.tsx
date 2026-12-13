@@ -244,7 +244,8 @@ export function RunDetailPage() {
       : undefined
   const bestStat = (
     <Stat
-      label={data.best ? `ベスト ${metricText(data.best.monitor)}` : 'ベスト'}
+      label="ベスト"
+      metric={data.best ? metricText(data.best.monitor) : undefined}
       value={formatMetric(data.best?.value)}
       hint={
         [
@@ -444,12 +445,9 @@ export function RunDetailPage() {
             />
             <Stat
               label={
-                monitor
-                  ? `${running ? '最新' : '最終'} ${metricText(monitor)}`
-                  : running
-                    ? '最新エポック'
-                    : '最終エポック'
+                monitor ? (running ? '最新' : '最終') : running ? '最新エポック' : '最終エポック'
               }
+              metric={monitor ? metricText(monitor) : undefined}
               value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
               hint={others
                 .map(([key, value]) => `${metricText(key)} ${formatMetric(value)}`)
@@ -611,11 +609,28 @@ export function RunDetailPage() {
 }
 
 /** 要点のカードの 1 つの値 (名前, 値, 補足) */
-function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+/**
+ * 要点の 1 つの値. 指標の名前 (metric) は見出しの 2 行目に置き, 言葉の途中で折り返さないように
+ * 空白の所で折り返す (空白の無い長い名前だけは途中でも折り返す)
+ */
+function Stat({
+  label,
+  metric,
+  value,
+  hint,
+}: {
+  label: string
+  metric?: string
+  value: ReactNode
+  hint?: string
+}) {
   return (
     <div className="min-w-0">
-      <dt className="line-clamp-2 text-[13px] text-ink-3" title={label}>
-        {label}
+      <dt className="text-[13px] text-ink-3" title={metric ? `${label} ${metric}` : label}>
+        <span className="block truncate">{label}</span>
+        {metric && (
+          <span className="line-clamp-2 break-keep [overflow-wrap:anywhere]">{metric}</span>
+        )}
       </dt>
       <dd className="tabular-nums truncate text-[20px] font-semibold">{value}</dd>
       {hint && (
