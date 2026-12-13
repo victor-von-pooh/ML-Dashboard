@@ -55,6 +55,17 @@ const READINESS = {
   ready: false,
 } as unknown as ProjectReadiness
 
+/** データセット, モデルの定義, 環境がそろった学習の準備 */
+const READY = {
+  ...READINESS,
+  dataset: { key: 'data.dataset', value: 'data', path: '/work/demo/data', exists: true },
+  model_spec: { key: 'model.spec', value: 'm.yaml', path: '/work/demo/m.yaml', exists: true },
+  ready: true,
+} as unknown as ProjectReadiness
+
+// stubApi が返す学習の準備 (テストごとに READINESS に戻す)
+let readinessNow: ProjectReadiness = READINESS
+
 /** 進みの答え (数は 404 か 422 の状態) */
 function stubApi(
   progress: StageProgress | number | (() => StageProgress | number),
@@ -72,7 +83,7 @@ function stubApi(
     }
     if (path === '/problems/prob1/project') return Response.json(problem)
     if (path === '/problems/prob2/project') return Response.json({ ...PROBLEM, id: 'prob2' })
-    if (path === '/projects/p1/readiness') return Response.json(READINESS)
+    if (path === '/projects/p1/readiness') return Response.json(readinessNow)
     if (path === '/projects/p1/environment') return Response.json(null)
     if (path === '/projects/p1') return Response.json(project)
     if (path === '/projects') return Response.json([project])
@@ -122,6 +133,7 @@ const blocked = (back: StageProgress['back']): StageProgress => ({
 })
 
 beforeEach(() => {
+  readinessNow = READINESS
   Element.prototype.scrollIntoView ??= () => {}
   vi.stubGlobal(
     'ResizeObserver',
@@ -345,5 +357,66 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       )
       expect(screen.queryByText(MISMATCH)).toBeNull()
     })
+  })
+})
+
+describe('プロジェクトの画面の上の方', () => {
+  const launch = () => screen.findByRole('link', { name: '学習を起動' }, SLOW)
+  const todo: StageProgress = { state: 'none', summary: 'まだ', back: null }
+
+  it('準備が全て済みなら学習の準備を 1 行に畳み, 開くと項目を出す', async () => {
+    readinessNow = READY
+    stubApi(todo)
+    renderAt('/projects/p1')
+    // 準備を読み終えると, 区域の中が「済み」の 1 行になる (読み込み中のカードと区域が入れ替わる)
+    await vi.waitFor(
+      () =>
+        expect(
+          screen.getByRole('region', { name: '学習の準備' }).querySelector('summary'),
+        ).not.toBeNull(),
+      SLOW,
+    )
+    const region = screen.getByRole('region', { name: '学習の準備' })
+    const summary = region.querySelector('summary')!
+    expect(summary).toHaveTextContent('学習の準備: データセット')
+    // 閉じた details の中の項目は見えない
+    const items = screen.getByRole('list', { name: '学習の準備の項目' })
+    expect(items).not.toBeVisible()
+    summary.closest('details')!.open = true
+    expect(items).toBeVisible()
+  })
+
+  it('済みでない項目があれば今のカードを開いたまま出す', async () => {
+    stubApi(todo)
+    renderAt('/projects/p1')
+    expect(await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)).toBeVisible()
+  })
+
+  it('単独では, 準備が済んでいて実験が無いときだけ「学習を起動」を緑にする', async () => {
+    readinessNow = READY
+    stubApi(todo)
+    renderAt('/projects/p1')
+    await vi.waitFor(async () => expect(await launch()).toHaveClass('bg-primary-bg'))
+  })
+
+  it('単独で準備が済んでいなければ「学習を起動」を緑にしない', async () => {
+    stubApi(todo)
+    renderAt('/projects/p1')
+    await screen.findByRole('list', { name: '学習の準備の項目' }, SLOW)
+    await settle()
+    expect(await launch()).not.toHaveClass('bg-primary-bg')
+  })
+
+  it.each([
+    ['このプロジェクトの起動の画面', '/projects/p1/launch', true],
+    ['実験の詳細', '/projects/p1/runs/r1', false],
+  ])('ML-Studio の下では, 次にすることが %s なら緑を %s', async (_name, path, green) => {
+    readinessNow = READY
+    const fetchMock = stubApi({ ...todo, next: { label: '学習を開始', path } } as StageProgress)
+    renderAt('/projects/p1', { embedded: true })
+    await vi.waitFor(() => expect(progressCalls(fetchMock)).toBeGreaterThan(0))
+    await settle()
+    if (green) expect(await launch()).toHaveClass('bg-primary-bg')
+    else expect(await launch()).not.toHaveClass('bg-primary-bg')
   })
 })

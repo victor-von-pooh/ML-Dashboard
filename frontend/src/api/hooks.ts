@@ -305,6 +305,23 @@ export function useBlockedBack(problemId: string | null): StageKey | null {
   return asStageKey(progress.data.back)
 }
 
+/**
+ * ML-Studio で選んだ問題の次にすることの行き先 (段階の中のパス. 読めないときと無いときは null)
+ *
+ * GET /api/progress の next.path をそのまま使う. ML-Studio の下でないときは読まない
+ */
+export function useNextPath(problemId: string | null): string | null {
+  const api = useApi()
+  const { embedded } = useStage()
+  const progress = useQuery({
+    queryKey: keys.progress(problemId ?? ''),
+    queryFn: () => api.getProgress(problemId ?? ''),
+    enabled: problemId !== null && embedded,
+  })
+  if (!embedded || progress.isError) return null
+  return progress.data?.next?.path ?? null
+}
+
 /** 問題の設定ごとの学習で監視する指標と向き */
 export function useProblemTrainings(enabled: boolean) {
   const api = useApi()
