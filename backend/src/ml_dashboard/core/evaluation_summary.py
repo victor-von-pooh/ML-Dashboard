@@ -42,7 +42,7 @@ TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
 # (trivial_answer) はクラスの値で, 測った数ではないため
 TRIVIAL_LABEL_COLUMNS = {"trivial_answer"}
 
-# 判定の表で, 問題の設定で選んだ指標で比べた行に値のある列 (ML-Quest の
+# 判定の表の列. 問題の設定で選んだ指標で比べた行にだけ値が入る (ML-Quest の
 # docs/DESIGN.md の「結果の良し悪しの判定の表」). この列が null か無い行だけが
 # 判定に使う行
 TRIVIAL_METRIC_COLUMN = "metric"
@@ -336,14 +336,14 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
         return None
     if evaluation.kind != "table" or "correct" not in evaluation.columns:
         return None
-    # 選んだ指標で比べた行の行の数は判定の行と違うことがあるので, 判定に
+    # 選んだ指標で比べた行は, 行の数が判定の行と違うことがあるので, 判定に
     # 使う行だけで比べる
-    rows = verdict_rows(evaluation)
-    if not rows:
+    verdict = verdict_rows(evaluation)
+    if not verdict:
         return None
     pairs = {
         (number_or_none(row.get("correct")), number_or_none(row.get("rows")))
-        for row in rows
+        for row in verdict
     }
     if len(pairs) != 1:
         return None

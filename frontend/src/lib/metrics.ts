@@ -586,7 +586,7 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       // 指標の名前は ML-Quest が書いた英字のまま出す (MAE, RMSE, cross-entropy loss, accuracy)
       metric: {
         label: '比べた指標',
-        note: '問題の設定で選んだ指標。この列に値のある行は、予測する列ごとに比べた値で、判定には使わない。',
+        note: '問題の設定で選んだ指標で、予測する列ごとに比べた行です。判定には使いません。',
       },
       metric_name: { label: '指標の名前', note: null },
       column: { label: '予測する列', note: null },
@@ -594,7 +594,7 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       trivial_value: { label: '相手の値', note: '比べた指標での比べる相手の値' },
       diff_mean: {
         label: '差の平均',
-        note: '行ごとの差 (モデル − 相手) の平均。accuracy は正、MAE、RMSE、cross-entropy loss は負が良い。RMSE は二乗誤差の差。',
+        note: 'モデル − 相手の差です。良いのは、accuracy では大きいほう、MAE、RMSE、cross-entropy loss では小さいほうです。RMSE の行は、二乗誤差の差の平均です。',
       },
       diff_sd: {
         label: '差の標準偏差',
