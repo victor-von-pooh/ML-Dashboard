@@ -66,3 +66,35 @@ test('狭い画面では移動のメニューからジョブの一覧とプロ�
   await expect(page).toHaveURL(/\/jobs$/)
   await expect(menu).toBeHidden()
 })
+
+test('狭い画面でも, 実験の一覧はページの幅に収まり, 表だけが枠の中で横にスクロールする', async ({
+  page,
+  request,
+}) => {
+  // 評価の列 (評価に使ったデータの名前を sr-only で読む) がある, 異常の検知のプロジェクト
+  const anomalyDir = path.resolve(import.meta.dirname, '.work', 'anomaly')
+  const listed = (await (await request.get('/api/projects')).json()) as {
+    id: string
+    path: string
+  }[]
+  let projectId = listed.find((project) => project.path === anomalyDir)?.id
+  if (!projectId) {
+    const created = await request.post('/api/projects', { data: { path: anomalyDir } })
+    expect(created.status()).toBe(201)
+    projectId = ((await created.json()) as { id: string }).id
+  }
+
+  await page.goto(`/projects/${projectId}`)
+  const table = page.getByRole('table').filter({ hasText: '学習の評価' })
+  await expect(table).toBeVisible()
+  await expect(table.getByText('anomaly_test').first()).toBeAttached()
+
+  // ページ全体は画面の幅を超えない (見出しやボタンが横にずれない)
+  type Box = { scrollWidth: number; clientWidth: number }
+  const width = (node: Box) => ({ scroll: node.scrollWidth, client: node.clientWidth })
+  const whole = await page.locator('html').evaluate(width)
+  expect(whole.scroll).toBeLessThanOrEqual(whole.client)
+  // 表は枠の中で横にスクロールする
+  const frame = await table.locator('xpath=..').evaluate(width)
+  expect(frame.scroll).toBeGreaterThan(frame.client)
+})
