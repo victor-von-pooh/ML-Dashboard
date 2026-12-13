@@ -17,10 +17,13 @@ const TONES: Record<Level, { border: string; text: string; icon: LucideIcon }> =
   unknown: { border: 'border-l-line', text: 'text-ink-2', icon: CircleHelp },
 }
 
-// 列ごとの判定の印と語と色 (ML-Mobile の状態の印と ML-Provide の結論の画面にそろえる)
+// 差が小さいとみなす差の割合のしきい値 (ML-Quest の判定と同じ 20%)
+const SMALL_SKILL = 0.2
+
+// 列ごとの判定の印と語と色. 印は ML-Mobile の状態の印に, 語は ML-Provide の結論の画面に合わせる
 const COLUMN_MARKS: Record<Level, { mark: string; label: string; text: string }> = {
   good: { mark: '✓', label: '上回る', text: 'text-good-text' },
-  unclear: { mark: '▲', label: '差なし', text: 'text-warning-text' },
+  unclear: { mark: '▲', label: '差がはっきりしない', text: 'text-warning-text' },
   bad: { mark: '✕', label: '下回る', text: 'text-critical-text' },
   unknown: { mark: '?', label: '判定できない', text: 'text-ink-2' },
 }
@@ -55,8 +58,10 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
           {columns.map((column, index) => {
             const small = column.level === 'good' && column.small
             const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
+            // 差が小さいかは今のやり方との差の割合でも決まるので, 表の相手の割合が
+            // しきい値以上のときは割合を出さない (「差が小さい (35%)」と食い違うため)
             const label =
-              small && column.skill != null
+              small && column.skill != null && column.skill < SMALL_SKILL
                 ? `差が小さい (${Math.round(column.skill * 100)}%)`
                 : small
                   ? '差が小さい'

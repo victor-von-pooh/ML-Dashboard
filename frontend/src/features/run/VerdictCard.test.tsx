@@ -82,7 +82,7 @@ describe('VerdictCard', () => {
     expect(rows[1]).toHaveTextContent('temp_mean')
     expect(rows[1]).toHaveTextContent('2.514')
     expect(rows[1]).toHaveTextContent('2.442')
-    expect(rows[1]).toHaveTextContent('差なし')
+    expect(rows[1]).toHaveTextContent('差がはっきりしない')
     expect(rows[2]).toHaveTextContent('上回る')
     // 緑でも差の割合が小さい列は「差が小さい」と割合を出す
     expect(rows[3]).toHaveTextContent('いつも平均を返す場合')
@@ -108,6 +108,20 @@ describe('VerdictCard', () => {
     })
     expect(screen.getByText(/cross-entropy loss は 0.297 でした/)).toBeInTheDocument()
     expect(screen.queryByRole('table')).toBeNull()
+  })
+
+  it('差が小さい列でも, 表の相手との割合が 20% 以上なら割合を出さない', () => {
+    renderCard({
+      ...MANY,
+      columns: [
+        columnOf({}),
+        columnOf({ column: 'pressure', skill: 0.35, level: 'good', small: true }),
+      ],
+    })
+    const table = screen.getByRole('table', { name: '予測する列ごとの判定' })
+    const rows = within(table).getAllByRole('row')
+    expect(rows[2]).toHaveTextContent('差が小さい')
+    expect(rows[2]).not.toHaveTextContent('35%')
   })
 
   it('accuracy の列は % で出す', () => {

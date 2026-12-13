@@ -705,7 +705,7 @@ VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
 
 
 class ColumnVerdict(BaseModel):
-    # 問題の設定で選んだ指標で, 正解の列ごとに最も手強い相手と比べた判定.
+    # 問題の設定で選んだ指標で, 予測する列ごとに最も手強い相手と比べた判定.
     # metric は指標 (mae, rmse, loss, accuracy など), metric_name は画面の
     # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
     # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
