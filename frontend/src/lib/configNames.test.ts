@@ -54,7 +54,7 @@ describe('configName', () => {
 
   it('Optimizer と Scheduler の引数は, ML-Found のレジストリの説明から名前を付ける', () => {
     expect(configName('optimizer.params.lr')).toBe('学習率')
-    expect(configName('scheduler.params.min_lr')).toBe('学習率の下限')
+    expect(configName('scheduler.params.min_lr')).toBe('学習率の下限 (ReduceLROnPlateau)')
     // Optimizer の引数の名前を Scheduler の引数に使わない
     expect(configName('scheduler.params.lr')).toBeNull()
   })
@@ -63,33 +63,31 @@ describe('configName', () => {
     expect(configName('optimizers.generator.params.lr')).toBe('学習率 (generator)')
     expect(configName('optimizers.generator.name')).toBe('Optimizer の種類 (generator)')
     expect(configName('optimizers.generator.scheduler.name')).toBe('Scheduler の種類 (generator)')
-    expect(configName('optimizers.generator.scheduler.params.gamma')).toBe(
-      '学習率か周期の振幅に掛ける倍率 (gamma) (generator)',
+    expect(configName('optimizers.generator.scheduler.params.factor')).toBe(
+      '学習率に掛ける倍率 (generator)',
+    )
+    // 種類の名前の括弧があれば, 同じ括弧に Optimizer の名前を足す (括弧を続けない)
+    expect(configName('optimizers.generator.params.etas')).toBe(
+      '更新の幅を減らす倍率と増やす倍率 (Rprop、generator)',
     )
     expect(configName('optimizers.generator.modules')).toBe('担当するモデルの部分 (generator)')
   })
 
-  it('Optimizer と Scheduler によって意味が違う引数は, 意味を「か」でつないだ共通の名前にする', () => {
-    expect(configName('scheduler.params.mode')).toBe('改善の向きか周期の形 (mode)')
-    expect(configName('optimizers.generator.scheduler.params.mode')).toBe(
-      '改善の向きか周期の形 (mode) (generator)',
+  it('意味が Scheduler で違う引数と, Optimizer の種類に固有の引数にも名前を付ける', () => {
+    expect(configName('scheduler.params.mode')).toBe(
+      'mode (ReduceLROnPlateau は監視する指標の向き、CyclicLR は周期の形)',
     )
-    expect(configName('optimizer.params.alpha')).toBe('移動平均の係数か減衰の指数 (alpha)')
-  })
-
-  it('Adafactor, ASGD, Rprop などに固有の引数にも名前を付ける', () => {
+    expect(configName('optimizer.params.alpha')).toBe(
+      'alpha (RMSprop は勾配の 2 乗の移動平均の係数、ASGD は学習率を下げる指数)',
+    )
+    expect(configName('optimizer.params.etas')).toBe('更新の幅を減らす倍率と増やす倍率 (Rprop)')
+    expect(configName('optimizer.params.t0')).toBe('平均を取り始めるステップ (ASGD)')
     expect(configName('optimizer.params.beta2_decay')).toBe(
-      '2 次モーメントの減衰の指数 (beta2_decay)',
+      '2 次モーメントの減衰の指数 (Adafactor)',
     )
-    expect(configName('optimizer.params.lambd')).toBe('重みと学習率の減衰の係数 (lambd)')
-    expect(configName('optimizer.params.etas')).toBe('ステップ幅を縮める倍率と伸ばす倍率 (etas)')
-    expect(configName('optimizer.params.step_sizes')).toBe('ステップ幅の下限と上限')
-    expect(configName('scheduler.params.anneal_strategy')).toBe(
-      '学習率を変える曲線の形 (anneal_strategy)',
+    expect(configName('optimizers.generator.params.foreach')).toBe(
+      'まとめて計算する実装 (generator)',
     )
-    // 実装の都合の引数には名前を付けない
-    expect(configName('optimizer.params.foreach')).toBeNull()
-    expect(configName('scheduler.params.last_epoch')).toBeNull()
   })
 
   it('名前の表の全ての引数で, 表の名前を返す', () => {
@@ -99,13 +97,28 @@ describe('configName', () => {
     for (const [param, name] of Object.entries(SCHEDULER_PARAM_NAMES)) {
       expect(configName(`scheduler.params.${param}`)).toBe(name)
     }
-    // 実装の都合の引数 (ML-Found の ADVANCED) と関数の引数は名前を付けずキーのまま
-    for (const param of ['foreach', 'capturable', 'differentiable', 'fused', 'maximize']) {
-      expect(configName(`optimizer.params.${param}`)).toBeNull()
-    }
+  })
+
+  it('名前を付けない引数 (再開の位置と, YAML に書けない関数) は null', () => {
     for (const param of ['last_epoch', 'verbose', 'scale_fn']) {
       expect(configName(`scheduler.params.${param}`)).toBeNull()
     }
+  })
+
+  it('種類で意味が違う引数と真偽値の引数は, どの種類でも誤りにならない名前にする', () => {
+    expect(configName('optimizer.params.lambd')).toBe('重みと学習率の減衰の係数 (ASGD)')
+    expect(configName('scheduler.params.three_phase')).toBe(
+      '3 段目での学習率の下げきり (OneCycleLR)',
+    )
+    expect(configName('scheduler.params.step_size_down')).toBe(
+      '学習率を下げるステップ数 (CyclicLR)',
+    )
+  })
+
+  it('括弧は種類の名前を添えるときだけに使い, 引数の名前を括弧に入れない', () => {
+    const names = [...Object.values(OPTIMIZER_PARAM_NAMES), ...Object.values(SCHEDULER_PARAM_NAMES)]
+    // 括弧の中が英小文字の引数の名前だけの名前は無い
+    expect(names.filter((name) => /\([a-z_0-9, ]+\)/.test(name))).toEqual([])
   })
 
   it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {
@@ -123,7 +136,6 @@ describe('configName', () => {
       ...Object.values(CONFIG_NAMES),
       ...Object.values(OPTIMIZER_PARAM_NAMES),
       ...Object.values(SCHEDULER_PARAM_NAMES),
-      '担当するモデルの部分',
     ]
     expect(names.filter((name, index) => names.indexOf(name) !== index)).toEqual([])
   })
