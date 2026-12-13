@@ -99,7 +99,7 @@ describe('configName', () => {
     }
   })
 
-  it('名前を付けない引数 (再開の位置と, YAML に書けない関数) は null', () => {
+  it('名前を付けない引数 (再開の位置, 非推奨の表示, YAML に書けない関数) は null', () => {
     for (const param of ['last_epoch', 'verbose', 'scale_fn']) {
       expect(configName(`scheduler.params.${param}`)).toBeNull()
     }
