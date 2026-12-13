@@ -1,15 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-} from 'react'
-import { createBrowserRouter, RouterProvider, useLocation, useNavigate } from 'react-router'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { createBrowserRouter, RouterProvider } from 'react-router'
 
 import { ApiContext, ApiError, createApi } from './api/client'
 import { useNotifyJobEnd } from './api/hooks'
@@ -24,7 +15,7 @@ import { RequirementsPage } from './features/requirements/RequirementsPage'
 import { RunDetailPage } from './features/run/RunDetailPage'
 import { ProjectRunsPage } from './features/runs/RunsPage'
 import { setNames } from './lib/names'
-import { StageContext, useStage, type StageKey, type StageValue } from './lib/stage'
+import { StageContext, type StageKey, type StageValue } from './lib/stage'
 import { ThemeProvider } from './lib/theme'
 
 /** 指標の名前の表を待つ時間の上限 (ミリ秒). 過ぎたら空の表で画面を描き始める */
@@ -71,25 +62,23 @@ function makeQueryClient(): QueryClient {
   })
 }
 
-/** 部品が知らせた値が返ってきたかを聞く (読むと知らせた値を忘れる) */
-const ReportedBackContext = createContext<(project: string | null) => boolean>(() => false)
-
 /**
- * ML-Studio が project を替えたら, プロジェクトの画面に移す
+ * ML-Studio が project を替えたら, 段階の最初の画面に移す
  *
  * 最初に受け取った値と, 部品が知らせた値が返ってきたときは移さない (開いた URL と,
- * 登録した後の画面に留まるため). 既にプロジェクトの画面にいれば移さない (履歴を増やさないため)
+ * 登録した後の画面に留まるため). 既に最初の画面にいれば移さない (履歴を増やさないため).
+ * ルーターの画面の外 (StageApp) で見張り, ルーターを直に動かす. 名前の表を読み込む間は
+ * ルーターの画面を描かないので, 画面の中で見張ると, その間に替わった値を最初の値と取り違えるため
+ *
+ * @param router - 部品のルーター
+ * @param project - ML-Studio で選んだ問題
+ * @param reportedBack - 部品が知らせた値が返ってきたかを聞く関数
  */
-function FollowProject() {
-  const { project } = useStage()
-  const reportedBack = useContext(ReportedBackContext)
-  const navigate = useNavigate()
-  const { pathname } = useLocation()
-  // パスは移動のたびに変わるので, 移すかを決めるときだけ読む
-  const path = useRef(pathname)
-  useLayoutEffect(() => {
-    path.current = pathname
-  }, [pathname])
+function useFollowProject(
+  router: StageRouter,
+  project: string | null,
+  reportedBack: (project: string | null) => boolean,
+) {
   // 前に合わせた値 (undefined はまだ合わせていない. StrictMode の 2 度の実行でも 1 度だけ移す)
   const followed = useRef<string | null | undefined>(undefined)
   useEffect(() => {
@@ -97,22 +86,16 @@ function FollowProject() {
     const first = followed.current === undefined
     followed.current = project
     const own = reportedBack(project)
-    if (first || own || path.current === '/') return
+    if (first || own || router.state.location.pathname === '/') return
     // ML-Studio での選択に合わせた移動なので, 戻るで同じ画面に戻らないよう履歴を増やさない
-    void navigate('/', { replace: true })
-  }, [project, reportedBack, navigate])
-  return null
+    void router.navigate('/', { replace: true })
+  }, [project, reportedBack, router])
 }
 
-/** パスの一番外の要素 (ML-Studio での選択に合わせる見張りと, サイドバーと本文の枠) */
+/** パスの一番外の要素 (サイドバーと本文の枠) */
 function StageRoot() {
   useNotifyJobEnd()
-  return (
-    <>
-      <FollowProject />
-      <Layout />
-    </>
-  )
+  return <Layout />
 }
 
 /** 部品の中のパス (basename の下) */
@@ -265,6 +248,7 @@ export function StageApp({
     reported.current = undefined
     return own
   }, [])
+  useFollowProject(router, project, reportedBack)
   // 段階の物が変わったら, 部品の進みの読みを古くしてから (単独でも) ML-Studio の画面に知らせる
   const progressChange = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ['progress'] })
@@ -287,12 +271,10 @@ export function StageApp({
       <QueryClientProvider client={queryClient}>
         <ApiContext.Provider value={api}>
           <StageContext.Provider value={stage}>
-            <ReportedBackContext.Provider value={reportedBack}>
-              {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
-              <div data-stage-root className="contents">
-                {namesRead && <RouterProvider router={router} />}
-              </div>
-            </ReportedBackContext.Provider>
+            {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
+            <div data-stage-root className="contents">
+              {namesRead && <RouterProvider router={router} />}
+            </div>
           </StageContext.Provider>
         </ApiContext.Provider>
       </QueryClientProvider>
