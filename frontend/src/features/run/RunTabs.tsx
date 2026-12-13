@@ -211,7 +211,7 @@ function OptimizerTable({ optimizers }: { optimizers: NonNullable<RunDetail['opt
   const wide = optimizers.some((item) => item.scheduler && item.scheduler_params)
   return (
     <Card title="Optimizer ごとの担う部分" padded={false} className={clsx(wide && 'lg:col-span-2')}>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-xs text-ink-3">
             <tr>

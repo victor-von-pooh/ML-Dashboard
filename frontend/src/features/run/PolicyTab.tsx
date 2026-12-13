@@ -74,7 +74,7 @@ function BoundsTable({
   const { rows, total } = boundRows(space, low, high)
   return (
     <>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{caption}</caption>
           <thead>
@@ -174,7 +174,7 @@ function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
             安全上の制約によって止めたか元の制御に戻した: {formatShare(outcome.guarded_ratio)} (
             {outcome.guarded.toLocaleString()} / {outcome.episodes.toLocaleString()})
           </p>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
               <caption className="sr-only">{`${outcome.name} の終え方ごとの割合`}</caption>
               <thead>
@@ -375,7 +375,7 @@ export function PolicyTab({
 
       {metadata && (
         <Card title="補足 (metadata)">
-          <pre className="overflow-x-auto font-mono text-xs text-ink-2">
+          <pre className="relative overflow-x-auto font-mono text-xs text-ink-2">
             {JSON.stringify(metadata, null, 2)}
           </pre>
         </Card>

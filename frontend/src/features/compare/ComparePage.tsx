@@ -510,7 +510,7 @@ export function ComparePage() {
             {configKeys.length === 0 ? (
               <p className="px-4 py-6 text-sm text-ink-3">全ての実験で学習の設定が同じです。</p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-sm">
                   <thead className="text-left text-xs text-ink-3">
                     <tr className="border-b border-line">
@@ -640,7 +640,7 @@ function EvaluationCompare({
           {label(slot.id)}: {slot.run.evaluations?.notice}
         </p>
       ))}
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-3">
             <tr className="border-b border-line">

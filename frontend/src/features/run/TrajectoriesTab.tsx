@@ -99,7 +99,7 @@ function EstimateResult({ estimate }: { estimate: PolicyEstimate }) {
           </div>
         ))}
       </dl>
-      <div className="overflow-x-auto">
+      <div className="relative overflow-x-auto">
         <table className="w-full text-sm">
           <caption className="sr-only">{`${estimate.name} の見積もりの比べ`}</caption>
           <thead>

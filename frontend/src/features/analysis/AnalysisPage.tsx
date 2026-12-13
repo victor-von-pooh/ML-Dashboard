@@ -335,7 +335,7 @@ export function AnalysisPage() {
                 値を変えて結果が変わった項目はありません。
               </p>
             ) : (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="mt-2 w-full min-w-[480px] text-sm">
                   <thead className="text-left text-xs text-ink-3">
                     <tr className="border-b border-line">
