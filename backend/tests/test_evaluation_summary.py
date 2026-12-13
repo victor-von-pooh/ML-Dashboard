@@ -320,6 +320,197 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
         assert found is None
 
 
+def padded(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """
+    全ての行に全ての列を持たせる関数 (ML-Found の save_evaluation と同じく,
+    行に無い列は null)
+
+    Parameters
+    ----------
+    rows: list[dict[str, Any]]
+        表の行
+
+    Returns
+    ----------
+    filled: list[dict[str, Any]]
+        全ての列を列の初めに出た順で持つ行
+    """
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    filled = [{column: row.get(column) for column in columns} for row in rows]
+
+    return filled
+
+
+def metric_row(
+    metric: str, value: float, trivial_value: float, rows: int,
+    trivial_name: str, correct: Optional[int] = None
+) -> dict[str, Any]:
+    """
+    ML-Quest の雛形が判定の表に足す, 問題の設定で選んだ指標で比べた行を
+    作る関数
+
+    Parameters
+    ----------
+    metric: str
+        指標 (mae など)
+    value: float
+        モデルの値
+    trivial_value: float
+        相手の値
+    rows: int
+        比べた行の数
+    trivial_name: str
+        相手の名前
+    correct: Optional[int] = None
+        分類で, 同じ行で数えた判定の行と同じ当てた数
+
+    Returns
+    ----------
+    row: dict[str, Any]
+        足した行
+    """
+    names = {
+        "mae": "MAE", "rmse": "RMSE", "loss": "cross-entropy loss",
+        "accuracy": "accuracy",
+    }
+    row: dict[str, Any] = {
+        "metric": metric, "metric_name": names[metric], "column": "target",
+        "value": value, "trivial_value": trivial_value,
+        "diff_mean": value - trivial_value, "diff_sd": 0.3, "rows": rows,
+        "trivial_name": trivial_name,
+    }
+    if correct is not None:
+        row["correct"] = correct
+
+    return row
+
+
+def test_metric_rows_keep_values(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    判定の表に, 問題の設定で選んだ指標で比べた行 (metric のある行) が
+    足されても, 一覧と比較の値が足す前と同じことを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+    register(client, project_dir)
+
+    def listed(rows: list[dict[str, Any]]) -> list[tuple[str, Any]]:
+        write_evaluation(run_dir, "trivial_test", rows, baseline=None)
+        summary_module.EVALUATION_SUMMARY_CACHE.clear()
+        found = summarize_evaluations(run_dir, None, None)
+        assert found is not None
+        return [(item.column, item.value) for item in found.values]
+
+    # 分類で, 一番多い答えだけと比べる判定の行が 1 つ. loss の行と accuracy の
+    # 行が足されても, 比べた行の数, 当てた数, 相手が当てた数, accuracy を出す
+    verdict = {
+        "rows": 225, "correct": 210, "trivial_correct": 171,
+        "trivial_answer": "関係しない",
+    }
+    before = listed([verdict])
+    assert before == [
+        ("rows", 225.0), ("correct", 210.0), ("trivial_correct", 171.0),
+        ("accuracy", 210 / 225),
+    ]
+    for added in (
+        [metric_row(
+            "loss", 0.21, 0.55, 225, "いつも学習用の割合で答える場合", 210
+        )],
+        [metric_row(
+            "accuracy", 210 / 225, 171 / 225, 225,
+            "いつも「関係しない」と答える場合", 210
+        )],
+    ):
+        assert listed(padded([verdict, *added])) == before
+
+    # 分類で今のやり方とも比べる (判定の行が 2 つ) 表は, 足す前と同じく
+    # accuracy だけ. 今のやり方と比べた行は行の数が違っても読まない
+    current = {
+        "rows": 200, "correct": 190, "trivial_correct": 180,
+        "trivial_name": "今のやり方",
+    }
+    same = {**current, "rows": 225, "correct": 210}
+    before = listed([verdict, same])
+    assert before == [("accuracy", 210 / 225)]
+    assert listed(padded([
+        verdict, same,
+        metric_row(
+            "accuracy", 210 / 225, 171 / 225, 225,
+            "いつも「関係しない」と答える場合", 210
+        ),
+        metric_row("accuracy", 0.95, 0.9, 200, "今のやり方", 190),
+    ])) == before
+    # 判定の行の当てた数と行の数が違う表は, 足す前と同じく値を出さない
+    assert listed([verdict, current]) == []
+    assert listed(padded([
+        verdict, current,
+        metric_row("accuracy", 0.95, 0.9, 200, "今のやり方", 190),
+    ])) == []
+
+    # 回帰で判定の行が 1 つの表. 列ごとの MAE の行が足されても同じ値
+    regression = {
+        "rows": 120, "better_rows": 80, "worse_rows": 40,
+        "trivial_answer": 3.5, "trivial_name": "いつも平均 (3.5) を返す場合",
+    }
+    before = listed([regression])
+    assert before == [
+        ("rows", 120.0), ("better_rows", 80.0), ("worse_rows", 40.0),
+    ]
+    assert listed(padded([
+        regression,
+        metric_row("mae", 1.2, 2.3, 120, "いつも平均 (3.5) を返す場合"),
+        metric_row("mae", 1.2, 2.1, 120, "いつも中央値 (3.0) を返す場合"),
+    ])) == before
+
+    # 判定の行が 2 つ以上の回帰の表は, 足す前と同じく値を出さない
+    assert listed(padded([
+        regression, {**regression, "trivial_name": "中央値"},
+        metric_row("mae", 1.2, 2.3, 120, "いつも平均 (3.5) を返す場合"),
+    ])) == []
+
+
+def test_verdict_rows_cut_table() -> None:
+    """
+    判定に使う行を, 切った表 (先頭の行だけを返した表) でも数え違えないことを
+    確認する関数
+
+    Returns
+    ----------
+    None
+    """
+    verdict = {"rows": 10, "correct": 5, "metric": None}
+    added = {"rows": 10, "correct": 5, "metric": "loss"}
+
+    def table(rows: list[dict[str, Any]], total: int) -> Evaluation:
+        return Evaluation(
+            name="trivial_test", split="test", kind="table",
+            columns=["rows", "correct", "metric"], total_rows=total,
+            rows=rows,
+        )
+
+    # 切った表の最後が足した行なら, 判定の行は全て返している
+    assert summary_module.verdict_rows(
+        table([verdict, added], 3000)
+    ) == [verdict]
+    # 切った表の最後が判定の行なら, 後ろにも判定の行が残るかもしれない
+    assert summary_module.verdict_rows(table([verdict], 3000)) is None
+    assert summary_module.trivial_accuracy(table([verdict], 3000)) is None
+    # 切っていない表はそのまま
+    assert summary_module.verdict_rows(table([verdict], 1)) == [verdict]
+
+
 def test_ranking_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest のランキングの骨組みの形の評価 (人気順との差) を, 一覧が値と差と

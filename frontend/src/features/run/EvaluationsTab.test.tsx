@@ -227,6 +227,95 @@ describe('EvaluationsTab', () => {
       '0.01000',
     ])
   })
+  it('判定の表の, 問題の設定で選んだ指標で比べた行の列も, 見出しを日本語の名前にする', () => {
+    // ML-Quest の列の予測の雛形が書く evaluations/trivial_test.json の形. 判定に使う行の後ろに,
+    // 選んだ指標 (ここでは cross-entropy loss) で比べた行がある. 保存した表は全ての行に全ての列を持つ
+    const empty = {
+      metric: null,
+      metric_name: null,
+      column: null,
+      value: null,
+      trivial_value: null,
+      diff_mean: null,
+      diff_sd: null,
+    }
+    const trivial: Evaluation = {
+      name: 'trivial_test',
+      split: 'test',
+      kind: 'table',
+      x: null,
+      columns: [
+        'rows',
+        'correct',
+        'trivial_correct',
+        'trivial_answer',
+        'metric',
+        'metric_name',
+        'column',
+        'value',
+        'trivial_value',
+        'diff_mean',
+        'diff_sd',
+        'trivial_name',
+      ],
+      rows: [
+        {
+          ...empty,
+          rows: 225,
+          correct: 210,
+          trivial_correct: 171,
+          trivial_answer: '関係しない',
+          trivial_name: null,
+        },
+        {
+          rows: 225,
+          correct: 210,
+          trivial_correct: null,
+          trivial_answer: null,
+          metric: 'loss',
+          metric_name: 'cross-entropy loss',
+          column: 'target',
+          value: 0.21,
+          trivial_value: 0.55,
+          diff_mean: -0.34,
+          diff_sd: 0.4,
+          trivial_name: 'いつも学習用の割合で答える場合',
+        },
+      ],
+      description: null,
+      baseline: null,
+      guard: false,
+      better: {},
+      epoch: 3,
+      created_at: null,
+      total_rows: 2,
+    }
+    render(<EvaluationsTab evaluations={[trivial]} />)
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
+    // 足した列も, 日本語の名前を主にし, 英字の名前を小さく添える
+    expect(headers.slice(4, 11)).toEqual([
+      '比べた指標metric',
+      '指標の名前metric_name',
+      '予測する列column',
+      'モデルの値value',
+      '相手の値trivial_value',
+      '差の平均diff_mean',
+      '差の標準偏差diff_sd',
+    ])
+    // 前からある列の名前は変わらない
+    expect(headers.slice(0, 4)).toEqual([
+      '比べた行の数rows',
+      'モデルが当てた数correct',
+      '比べる相手が当てた数trivial_correct',
+      '相手がいつも返す答えtrivial_answer',
+    ])
+    expect(headers[11]).toBe('比べる相手trivial_name')
+    // 指標の名前は ML-Quest が書いた英字のまま出す
+    const table = screen.getByRole('table')
+    expect(cellAt(table, 1, /^指標の名前/).textContent).toBe('cross-entropy loss')
+    expect(cellAt(table, 0, /^比べた指標/).textContent).toBe('-')
+  })
+
   it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 人が確かめる件数の上限を出し, 評価の日本語の名前を添える', () => {
     // ML-Quest の異常の検知の骨組みが書く evaluations/anomaly_test.json の形
     const anomaly: Evaluation = {
