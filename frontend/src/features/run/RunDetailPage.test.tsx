@@ -408,6 +408,7 @@ describe('実験の詳細の次の段階への案内', () => {
       rows: 12,
       p_value: 0.014,
       columns: [],
+      recorded: true,
     }
 
     /** ML-Studio に載せたとき判定を持つ実験の詳細を開く */
@@ -478,6 +479,7 @@ describe('実験の詳細の次の段階への案内', () => {
         rows: null,
         p_value: null,
         columns: [],
+        recorded: false,
       })
       expect(screen.getByText('この実験は判定に使う数を記録していません')).toBeInTheDocument()
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()

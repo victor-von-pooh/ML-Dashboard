@@ -3203,6 +3203,11 @@ export interface components {
              * @default []
              */
             columns: components["schemas"]["ColumnVerdict"][];
+            /**
+             * Recorded
+             * @default true
+             */
+            recorded: boolean;
         };
     };
     responses: never;

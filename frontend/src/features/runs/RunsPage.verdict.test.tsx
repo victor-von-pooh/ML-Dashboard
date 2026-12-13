@@ -39,8 +39,8 @@ const READINESS = {
 }
 
 /** 判定の段階ごとの判定 */
-function verdict(level: Verdict['level']): Verdict {
-  return { level, title: level, columns: [] }
+function verdict(level: Verdict['level'], recorded = true): Verdict {
+  return { level, title: level, columns: [], recorded }
 }
 
 /** 実験の概要 (index が大きいほど新しい) */
@@ -124,6 +124,31 @@ describe('実験の一覧の判定と絞り込み', () => {
     expect(within(rows[0]!).getAllByRole('cell')[0]).toHaveTextContent('判定なし')
     expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 失敗')
     expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 注意')
+  })
+
+  it('判定に使う評価を記録していない実験は, 灰のバッジでなく「-」にし, 読み上げで記録が無いと言う', async () => {
+    runs = [
+      run(3, { verdict: verdict('unknown', false) }),
+      run(2, { verdict: verdict('unknown') }),
+      run(1, { verdict: verdict('good') }),
+    ]
+    renderProject()
+    const table = await screen.findByRole('table', {}, SLOW)
+    const rows = within(table).getAllByRole('row').slice(1)
+    const missing = within(rows[0]!).getAllByRole('cell')[0]!
+    expect(missing).toHaveTextContent('評価の記録がありません')
+    expect(missing).not.toHaveTextContent('判定できない')
+    // 記録はあるが判定できない実験は, 直す物があるので灰のバッジのまま
+    expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 判定できない')
+    expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 良い')
+  })
+
+  it('ベストの実験が評価を記録していなければ, 右の欄に判定のバッジを出さない', async () => {
+    runs = [run(2, { verdict: verdict('unknown', false) }), run(1, { verdict: verdict('good') })]
+    renderProject()
+    const side = await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW)
+    expect(await within(side).findByText('0.8', {}, SLOW)).toBeVisible()
+    expect(within(side).queryByText(/^学習の評価/)).toBeNull()
   })
 
   it('右の欄のベストの値の横に, その実験の判定のバッジを出す', async () => {

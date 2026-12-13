@@ -294,6 +294,7 @@ def test_runs_verdict(client: TestClient, project_dir: Path) -> None:
     # 評価の無い完了した実験は判定できない (灰). 状態の不明な実験は None
     verdicts = {run["id"]: run["verdict"] for run in client.get(url).json()}
     assert verdicts["demo/2026-11-08/10-00-00"]["level"] == "unknown"
+    assert verdicts["demo/2026-11-08/10-00-00"]["recorded"] is False
     assert verdicts["demo/2026-11-08/11-00-00"] is None
 
     # 判定の数の評価を書くと緑になる (問題の実験の一覧と同じ判定)
@@ -305,6 +306,7 @@ def test_runs_verdict(client: TestClient, project_dir: Path) -> None:
     run = client.get(url).json()[1]
     assert run["verdict"]["level"] == "good"
     assert run["verdict"]["title"] == "比べる相手を上回りました"
+    assert run["verdict"]["recorded"] is True
 
 
 def test_run_detail_history_log(

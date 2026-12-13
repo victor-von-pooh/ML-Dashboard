@@ -8062,6 +8062,11 @@
             "type": "array",
             "title": "Columns",
             "default": []
+          },
+          "recorded": {
+            "type": "boolean",
+            "title": "Recorded",
+            "default": true
           }
         },
         "type": "object",

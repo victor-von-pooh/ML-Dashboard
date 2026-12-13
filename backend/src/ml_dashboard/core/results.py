@@ -1598,9 +1598,14 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     Returns
     ----------
     model: Verdict
-        同じ項目を持つ応答の判定
+        同じ項目を持つ応答の判定. 判定に使う評価を記録していないために
+        判定できないときは recorded を False にする (一覧が灰のバッジを
+        出さないため. 理由の文は ML-Quest の定数と比べる)
     """
-    model = Verdict(**verdict.to_dict())
+    recorded = not (
+        verdict.level == "unknown" and verdict.reason == NOT_RECORDED
+    )
+    model = Verdict(**verdict.to_dict(), recorded=recorded)
 
     return model
 

@@ -28,6 +28,7 @@ function columnOf(overrides: Partial<ColumnVerdict>): ColumnVerdict {
 
 const MANY: Verdict = {
   level: 'unclear',
+  recorded: true,
   title: '比べる相手と差があるとは言えません',
   text: 'テスト用の 547 行で、問題の設定で選んだ MAE を列ごとに比べました。temp_mean は、今のやり方 (3 日後も前の日と同じと答える) と差があるとは言えません。',
   chance: 'temp_mean の差が偶然で起きる見込み: 10 回に 1 回ほど。',
