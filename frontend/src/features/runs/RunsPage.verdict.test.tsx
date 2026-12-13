@@ -126,7 +126,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 注意')
   })
 
-  it('判定に使う評価を記録していない実験は, 灰のバッジでなく「-」にし, 読み上げで記録が無いと言う', async () => {
+  it('判定に使う評価を記録していない実験は, 灰のバッジでなく「-」にし, 読み上げで「評価の記録がありません」と言う', async () => {
     runs = [
       run(3, { verdict: verdict('unknown', false) }),
       run(2, { verdict: verdict('unknown') }),

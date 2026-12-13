@@ -98,7 +98,7 @@ const VERDICT_LEVELS: Record<Verdict['level'], VerdictLevel> = {
  * 失敗でも注意でもなく判定する物が無いだけなので, 一覧では灰のバッジを出さない
  */
 function notRecorded(verdict: Verdict | null | undefined): boolean {
-  return verdict?.level === 'unknown' && verdict.recorded === false
+  return verdict?.recorded === false
 }
 
 /** 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null) */

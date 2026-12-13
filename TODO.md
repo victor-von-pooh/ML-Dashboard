@@ -9,7 +9,7 @@
 
 ## 優先度 中
 
-- 設定の項目のうち, 名前を付けていないものがある. Scheduler によって意味が違う `scheduler.params.mode`, 名前付きの Optimizer の担当の部分 (`optimizers.<名前>.modules`), 名前を付けていない Optimizer の引数 (Adafactor, ASGD, Rprop などに固有のもの). 比べる画面ではキーのまま出る
+- 設定の項目のうち, 名前を付けていないものがある (例: Scheduler によって意味が違う `scheduler.params.mode`, 名前付きの Optimizer の担当の部分 (`optimizers.<名前>.modules`), 名前を付けていない Optimizer の引数 (Adafactor, ASGD, Rprop などに固有のもの)). 比べる画面ではキーのまま出る
 
 ## 優先度 低
 
