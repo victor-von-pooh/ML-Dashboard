@@ -31,7 +31,7 @@ test('監視の valid/column_distance は小さいほど良く, 最良のエポ�
   await expect(card.getByText('監視する指標')).toBeVisible()
   // 最良は一番小さい 2 エポック目の 0.18 (向きは min)
   await expect(page.getByRole('main')).toContainText(
-    /ベスト\s*valid\/column_distance\s*0\.18\s*エポック 2 \(min\)/,
+    /ベスト\s*検証の作った表と本物の表の列ごとの分布の近さ\s*0\.18\s*エポック 2 \(min\)/,
   )
 })
 

@@ -27,7 +27,7 @@ import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
 import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
-import { validInterval } from '../../lib/metrics'
+import { metricText, validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus } from '../../lib/progress'
@@ -244,7 +244,8 @@ export function RunDetailPage() {
       : undefined
   const bestStat = (
     <Stat
-      label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
+      label="ベスト"
+      metric={data.best ? metricText(data.best.monitor) : undefined}
       value={formatMetric(data.best?.value)}
       hint={
         [
@@ -444,14 +445,13 @@ export function RunDetailPage() {
             />
             <Stat
               label={
-                monitor
-                  ? `${running ? '最新' : '最終'} ${monitor}`
-                  : running
-                    ? '最新エポック'
-                    : '最終エポック'
+                monitor ? (running ? '最新' : '最終') : running ? '最新エポック' : '最終エポック'
               }
+              metric={monitor ? metricText(monitor) : undefined}
               value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
-              hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
+              hint={others
+                .map(([key, value]) => `${metricText(key)} ${formatMetric(value)}`)
+                .join(' · ')}
             />
           </dl>
         </details>
@@ -609,11 +609,28 @@ export function RunDetailPage() {
 }
 
 /** 要点のカードの 1 つの値 (名前, 値, 補足) */
-function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
+/**
+ * 要点の 1 つの値. 指標の名前 (metric) は見出しの 2 行目に置き, 言葉の途中で折り返さないように
+ * 空白の所で折り返す (空白の無い長い名前だけは途中でも折り返す)
+ */
+function Stat({
+  label,
+  metric,
+  value,
+  hint,
+}: {
+  label: string
+  metric?: string
+  value: ReactNode
+  hint?: string
+}) {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-[13px] text-ink-3" title={label}>
-        {label}
+      <dt className="text-[13px] text-ink-3" title={metric ? `${label} ${metric}` : label}>
+        <span className="block truncate">{label}</span>
+        {metric && (
+          <span className="line-clamp-2 break-keep [overflow-wrap:anywhere]">{metric}</span>
+        )}
       </dt>
       <dd className="tabular-nums truncate text-[20px] font-semibold">{value}</dd>
       {hint && (

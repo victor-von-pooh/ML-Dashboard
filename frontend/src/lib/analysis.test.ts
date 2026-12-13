@@ -47,6 +47,13 @@ describe('analysis', () => {
     expect(metricOptions([named]).map((option) => option.id)).toEqual(['best', 'final:valid/loss'])
   })
 
+  it('ベストと最後の指標の選択肢は, 指標の名前で出す', () => {
+    expect(metricOptions(runs.slice(0, 1))).toEqual([
+      { id: 'best', label: 'ベスト (検証の accuracy)' },
+      { id: 'final:valid/loss', label: '最終 検証の loss' },
+    ])
+  })
+
   it('ベストと最後の指標を取り出す', () => {
     expect(metricValue(runs[0]!, 'best')).toBe(0.8)
     expect(metricValue(runs[0]!, 'final:valid/loss')).toBeCloseTo(0.2)

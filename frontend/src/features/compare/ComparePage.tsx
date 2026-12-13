@@ -55,6 +55,7 @@ import {
   flattenConfig,
   hasAxis,
   integerAxis,
+  metricText,
 } from '../../lib/metrics'
 import {
   ColumnLabel,
@@ -319,8 +320,11 @@ export function ComparePage() {
                             {slot.run.best ? (
                               <>
                                 {formatMetric(slot.run.best.value)}
-                                <div className="text-[11px] text-ink-3">
-                                  {slot.run.best.monitor} @ {slot.run.best.epoch}
+                                <div
+                                  className="text-[11px] text-ink-3"
+                                  title={`記録の名前: ${slot.run.best.monitor}`}
+                                >
+                                  {metricText(slot.run.best.monitor)} @ {slot.run.best.epoch}
                                 </div>
                               </>
                             ) : (

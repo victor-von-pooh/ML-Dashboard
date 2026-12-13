@@ -84,6 +84,12 @@ test('名前の分かる指標の見出しは日本語の名前を出し, 英字
   // 日本語の名前には段階との間に空白を入れない
   rerender(<MetricTitle name="valid/silhouette" />)
   expect(container).toHaveTextContent('検証のシルエット係数')
+  // 説明の無い指標も, 名前の表にあれば名前で出す (要点や見本の表と同じ名前)
+  rerender(<MetricTitle name="valid/mae" />)
+  expect(container).toHaveTextContent('検証の MAE')
+  expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: valid/mae')
+  rerender(<MetricTitle name="column_distance" />)
+  expect(container).toHaveTextContent('作った表と本物の表の列ごとの分布の近さ')
   // 知らない名前は英字の名前のまま
   rerender(<MetricTitle name="f1" />)
   expect(container).toHaveTextContent('f1')

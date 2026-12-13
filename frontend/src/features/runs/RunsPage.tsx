@@ -56,7 +56,7 @@ import {
   type EvaluationColumn,
 } from '../../lib/evaluations'
 import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
-import { MAX_COMPARE, summarizeDiff } from '../../lib/metrics'
+import { MAX_COMPARE, metricText, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
@@ -862,8 +862,11 @@ function RunsPage({ projectId }: { projectId: string }) {
                       <span className="tabular-nums font-medium">
                         {formatMetric(bestRun.best.value)}
                       </span>{' '}
-                      <span className="text-[13px] text-ink-3">
-                        {bestRun.best.monitor} ({bestRun.name})
+                      <span
+                        className="text-[13px] text-ink-3"
+                        title={`記録の名前: ${bestRun.best.monitor}`}
+                      >
+                        {metricText(bestRun.best.monitor)} ({bestRun.name})
                       </span>
                     </>
                   ) : (
@@ -1089,8 +1092,8 @@ function RunRow({
               )}
               {formatMetric(run.best.value)}
             </div>
-            <div className="text-[11px] text-ink-3">
-              {run.best.monitor} @ {run.best.epoch}
+            <div className="text-[11px] text-ink-3" title={`記録の名前: ${run.best.monitor}`}>
+              {metricText(run.best.monitor)} @ {run.best.epoch}
             </div>
           </>
         ) : (

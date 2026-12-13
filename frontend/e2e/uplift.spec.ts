@@ -77,6 +77,19 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   ).toBeVisible()
 })
 
+test('プロジェクトの右の欄と実験の一覧で, ベストを Qini 係数の名前で出す', async ({ page }) => {
+  await page.goto(`/projects/${projectId}`)
+  const side = page.getByRole('complementary', { name: 'このプロジェクトの要点' })
+  await expect(side.getByText('0.1947')).toBeVisible()
+  const best = side.getByText('検証の Qini 係数 (purchased_uplift)')
+  await expect(best).toBeVisible()
+  await expect(best).toHaveAttribute('title', '記録の名前: valid/qini')
+  await expect(side).not.toContainText('valid/qini')
+  // 一覧のベストの列も同じ名前 (記録の名前は title に残す)
+  await expect(page.getByRole('row', { name: SLOW })).toContainText('検証の Qini 係数 @ 3')
+  await expect(page.getByRole('main')).not.toContainText('valid/qini')
+})
+
 test('一覧と比較で, テスト用の Qini 係数で実験を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}`)
   // 向きの分かる列 (Qini 係数と上位 K 割の効果の差) を, 行の数より先に並べる
