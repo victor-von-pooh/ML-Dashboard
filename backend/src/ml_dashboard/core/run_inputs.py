@@ -39,9 +39,9 @@ WATCHED = (
 # キャッシュする実験の数の上限 (超えたら長く使っていないものから捨てる)
 MAX_ENTRIES = 1000
 
-# 更新か変更の時刻が今にこれより近い場所があればキャッシュしない時間
-# (ナノ秒. タイムスタンプの精度の範囲で続けて書き換えると, 識別情報が
-# 変わらないため. ハッシュ値のキャッシュと同じ)
+# 更新か変更の時刻が今からこの時間以内の場所があれば, キャッシュしない.
+# 単位はナノ秒 (タイムスタンプの精度より短い間隔で続けて書き換えられると,
+# 識別情報が変わらないことがあるため. ハッシュ値のキャッシュと同じ)
 RACY_NS = 2_000_000_000
 
 # 実験のディレクトリごとの, 識別情報と読んだ結果 (古い順)
@@ -52,7 +52,7 @@ INPUTS_CACHE: OrderedDict[str, tuple[Identity, Optional[RunInputs]]] = (
 INPUTS_LOCK = threading.Lock()
 
 
-def read_mapping(path: Path) -> Optional[dict[str, Any]]:
+def read_mapping(path: Path) -> tuple[Optional[dict[str, Any]], bool]:
     """
     YAML のファイルを辞書で読む関数
 
@@ -66,13 +66,22 @@ def read_mapping(path: Path) -> Optional[dict[str, Any]]:
     data: Optional[dict[str, Any]]
         中身. ファイルが無い, リンク, 普通のファイルでない, 大きすぎる,
         読めない, 中身が辞書でないときは None
+    stable: bool
+        ファイルが変わらない間は同じ結果になるか. 無いファイルと, 開けた
+        が使えない中身 (リンク, 大きすぎる, 壊れた YAML など) は True.
+        他の OSError (権限, 開けるファイルの数の上限など) は一時的な
+        失敗かもしれないので False
     """
     try:
         data = yaml.safe_load(read_plain_text(path, MAX_INPUT_BYTES))
-    except (OSError, RunFileError, UnicodeDecodeError, yaml.YAMLError):
-        return None
+    except (FileNotFoundError, NotADirectoryError):
+        return None, True
+    except (RunFileError, UnicodeDecodeError, yaml.YAMLError):
+        return None, True
+    except OSError:
+        return None, False
 
-    return data if isinstance(data, dict) else None
+    return (data if isinstance(data, dict) else None), True
 
 
 def names_of(value: Any) -> Optional[list[str]]:
@@ -192,9 +201,11 @@ def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
     Returns
     ----------
     inputs: Optional[RunInputs]
-        load_run_inputs と同じ (呼ぶ側が書き換えても残らないよう写し)
+        load_run_inputs と同じ (呼ぶ側が書き換えても残らないようコピー)
     """
     identity, recent = identity_of(run_dir)
+    # 識別情報を取った直後の時刻 (読む時間で判定が変わらないため)
+    now = time.time_ns()
     key = str(run_dir)
     with INPUTS_LOCK:
         cached = INPUTS_CACHE.get(key)
@@ -203,8 +214,12 @@ def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
             hit = cached[1]
             return hit.model_copy(deep=True) if hit is not None else None
 
-    inputs = load_run_inputs(run_dir)
-    if time.time_ns() - recent < RACY_NS:
+    # 書いた直後の場所があるか, 一時的に読めなかった場合はキャッシュせず,
+    # 同じ実験の古い結果も捨てる
+    inputs, stable = load_run_inputs(run_dir)
+    if not stable or now - recent < RACY_NS:
+        with INPUTS_LOCK:
+            INPUTS_CACHE.pop(key, None)
         return inputs
     with INPUTS_LOCK:
         INPUTS_CACHE.pop(key, None)
@@ -218,7 +233,9 @@ def read_run_inputs(run_dir: Path) -> Optional[RunInputs]:
     return inputs
 
 
-def load_run_inputs(run_dir: Path) -> Optional[RunInputs]:
+def load_run_inputs(
+    run_dir: Path
+) -> tuple[Optional[RunInputs], bool]:
     """
     実験が学習に使った入力の列, 前処理の手順, 元のデータの読み方を読む
     関数
@@ -233,9 +250,13 @@ def load_run_inputs(run_dir: Path) -> Optional[RunInputs]:
     inputs: Optional[RunInputs]
         入力の列 (features), 手順 (steps), 読み方 (reading). どれも
         読めなければ None (推論パッケージの無い実験など)
+    stable: bool
+        2 つのファイルのどちらも, 一時的な失敗なく読めたか (偽なら
+        キャッシュしない)
     """
-    dataset = read_mapping(run_dir / DATASET_FILE)
-    recipe = read_mapping(run_dir / RECIPE_FILE)
+    dataset, dataset_stable = read_mapping(run_dir / DATASET_FILE)
+    recipe, recipe_stable = read_mapping(run_dir / RECIPE_FILE)
+    stable = dataset_stable and recipe_stable
     features = names_of(dataset.get("features")) if dataset else None
     steps: Optional[list[RunStep]] = None
     raw = recipe.get("steps") if recipe else None
@@ -250,7 +271,7 @@ def load_run_inputs(run_dir: Path) -> Optional[RunInputs]:
             steps.append(RunStep(op=step["op"], columns=columns))
     reading = reading_of(dataset)
     if features is None and steps is None and reading is None:
-        return None
+        return None, stable
     inputs = RunInputs(features=features, steps=steps, reading=reading)
 
-    return inputs
+    return inputs, stable
