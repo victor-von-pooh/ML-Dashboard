@@ -846,7 +846,7 @@ def list_problem_runs(
     pairs, result.total = summarize_runs(project_dir, output_dirs, limit)
     result.runs = [
         ProblemRun(
-            **run.model_dump(),
+            **run.model_dump(exclude={"verdict"}),
             verdict=(
                 read_verdict(run_dir) if run.status == "completed" else None
             )
@@ -1048,12 +1048,24 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
     Returns
     ----------
     runs: list[RunSummary]
-        実験の概要, 新しい順
+        実験の概要, 新しい順 (判定 verdict は完了した実験だけ)
     """
     project = get_project(request, project_id)
     output_dirs = get_project_output_dirs(project)
     pairs, _ = summarize_runs(Path(project.path), output_dirs)
-    runs = [run for _, run in pairs]
+    # 一覧の判定の列と右の欄のバッジのために, 完了した実験の判定を添える
+    # (判定の数の評価だけを読む軽い処理. 問題の実験の一覧と同じ)
+    runs = [
+        run.model_copy(
+            update={
+                "verdict": (
+                    read_verdict(run_dir)
+                    if run.status == "completed" else None
+                )
+            }
+        )
+        for run_dir, run in pairs
+    ]
 
     # 消した実験の評価のキャッシュを破棄する
     forget_missing_summaries()

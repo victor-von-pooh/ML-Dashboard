@@ -125,7 +125,10 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   await expect(row).toContainText('完了')
   await expect(row).toContainText('1 / 1')
   await expect(row).toContainText('0.7302')
-  await page.getByRole('button', { name: /^完了/ }).click()
+  // 実験が 3 件なので絞り込みの欄は出ない. URL で状態を絞り込むと, 外せるように欄が出る
+  await expect(page.getByRole('group', { name: '状態で絞り込む' })).toHaveCount(0)
+  await page.goto(`/projects/${projectId}?status=completed`)
+  await expect(page.getByRole('button', { name: /^完了/ })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByRole('row', { name: FITTED })).toBeVisible()
   await expect(page.getByRole('row', { name: DISTANCE })).toHaveCount(0)
 

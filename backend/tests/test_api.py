@@ -270,6 +270,43 @@ def test_runs(client: TestClient, project_dir: Path) -> None:
     assert run["diff"]["trainer.epochs"]["experiment"] == 10
 
 
+def test_runs_verdict(client: TestClient, project_dir: Path) -> None:
+    """
+    実験の一覧が完了した実験にだけ判定を添えることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    from test_evaluation_summary import write_evaluation
+
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs"
+    outputs = project_dir / "outputs" / "demo" / "2026-11-08"
+
+    # 評価の無い完了した実験は判定できない (灰). 状態の不明な実験は None
+    verdicts = {run["id"]: run["verdict"] for run in client.get(url).json()}
+    assert verdicts["demo/2026-11-08/10-00-00"]["level"] == "unknown"
+    assert verdicts["demo/2026-11-08/11-00-00"] is None
+
+    # 判定の数の評価を書くと緑になる (問題の実験の一覧と同じ判定)
+    write_evaluation(
+        outputs / "10-00-00", "trivial_test",
+        [{"rows": 100, "correct": 90, "trivial_correct": 50,
+          "trivial_answer": "no"}], baseline="いつも一番多い答え"
+    )
+    run = client.get(url).json()[1]
+    assert run["verdict"]["level"] == "good"
+    assert run["verdict"]["title"] == "比べる相手を上回りました"
+
+
 def test_run_detail_history_log(
     client: TestClient, project_dir: Path
 ) -> None:

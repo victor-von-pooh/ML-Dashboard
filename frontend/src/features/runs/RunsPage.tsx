@@ -19,7 +19,9 @@ import {
   type RunNote,
   type RunStatus,
   type RunSummary,
+  type Verdict,
 } from '../../api/client'
+import { VerdictBadge, type VerdictLevel } from '../../components/common'
 import {
   useNextPath,
   useNotes,
@@ -79,6 +81,23 @@ const PRIMARY_LINK_CLASS =
   'inline-flex h-8 items-center gap-1.5 rounded-lg border border-primary-border bg-primary-bg px-3 text-[15px] font-bold text-primary-text hover:brightness-90'
 
 const GUARD_FILTERS: GuardCheck['state'][] = ['dropped', 'kept', 'unknown']
+
+// 絞り込みの欄とチップを出す実験の数 (少ない一覧では表を全て見渡せるので, 欄が表を下へ押し出さないように)
+const FILTER_MIN_RUNS = 6
+
+// 判定 (ML-Quest の good, unclear, bad, unknown) を共通の良し悪しのバッジの判定にする
+const VERDICT_LEVELS: Record<Verdict['level'], VerdictLevel> = {
+  good: 'good',
+  unclear: 'caution',
+  bad: 'bad',
+  unknown: 'unknown',
+}
+
+/** 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null) */
+function RunVerdict({ verdict }: { verdict: Verdict | null | undefined }) {
+  if (!verdict) return null
+  return <VerdictBadge subject="学習の評価" level={VERDICT_LEVELS[verdict.level]} />
+}
 
 const STATUS_FILTERS: { id: RunStatus | 'all'; label: string }[] = [
   { id: 'all', label: 'すべて' },
@@ -366,6 +385,16 @@ function RunsPage({ projectId }: { projectId: string }) {
     return result
   }, [all])
 
+  // 絞り込みの欄とチップは, 実験が多いときか, 絞り込んでいるときだけ出す (絞り込んだまま
+  // 欄を隠すと, 外す手が無くなるため)
+  const showFilters =
+    all.length >= FILTER_MIN_RUNS ||
+    query !== '' ||
+    status !== 'all' ||
+    guardFilter !== null ||
+    starredOnly ||
+    tag !== null
+
   if (project.error) {
     return (
       <>
@@ -470,47 +499,49 @@ function RunsPage({ projectId }: { projectId: string }) {
           >
             {all.length > 0 && (
               <>
-                <div className="mb-3 flex flex-wrap items-center gap-3">
-                  <div className="relative min-w-56 flex-1">
-                    <Search className="absolute top-2.5 left-2.5 size-4 text-ink-3" aria-hidden />
-                    <input
-                      value={query}
-                      onChange={(event) => setQuery(event.target.value)}
-                      aria-label="実験を絞り込む"
-                      placeholder={
-                        (hasModel ? '名前、モデルの定義、' : '名前、') +
-                        (evaluationColumns.length > 0
-                          ? '既定との違い、評価の値で絞り込む (例: 学習率, accuracy>=0.9)'
-                          : '既定との違いで絞り込む (例: 学習率)')
-                      }
-                      className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
-                    />
-                  </div>
-                  <div className="flex flex-wrap gap-1" role="group" aria-label="状態で絞り込む">
-                    {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
-                    {STATUS_FILTERS.filter(
-                      (item) => item.id === 'all' || counts[item.id] || item.id === status,
-                    ).map((item) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setStatus(item.id)}
-                        aria-pressed={status === item.id}
-                        className={clsx(
-                          'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                          status === item.id
-                            ? 'border-accent bg-accent-soft text-accent-text'
-                            : 'border-line text-ink-2 hover:bg-surface-2',
-                        )}
-                      >
-                        {item.label} <span className="tabular-nums">{counts[item.id] ?? 0}</span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                {(hasGuard || guardFilter || evaluationColumns.length > 0) && (
+                {showFilters && (
                   <div className="mb-3 flex flex-wrap items-center gap-3">
-                    {(hasGuard || guardFilter) && (
+                    <div className="relative min-w-56 flex-1">
+                      <Search className="absolute top-2.5 left-2.5 size-4 text-ink-3" aria-hidden />
+                      <input
+                        value={query}
+                        onChange={(event) => setQuery(event.target.value)}
+                        aria-label="実験を絞り込む"
+                        placeholder={
+                          (hasModel ? '名前、モデルの定義、' : '名前、') +
+                          (evaluationColumns.length > 0
+                            ? '既定との違い、評価の値で絞り込む (例: 学習率, accuracy>=0.9)'
+                            : '既定との違いで絞り込む (例: 学習率)')
+                        }
+                        className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1" role="group" aria-label="状態で絞り込む">
+                      {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
+                      {STATUS_FILTERS.filter(
+                        (item) => item.id === 'all' || counts[item.id] || item.id === status,
+                      ).map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => setStatus(item.id)}
+                          aria-pressed={status === item.id}
+                          className={clsx(
+                            'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                            status === item.id
+                              ? 'border-accent bg-accent-soft text-accent-text'
+                              : 'border-line text-ink-2 hover:bg-surface-2',
+                          )}
+                        >
+                          {item.label} <span className="tabular-nums">{counts[item.id] ?? 0}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {((showFilters && (hasGuard || guardFilter)) || evaluationColumns.length > 0) && (
+                  <div className="mb-3 flex flex-wrap items-center gap-3">
+                    {showFilters && (hasGuard || guardFilter) && (
                       <div
                         className="flex flex-wrap gap-1"
                         role="group"
@@ -571,7 +602,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                     </ul>
                   </details>
                 )}
-                {(tagChips.length > 0 || starredCount > 0 || starredOnly) && (
+                {showFilters && (tagChips.length > 0 || starredCount > 0 || starredOnly) && (
                   <div
                     className="mb-3 flex flex-wrap items-center gap-1"
                     role="group"
@@ -650,11 +681,15 @@ function RunsPage({ projectId }: { projectId: string }) {
                   className="w-full text-sm"
                   style={{
                     minWidth:
-                      860 + shownColumns.length * 120 + (hasGuard ? 120 : 0) + (hasModel ? 140 : 0),
+                      1000 +
+                      shownColumns.length * 120 +
+                      (hasGuard ? 120 : 0) +
+                      (hasModel ? 140 : 0),
                   }}
                 >
                   <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-3">
                     <tr>
+                      <th className="px-3 py-2 font-medium">判定</th>
                       <th className="w-10 px-3 py-2">
                         <span className="sr-only">比較に選ぶ</span>
                       </th>
@@ -813,6 +848,16 @@ function RunsPage({ projectId }: { projectId: string }) {
                     '-'
                   )}
                 </dd>
+                {/* 数だけでは良いか悪いかが分からないので, その実験の判定を添える. 狭い欄で
+                    バッジがはみ出さないよう, 2 つの列にまたがる行に置く */}
+                {bestRun?.best && bestRun.verdict && (
+                  <>
+                    <dt className="sr-only">ベストの実験の判定</dt>
+                    <dd className="col-span-2">
+                      <RunVerdict verdict={bestRun.verdict} />
+                    </dd>
+                  </>
+                )}
                 <dt className="text-ink-2">最新</dt>
                 <dd>{latest ? formatRelative(latest.started_at) : '-'}</dd>
                 <dt className="text-ink-2">学習時間の合計</dt>
@@ -872,6 +917,19 @@ function RunRow({
         checked && 'bg-accent-soft/60',
       )}
     >
+      <td className="px-3 py-2.5">
+        {run.verdict ? (
+          <RunVerdict verdict={run.verdict} />
+        ) : (
+          // 完了していない実験は判定を求めない
+          <>
+            <span className="text-ink-3" aria-hidden>
+              -
+            </span>
+            <span className="sr-only">判定なし</span>
+          </>
+        )}
+      </td>
       <td className="px-3 py-2.5">
         <input
           type="checkbox"
