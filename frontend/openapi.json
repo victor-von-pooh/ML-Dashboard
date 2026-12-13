@@ -2607,6 +2607,87 @@
         ],
         "title": "ClassSpec"
       },
+      "ColumnVerdict": {
+        "properties": {
+          "column": {
+            "type": "string",
+            "title": "Column"
+          },
+          "metric": {
+            "type": "string",
+            "title": "Metric"
+          },
+          "metric_name": {
+            "type": "string",
+            "title": "Metric Name"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "trivial_name": {
+            "type": "string",
+            "title": "Trivial Name"
+          },
+          "trivial_value": {
+            "type": "number",
+            "title": "Trivial Value"
+          },
+          "skill": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skill"
+          },
+          "level": {
+            "type": "string",
+            "enum": [
+              "good",
+              "unclear",
+              "bad",
+              "unknown"
+            ],
+            "title": "Level"
+          },
+          "small": {
+            "type": "boolean",
+            "title": "Small",
+            "default": false
+          },
+          "p_value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "P Value"
+          },
+          "rows": {
+            "type": "integer",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "required": [
+          "column",
+          "metric",
+          "metric_name",
+          "value",
+          "trivial_name",
+          "trivial_value",
+          "level",
+          "rows"
+        ],
+        "title": "ColumnVerdict"
+      },
       "ConfigPath": {
         "properties": {
           "key": {
@@ -7953,6 +8034,14 @@
               }
             ],
             "title": "P Value"
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnVerdict"
+            },
+            "type": "array",
+            "title": "Columns",
+            "default": []
           }
         },
         "type": "object",

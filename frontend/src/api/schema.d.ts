@@ -1612,6 +1612,37 @@ export interface components {
             /** Note */
             note: string;
         };
+        /** ColumnVerdict */
+        ColumnVerdict: {
+            /** Column */
+            column: string;
+            /** Metric */
+            metric: string;
+            /** Metric Name */
+            metric_name: string;
+            /** Value */
+            value: number;
+            /** Trivial Name */
+            trivial_name: string;
+            /** Trivial Value */
+            trivial_value: number;
+            /** Skill */
+            skill?: number | null;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "good" | "unclear" | "bad" | "unknown";
+            /**
+             * Small
+             * @default false
+             */
+            small: boolean;
+            /** P Value */
+            p_value?: number | null;
+            /** Rows */
+            rows: number;
+        };
         /** ConfigPath */
         ConfigPath: {
             /** Key */
@@ -3165,6 +3196,11 @@ export interface components {
             rows?: number | null;
             /** P Value */
             p_value?: number | null;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: components["schemas"]["ColumnVerdict"][];
         };
     };
     responses: never;

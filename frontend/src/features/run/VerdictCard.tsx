@@ -4,8 +4,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Verdict } from '../../api/client'
 import { Button } from '../../components/common'
+import { formatMetric } from '../../lib/format'
 
 type Level = Verdict['level']
+type ColumnVerdict = Verdict['columns'][number]
 
 // 判定ごとの枠と見出しの色, アイコン (色だけで伝えないため, アイコンと見出しの文も付ける)
 const TONES: Record<Level, { border: string; text: string; icon: LucideIcon }> = {
@@ -13,6 +15,79 @@ const TONES: Record<Level, { border: string; text: string; icon: LucideIcon }> =
   unclear: { border: 'border-l-warning', text: 'text-warning-text', icon: TriangleAlert },
   bad: { border: 'border-l-critical', text: 'text-critical-text', icon: CircleX },
   unknown: { border: 'border-l-line', text: 'text-ink-2', icon: CircleHelp },
+}
+
+// 列ごとの判定の印と語と色 (ML-Mobile の状態の印と ML-Provide の結論の画面にそろえる)
+const COLUMN_MARKS: Record<Level, { mark: string; label: string; text: string }> = {
+  good: { mark: '✓', label: '上回る', text: 'text-good-text' },
+  unclear: { mark: '▲', label: '差なし', text: 'text-warning-text' },
+  bad: { mark: '✕', label: '下回る', text: 'text-critical-text' },
+  unknown: { mark: '?', label: '判定できない', text: 'text-ink-2' },
+}
+
+/** 列ごとの判定の値. accuracy は文献と同じく % で出す */
+function columnValue(column: ColumnVerdict, value: number): string {
+  if (column.metric === 'accuracy') return `${(value * 100).toFixed(1)}%`
+  return formatMetric(value)
+}
+
+/**
+ * 予測する列ごとの判定の表 (列, 指標, モデルの値, 最も手強い相手とその値, 判定).
+ * 緑でも差の割合が小さい列は, 黄の「差が小さい」と差の割合を出す (全体の判定の色は変えない)
+ */
+function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
+  return (
+    // 狭い画面では表を縮めず横にスクロールする (相手の名前が 1 語ずつ折り返して読めなくなるため)
+    <div className="mt-2 overflow-x-auto">
+      <table className="w-full min-w-[36rem] text-sm">
+        <caption className="sr-only">予測する列ごとの判定</caption>
+        <thead className="text-left text-xs text-ink-3">
+          <tr className="border-b border-line">
+            <th className="py-1.5 pr-3 font-medium">列</th>
+            <th className="py-1.5 pr-3 font-medium">指標</th>
+            <th className="py-1.5 pr-3 text-right font-medium">値</th>
+            <th className="py-1.5 pr-3 font-medium">比べる相手</th>
+            <th className="py-1.5 pr-3 text-right font-medium">相手の値</th>
+            <th className="py-1.5 font-medium">判定</th>
+          </tr>
+        </thead>
+        <tbody>
+          {columns.map((column, index) => {
+            const small = column.level === 'good' && column.small
+            const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
+            const label =
+              small && column.skill != null
+                ? `差が小さい (${Math.round(column.skill * 100)}%)`
+                : small
+                  ? '差が小さい'
+                  : mark.label
+            return (
+              <tr
+                key={`${column.column}-${index}`}
+                className="border-b border-line last:border-b-0"
+              >
+                <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
+                  {column.column}
+                </th>
+                <td className="py-1.5 pr-3 text-ink-2">{column.metric_name}</td>
+                <td className="py-1.5 pr-3 text-right tabular-nums text-ink">
+                  {columnValue(column, column.value)}
+                </td>
+                <td className="py-1.5 pr-3 text-ink-2">{column.trivial_name}</td>
+                <td className="py-1.5 pr-3 text-right tabular-nums text-ink-2">
+                  {columnValue(column, column.trivial_value)}
+                </td>
+                <td className={clsx('whitespace-nowrap py-1.5', mark.text)}>
+                  <span aria-hidden>{mark.mark} </span>
+                  {label}
+                </td>
+              </tr>
+            )
+          })}
+        </tbody>
+      </table>
+    </div>
+  )
 }
 
 /**
@@ -54,6 +129,9 @@ export function VerdictCard({
         {verdict.title}
       </h2>
       {verdict.text && <p className="mt-1.5 text-sm text-ink">{verdict.text}</p>}
+      {/* 予測する列が 1 つのときは表を出さず, 1 文だけにする (文に値が全て入っているため) */}
+      {/* columns の無い応答でも画面を落とさないように, 無ければ空とみなす */}
+      {(verdict.columns ?? []).length > 1 && <ColumnTable columns={verdict.columns} />}
       {verdict.chance && (
         <p className="mt-1 text-xs text-ink-2">
           {verdict.chance}

@@ -704,11 +704,32 @@ class PolicyEstimate(BaseModel):
 VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
 
 
+class ColumnVerdict(BaseModel):
+    # 問題の設定で選んだ指標で, 正解の列ごとに最も手強い相手と比べた判定.
+    # metric は指標 (mae, rmse, loss, accuracy など), metric_name は画面の
+    # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
+    # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
+    # 小さいか, p_value は観た差の向きの片側の確率 (検定しなければ None),
+    # rows は相手の行の数
+    column: str
+    metric: str
+    metric_name: str
+    value: float
+    trivial_name: str
+    trivial_value: float
+    skill: Optional[float] = None
+    level: VerdictLevel
+    small: bool = False
+    p_value: Optional[float] = None
+    rows: int
+
+
 class Verdict(BaseModel):
     # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
     # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
     # なければ text と chance は None で reason に理由). split は使った分割
-    # (test か valid), p_value は観た差の向きの片側の確率
+    # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
+    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -717,6 +738,7 @@ class Verdict(BaseModel):
     split: Optional[str] = None
     rows: Optional[int] = None
     p_value: Optional[float] = None
+    columns: list[ColumnVerdict] = []
 
 
 class ProblemRun(RunSummary):
