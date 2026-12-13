@@ -62,9 +62,9 @@ describe('failureCause', () => {
     ).toMatchObject({ kind: 'model', stage: 'model' })
   })
 
-  it('作り方に要る既製の重みを読むノードが無い文は, README でなく作り方を変える案内にし, 同じ設定でやり直す案内は続けない', () => {
+  it('作り方に要る既製の重みを読むノードが無い文は, 作り方を変える案内にし, 同じ設定でやり直す案内は続けない', () => {
     const cause = fromOutput(
-      '/p/models/model.yaml に既製の重みを読むノードがありません. 作り方が 「既製の特徴の上に頭だけ学習」なので, README の「次にすること」の 2 で, 既製の重みを読むノードを置いてください',
+      '/p/models/model.yaml に既製の重みを読むノードがありません. 作り方が「既製の特徴の上に頭だけ学習」なので, 既製の重みを使わないなら, 問題の設定の段階で作り方を「一から学習」に変えてください. 使うなら, モデルの作成・選定の段階で既製の重みを読むノードを定義に置いてください',
     )
     expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
     expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
