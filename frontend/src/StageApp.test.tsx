@@ -5,8 +5,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ProblemProject, ProjectDetail, ProjectInfo, RecordedProjects } from './api/client'
 import { GuardBadge } from './features/runs/EvaluationColumns'
 import { ThemeProvider } from './lib/theme'
+import names from './test/names.json'
 import { useTheme } from './lib/themeContext'
-import { StageApp, type StageAppProps } from './StageApp'
+import { NAMES_TIMEOUT_MS, StageApp, type StageAppProps } from './StageApp'
 
 /** 登録したプロジェクト */
 function projectOf(id: string, name: string): ProjectInfo {
@@ -97,6 +98,7 @@ function stubApi(base = '/api/train', jobs?: () => Promise<Response>) {
       return Response.json(projectOf('p3', place.split('/').pop() ?? ''), { status: 201 })
     }
     if (path === '/projects') return Response.json(PROJECTS)
+    if (path === '/names') return Response.json(names)
     const owner = /^\/problems\/([^/]+)\/project$/.exec(path)
     if (owner && method === 'POST') {
       const place = PROBLEMS[decodeURIComponent(owner[1]!)]?.project_path
@@ -208,7 +210,48 @@ describe('StageApp', () => {
     fireEvent.click(jobs)
     await waitFor(() => expect(window.location.pathname).toBe('/train/jobs'))
     await waitFor(() => expect(calledUrls(fetchMock)).toContain('/api/train/jobs'))
+    // 指標の名前の表も apiBase の下から読む
+    expect(calledUrls(fetchMock)).toContain('/api/train/names')
     expect(calledUrls(fetchMock).every((url) => url.startsWith('/api/train/'))).toBe(true)
+  })
+
+  it('指標の名前の表を読めなくても, 通知を 1 行出して画面を描き始める', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const inner = stubApi()
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/names'
+        ? Promise.resolve(Response.json({ detail: 'not found' }, { status: 404 }))
+        : inner(input, init),
+    )
+    renderStage('/train')
+    expect(await screen.findByRole('link', { name: 'sales' })).toBeInTheDocument()
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
+  })
+
+  it('指標の名前の表の返事が無くても, 待つ時間の上限を過ぎたら画面を描き始める', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const inner = stubApi()
+    // /names だけは返事をせず, 打ち切られたら失敗する
+    vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/names'
+        ? new Promise<Response>((_, reject) => {
+            init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+          })
+        : inner(input, init),
+    )
+    renderStage('/train')
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(NAMES_TIMEOUT_MS - 100)
+    })
+    expect(screen.queryByRole('link', { name: 'sales' })).not.toBeInTheDocument()
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(200)
+    })
+    expect(await screen.findByRole('link', { name: 'sales' })).toBeInTheDocument()
+    expect(warn).toHaveBeenCalledTimes(1)
+    warn.mockRestore()
   })
 
   it('知らないパスの画面から戻る先も basename の下', async () => {

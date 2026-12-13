@@ -26,7 +26,7 @@ export function getNames(): Names {
   return current
 }
 
-/** 名前の表が置き直されたときに呼ぶ関数を足す (戻り値で外す) */
+/** 名前の表が置き直されたときに呼ぶ関数を足す (戻り値の関数を呼ぶと外れる) */
 export function subscribeNames(listener: () => void): () => void {
   listeners.add(listener)
   return () => {

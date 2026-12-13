@@ -105,7 +105,8 @@ def test_names_come_from_ml_quest(client: TestClient) -> None:
     names = client.get("/api/names").json()
 
     assert names == {"metrics": ml_quest.METRIC_NAMES}
-    # 画面のテストが先に置く写しも同じ中身
+    # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
+    # あること
     copy = Path(__file__).parents[2] / "frontend/src/test/names.json"
     assert json.loads(copy.read_text(encoding="utf-8")) == names
 

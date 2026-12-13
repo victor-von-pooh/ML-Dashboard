@@ -277,7 +277,7 @@ export function directionLabel(direction: Direction): string {
 }
 
 // 名前を出す指標 (最後の / の後) と, 添える説明. 名前は ML-Quest の METRIC_NAMES をバックエンドから
-// 読む (names.ts). 説明は画面の文なので, ここに置く
+// 読んだ表から引く (names.ts). 説明は画面の文なので, ここに置く
 const METRIC_NOTES: Record<string, string | null> = {
   loss: '予測と正解のずれ。学習ではこの値を小さくします。',
   accuracy: '予測が正解と合った行の割合',

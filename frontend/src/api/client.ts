@@ -172,8 +172,8 @@ export function createApi(base: string, part: string | null = null) {
       return `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/files/${file}`
     },
     info: () => call<AppInfo>(`${base}/info`),
-    // 画面に出す指標の名前の表
-    names: () => call<Names>(`${base}/names`),
+    // 画面に出す指標の名前の表 (signal で待つのを打ち切れる)
+    names: (signal?: AbortSignal) => call<Names>(`${base}/names`, { signal }),
     listProjects: () => call<ProjectInfo[]>(`${base}/projects`),
     getProject: (id: string) => call<ProjectDetail>(`${base}/projects/${encodeURIComponent(id)}`),
     addProject: (body: ProjectCreate) =>
