@@ -457,7 +457,7 @@ export interface paths {
          *     Returns
          *     ----------
          *     runs: list[RunSummary]
-         *         実験の概要, 新しい順
+         *         実験の概要, 新しい順 (判定 verdict は完了した実験だけ)
          */
         get: operations["list_runs"];
         put?: never;
@@ -2660,6 +2660,7 @@ export interface components {
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
+            verdict?: components["schemas"]["Verdict"] | null;
             /** Path */
             path?: string | null;
             /** Config */
@@ -2955,6 +2956,7 @@ export interface components {
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
+            verdict?: components["schemas"]["Verdict"] | null;
         };
         /** RunTask */
         RunTask: {

@@ -550,7 +550,7 @@
     "/api/projects/{project_id}/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "プロジェクトの実験の一覧を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nruns: list[RunSummary]\n    実験の概要, 新しい順",
+        "description": "プロジェクトの実験の一覧を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nruns: list[RunSummary]\n    実験の概要, 新しい順 (判定 verdict は完了した実験だけ)",
         "operationId": "list_runs",
         "parameters": [
           {
@@ -6159,6 +6159,16 @@
               }
             ]
           },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "path": {
             "anyOf": [
               {
@@ -7193,6 +7203,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RunInputs"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
               },
               {
                 "type": "null"

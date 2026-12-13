@@ -1,3 +1,4 @@
+import { cpSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
@@ -8,6 +9,26 @@ import { openLaunchDetails } from './details.ts'
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
 // .venv を持たないデモのコピー (環境を作る前の確認用)
 const BARE_DIR = path.resolve(import.meta.dirname, '.work', 'bare')
+
+// 絞り込みの確認のために足す, デモの実験のコピーの置き場所 (絞り込みの欄は実験が 6 件以上で出る)
+const COPIES_DIR = path.join(DEMO_DIR, 'outputs', 'spiral', '2000-01-01')
+
+/**
+ * デモの実験 (2 つ) を 2 回ずつコピーして 6 件にする. コピーは古い日付に置き, 一覧では
+ * 元の 2 つの後に並ぶ
+ */
+function addCopies() {
+  const outputs = path.join(DEMO_DIR, 'outputs', 'spiral')
+  const runs = readdirSync(outputs)
+    .filter((day) => day !== '2000-01-01')
+    .flatMap((day) =>
+      readdirSync(path.join(outputs, day)).map((time) => path.join(outputs, day, time)),
+    )
+  runs.forEach((run, index) => {
+    for (const copy of [0, 1])
+      cpSync(run, path.join(COPIES_DIR, `0${index}-0${copy}-00`), { recursive: true })
+  })
+}
 
 /** デモのプロジェクトを登録し (登録済みならそのまま), id を返す */
 async function registerDemo(request: APIRequestContext): Promise<string> {
@@ -29,14 +50,21 @@ test.beforeAll(async ({ request }) => {
   projectId = await registerDemo(request)
 })
 
+test.afterAll(() => rmSync(COPIES_DIR, { recursive: true, force: true }))
+
 test('プロジェクトから実験の一覧と詳細を開く', async ({ page }) => {
+  // 絞り込みを確かめる間だけ, 実験を 6 件にする
+  addCopies()
   await page.goto('/')
   await page.getByRole('main').getByRole('link', { name: /^demo/ }).first().click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}$`))
 
-  // デモの 2 つの実験が完了の状態で並ぶ
+  // デモの 2 つの実験と, そのコピーの 4 つが並ぶ
   const rows = page.getByRole('checkbox', { name: /を比較に選ぶ/ })
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(6)
+  // 表の左端の学習の評価の列に, 良し悪しのバッジが出る
+  await expect(page.getByRole('columnheader').first()).toHaveText('学習の評価')
+  await expect(page.getByText(/^学習の評価: /).first()).toBeVisible()
 
   // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
   // (先頭 20 点の最近傍の規則) よりクラスの accuracy が落ちる
@@ -49,7 +77,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(
     page.getByRole('columnheader', { name: /(?<!\(\s*)\b[a-z]+(?:_[a-z]+)+\b/ }),
   ).toHaveCount(0)
-  await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(2)
+  await expect(page.getByRole('row').filter({ hasText: '低下' })).toHaveCount(6)
   // 状態の表示を押すと, 落ちた指標の説明が開く
   const badge = page.getByRole('button', { name: 'ガードレール指標: 低下' }).first()
   await badge.click()
@@ -63,21 +91,21 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   // 守る指標の状態の表示と評価の値で絞り込む
   await page.getByRole('button', { name: /^低下/ }).click()
   await expect(page).toHaveURL(/guard=dropped/)
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(6)
   await page.getByRole('button', { name: /^低下/ }).click()
   const search = page.getByPlaceholder(/絞り込/).first()
   await search.fill('accuracy_diff>1')
   await expect(page.getByText('条件に合う実験はありません。')).toBeVisible()
   await search.fill('')
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(6)
   // 既定との違いは項目の名前で出し, 名前でもキーの形でも絞り込める
-  await expect(page.getByText('Optimizer の種類: SGD', { exact: true })).toBeVisible()
+  await expect(page.getByText('Optimizer の種類: SGD', { exact: true }).first()).toBeVisible()
   await search.fill('Optimizer の種類: SGD')
-  await expect(rows).toHaveCount(1)
+  await expect(rows).toHaveCount(3)
   await search.fill('optimizer.name=SGD')
-  await expect(rows).toHaveCount(1)
+  await expect(rows).toHaveCount(3)
   await search.fill('')
-  await expect(rows).toHaveCount(2)
+  await expect(rows).toHaveCount(6)
 
   // 絞り込みの文字は URL に残り, 詳細を開いて戻っても同じ
   await page
@@ -100,6 +128,14 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
     .first()
     .fill('')
   await expect(page.getByRole('img', { name: '状態: 完了' }).first()).toBeVisible()
+
+  // コピーを消して元の 2 つに戻す. 5 件以下では絞り込みの欄を出さない (消した文字が URL から
+  // 消えるのを待ってから読み直す)
+  await expect(page).not.toHaveURL(/q=/)
+  rmSync(COPIES_DIR, { recursive: true, force: true })
+  await page.reload()
+  await expect(rows).toHaveCount(2)
+  await expect(page.getByPlaceholder(/絞り込/)).toHaveCount(0)
 
   // 実験の詳細では学習曲線と, エポックごとの決定境界の画像を見られる
   await page

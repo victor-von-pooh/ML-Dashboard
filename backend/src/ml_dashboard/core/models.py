@@ -327,6 +327,47 @@ class RunInputs(BaseModel):
     reading: Optional[RunReading] = None
 
 
+# 結果の良し悪しの判定 (good: 緑, unclear: 黄, bad: 赤, unknown: 灰)
+VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
+
+
+class ColumnVerdict(BaseModel):
+    # 問題の設定で選んだ指標で, 予測する列ごとに最も手強い相手と比べた判定.
+    # metric は指標 (mae, rmse, loss, accuracy など), metric_name は画面の
+    # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
+    # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
+    # 小さいか, p_value は観た差の向きの片側の確率 (検定しなければ None),
+    # rows は相手の行の数
+    column: str
+    metric: str
+    metric_name: str
+    value: float
+    trivial_name: str
+    trivial_value: float
+    skill: Optional[float] = None
+    level: VerdictLevel
+    small: bool = False
+    p_value: Optional[float] = None
+    rows: int
+
+
+class Verdict(BaseModel):
+    # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
+    # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
+    # なければ text と chance は None で reason に理由). split は使った分割
+    # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
+    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空)
+    level: VerdictLevel
+    title: str
+    text: Optional[str] = None
+    chance: Optional[str] = None
+    reason: Optional[str] = None
+    split: Optional[str] = None
+    rows: Optional[int] = None
+    p_value: Optional[float] = None
+    columns: list[ColumnVerdict] = []
+
+
 class RunSummary(BaseModel):
     id: str
     name: str
@@ -349,6 +390,9 @@ class RunSummary(BaseModel):
     model: Optional[RunModel] = None
     # 学習に使った入力の列と前処理の手順, 読めない実験は None
     inputs: Optional[RunInputs] = None
+    # 単純な答えと比べた判定 (完了した実験だけ. 他と, 判定を求めない応答は
+    # None)
+    verdict: Optional[Verdict] = None
 
 
 class LogEntry(BaseModel):
@@ -700,51 +744,10 @@ class PolicyEstimate(BaseModel):
     notes: list[str] = []
 
 
-# 結果の良し悪しの判定 (good: 緑, unclear: 黄, bad: 赤, unknown: 灰)
-VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
-
-
-class ColumnVerdict(BaseModel):
-    # 問題の設定で選んだ指標で, 予測する列ごとに最も手強い相手と比べた判定.
-    # metric は指標 (mae, rmse, loss, accuracy など), metric_name は画面の
-    # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
-    # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
-    # 小さいか, p_value は観た差の向きの片側の確率 (検定しなければ None),
-    # rows は相手の行の数
-    column: str
-    metric: str
-    metric_name: str
-    value: float
-    trivial_name: str
-    trivial_value: float
-    skill: Optional[float] = None
-    level: VerdictLevel
-    small: bool = False
-    p_value: Optional[float] = None
-    rows: int
-
-
-class Verdict(BaseModel):
-    # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
-    # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
-    # なければ text と chance は None で reason に理由). split は使った分割
-    # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
-    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空)
-    level: VerdictLevel
-    title: str
-    text: Optional[str] = None
-    chance: Optional[str] = None
-    reason: Optional[str] = None
-    split: Optional[str] = None
-    rows: Optional[int] = None
-    p_value: Optional[float] = None
-    columns: list[ColumnVerdict] = []
-
-
 class ProblemRun(RunSummary):
-    # 問題の段の学習のプロジェクトにある実験の概要と, 単純な答えと比べた
-    # 判定 (完了した実験だけ. 他は None)
-    verdict: Optional[Verdict] = None
+    # 問題の段の学習のプロジェクトにある実験の概要 (判定 verdict は
+    # RunSummary が持つ. 完了した実験だけ)
+    pass
 
 
 class ProblemRuns(BaseModel):
