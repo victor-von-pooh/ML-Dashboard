@@ -96,7 +96,7 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
         })}
       </ul>
       {/* 広い幅で相手の名前が長いときは, 表を縮めず横にスクロールする (1 語ずつ折り返して読めなくなるため) */}
-      <div className="mt-2 hidden overflow-x-auto sm:block">
+      <div className="mt-2 hidden relative overflow-x-auto sm:block">
         <table className="w-full min-w-[36rem] text-sm">
           <caption className="sr-only">予測する列ごとの判定</caption>
           <thead className="text-left text-xs text-ink-3">

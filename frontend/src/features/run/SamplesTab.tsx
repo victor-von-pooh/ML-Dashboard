@@ -48,7 +48,7 @@ function TextSample({ url, sample }: { url: string; sample: Sample }) {
   const cut = text.data.length > MAX_TEXT_CHARS
   return (
     <div className="space-y-1">
-      <pre className="max-h-[420px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 text-sm whitespace-pre-wrap text-ink">
+      <pre className="relative max-h-[420px] overflow-auto rounded-lg border border-line bg-surface-2 p-3 text-sm whitespace-pre-wrap text-ink">
         {cut ? text.data.slice(0, MAX_TEXT_CHARS) : text.data}
       </pre>
       {cut && (

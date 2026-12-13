@@ -71,7 +71,7 @@ function Origin({ task }: { task: RunTask }) {
             <dt className="shrink-0 text-ink-3">設定</dt>
             <dd className="min-w-0">
               {settings ? (
-                <pre className="max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap">
+                <pre className="relative max-h-40 overflow-auto font-mono text-xs whitespace-pre-wrap">
                   {settings}
                 </pre>
               ) : (

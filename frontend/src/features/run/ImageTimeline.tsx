@@ -129,7 +129,11 @@ function SeriesViewer({
         </div>
 
         {/* 保存された全ての番号を縮小画像で並べ, どの番号があるかと最初との違いを見やすくする */}
-        <div className="flex gap-2 overflow-x-auto pb-1" role="list" aria-label="保存された画像">
+        <div
+          className="relative flex gap-2 overflow-x-auto pb-1"
+          role="list"
+          aria-label="保存された画像"
+        >
           {series.frames.map((item, position) => (
             <button
               key={item.path}

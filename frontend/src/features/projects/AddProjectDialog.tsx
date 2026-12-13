@@ -80,7 +80,7 @@ function RecordedProjects({
       {list && list.projects.length > 0 && (
         <ul
           aria-label="登録していない書き出したプロジェクト"
-          className="max-h-48 overflow-y-auto rounded-lg border border-line"
+          className="relative max-h-48 overflow-y-auto rounded-lg border border-line"
         >
           {list.projects.map((item) => (
             <li
@@ -228,7 +228,7 @@ export function AddProjectDialog({ onClose }: { onClose: () => void }) {
         )}
 
         {candidates.length > 0 && (
-          <div className="max-h-72 overflow-y-auto rounded-lg border border-line">
+          <div className="relative max-h-72 overflow-y-auto rounded-lg border border-line">
             {candidates.map((item) => (
               <label
                 key={item.path}

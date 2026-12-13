@@ -77,7 +77,7 @@ export function ChangesCard({ runs, configCount }: { runs: ChangeRun[]; configCo
             : '学習の設定は同じです。'}
         </p>
       </div>
-      <div className="overflow-x-auto border-t border-line">
+      <div className="relative overflow-x-auto border-t border-line">
         <table className="w-full text-sm">
           <thead className="text-left text-xs text-ink-3">
             <tr className="border-b border-line">

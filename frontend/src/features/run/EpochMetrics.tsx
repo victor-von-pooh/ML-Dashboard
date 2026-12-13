@@ -109,7 +109,7 @@ export function EpochMetrics({
         <p className="text-xs text-ink-3">history.csv にエポック {epoch} の記録がありません。</p>
       ) : (
         <>
-          <div className="overflow-x-auto">
+          <div className="relative overflow-x-auto">
             <table className="w-full text-xs">
               <caption className="sr-only">
                 {name} の見本と同じエポック {epoch} の指標

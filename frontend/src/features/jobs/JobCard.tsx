@@ -432,7 +432,7 @@ export function JobCard({
       {job.config_text != null && (
         <details className="mt-3 text-xs">
           <summary className="cursor-pointer text-ink-2">書き換えた学習の設定の中身</summary>
-          <pre className="mt-2 overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-ink-2">
+          <pre className="relative mt-2 overflow-auto rounded-lg bg-surface-2/60 p-3 font-mono text-ink-2">
             {job.config_text || '(空: 既定のまま)'}
           </pre>
         </details>

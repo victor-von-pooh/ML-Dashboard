@@ -346,7 +346,7 @@ export function EvaluationColumnPicker({
           テストデータでの評価値 (グループ分けのようにテストデータを分けない課題では、
           全ての行で求めた値)。{limit} 列まで並べられます
         </p>
-        <ul className="max-h-64 overflow-auto" aria-label="評価の列">
+        <ul className="relative max-h-64 overflow-auto" aria-label="評価の列">
           {shown.map((column) => {
             const checked = chosenKeys.includes(column.key)
             const name = metricLabel(column.column, column.evaluation)
