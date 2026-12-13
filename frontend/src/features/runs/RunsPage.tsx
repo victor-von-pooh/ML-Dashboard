@@ -386,7 +386,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   }, [all])
 
   // 絞り込みの欄とチップは, 実験が多いときか, 絞り込んでいるときだけ出す (絞り込んだまま
-  // 欄を隠すと, 外す手が無くなるため)
+  // 欄を隠すと, 外せなくなるため)
   const showFilters =
     all.length >= FILTER_MIN_RUNS ||
     query !== '' ||
@@ -689,7 +689,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                 >
                   <thead className="border-b border-line bg-surface-2/50 text-left text-xs text-ink-3">
                     <tr>
-                      <th className="px-3 py-2 font-medium">判定</th>
+                      <th className="px-3 py-2 font-medium">学習の評価</th>
                       <th className="w-10 px-3 py-2">
                         <span className="sr-only">比較に選ぶ</span>
                       </th>

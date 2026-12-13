@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RunSummary, Verdict } from '../../api/client'
@@ -110,7 +110,7 @@ function renderProject() {
 const SLOW = { timeout: 5000 }
 
 describe('実験の一覧の判定と絞り込み', () => {
-  it('表の左端の判定の列に良し悪しのバッジを出し, 完了していない実験は「-」にする', async () => {
+  it('表の左端の学習の評価の列に良し悪しのバッジを出し, 完了していない実験は「-」にする', async () => {
     runs = [
       run(3, { status: 'running', verdict: null }),
       run(2, { verdict: verdict('bad') }),
@@ -119,7 +119,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     renderProject()
     const table = await screen.findByRole('table', {}, SLOW)
     const heads = within(table).getAllByRole('columnheader')
-    expect(heads[0]).toHaveTextContent('判定')
+    expect(heads[0]).toHaveTextContent('学習の評価')
     const rows = within(table).getAllByRole('row').slice(1)
     expect(within(rows[0]!).getAllByRole('cell')[0]).toHaveTextContent('判定なし')
     expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 失敗')
@@ -149,6 +149,25 @@ describe('実験の一覧の判定と絞り込み', () => {
     await screen.findByRole('table', {}, SLOW)
     expect(screen.getByRole('textbox', { name: '実験を絞り込む' })).toBeVisible()
     expect(screen.getByRole('group', { name: '状態で絞り込む' })).toBeVisible()
+  })
+
+  it('6 件以上なら状態のチップを押して完了した実験だけに絞り込める', async () => {
+    runs = [
+      run(6, { status: 'running', verdict: null }),
+      ...[5, 4, 3, 2, 1].map((index) => run(index)),
+    ]
+    renderProject()
+    const table = await screen.findByRole('table', {}, SLOW)
+    expect(within(table).getAllByRole('checkbox')).toHaveLength(6)
+    const group = screen.getByRole('group', { name: '状態で絞り込む' })
+    fireEvent.click(within(group).getByRole('button', { name: /^完了/ }))
+    expect(within(group).getByRole('button', { name: /^完了/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('table')).getAllByRole('checkbox')).toHaveLength(5),
+    )
   })
 
   it('5 件まででも, URL で絞り込んでいれば欄を出す (外せるように)', async () => {

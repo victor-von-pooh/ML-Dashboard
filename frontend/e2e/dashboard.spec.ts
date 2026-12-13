@@ -62,8 +62,8 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   // デモの 2 つの実験と, そのコピーの 4 つが並ぶ
   const rows = page.getByRole('checkbox', { name: /を比較に選ぶ/ })
   await expect(rows).toHaveCount(6)
-  // 表の左端の判定の列に, 良し悪しのバッジが出る
-  await expect(page.getByRole('columnheader').first()).toHaveText('判定')
+  // 表の左端の学習の評価の列に, 良し悪しのバッジが出る
+  await expect(page.getByRole('columnheader').first()).toHaveText('学習の評価')
   await expect(page.getByText(/^学習の評価: /).first()).toBeVisible()
 
   // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
