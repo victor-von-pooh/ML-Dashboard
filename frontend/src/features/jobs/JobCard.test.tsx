@@ -361,8 +361,8 @@ describe('JobCard', () => {
           { onStageChange: vi.fn(), nextStage: 'infer' },
         ),
       )
-      expect(await screen.findByText(/「傘」の段の学習がまだ済んでいません/)).toHaveTextContent(
-        'まず上部のバーにある「段」の欄で「傘」を選び、学習してください。',
+      expect(await screen.findByText(/2 段目「傘」の学習がまだ済んでいません/)).toHaveTextContent(
+        'まず上部のバーにある「段」の欄で 2 段目「傘」を選び、学習してください。',
       )
       expect(getPartsProgress).toHaveBeenCalledWith('demo')
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()

@@ -737,7 +737,7 @@ def get_parts_progress(request: Request, problem: str) -> PartsProgress:
         # 名前の無い段は選べないので, 学習を始められない段として載せる
         if name is None:
             parts.append(PartProgress(
-                name=f"{index} 番目の段", state="blocked",
+                name=f"{index} 段目", state="blocked",
                 summary="段に名前が無いので選べません (問題の設定の段階で"
                 "名前を付けてください)。", selectable=False
             ))
