@@ -71,6 +71,16 @@ describe('実験の違いと名前の案', () => {
     expect(suggestedTitle(lr, [FIRST, RAIN, lr])).toBe('モデルの定義を変えた、学習率を 0.01 にした')
   })
 
+  it('変えた設定を言う文でも, 数と同じ見た目の文字列は引用符で囲む', () => {
+    const before = run('u/2026-12-09/01-00-00', '2026-12-09T01:00:00', null)
+    const after = run('u/2026-12-09/02-00-00', '2026-12-09T02:00:00', null, undefined, {
+      'optimizer.params.lr': { default: 0.001, experiment: '1' },
+    })
+    expect(changesBetween(before, after).map((change) => change.text)).toEqual([
+      '学習率を "1" にした',
+    ])
+  })
+
   it('config の差分は diff.yaml の実験の値で比べ, 項目の名前で書く', () => {
     const adam = run('u/2026-12-09/03-00-00', '2026-12-09T03:00:00', null, undefined, {
       'experiment.name': { default: 'u', experiment: 'u_adam' },

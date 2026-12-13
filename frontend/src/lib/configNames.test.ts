@@ -108,19 +108,24 @@ describe('configValueText', () => {
   it('他の型の値と同じ見た目になる文字列は, 引用符で囲んで見分けられるようにする', () => {
     // 数と文字列の 1 が同じ「1」に見えないように
     expect(configValueText(1)).toBe('1')
-    expect(configValueText('1')).toBe('"1"')
-    expect(configValueText('0.5')).toBe('"0.5"')
-    expect(configValueText('1e-3')).toBe('"1e-3"')
-    expect(configValueText(' 2 ')).toBe('" 2 "')
-    // YAML が真偽値か null と読む語と, 真偽値の表示と同じ語
-    expect(configValueText('true')).toBe('"true"')
-    expect(configValueText('Off')).toBe('"Off"')
-    expect(configValueText('null')).toBe('"null"')
-    expect(configValueText('する')).toBe('"する"')
+    for (const text of ['1', '-1', '0.5', '.5', '1e-3', '0x10', '0o17']) {
+      expect(configValueText(text)).toBe(`"${text}"`)
+    }
+    // YAML が真偽値か null と読む語, 無限と非数, 真偽値の表示と同じ語
+    for (const text of ['true', 'Off', 'yes', 'null', '~', 'inf', '+inf', '-.inf', 'NaN', 'する']) {
+      expect(configValueText(text)).toBe(`"${text}"`)
+    }
+    // 配列の表示と同じ形の文字列 (配列の値は [0.9,0.999] と出る)
+    expect(configValueText([0.9, 0.999])).toBe('[0.9,0.999]')
+    expect(configValueText('[0.9,0.999]')).toBe('"[0.9,0.999]"')
+    // 空の文字列と, 前後に空白がある文字列 (空白が画面で見えないため)
+    expect(configValueText('')).toBe('""')
     expect(configValueText(' ')).toBe('" "')
-    // 普通の文字列は囲まない (数字を含んでも数として読めなければそのまま)
+    expect(configValueText(' abc')).toBe('" abc"')
+    // 普通の文字列は囲まない (数字や括弧を含んでも, 他の値と同じ見た目でなければそのまま)
     expect(configValueText('resnet18')).toBe('resnet18')
     expect(configValueText('1.0.0')).toBe('1.0.0')
+    expect(configValueText('[train]')).toBe('[train]')
     expect(configValueText('cosine')).toBe('cosine')
   })
 })
