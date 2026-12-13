@@ -35,6 +35,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/names": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Names
+         * @description 画面に出す指標の名前の表を返す関数
+         *
+         *     名前は ML-Quest の METRIC_NAMES が持つ. 画面は名前の表を
+         *     持たず, ここから読む (段階をまたいで同じ名前で読めるように)
+         *
+         *     Parameters
+         *     ----------
+         *     None
+         *
+         *     Returns
+         *     ----------
+         *     names: Names
+         *         metrics (指標) の, キーから名前への辞書. 学習・評価の画面はタスクの
+         *         名前を出さないので, タスクの表は返さない
+         */
+        get: operations["get_names"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/projects": {
         parameters: {
             query?: never;
@@ -1971,6 +2004,13 @@ export interface components {
             /** Default Spec */
             default_spec?: string | null;
         };
+        /** Names */
+        Names: {
+            /** Metrics */
+            metrics: {
+                [key: string]: string;
+            };
+        };
         /** NextStep */
         NextStep: {
             /** Label */
@@ -3234,6 +3274,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppInfo"];
+                };
+            };
+        };
+    };
+    get_names: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Names"];
                 };
             };
         };

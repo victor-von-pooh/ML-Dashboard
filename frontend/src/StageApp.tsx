@@ -23,8 +23,12 @@ import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RequirementsPage } from './features/requirements/RequirementsPage'
 import { RunDetailPage } from './features/run/RunDetailPage'
 import { ProjectRunsPage } from './features/runs/RunsPage'
+import { setNames } from './lib/names'
 import { StageContext, useStage, type StageKey, type StageValue } from './lib/stage'
 import { ThemeProvider } from './lib/theme'
+
+/** 指標の名前の表を待つ時間の上限 (ミリ秒). 過ぎたら空の表で画面を描き始める */
+export const NAMES_TIMEOUT_MS = 3000
 
 /** 学習・評価の段階の画面のルートの部品の props (ML-Studio と単独で同じ形) */
 export interface StageAppProps {
@@ -221,6 +225,32 @@ export function StageApp({
   // ルーターは部品ごとに 1 つ (ML-Studio は段階を移るたびに部品を作り直す). パスの頭は最初の値を使う
   const router = useMountedRouter(basename)
   const api = useMemo(() => createApi(apiBase, part), [apiBase, part])
+  // 指標の名前の表は起動のときに 1 回読み, 読み終えてから画面を描く. ルーターの画面は描き直しても
+  // 同じ部品を返すので, 読んだ後に名前だけを描き直せないからだ. 読めないときと NAMES_TIMEOUT_MS
+  // を過ぎても返事が無いときは, 空の表 (キーのまま出す) で描き始める (白い画面で止めないため)
+  const [namesRead, setNamesRead] = useState(false)
+  useEffect(() => {
+    let alive = true
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), NAMES_TIMEOUT_MS)
+    api
+      .names(controller.signal)
+      .then((names) => {
+        if (alive) setNames(names)
+      })
+      .catch((error: unknown) => {
+        if (alive) console.warn('指標の名前の表を読めないので、キーのまま出します:', error)
+      })
+      .finally(() => {
+        clearTimeout(timer)
+        if (alive) setNamesRead(true)
+      })
+    return () => {
+      alive = false
+      clearTimeout(timer)
+      controller.abort()
+    }
+  }, [api])
   // 部品が ML-Studio の画面に知らせた値 (返ってきたときにプロジェクトの画面へ移さないため)
   const reported = useRef<string | null | undefined>(undefined)
   const report = useCallback(
@@ -260,7 +290,7 @@ export function StageApp({
             <ReportedBackContext.Provider value={reportedBack}>
               {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
               <div data-stage-root className="contents">
-                <RouterProvider router={router} />
+                {namesRead && <RouterProvider router={router} />}
               </div>
             </ReportedBackContext.Provider>
           </StageContext.Provider>

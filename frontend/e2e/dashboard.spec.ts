@@ -228,7 +228,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
       name: /比べる相手を上回りました|比べる相手と差があるとは言えません/,
     }),
   ).toBeVisible()
-  await expect(page.getByText(/いつも「[01]」と答える場合/)).toBeVisible()
+  await expect(page.getByText(/常に「[01]」を返すモデル/)).toBeVisible()
 
   // 評価: 守る指標の表を先頭に, しきい値の曲線
   await page.getByRole('tab', { name: /評価/ }).click()

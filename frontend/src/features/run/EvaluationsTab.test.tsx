@@ -209,8 +209,10 @@ describe('EvaluationsTab', () => {
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
     expect(headers[0]).toBe('グループの数k')
     // 日本語の名前を主にし, 英字の名前と向きを小さく添える
-    expect(headers[3]).toBe('調整ランド指数の平均ari (大きいほど良い)')
-    expect(headers[5]).toBe('調整ランド指数の平均 (比べる相手との差)ari_diff (大きいほど良い)')
+    expect(headers[3]).toBe('調整ランド指数 (ARI) の平均ari (大きいほど良い)')
+    expect(headers[5]).toBe(
+      '調整ランド指数 (ARI) の平均 (比べる相手との差)ari_diff (大きいほど良い)',
+    )
     expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute(
       'title',
       '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
@@ -340,13 +342,13 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('学習用の正常の行の中心からの距離')).toBeInTheDocument()
     expect(within(note).getByText('10 件')).toBeInTheDocument()
     expect(within(note).getByText('20 件')).toBeInTheDocument()
-    expect(screen.getByText('上位 K 件の precision と PR-AUC')).toBeInTheDocument()
+    expect(screen.getByText('Precision@K と PR-AUC')).toBeInTheDocument()
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
     expect(headers).toEqual([
       '行の数rows',
       '異常の行の数anomalies',
       '上位の件数 Kk',
-      '上位 K 件の precisionprecision_at_k (大きいほど良い)',
+      'Precision@Kprecision_at_k (大きいほど良い)',
       'PR-AUCaverage_precision (大きいほど良い)',
     ])
   })
@@ -404,13 +406,13 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('上位 30 %')).toBeInTheDocument()
     expect(within(note).getByText('500 件')).toBeInTheDocument()
     expect(within(note).getByText(/上位 30 % の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
-    expect(screen.getByText('Qini の係数と上位 K 割の効果の差')).toBeInTheDocument()
+    expect(screen.getByText('Qini 係数と上位 K 割の効果の差')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',
       '処置群の行の数treated',
       '対照群の行の数control',
       '上位の割合 Kk',
-      'Qini の係数qini (大きいほど良い)',
+      'Qini 係数qini (大きいほど良い)',
       '上位 K 割の効果の差uplift_at_k (大きいほど良い)',
       '全体の効果の差effect',
       '効果の見積もりの平均estimated',

@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
 
+import ml_quest
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
@@ -303,6 +304,34 @@ def get_info() -> AppInfo:
     info = AppInfo(home=str(Path.home().resolve()))
 
     return info
+
+
+class Names(BaseModel):
+    # 指標の名前 (キーは学習の記録と評価の列の名前)
+    metrics: dict[str, str]
+
+
+@router.get("/names")
+def get_names() -> Names:
+    """
+    画面に出す指標の名前の表を返す関数
+
+    名前は ML-Quest の METRIC_NAMES が持つ. 画面は名前の表を
+    持たず, ここから読む (段階をまたいで同じ名前で読めるように)
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    names: Names
+        metrics (指標) の, キーから名前への辞書. 学習・評価の画面はタスクの
+        名前を出さないので, タスクの表は返さない
+    """
+    names = Names(metrics=dict(ml_quest.METRIC_NAMES))
+
+    return names
 
 
 @router.get("/projects")

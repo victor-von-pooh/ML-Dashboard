@@ -92,10 +92,10 @@ sed -i.bak 's/^  name: group_[34]$/  name: group_k/' \
   "$WORK"/groups_k/outputs/group_k/2026-11-24/*/config.yaml
 rm -f "$WORK"/groups_k/outputs/group_k/2026-11-24/*/config.yaml.bak
 
-# 異常の検知の, 上位 K 件の precision と PR-AUC, 度合いの分布と上位の行の要約の評価
+# 異常の検知の, Precision@K と PR-AUC, 度合いの分布と上位の行の要約の評価
 uv run python "$WORK/../make_anomaly.py" "$WORK/anomaly"
 
-# 効果の見積もりの, Qini の係数と上位 K 割の効果の差, Qini の曲線の評価
+# 効果の見積もりの, Qini 係数と上位 K 割の効果の差, Qini の曲線の評価
 uv run python "$WORK/../make_uplift.py" "$WORK/uplift"
 
 # 価格の最適化の, 売れた数の予測の誤差, 弾力性, 見込みの利益の比べの評価

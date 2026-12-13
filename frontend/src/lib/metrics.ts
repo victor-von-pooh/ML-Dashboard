@@ -1,5 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
+import { metricName } from './names'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
 export const MAX_COMPARE = 8
@@ -233,7 +234,7 @@ const LOWER_IS_BETTER = /loss|err|mae|mse|rmse|nelbo|kl|recon|residual|boundary|
 // distance は距離 (例えば作った表と本物の表の列ごとの分布の近さ column_distance)
 const LOWER_WORDS = /(^|[/_.-])(fid|chamfer|distance)($|[/_.-])/i
 // ndcg と mrr は並べる課題の指標 (recall_at_k は recall で大きいほど良い). silhouette
-// は群分けのシルエット係数. qini は効果の見積もりの Qini の係数
+// は群分けのシルエット係数. qini は効果の見積もりの Qini 係数
 const HIGHER_IS_BETTER =
   /acc|auc|^ap$|\/ap$|f1|precision|recall|r2|score|iou|psnr|ssim|ndcg|mrr|silhouette|qini/i
 // 語として現れる場合だけ大きいほど良い指標. ari は群分けの調整ランド指数 (部分一致では
@@ -275,33 +276,20 @@ export function directionLabel(direction: Direction): string {
   return direction === 'max' ? '大きいほど良い' : '小さいほど良い'
 }
 
-// 指標の名前 (最後の / の後) の日本語の名前と, 添える説明
-const METRIC_LABELS: Record<string, MetricLabel> = {
-  loss: { label: 'loss', note: '予測と正解のずれ。学習ではこの値を小さくします。' },
-  accuracy: { label: 'accuracy', note: '予測が正解と合った行の割合' },
-  acc: { label: 'accuracy', note: '予測が正解と合った行の割合' },
-  ari: {
-    label: '調整ランド指数の平均',
-    note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
-  },
-  ari_min: { label: '調整ランド指数の最小', note: '作り直したグループとの一致度の最小値' },
-  silhouette: { label: 'シルエット係数', note: 'グループのまとまりの良さ。-1 から 1。' },
-  precision_at_k: {
-    label: '上位 K 件の precision',
-    note: '値の高い順の上位 K 件のうち、当たり (異常の行など) の割合',
-  },
-  average_precision: {
-    label: 'PR-AUC',
-    note: '値の高い順に並べた precision と recall の曲線の下の面積。average precision とも呼ぶ。',
-  },
-  qini: {
-    label: 'Qini の係数',
-    note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
-  },
-  uplift_at_k: {
-    label: '上位 K 割の効果の差',
-    note: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
-  },
+// 名前を出す指標 (最後の / の後) と, 添える説明. 名前は ML-Quest の METRIC_NAMES をバックエンドから
+// 読んだ表から引く (names.ts). 説明は画面の文なので, ここに置く
+const METRIC_NOTES: Record<string, string | null> = {
+  loss: '予測と正解のずれ。学習ではこの値を小さくします。',
+  accuracy: '予測が正解と合った行の割合',
+  acc: '予測が正解と合った行の割合',
+  ari: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
+  ari_min: '作り直したグループとの一致度の最小値',
+  silhouette: 'グループのまとまりの良さ。-1 から 1。',
+  precision_at_k: '値の高い順の上位 K 件のうち、当たり (異常の行など) の割合',
+  average_precision:
+    '値の高い順に並べた precision と recall の曲線の下の面積。average precision とも呼ぶ。',
+  qini: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
+  uplift_at_k: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
 }
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉
 const COMPARE_SUFFIXES: [string, string][] = [
@@ -332,7 +320,7 @@ const ANOMALY_SCORE: MetricLabel = {
   label: '異常スコア',
   note: '大きいほど学習用の正常の行から外れています',
 }
-const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+const ANOMALY_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
   [
     /^anomaly_scores_[^_]+$/,
     '異常スコアの分布',
@@ -356,17 +344,26 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
   [
     /^anomaly_[^_]+$/,
-    '上位 K 件の precision と PR-AUC',
+    () => `${metricName('precision_at_k')} と ${metricName('average_precision')}`,
     {
       rows: { label: '行の数', note: null },
       anomalies: { label: '異常の行の数', note: '正解で異常の行' },
-      k: { label: '上位の件数 K', note: '上位 K 件の precision の K' },
+      k: {
+        label: '上位の件数 K',
+        get note() {
+          return `${metricName('precision_at_k')} の K`
+        },
+      },
       precision_at_k: {
-        label: '上位 K 件の precision',
+        get label() {
+          return metricName('precision_at_k')
+        },
         note: '異常スコアの高い K 行のうち異常の行の割合。異常の割合が小さいと低く出ます。',
       },
       average_precision: {
-        label: 'PR-AUC',
+        get label() {
+          return metricName('average_precision')
+        },
         note: '異常スコアの順に並べた precision と recall の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合。',
       },
     },
@@ -375,7 +372,7 @@ const ANOMALY_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
 
 // 効果を見積もる (ML-Quest の効果の見積もりの骨組み) の評価の列の日本語の名前. 名前の
 // 後ろの分割は異常の検知と同じく _ を含まない名前
-const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+const UPLIFT_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
   [
     /^qini_curve_[^_]+$/,
     'Qini の曲線',
@@ -394,18 +391,22 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
   [
     /^uplift_[^_]+$/,
-    'Qini の係数と上位 K 割の効果の差',
+    () => `${metricName('qini')}と${metricName('uplift_at_k')}`,
     {
       rows: { label: '行の数', note: null },
       treated: { label: '処置群の行の数', note: '処置した (クーポンを配った) 行' },
       control: { label: '対照群の行の数', note: '処置しなかった行' },
       k: { label: '上位の割合 K', note: '0 から 1。0.3 は上位 30 %。' },
       qini: {
-        label: 'Qini の係数',
+        get label() {
+          return metricName('qini')
+        },
         note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。負はランダムより悪いことを表します。',
       },
       uplift_at_k: {
-        label: '上位 K 割の効果の差',
+        get label() {
+          return metricName('uplift_at_k')
+        },
         note: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。上位に処置群か対照群の行が無ければ「-」。',
       },
       effect: {
@@ -422,7 +423,7 @@ const UPLIFT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
 
 // 価格の最適化 (ML-Quest の価格の最適化の骨組み) の評価の列の日本語の名前. 名前の
 // 後ろの分割は異常の検知と同じく _ を含まない名前
-const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+const PRICE_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
   [
     /^price_[^_]+$/,
     '販売数の予測の誤差と見込みの利益',
@@ -430,11 +431,15 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: null },
       products: { label: '商品の数', note: '値段を選ぶ商品の数。商品の id の列が無ければ行の数。' },
       mae: {
-        label: '販売数の MAE',
+        get label() {
+          return `販売数の ${metricName('mae')}`
+        },
         note: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
       },
       rmse: {
-        label: '販売数の RMSE',
+        get label() {
+          return `販売数の ${metricName('rmse')}`
+        },
         note: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます。',
       },
       elasticity: {
@@ -472,7 +477,7 @@ const PRICE_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
 
 // 需要の予測と発注 (ML-Quest の需要の予測と発注の骨組み) の評価の列の日本語の名前.
 // 名前の後ろの分割は _ を含まない名前 (demand_levels_<分割> は demand_<分割> の形に当たらない)
-const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+const DEMAND_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
   [
     /^demand_levels_[^_]+$/,
     '水準ごとの pinball loss',
@@ -494,7 +499,9 @@ const DEMAND_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: '発注を決める日の行 (商品と日) の数' },
       products: { label: '商品の数', note: null },
       mae: {
-        label: '需要の MAE',
+        get label() {
+          return `需要の ${metricName('mae')}`
+        },
         note: '0.5 の分位点の予測と、予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
       },
       pinball_loss: {
@@ -557,7 +564,7 @@ export function isAnomalyEvaluation(evaluation: string): boolean {
 
 // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価) の列の日本語の名前.
 // 言い方は実験の詳細の要点と, 推論の段階の答え合わせ (当たり, 見逃し, 空振り) とそろえる
-const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
+const VERDICT_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
   [
     /^trivial_[^_]+$/,
     '比べる相手との比較',
@@ -567,7 +574,9 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
       accuracy: {
         // 他の評価の accuracy と同じ名前にする (一部の実験にだけ accuracy を持つ別の評価があると
         // 2 列並ぶので, 見出しでは評価の種類を添えて見分ける)
-        label: 'accuracy',
+        get label() {
+          return metricName('accuracy')
+        },
         note: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
       },
       trivial_correct: {
@@ -629,6 +638,9 @@ const VERDICT_EVALUATIONS: [RegExp, string, Record<string, MetricLabel>][] = [
   ],
 ]
 
+// 評価の日本語の名前 (指標の名前を含むものは, 名前の表を読んだ後に作る関数)
+type Title = string | (() => string)
+
 // 名前の形で引く評価 (判定と要点, 異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注)
 const PATTERN_EVALUATIONS = [
   ...VERDICT_EVALUATIONS,
@@ -643,7 +655,9 @@ const PATTERN_EVALUATIONS = [
  * 予測と発注の評価). 知らない評価は null
  */
 export function evaluationTitle(evaluation: string): string | null {
-  return PATTERN_EVALUATIONS.find(([pattern]) => pattern.test(evaluation))?.[1] ?? null
+  const title = PATTERN_EVALUATIONS.find(([pattern]) => pattern.test(evaluation))?.[1]
+  if (title === undefined) return null
+  return typeof title === 'function' ? title() : title
 }
 
 /** 評価に固有の列の日本語の名前 (名前で引く評価の次に, 名前の形で引く評価) */
@@ -667,11 +681,13 @@ export function metricLabel(name: string, evaluation?: string): MetricLabel | nu
   const metric = name.slice(name.lastIndexOf('/') + 1)
   const own = evaluation ? evaluationLabels(evaluation) : undefined
   if (own && Object.hasOwn(own, metric)) return own[metric] ?? null
-  if (Object.hasOwn(METRIC_LABELS, metric)) return METRIC_LABELS[metric] ?? null
+  if (Object.hasOwn(METRIC_NOTES, metric)) {
+    return { label: metricName(metric), note: METRIC_NOTES[metric] ?? null }
+  }
   for (const [suffix, word] of COMPARE_SUFFIXES) {
     const base = metric.slice(0, -suffix.length)
-    if (metric.endsWith(suffix) && Object.hasOwn(METRIC_LABELS, base)) {
-      return { label: `${METRIC_LABELS[base]!.label} (${word})`, note: null }
+    if (metric.endsWith(suffix) && Object.hasOwn(METRIC_NOTES, base)) {
+      return { label: `${metricName(base)} (${word})`, note: null }
     }
   }
   return null

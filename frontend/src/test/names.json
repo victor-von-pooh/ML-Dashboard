@@ -1,0 +1,26 @@
+{
+  "metrics": {
+    "accuracy": "accuracy",
+    "acc": "accuracy",
+    "loss": "loss",
+    "mae": "MAE",
+    "rmse": "RMSE",
+    "reward": "報酬",
+    "iou": "IoU",
+    "chamfer": "Chamfer 距離",
+    "cer": "CER",
+    "fid": "FID",
+    "column_distance": "作った表と本物の表の列ごとの分布の近さ",
+    "average_precision": "PR-AUC",
+    "precision_at_k": "Precision@K",
+    "recall_at_k": "Recall@K",
+    "ndcg": "NDCG",
+    "ndcg_at_k": "NDCG@K",
+    "silhouette": "シルエット係数",
+    "ari": "調整ランド指数 (ARI) の平均",
+    "ari_min": "調整ランド指数 (ARI) の最も低い値",
+    "qini": "Qini 係数",
+    "uplift_at_k": "上位 K 割の効果の差",
+    "presentation_auc": "AUC (選んだ物を表示だけの物より上に並べた割合)"
+  }
+}

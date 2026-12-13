@@ -144,7 +144,7 @@ describe('analysis', () => {
     const options = metricOptions(grouped)
     expect(options).toContainEqual({
       id: 'eval:group_stability:ari',
-      label: '評価 group_stability:ari (調整ランド指数の平均)',
+      label: '評価 group_stability:ari (調整ランド指数 (ARI) の平均)',
     })
     expect(metricValue(grouped[1]!, 'eval:group_stability:ari')).toBe(0.9)
     expect(metricValue(grouped[2]!, 'eval:group_stability:ari')).toBeNull()

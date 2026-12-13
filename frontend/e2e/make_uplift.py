@@ -1,7 +1,7 @@
 """
 画面の E2E テスト用に, 効果の見積もりの確認用のプロジェクトの 2 つの実験
 (学習率を変えたもの) へ, ML-Quest の効果の見積もりの骨組みと同じ形の評価
-(分割ごとの Qini の係数と上位 K 割の効果の差の表, Qini の曲線) を ML-Found
+(分割ごとの Qini 係数と上位 K 割の効果の差の表, Qini の曲線) を ML-Found
 の save_evaluation で書くスクリプト
 
 使い方: python make_uplift.py <確認用のプロジェクトのディレクトリ>
@@ -29,7 +29,7 @@ SPLITS = {"valid": "検証用", "test": "テスト用"}
 POINTS = 21
 
 # 実験ごとの (評価した重み, エポック, 分割ごとの (行の数, 処置の群の行の数,
-# Qini の係数, 上位 K 割の効果の差, 分割の全ての行の結果の平均の差,
+# Qini 係数, 上位 K 割の効果の差, 分割の全ての行の結果の平均の差,
 # 効果の見積もりの平均, 全ての行での Qini の値))
 RUNS = {
     "outputs/purchased_uplift/2026-11-25/11-00-00": (
@@ -55,7 +55,7 @@ def curve_rows(rows: int, qini: float, end: float) -> dict[str, list]:
     rows: int
         分割の行の数
     qini: float
-        Qini の係数 (でたらめに配る線から上への膨らみの大きさに使う)
+        Qini 係数 (でたらめに配る線から上への膨らみの大きさに使う)
     end: float
         全ての行での Qini の値
 
@@ -104,7 +104,7 @@ def main(project: Path) -> None:
                 description=(
                     f"{title}の行 ({rows} 行. 処置群 {treated} 行, 対照群 "
                     f"{rows - treated} 行) の効果の見積もり ({OUTCOME}) "
-                    f"の, Qini の係数 qini と上位 {K * 100:g} % (K = {K}) の"
+                    f"の, Qini 係数 qini と上位 {K * 100:g} % (K = {K}) の"
                     "処置群と対照群の結果の平均の差 uplift_at_k ("
                     f"{weights}). 大きいほど良い. effect は分割の全ての行の"
                     "結果の平均の差 (無作為に配った場合), estimated は見積もり"

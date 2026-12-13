@@ -142,7 +142,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     )
     body = client.get(url).json()
     assert body["brief"] is None
-    assert "いつも「0」と答える" in body["verdict"]["text"]
+    assert "常に「0」を返すモデル" in body["verdict"]["text"]
 
     # 見逃しと空振りの表が無い実験は, 記録していないことを出す
     write_problem(run_dir, umbrella_problem())

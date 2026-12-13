@@ -1,0 +1,40 @@
+/**
+ * 画面に出す指標の名前 (バックエンドの `/api/names` が返す表)
+ *
+ * 名前は値を決めているライブラリ (ML-Quest の METRIC_NAMES) が持つ. 画面は名前の表を持たず,
+ * 起動のときに 1 回読んだ表から引く. 読み込む前と, 表に無いキーは, キーをそのまま出す
+ */
+export interface Names {
+  /** 指標の名前 (キーは学習の記録と評価の列の名前) */
+  metrics: Record<string, string>
+}
+
+/** 読み込む前の空の表 */
+const EMPTY: Names = { metrics: {} }
+
+let current: Names = EMPTY
+const listeners = new Set<() => void>()
+
+/** 読んだ名前の表を置き, 描き直すように通知する (欠けた表は空のまま) */
+export function setNames(next: Partial<Names>): void {
+  current = { ...EMPTY, ...next }
+  for (const listener of listeners) listener()
+}
+
+/** 今の名前の表 (useSyncExternalStore で描き直すため, 置き直すまで同じもの) */
+export function getNames(): Names {
+  return current
+}
+
+/** 名前の表が置き直されたときに呼ぶ関数を足す (戻り値の関数を呼ぶと外れる) */
+export function subscribeNames(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+/** 指標の名前 (表に無いキーはそのまま) */
+export function metricName(metric: string): string {
+  return Object.hasOwn(current.metrics, metric) ? current.metrics[metric]! : metric
+}

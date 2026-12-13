@@ -16,6 +16,7 @@ import {
   isUpliftEvaluation,
   metricLabel,
 } from '../../lib/metrics'
+import { metricName } from '../../lib/names'
 import { curveSeries, formatCell, formatPercent, numericColumns } from '../../lib/results'
 import { EvaluationCell } from '../runs/EvaluationColumns'
 import { CsvSample } from './CsvSample'
@@ -277,9 +278,9 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
         </li>
         <li>
           異常の行がある分割 (anomaly_&lt;分割&gt;) では、異常スコアの高い K
-          行のうち異常の行が占める割合 (上位 K 件の precision)
-          と、異常スコア順に並べたときの並びの良さ (PR-AUC)
-          を出します。どちらも大きいほど良く、異常の割合が小さいと上位 K 件の precision
+          行のうち異常の行が占める割合 ({metricName('precision_at_k')})
+          と、異常スコア順に並べたときの並びの良さ ({metricName('average_precision')})
+          を出します。どちらも大きいほど良く、異常の割合が小さいと {metricName('precision_at_k')}
           は低く出ます。
         </li>
         <li>
