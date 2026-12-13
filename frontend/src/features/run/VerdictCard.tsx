@@ -17,15 +17,13 @@ const TONES: Record<Level, { border: string; text: string; icon: LucideIcon }> =
   unknown: { border: 'border-l-line', text: 'text-ink-2', icon: CircleHelp },
 }
 
-// 差が小さいとみなす差の割合のしきい値 (ML-Quest の判定と同じ 20%)
-const SMALL_SKILL = 0.2
-
-// 列ごとの判定の印と語と色. 印は ML-Mobile の状態の印に, 語は ML-Provide の結論の画面に合わせる
-const COLUMN_MARKS: Record<Level, { mark: string; label: string; text: string }> = {
-  good: { mark: '✓', label: '上回る', text: 'text-good-text' },
-  unclear: { mark: '▲', label: '差がはっきりしない', text: 'text-warning-text' },
-  bad: { mark: '✕', label: '下回る', text: 'text-critical-text' },
-  unknown: { mark: '?', label: '判定できない', text: 'text-ink-2' },
+// 列ごとの判定の印と色. 印は ML-Mobile の状態の印に合わせる. 語はバックエンドが返す
+// column.label (ML-Quest の column_label. ML-Provide の結論の画面と同じ語) を出す
+const COLUMN_MARKS: Record<Level, { mark: string; text: string }> = {
+  good: { mark: '✓', text: 'text-good-text' },
+  unclear: { mark: '▲', text: 'text-warning-text' },
+  bad: { mark: '✕', text: 'text-critical-text' },
+  unknown: { mark: '?', text: 'text-ink-2' },
 }
 
 /** 列ごとの判定の値. accuracy は文献と同じく % で出す */
@@ -34,19 +32,11 @@ function columnValue(column: ColumnVerdict, value: number): string {
   return formatMetric(value)
 }
 
-/** 列ごとの判定の印と語と色 (緑でも差の割合が小さい列は, 黄の「差が小さい」と差の割合) */
+/** 列ごとの判定の印と語と色 (緑でも差の割合が小さい列は, 黄の印と色で「差が小さい」の語を出す) */
 function columnMark(column: ColumnVerdict): { mark: string; label: string; text: string } {
   const small = column.level === 'good' && column.small
   const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
-  // 差が小さいかは今のやり方との差の割合でも決まるので, 表の相手の割合が
-  // しきい値以上のときは割合を出さない (「差が小さい (35%)」と食い違うため)
-  const label =
-    small && column.skill != null && column.skill < SMALL_SKILL
-      ? `差が小さい (${Math.round(column.skill * 100)}%)`
-      : small
-        ? '差が小さい'
-        : mark.label
-  return { ...mark, label }
+  return { ...mark, label: column.label }
 }
 
 /**

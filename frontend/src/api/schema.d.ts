@@ -1675,6 +1675,11 @@ export interface components {
             p_value?: number | null;
             /** Rows */
             rows: number;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
         };
         /** ConfigPath */
         ConfigPath: {
