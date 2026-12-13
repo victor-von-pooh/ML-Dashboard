@@ -356,7 +356,8 @@ class Verdict(BaseModel):
     # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
     # なければ text と chance は None で reason に理由). split は使った分割
     # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
-    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空)
+    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空). recorded は
+    # 判定に使う評価を記録した実験か (記録が無くて判定できないときだけ False)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -366,6 +367,7 @@ class Verdict(BaseModel):
     rows: Optional[int] = None
     p_value: Optional[float] = None
     columns: list[ColumnVerdict] = []
+    recorded: bool = True
 
 
 class RunSummary(BaseModel):

@@ -93,10 +93,30 @@ const VERDICT_LEVELS: Record<Verdict['level'], VerdictLevel> = {
   unknown: 'unknown',
 }
 
+/**
+ * 判定に使う評価を記録していない実験か (異常の検知など, 比べる相手の表を書かない問題).
+ * 失敗でも注意でもなく判定する物が無いだけなので, 一覧では灰のバッジを出さない
+ */
+function notRecorded(verdict: Verdict | null | undefined): boolean {
+  return verdict?.recorded === false
+}
+
 /** 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null) */
 function RunVerdict({ verdict }: { verdict: Verdict | null | undefined }) {
   if (!verdict) return null
   return <VerdictBadge subject="学習の評価" level={VERDICT_LEVELS[verdict.level]} />
+}
+
+/** 表の学習の評価の欄で, バッジの代わりに出す「-」と読み上げの文 */
+function NoVerdict({ label }: { label: string }) {
+  return (
+    <>
+      <span className="text-ink-3" aria-hidden>
+        -
+      </span>
+      <span className="sr-only">{label}</span>
+    </>
+  )
 }
 
 const STATUS_FILTERS: { id: RunStatus | 'all'; label: string }[] = [
@@ -850,7 +870,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                 </dd>
                 {/* 数だけでは良いか悪いかが分からないので, その実験の判定を添える. 狭い欄で
                     バッジがはみ出さないよう, 2 つの列にまたがる行に置く */}
-                {bestRun?.best && bestRun.verdict && (
+                {bestRun?.best && bestRun.verdict && !notRecorded(bestRun.verdict) && (
                   <>
                     <dt className="sr-only">ベストの実験の判定</dt>
                     <dd className="col-span-2">
@@ -918,16 +938,14 @@ function RunRow({
       )}
     >
       <td className="px-3 py-2.5">
-        {run.verdict ? (
-          <RunVerdict verdict={run.verdict} />
-        ) : (
+        {!run.verdict ? (
           // 完了していない実験は判定を求めない
-          <>
-            <span className="text-ink-3" aria-hidden>
-              -
-            </span>
-            <span className="sr-only">判定なし</span>
-          </>
+          <NoVerdict label="判定なし" />
+        ) : notRecorded(run.verdict) ? (
+          // 判定に使う評価を書かない実験は, 灰のバッジで一覧を埋めない
+          <NoVerdict label="評価の記録がありません" />
+        ) : (
+          <RunVerdict verdict={run.verdict} />
         )}
       </td>
       <td className="px-3 py-2.5">
