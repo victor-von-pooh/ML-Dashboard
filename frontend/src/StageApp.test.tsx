@@ -576,6 +576,25 @@ describe('ML-Studio で選んだ問題', () => {
     await waitFor(() => expect(window.location.pathname).toBe('/train'))
     expect(await screen.findByText('書きかけの課題')).toBeInTheDocument()
   })
+
+  it('名前の表を読み込む間に ML-Studio が選び直しても, 段階の最初の画面へ移す', async () => {
+    const inner = stubApi()
+    // /names は手で返すまで待たせる (読み込みの間に選び直すため)
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input) === '/api/train/names') await held
+      return inner(input, init)
+    })
+    const view = renderStage('/train/jobs', { project: 'sales' })
+    view.rerender({ project: 'draft' })
+    await waitFor(() => expect(window.location.pathname).toBe('/train'))
+    release()
+    expect(await screen.findByText('書きかけの課題')).toBeInTheDocument()
+    expect(window.location.pathname).toBe('/train')
+  })
 })
 
 describe('部品の範囲の外のキー', () => {
