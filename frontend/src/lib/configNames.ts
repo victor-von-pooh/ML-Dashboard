@@ -95,14 +95,15 @@ export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
   history_size: '保存する過去の勾配の数 (LBFGS)',
   beta2_decay: '2 次モーメントの減衰の指数 (Adafactor)',
   d: '更新の大きさを抑える閾値 (Adafactor)',
-  lambd: '平均化での重みの減衰 (ASGD)',
+  // ASGD は lambd を, 重みを縮める項と学習率を下げる式の両方に使う
+  lambd: '重みと学習率の減衰の係数 (ASGD)',
   t0: '平均を取り始めるステップ (ASGD)',
   etas: '更新の幅を減らす倍率と増やす倍率 (Rprop)',
   step_sizes: '更新の幅の下限と上限 (Rprop)',
   initial_accumulator_value: '勾配の 2 乗の和の初期値 (Adagrad)',
   momentum_decay: 'モメンタムの減衰の速さ (NAdam)',
   decoupled_weight_decay: '勾配から切り離した重み減衰',
-  max_eval: '1 ステップの関数の評価の最大回数 (LBFGS)',
+  max_eval: '1 ステップの関数評価の最大回数 (LBFGS)',
   tolerance_grad: '止める勾配の大きさ (LBFGS)',
   tolerance_change: '止める値の変化の大きさ (LBFGS)',
   line_search_fn: '直線探索のやり方 (LBFGS)',
@@ -121,7 +122,8 @@ export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
  * 意味の引数も, 種類の違う Scheduler の実験を比べたときに見分けられる名前にする
  */
 export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
-  gamma: 'gamma (StepLR などは学習率を下げる倍率、CyclicLR は exp_range の減衰の定数)',
+  // CyclicLR の exp_range では, 周期の振幅に反復ごとに gamma を掛ける
+  gamma: 'gamma (StepLR などは学習率を下げる倍率、CyclicLR は exp_range で振幅に掛ける倍率)',
   factor: '学習率に掛ける倍率',
   step_size: '学習率を下げる間隔 (StepLR)',
   milestones: '学習率を下げるエポック (MultiStepLR)',
@@ -140,6 +142,7 @@ export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   max_lr: '学習率の最大値',
   base_lr: '周期の下端の学習率 (CyclicLR)',
   step_size_up: '学習率を上げるステップ数 (CyclicLR)',
+  step_size_down: '学習率を下げるステップ数 (CyclicLR)',
   scale_mode: '周期の形を変える単位 (CyclicLR)',
   cycle_momentum: 'モメンタムの周期での変化',
   base_momentum: 'モメンタムの下限',
@@ -151,7 +154,9 @@ export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   div_factor: '最初の学習率を決める除数 (OneCycleLR)',
   final_div_factor: '最後の学習率を決める除数 (OneCycleLR)',
   anneal_strategy: '学習率の変え方 (OneCycleLR)',
-  three_phase: '3 段階の学習率の変化 (OneCycleLR)',
+  // 真偽値なので「する」「しない」で読める名前にする. する: 上げた後に最初の学習率へ戻し, 3 段目で
+  // 下げきる. しない: 2 段目で下げきる
+  three_phase: '3 段目での学習率の下げきり (OneCycleLR)',
   total_iters: '学習率を変える回数',
   start_factor: '最初の学習率の倍率 (LinearLR)',
   end_factor: '最後の学習率の倍率 (LinearLR)',

@@ -90,6 +90,31 @@ describe('configName', () => {
     )
   })
 
+  it('名前の表の全ての引数で, 表の名前を返す', () => {
+    for (const [param, name] of Object.entries(OPTIMIZER_PARAM_NAMES)) {
+      expect(configName(`optimizer.params.${param}`)).toBe(name)
+    }
+    for (const [param, name] of Object.entries(SCHEDULER_PARAM_NAMES)) {
+      expect(configName(`scheduler.params.${param}`)).toBe(name)
+    }
+  })
+
+  it('名前を付けない引数 (再開の位置, 非推奨の表示, YAML に書けない関数) は null', () => {
+    for (const param of ['last_epoch', 'verbose', 'scale_fn']) {
+      expect(configName(`scheduler.params.${param}`)).toBeNull()
+    }
+  })
+
+  it('種類で意味が違う引数と真偽値の引数は, どの種類でも誤りにならない名前にする', () => {
+    expect(configName('optimizer.params.lambd')).toBe('重みと学習率の減衰の係数 (ASGD)')
+    expect(configName('scheduler.params.three_phase')).toBe(
+      '3 段目での学習率の下げきり (OneCycleLR)',
+    )
+    expect(configName('scheduler.params.step_size_down')).toBe(
+      '学習率を下げるステップ数 (CyclicLR)',
+    )
+  })
+
   it('括弧は種類の名前を添えるときだけに使い, 引数の名前を括弧に入れない', () => {
     const names = [...Object.values(OPTIMIZER_PARAM_NAMES), ...Object.values(SCHEDULER_PARAM_NAMES)]
     // 括弧の中が英小文字の引数の名前だけの名前は無い
