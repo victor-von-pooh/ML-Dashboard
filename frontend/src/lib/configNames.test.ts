@@ -104,4 +104,23 @@ describe('configValueText', () => {
     expect(configValueText(0.1)).toBe('0.1')
     expect(configValueText([0.9, 0.999])).toBe('[0.9,0.999]')
   })
+
+  it('他の型の値と同じ見た目になる文字列は, 引用符で囲んで見分けられるようにする', () => {
+    // 数と文字列の 1 が同じ「1」に見えないように
+    expect(configValueText(1)).toBe('1')
+    expect(configValueText('1')).toBe('"1"')
+    expect(configValueText('0.5')).toBe('"0.5"')
+    expect(configValueText('1e-3')).toBe('"1e-3"')
+    expect(configValueText(' 2 ')).toBe('" 2 "')
+    // YAML が真偽値か null と読む語と, 真偽値の表示と同じ語
+    expect(configValueText('true')).toBe('"true"')
+    expect(configValueText('Off')).toBe('"Off"')
+    expect(configValueText('null')).toBe('"null"')
+    expect(configValueText('する')).toBe('"する"')
+    expect(configValueText(' ')).toBe('" "')
+    // 普通の文字列は囲まない (数字を含んでも数として読めなければそのまま)
+    expect(configValueText('resnet18')).toBe('resnet18')
+    expect(configValueText('1.0.0')).toBe('1.0.0')
+    expect(configValueText('cosine')).toBe('cosine')
+  })
 })

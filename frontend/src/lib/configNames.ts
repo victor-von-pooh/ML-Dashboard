@@ -153,14 +153,43 @@ export function configLabel(key: string): string {
   return configName(key) ?? key
 }
 
+// 数として読める文字列 (整数, 小数, 指数の形. 前後の空白も含む)
+const NUMBER_LIKE = /^\s*[-+]?(\d+(\.\d*)?|\.\d+)([eE][-+]?\d+)?\s*$/
+
+// 他の型の値と同じ見た目になる語 (YAML が真偽値か null と読む語, 無限と非数, 真偽値の表示の「する」「しない」)
+const VALUE_LIKE = new Set([
+  'true',
+  'false',
+  'yes',
+  'no',
+  'on',
+  'off',
+  'null',
+  '~',
+  'nan',
+  '.nan',
+  'inf',
+  '.inf',
+  '-.inf',
+  'infinity',
+  '-infinity',
+  'する',
+  'しない',
+])
+
 /**
- * 設定の値の表示 (真偽値は「する」「しない」. 空の文字列は "", 他の文字列はそのまま, 他の値は JSON)
+ * 設定の値の表示 (真偽値は「する」「しない」, 文字列はそのまま, 他の値は JSON)
  *
- * true と false では, config を書いていない人に意味が伝わらないため
+ * true と false では, config を書いていない人に意味が伝わらないため. 他の型の値と同じ見た目になる
+ * 文字列 (空の文字列, "1", "true", "する" など) は引用符で囲む (文字列の "1" と数の 1 を見分けるため)
  */
 export function configValueText(value: unknown): string {
   if (typeof value === 'boolean') return value ? 'する' : 'しない'
   if (value === null || value === undefined) return 'null'
-  if (typeof value === 'string') return value === '' ? '""' : value
+  if (typeof value === 'string') {
+    const looksLikeValue =
+      value.trim() === '' || NUMBER_LIKE.test(value) || VALUE_LIKE.has(value.trim().toLowerCase())
+    return looksLikeValue ? JSON.stringify(value) : value
+  }
   return JSON.stringify(value)
 }
