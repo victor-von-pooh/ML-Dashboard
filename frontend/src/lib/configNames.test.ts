@@ -66,7 +66,21 @@ describe('configName', () => {
     expect(configName('optimizers.generator.scheduler.params.gamma')).toBe(
       '学習率を下げる倍率 (generator)',
     )
-    expect(configName('optimizers.generator.modules')).toBeNull()
+    expect(configName('optimizers.generator.modules')).toBe('担当するモデルの部分 (generator)')
+  })
+
+  it('意味が Scheduler で違う引数と, Optimizer の種類に固有の引数にも名前を付ける', () => {
+    expect(configName('scheduler.params.mode')).toBe(
+      'Scheduler の mode (監視する指標の向きか、周期の形)',
+    )
+    expect(configName('optimizer.params.etas')).toBe('更新の幅を減らす倍率と増やす倍率 (Rprop)')
+    expect(configName('optimizer.params.t0')).toBe('平均を取り始めるステップ (ASGD)')
+    expect(configName('optimizer.params.beta2_decay')).toBe(
+      '2 次モーメントの減衰の指数 (Adafactor)',
+    )
+    expect(configName('optimizers.generator.params.foreach')).toBe(
+      'まとめて計算する実装 (foreach) (generator)',
+    )
   })
 
   it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {

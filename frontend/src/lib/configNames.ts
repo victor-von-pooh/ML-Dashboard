@@ -87,13 +87,33 @@ export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
   lr_decay: '学習率の減衰',
   max_iter: '1 ステップの最大の反復回数',
   history_size: '保存する過去の勾配の数',
+  // Optimizer の種類に固有の引数
+  beta2_decay: '2 次モーメントの減衰の指数 (Adafactor)',
+  d: '更新の大きさを抑える閾値 (Adafactor)',
+  lambd: '減衰の項 (ASGD)',
+  t0: '平均を取り始めるステップ (ASGD)',
+  etas: '更新の幅を減らす倍率と増やす倍率 (Rprop)',
+  step_sizes: '更新の幅の下限と上限 (Rprop)',
+  initial_accumulator_value: '勾配の 2 乗の和の初期値 (Adagrad)',
+  momentum_decay: 'モメンタムの減衰 (NAdam)',
+  decoupled_weight_decay: '勾配から切り離した重み減衰',
+  max_eval: '1 ステップの関数の評価の最大回数',
+  tolerance_grad: '止める勾配の大きさ',
+  tolerance_change: '止める値の変化の大きさ',
+  line_search_fn: '直線探索のやり方',
+  // 学習の結果ではなく実装の都合で使う引数
+  maximize: '目的の最大化',
+  foreach: 'まとめて計算する実装 (foreach)',
+  fused: '1 つにまとめた計算の実装 (fused)',
+  capturable: 'CUDA グラフでの記録 (capturable)',
+  differentiable: '更新の微分 (differentiable)',
 }
 
 /**
  * Scheduler の引数の名前 (ML-Found の PARAM_NOTES と CLASS_PARAM_NOTES の説明)
  *
  * gamma と factor, eta_min と min_lr のように似た意味の引数も, 種類の違う Scheduler の実験を
- * 比べたときに見分けられる名前にする. mode は Scheduler によって意味が違うので名前を付けない
+ * 比べたときに見分けられる名前にする. mode は Scheduler によって意味が違うので, 名前に両方の意味を書く
  */
 export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   gamma: '学習率を下げる倍率',
@@ -123,6 +143,15 @@ export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
   start_factor: '最初の学習率の倍率',
   end_factor: '最後の学習率の倍率',
   power: '学習率を下げる多項式の次数',
+  // ReduceLROnPlateau は監視する指標の向き (min か max), CyclicLR は周期の形
+  mode: 'Scheduler の mode (監視する指標の向きか、周期の形)',
+  threshold_mode: '改善の測り方 (割合か差)',
+  scale_mode: '周期の形を変える単位 (CyclicLR)',
+  cycle_momentum: 'モメンタムの周期での変化 (CyclicLR)',
+  base_momentum: 'モメンタムの下限',
+  max_momentum: 'モメンタムの上限',
+  anneal_strategy: '学習率の下げ方 (cos か linear)',
+  three_phase: '3 段階で学習率を変える (OneCycleLR)',
 }
 
 /**
@@ -136,6 +165,8 @@ export function configName(key: string): string | null {
   const named = /^optimizers\.([^.]+)\.(.+)$/.exec(key)
   if (named) {
     const [, name, rest] = named
+    // この Optimizer が担当するモデルの部分
+    if (rest === 'modules') return `担当するモデルの部分 (${name!})`
     const inner = rest!.startsWith('scheduler.') ? rest! : `optimizer.${rest!}`
     const found = configName(inner)
     return found ? `${found} (${name!})` : null
