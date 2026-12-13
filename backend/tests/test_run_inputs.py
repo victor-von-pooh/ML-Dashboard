@@ -1,8 +1,13 @@
+import os
 from pathlib import Path
+from typing import Optional
 
+import pytest
 import yaml
 from fastapi.testclient import TestClient
 
+from ml_dashboard.core import run_inputs
+from ml_dashboard.core.models import RunInputs
 from ml_dashboard.core.run_inputs import read_run_inputs
 
 from test_api import register
@@ -177,3 +182,130 @@ def test_run_inputs_reading_unreadable(tmp_path: Path) -> None:
         inputs = read_run_inputs(tmp_path)
         assert inputs is not None and inputs.reading is None
         assert inputs.features == ["temp_mean"]
+
+
+def counted_loads(monkeypatch: pytest.MonkeyPatch) -> list[Path]:
+    """
+    書いた直後のファイルもキャッシュするようにし, 実際に読んだ回数を数える
+    ように差し替える関数
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    loads: list[Path]
+        読んだ実験のディレクトリ (読むたびに足す)
+    """
+    loads: list[Path] = []
+    load = run_inputs.load_run_inputs
+
+    def counting(run_dir: Path) -> Optional[RunInputs]:
+        loads.append(run_dir)
+        return load(run_dir)
+
+    monkeypatch.setattr(run_inputs, "RACY_NS", 0)
+    monkeypatch.setattr(run_inputs, "load_run_inputs", counting)
+
+    return loads
+
+
+def test_run_inputs_cache(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    読む場所が変わらない間はキャッシュした結果を返し, 変わったら読み直す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    loads = counted_loads(monkeypatch)
+    write_inputs(tmp_path, ["temp_mean"])
+    first = read_run_inputs(tmp_path)
+    assert first is not None and first.features == ["temp_mean"]
+
+    # 変わらなければ読まない. 返した結果を書き換えてもキャッシュは残る
+    first.features.append("rain")
+    second = read_run_inputs(tmp_path)
+    assert second is not None and second.features == ["temp_mean"]
+    assert len(loads) == 1
+
+    # データセットの説明を書き換えたら読み直す
+    write_inputs(tmp_path, ["temp_mean", "humidity"])
+    third = read_run_inputs(tmp_path)
+    assert third is not None and third.features == ["temp_mean", "humidity"]
+    assert len(loads) == 2
+
+    # 同じ大きさと更新の時刻のまま書き換えても, 変更の時刻で見分ける
+    dataset = tmp_path / run_inputs.DATASET_FILE
+    info = dataset.stat()
+    dataset.write_text(dataset.read_text().replace("humidity", "pressure"))
+    os.utime(dataset, ns=(info.st_atime_ns, info.st_mtime_ns))
+    fourth = read_run_inputs(tmp_path)
+    assert fourth is not None and fourth.features[-1] == "pressure"
+
+    # レシピをリンクに置き換えたら読み直し, リンクは読まない
+    recipe = tmp_path / run_inputs.RECIPE_FILE
+    outside = tmp_path / "outside.yaml"
+    outside.write_text(recipe.read_text())
+    recipe.unlink()
+    recipe.symlink_to(outside)
+    fifth = read_run_inputs(tmp_path)
+    assert fifth is not None and fifth.steps is None
+
+    # 推論パッケージを消したら無い
+    for name in ("dataset.yaml", "recipe.yaml"):
+        (tmp_path / "inference" / "dataset" / name).unlink()
+    assert read_run_inputs(tmp_path) is None
+
+
+def test_run_inputs_cache_recent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    書いた直後のファイルはキャッシュせず, キャッシュは上限を超えたら長く
+    使っていないものから捨てることを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替え
+
+    Returns
+    ----------
+    None
+    """
+    loads = counted_loads(monkeypatch)
+    monkeypatch.setattr(run_inputs, "RACY_NS", 10 ** 18)
+    write_inputs(tmp_path, ["temp_mean"])
+    read_run_inputs(tmp_path)
+    read_run_inputs(tmp_path)
+    assert len(loads) == 2
+
+    # 上限を超えたら, 長く使っていない実験から捨てる
+    monkeypatch.setattr(run_inputs, "RACY_NS", 0)
+    monkeypatch.setattr(run_inputs, "MAX_ENTRIES", 2)
+    monkeypatch.setattr(run_inputs, "INPUTS_CACHE", type(
+        run_inputs.INPUTS_CACHE
+    )())
+    runs = [tmp_path / name for name in ("a", "b", "c")]
+    for run_dir in runs:
+        write_inputs(run_dir, ["x"])
+    read_run_inputs(runs[0])
+    read_run_inputs(runs[1])
+    read_run_inputs(runs[0])
+    read_run_inputs(runs[2])
+    assert list(run_inputs.INPUTS_CACHE) == [str(runs[0]), str(runs[2])]
