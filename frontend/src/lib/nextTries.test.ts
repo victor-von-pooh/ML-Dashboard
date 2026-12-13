@@ -16,7 +16,7 @@ function historyOf(values: (number | null)[]): History {
 const BEST: BestValue = { monitor: 'valid/loss', mode: 'min', epoch: 2, value: 0.5 }
 
 function verdictOf(level: Verdict['level'], rows: number | null = 12): Verdict {
-  return { level, title: '判定', rows, columns: [] }
+  return { level, title: '判定', rows, columns: [], recorded: true }
 }
 
 const OVERFIT: Overfit = { bestEpoch: 2, lastEpoch: 10, stopped: false }

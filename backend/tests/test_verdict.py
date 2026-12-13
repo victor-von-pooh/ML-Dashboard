@@ -36,6 +36,8 @@ def test_results_verdict(client: TestClient, project_dir: Path) -> None:
     verdict = client.get(url).json()["verdict"]
     assert verdict["level"] == "unknown"
     assert verdict["reason"] == NOT_RECORDED
+    # 記録が無いことを, 一覧が灰のバッジを出さないように返す
+    assert verdict["recorded"] is False
 
     # 判定の数を書いた実験
     run_dir = project_dir / "outputs" / RUN
@@ -46,6 +48,7 @@ def test_results_verdict(client: TestClient, project_dir: Path) -> None:
     )
     verdict = client.get(url).json()["verdict"]
     assert verdict["level"] == "bad"
+    assert verdict["recorded"] is True
     assert verdict["split"] == "test"
     assert verdict["p_value"] == pytest.approx(0.0142527818679)
     assert read_verdict(run_dir).level == "bad"
@@ -83,6 +86,8 @@ def test_results_verdict_errors(
     response = client.get(url)
     assert response.status_code == 200
     assert response.json()["verdict"]["reason"] == TOO_LARGE
+    # 記録はあるが判定できないものは, 直す物があるので灰のバッジのまま
+    assert response.json()["verdict"]["recorded"] is True
     assert read_verdict(run_dir).reason == TOO_LARGE
 
     # 判定の予期しないエラーは, 判定できないにする
@@ -94,6 +99,7 @@ def test_results_verdict_errors(
     response = client.get(url)
     assert response.status_code == 200
     assert response.json()["verdict"]["reason"] == UNREADABLE
+    assert response.json()["verdict"]["recorded"] is True
     assert read_verdict(run_dir).reason == UNREADABLE
 
 
