@@ -1315,7 +1315,7 @@ export interface paths {
         };
         /**
          * List Notes
-         * @description プロジェクトの実験のメモ, タグ, 星を返す関数
+         * @description プロジェクトの実験の名前, メモ, タグ, 星を返す関数
          *
          *     Parameters
          *     ----------
@@ -1327,7 +1327,7 @@ export interface paths {
          *     Returns
          *     ----------
          *     notes: dict[str, RunNote]
-         *         実験の ID ごとのメモ (書いた実験だけ)
+         *         実験の ID ごとのメモ (名前かメモを書いた実験だけ)
          */
         get: operations["list_notes"];
         put?: never;
@@ -1348,7 +1348,7 @@ export interface paths {
         get?: never;
         /**
          * Save Note
-         * @description 実験のメモ, タグ, 星を保存する関数
+         * @description 実験の名前, メモ, タグ, 星を保存する関数
          *
          *     Parameters
          *     ----------
