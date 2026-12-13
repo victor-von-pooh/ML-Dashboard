@@ -71,87 +71,91 @@ export const CONFIG_NAMES: Readonly<Record<string, string>> = {
   'model.dropout': 'Dropout の割合',
 }
 
-/** Optimizer の引数の名前 (ML-Found の PARAM_NOTES の説明) */
+/**
+ * Optimizer の引数の名前 (ML-Found の PARAM_NOTES と CLASS_PARAM_NOTES の説明)
+ *
+ * ML-Found で選べる種類のうち 1 つの種類だけが持つ引数は, 括弧で種類の名前を添える. 2 つ以上の
+ * 種類が持つ引数には添えない. 種類によって意味が違う引数 (alpha) は, 引数の名前の後ろの括弧に
+ * 種類ごとの意味を書く. 括弧は種類の名前を添えるときだけに使い, 引数の名前は括弧に入れない
+ */
 export const OPTIMIZER_PARAM_NAMES: Readonly<Record<string, string>> = {
   lr: '学習率',
   weight_decay: '重み減衰の強さ',
   momentum: 'モメンタム',
-  dampening: 'モメンタムの減衰',
-  nesterov: 'Nesterov モメンタム',
-  betas: 'Adam のモーメントの減衰率 (beta1, beta2)',
+  dampening: 'モメンタムの減衰 (SGD)',
+  nesterov: 'Nesterov モメンタム (SGD)',
+  betas: '1 次と 2 次のモーメントの減衰率',
   amsgrad: 'AMSGrad',
   eps: '0 除算を避ける小さな値',
-  alpha: '勾配の 2 乗の移動平均の係数 (alpha)',
-  centered: '勾配の中心化',
-  rho: '勾配の 2 乗の移動平均の係数 (rho)',
-  lr_decay: '学習率の減衰',
-  max_iter: '1 ステップの最大の反復回数',
-  history_size: '保存する過去の勾配の数',
-  // Optimizer の種類に固有の引数
+  alpha: 'alpha (RMSprop は勾配の 2 乗の移動平均の係数、ASGD は学習率を下げる指数)',
+  centered: '勾配の中心化 (RMSprop)',
+  rho: '勾配の 2 乗の移動平均の係数 (Adadelta)',
+  lr_decay: '学習率の減衰 (Adagrad)',
+  max_iter: '1 ステップの最大の反復回数 (LBFGS)',
+  history_size: '保存する過去の勾配の数 (LBFGS)',
   beta2_decay: '2 次モーメントの減衰の指数 (Adafactor)',
   d: '更新の大きさを抑える閾値 (Adafactor)',
-  lambd: '減衰の項 (ASGD)',
+  lambd: '平均化での重みの減衰 (ASGD)',
   t0: '平均を取り始めるステップ (ASGD)',
   etas: '更新の幅を減らす倍率と増やす倍率 (Rprop)',
   step_sizes: '更新の幅の下限と上限 (Rprop)',
   initial_accumulator_value: '勾配の 2 乗の和の初期値 (Adagrad)',
-  momentum_decay: 'モメンタムの減衰 (NAdam)',
+  momentum_decay: 'モメンタムの減衰の速さ (NAdam)',
   decoupled_weight_decay: '勾配から切り離した重み減衰',
-  max_eval: '1 ステップの関数の評価の最大回数',
-  tolerance_grad: '止める勾配の大きさ',
-  tolerance_change: '止める値の変化の大きさ',
-  line_search_fn: '直線探索のやり方',
+  max_eval: '1 ステップの関数の評価の最大回数 (LBFGS)',
+  tolerance_grad: '止める勾配の大きさ (LBFGS)',
+  tolerance_change: '止める値の変化の大きさ (LBFGS)',
+  line_search_fn: '直線探索のやり方 (LBFGS)',
   // 学習の結果ではなく実装の都合で使う引数
   maximize: '目的の最大化',
-  foreach: 'まとめて計算する実装 (foreach)',
-  fused: '1 つにまとめた計算の実装 (fused)',
-  capturable: 'CUDA グラフでの記録 (capturable)',
-  differentiable: '更新の微分 (differentiable)',
+  foreach: 'まとめて計算する実装',
+  fused: '1 つにまとめた計算の実装',
+  capturable: 'CUDA グラフでの記録への対応',
+  differentiable: 'Optimizer の更新を通した微分',
 }
 
 /**
  * Scheduler の引数の名前 (ML-Found の PARAM_NOTES と CLASS_PARAM_NOTES の説明)
  *
- * gamma と factor, eta_min と min_lr のように似た意味の引数も, 種類の違う Scheduler の実験を
- * 比べたときに見分けられる名前にする. mode は Scheduler によって意味が違うので, 名前に両方の意味を書く
+ * 種類の名前の添え方は Optimizer の引数と同じ. gamma と factor, eta_min と min_lr のように似た
+ * 意味の引数も, 種類の違う Scheduler の実験を比べたときに見分けられる名前にする
  */
 export const SCHEDULER_PARAM_NAMES: Readonly<Record<string, string>> = {
-  gamma: '学習率を下げる倍率',
+  gamma: 'gamma (StepLR などは学習率を下げる倍率、CyclicLR は exp_range の減衰の定数)',
   factor: '学習率に掛ける倍率',
-  step_size: '学習率を下げる間隔',
-  milestones: '学習率を下げるエポック',
+  step_size: '学習率を下げる間隔 (StepLR)',
+  milestones: '学習率を下げるエポック (MultiStepLR)',
   // interval が step ならステップ数, epoch ならエポック数
-  T_max: '学習率が最小になるまでの回数',
-  eta_min: '学習率の最小値 (コサイン)',
-  T_0: '最初に学習率を戻すまでのエポック数',
-  T_mult: '学習率を戻す周期に掛ける倍率',
-  patience: '改善しなくても待つ回数',
-  min_lr: '学習率の下限',
-  threshold: '改善とみなす最小の変化',
-  cooldown: '学習率を下げた後に待つ回数',
-  eps: '無視する学習率の変化の大きさ',
+  T_max: '学習率が最小になるまでの回数 (CosineAnnealingLR)',
+  eta_min: 'コサインで下げる学習率の最小値',
+  T_0: '最初に学習率を戻すまでのエポック数 (CosineAnnealingWarmRestarts)',
+  T_mult: '学習率を戻す周期に掛ける倍率 (CosineAnnealingWarmRestarts)',
+  patience: '改善しなくても待つ回数 (ReduceLROnPlateau)',
+  min_lr: '学習率の下限 (ReduceLROnPlateau)',
+  threshold: '改善とみなす最小の変化 (ReduceLROnPlateau)',
+  cooldown: '学習率を下げた後に待つ回数 (ReduceLROnPlateau)',
+  eps: '無視する学習率の変化の大きさ (ReduceLROnPlateau)',
+  threshold_mode: '改善の測り方 (ReduceLROnPlateau)',
+  mode: 'mode (ReduceLROnPlateau は監視する指標の向き、CyclicLR は周期の形)',
   max_lr: '学習率の最大値',
-  base_lr: '周期の下端の学習率',
-  step_size_up: '学習率を上げるステップ数',
-  total_steps: '全ステップ数',
-  epochs: '全体のエポック数',
-  steps_per_epoch: '1 エポックのステップ数',
-  pct_start: '学習率を上げる期間の割合',
-  div_factor: '最初の学習率の除数 (最大の学習率をこの値で割る)',
-  final_div_factor: '最後の学習率の除数 (最初の学習率をこの値で割る)',
-  total_iters: '学習率を変える回数',
-  start_factor: '最初の学習率の倍率',
-  end_factor: '最後の学習率の倍率',
-  power: '学習率を下げる多項式の次数',
-  // ReduceLROnPlateau は監視する指標の向き (min か max), CyclicLR は周期の形
-  mode: 'Scheduler の mode (監視する指標の向きか、周期の形)',
-  threshold_mode: '改善の測り方 (割合か差)',
+  base_lr: '周期の下端の学習率 (CyclicLR)',
+  step_size_up: '学習率を上げるステップ数 (CyclicLR)',
   scale_mode: '周期の形を変える単位 (CyclicLR)',
-  cycle_momentum: 'モメンタムの周期での変化 (CyclicLR)',
+  cycle_momentum: 'モメンタムの周期での変化',
   base_momentum: 'モメンタムの下限',
   max_momentum: 'モメンタムの上限',
-  anneal_strategy: '学習率の下げ方 (cos か linear)',
-  three_phase: '3 段階で学習率を変える (OneCycleLR)',
+  total_steps: '全ステップ数 (OneCycleLR)',
+  epochs: '全体のエポック数 (OneCycleLR)',
+  steps_per_epoch: '1 エポックのステップ数 (OneCycleLR)',
+  pct_start: '学習率を上げる期間の割合 (OneCycleLR)',
+  div_factor: '最初の学習率を決める除数 (OneCycleLR)',
+  final_div_factor: '最後の学習率を決める除数 (OneCycleLR)',
+  anneal_strategy: '学習率の変え方 (OneCycleLR)',
+  three_phase: '3 段階の学習率の変化 (OneCycleLR)',
+  total_iters: '学習率を変える回数',
+  start_factor: '最初の学習率の倍率 (LinearLR)',
+  end_factor: '最後の学習率の倍率 (LinearLR)',
+  power: '学習率を下げる多項式の次数 (PolynomialLR)',
 }
 
 /**
@@ -169,7 +173,9 @@ export function configName(key: string): string | null {
     if (rest === 'modules') return `担当するモデルの部分 (${name!})`
     const inner = rest!.startsWith('scheduler.') ? rest! : `optimizer.${rest!}`
     const found = configName(inner)
-    return found ? `${found} (${name!})` : null
+    if (!found) return null
+    // 括弧が続かないように, 種類の名前の括弧があれば同じ括弧に Optimizer の名前を足す
+    return found.endsWith(')') ? `${found.slice(0, -1)}、${name!})` : `${found} (${name!})`
   }
   const param = /^(optimizer|scheduler)\.params\.([^.]+)$/.exec(key)
   if (param) {
