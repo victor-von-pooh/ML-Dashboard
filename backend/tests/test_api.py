@@ -730,6 +730,30 @@ def test_notes_title_in_run_dir(
     assert client.put(other_url, json={"note": ""}).status_code == 200
     assert read_experiment_name(outputs / other) == "x" * 61
 
+    # name.yaml の名前だけが出ている実験で名前を消すと, name.yaml も消え,
+    # 一覧と詳細に名前が出ない (詳細の画面も, この一覧の名前を出す)
+    imported = "demo/2026-11-08/12-00-00"
+    write_run(project_dir, "12-00-00")
+    write_experiment_name(outputs / imported, "持ってきた実験")
+    imported_url = f"/api/projects/{project_id}/runs/{imported}/note"
+    assert client.get(notes_url).json()[imported]["title"] == "持ってきた実験"
+    saved = client.put(imported_url, json={"title": "", "starred": True})
+    assert saved.status_code == 200
+    assert not (outputs / imported / "name.yaml").exists()
+    assert client.get(notes_url).json()[imported] == {
+        "title": "", "note": "", "tags": [], "starred": True
+    }
+    # 保存場所に名前が無く name.yaml の名前を出す実験で, 名前を送らない
+    # 保存では name.yaml を消さない
+    other_imported = "demo/2026-11-08/12-00-01"
+    write_run(project_dir, "12-00-01")
+    write_experiment_name(outputs / other_imported, "名前を送らない")
+    assert client.put(
+        f"/api/projects/{project_id}/runs/{other_imported}/note",
+        json={"note": "メモだけ"}
+    ).status_code == 200
+    assert read_experiment_name(outputs / other_imported) == "名前を送らない"
+
     # ダッシュボードが有る無しを見るファイルの名前は ML-Found と同じ
     assert NAME_FILE == ml_found.experiment.name.NAME_FILE
 

@@ -154,6 +154,39 @@ def with_title(note: Optional[RunNote], title: str) -> Optional[RunNote]:
     return replaced
 
 
+def cleared_file_title(
+    body: RunNote, before_title: str, run_dir: Path
+) -> bool:
+    """
+    name.yaml の名前だけが出ている実験で, 名前を消したかを返す関数
+
+    Parameters
+    ----------
+    body: RunNote
+        送られたメモ
+    before_title: str
+        保存する前の保存場所の名前 (無ければ空)
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    cleared: bool
+        名前を空にして送り, 保存場所に名前が無く, 一覧と詳細に name.yaml
+        の名前が出ていたなら True
+    """
+    # 名前を送らない保存 (メモや星だけ) と, 名前を送った保存は消さない
+    if "title" not in body.model_fields_set or body.title:
+        return False
+    # 保存場所に名前があれば, 一覧に出ていたのは保存場所の名前
+    if before_title:
+        return False
+    title = read_title(run_dir)
+
+    # 一覧と詳細に出ていた名前だけを消す (60 文字を超える名前は出ていない)
+    return title is not None and with_title(None, title) is not None
+
+
 @router.put(RUN_PATH + "/note", responses=NOT_FOUND)
 def save_note(
     request: Request, project_id: str, name: str, date: str, time: str,
@@ -187,11 +220,16 @@ def save_note(
     run_id = f"{name}/{date}/{time}"
     store = get_notes(request)
     before = store.load(project_id).get(run_id)
+    before_title = before.title if before is not None else ""
     note = store.save(project_id, run_id, body)
 
     # 名前を変えていない保存 (メモや星だけ) では name.yaml に触らない
-    # (保存場所に名前の無い実験の name.yaml を消さないため)
-    if (before.title if before is not None else "") == note.title:
+    # (保存場所に名前の無い実験の name.yaml を消さないため). ただし,
+    # name.yaml の名前だけが出ている実験で名前を空にして送ったときは,
+    # 出ていた名前を消したので name.yaml も消す
+    if before_title == note.title and not cleared_file_title(
+        body, before_title, data.run_dir
+    ):
         return note
 
     # 推論の段階も同じ名前を使えるように, 名前は実験のディレクトリの
