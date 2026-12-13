@@ -463,3 +463,54 @@ describe('作る列の条件の言葉', () => {
     ])
   })
 })
+
+/** 列は同じで, 前処理の手順だけを変えた実験 */
+function withSteps(id: string, started: string, steps: { op: string; columns: string[] }[]) {
+  const base = run(id, started, ['temp_mean', 'humidity'])
+  return {
+    ...base,
+    inputs: { features: ['temp_mean', 'humidity'], steps, reading: reading('1') },
+  } as RunSummary
+}
+
+describe('前処理の手順の違い', () => {
+  const DROP = { op: 'drop_columns', columns: ['rain', 'cloud'] }
+  const STANDARD = { op: 'standardize', columns: [] }
+  const BEFORE = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [DROP, STANDARD])
+
+  it('足した手順を名前で書く (傘の課題で欠損のある行の削除を足した場合)', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      STANDARD,
+      { op: 'drop_missing', columns: [] },
+    ])
+    expect(changesBetween(BEFORE, after)).toEqual([
+      { kind: 'steps', text: '前処理に「欠損のある行の削除」を足した' },
+    ])
+    expect(suggestedTitle(after, [BEFORE, after])).toBe('前処理に「欠損のある行の削除」を足した')
+  })
+
+  it('外した手順は列とともに書き, 複数なら「と」でつなぐ', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理から「列の削除 (cloud、rain)」と「標準化」を外した',
+    ])
+  })
+
+  it('同じ手順の列だけが変われば, 列の違いを書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      { op: 'standardize', columns: ['temp_mean'] },
+    ])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理の「標準化」の列を自動から temp_mean にした',
+    ])
+  })
+
+  it('並びだけが違えば, 並びを変えたと書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [STANDARD, DROP])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理の手順の並びを変えた',
+    ])
+  })
+})

@@ -39,7 +39,7 @@ type Step = NonNullable<NonNullable<RunSummary['inputs']>['steps']>[number]
 
 /** 手順の 1 行 (日本語の名前と, かける列) */
 export function stepText(step: Step): string {
-  const name = Object.hasOwn(STEP_NAMES, step.op) ? STEP_NAMES[step.op]! : step.op
+  const name = stepName(step.op)
   return step.columns && step.columns.length > 0 ? `${name} (${step.columns.join('、')})` : name
 }
 
@@ -320,6 +320,59 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
   return steps.filter((step) => step.op !== 'drop_columns')
 }
 
+/** 手順の名前 (表に無い手順は op のまま) */
+function stepName(op: string): string {
+  return Object.hasOwn(STEP_NAMES, op) ? STEP_NAMES[op]! : op
+}
+
+/**
+ * 前処理の手順の違いを, 何の手順をどう変えたかで言う
+ *
+ * 手順は名前と列 (stepText) で数え合わせる. 同じ手順の列だけが変われば「前処理の「標準化」の列を
+ * A から B にした」, 増えた手順は「前処理に「欠損のある行の削除」を足した」, 減った手順は
+ * 「前処理から「…」を外した」, 並びだけが違えば「前処理の手順の並びを変えた」. レシピの当てはめた
+ * 値や手順の引数は記録に無いので, 名前と列が同じ手順の違いは分からない
+ */
+function stepChanges(before: Step[], after: Step[]): RunChange[] {
+  const remaining = after.map(stepText)
+  const removed: Step[] = []
+  for (const step of before) {
+    const index = remaining.indexOf(stepText(step))
+    if (index >= 0) remaining.splice(index, 1)
+    else removed.push(step)
+  }
+  const added = after.filter((step) => {
+    const index = remaining.indexOf(stepText(step))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+    return true
+  })
+  if (added.length === 0 && removed.length === 0)
+    return [{ kind: 'steps', text: '前処理の手順の並びを変えた' }]
+  const changes: RunChange[] = []
+  // 同じ手順が 1 つずつ減って増えたなら, 列を変えたと言う
+  for (const step of [...added]) {
+    const was = removed.filter((other) => other.op === step.op)
+    const now = added.filter((other) => other.op === step.op)
+    if (was.length !== 1 || now.length !== 1) continue
+    const from = was[0]!.columns ?? []
+    const to = step.columns ?? []
+    const columns = (list: string[]) => (list.length > 0 ? list.join('、') : '自動')
+    const words = [columns(from), 'から', columns(to), 'にした'].reduce(
+      joinWords,
+      `前処理の「${stepName(step.op)}」の列を`,
+    )
+    changes.push({ kind: 'steps', text: words })
+    added.splice(added.indexOf(step), 1)
+    removed.splice(removed.indexOf(was[0]!), 1)
+  }
+  const quoted = (steps: Step[]) => steps.map((step) => `「${stepText(step)}」`).join('と')
+  if (added.length > 0) changes.push({ kind: 'steps', text: `前処理に${quoted(added)}を足した` })
+  if (removed.length > 0)
+    changes.push({ kind: 'steps', text: `前処理から${quoted(removed)}を外した` })
+  return changes
+}
+
 /**
  * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
@@ -348,10 +401,9 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   const wasSteps = before.inputs?.steps
   const nowSteps = after.inputs?.steps
   if (wasSteps && nowSteps) {
-    const differs = featuresChanged
-      ? !same(stepsBesidesDrop(wasSteps), stepsBesidesDrop(nowSteps))
-      : !same(sortedSteps(wasSteps), sortedSteps(nowSteps))
-    if (differs) changes.push({ kind: 'steps', text: '前処理の手順を変えた' })
+    const wasList = featuresChanged ? stepsBesidesDrop(wasSteps) : sortedSteps(wasSteps)
+    const nowList = featuresChanged ? stepsBesidesDrop(nowSteps) : sortedSteps(nowSteps)
+    if (!same(wasList, nowList)) changes.push(...stepChanges(wasList, nowList))
   }
   const wasModel = before.model?.sha256
   const nowModel = after.model?.sha256
