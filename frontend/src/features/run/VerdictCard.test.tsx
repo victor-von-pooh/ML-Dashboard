@@ -22,6 +22,8 @@ function columnOf(overrides: Partial<ColumnVerdict>): ColumnVerdict {
     small: false,
     p_value: 0.088,
     rows: 547,
+    // 列の語はバックエンドが ML-Quest の column_label で決めて返す
+    label: '差がはっきりしない',
     ...overrides,
   }
 }
@@ -45,6 +47,7 @@ const MANY: Verdict = {
       skill: 0.222,
       level: 'good',
       p_value: 0.0001,
+      label: '上回る',
     }),
     columnOf({
       column: 'pressure',
@@ -55,6 +58,7 @@ const MANY: Verdict = {
       level: 'good',
       small: true,
       p_value: 0.0001,
+      label: '差が小さい (9%)',
     }),
   ],
 }
@@ -134,6 +138,7 @@ describe('VerdictCard', () => {
           value: 0.297,
           trivial_value: 0.562,
           level: 'good',
+          label: '上回る',
         }),
       ],
     })
@@ -142,18 +147,26 @@ describe('VerdictCard', () => {
     expect(screen.queryByRole('list', { name: '予測する列ごとの判定' })).toBeNull()
   })
 
-  it('差が小さい列でも, 表の相手との割合が 20% 以上なら割合を出さない', () => {
+  it('差が小さい列は, バックエンドが返す語をそのまま黄の印で出す', () => {
+    // 表の相手との割合が 20% 以上の列は, ML-Quest が割合の無い語を返す
     renderCard({
       ...MANY,
       columns: [
         columnOf({}),
-        columnOf({ column: 'pressure', skill: 0.35, level: 'good', small: true }),
+        columnOf({
+          column: 'pressure',
+          skill: 0.35,
+          level: 'good',
+          small: true,
+          label: '差が小さい',
+        }),
       ],
     })
     const table = screen.getByRole('table', { name: '予測する列ごとの判定' })
     const rows = within(table).getAllByRole('row')
     expect(rows[2]).toHaveTextContent('差が小さい')
     expect(rows[2]).not.toHaveTextContent('35%')
+    expect(rows[2]).toHaveTextContent('▲')
   })
 
   it('accuracy の列は % で出す', () => {
@@ -167,6 +180,7 @@ describe('VerdictCard', () => {
           value: 0.87,
           trivial_value: 0.755,
           level: 'good',
+          label: '上回る',
         }),
         columnOf({
           column: 'b',
@@ -175,6 +189,7 @@ describe('VerdictCard', () => {
           value: 0.6,
           trivial_value: 0.7,
           level: 'bad',
+          label: '下回る',
         }),
       ],
     })

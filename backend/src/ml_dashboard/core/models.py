@@ -1,6 +1,7 @@
 from typing import Any, Literal, Optional, Union
 
-from pydantic import BaseModel, Field
+from ml_quest.verdict import column_label
+from pydantic import BaseModel, Field, model_validator
 
 # 実験の状態, unknown は中断したか実行中か分からないもの
 RunStatus = Literal["running", "completed", "stopped", "failed", "unknown"]
@@ -337,7 +338,8 @@ class ColumnVerdict(BaseModel):
     # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
     # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
     # 小さいか, p_value は観た差の向きの片側の確率 (検定しなければ None),
-    # rows は相手の行の数
+    # rows は相手の行の数, label は画面に出す列の語 (ML-Quest の
+    # column_label. 推論の段階の結論の画面と同じ語にするため)
     column: str
     metric: str
     metric_name: str
@@ -349,6 +351,35 @@ class ColumnVerdict(BaseModel):
     small: bool = False
     p_value: Optional[float] = None
     rows: int
+    label: str = ""
+
+    @model_validator(mode="before")
+    @classmethod
+    def fill_label(cls, data: Any) -> Any:
+        """
+        列の語が無い値に, ML-Quest の column_label の語を足す関数
+
+        Parameters
+        ----------
+        data: Any
+            受け取った値
+
+        Returns
+        ----------
+        filled: Any
+            辞書で label が無ければ, level, small, skill から決めた語を
+            足した辞書. 他はそのまま
+        """
+        filled = data
+        if isinstance(data, dict) and not data.get("label"):
+            filled = {
+                **data,
+                "label": column_label(
+                    data.get("level"), data.get("small"), data.get("skill")
+                ),
+            }
+
+        return filled
 
 
 class Verdict(BaseModel):

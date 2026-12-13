@@ -2692,6 +2692,11 @@
           "rows": {
             "type": "integer",
             "title": "Rows"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
           }
         },
         "type": "object",

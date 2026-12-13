@@ -7,6 +7,7 @@ from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import results
+from ml_dashboard.core.models import ColumnVerdict
 from ml_dashboard.core.results import read_verdict
 
 from test_api import register
@@ -146,3 +147,33 @@ def test_results_verdict_columns(
     # pressure は緑だが, 差の割合 (約 9%) が小さい
     assert columns[1]["small"] is True
     assert columns[1]["skill"] == pytest.approx(1 - 4.865 / 5.352)
+    # 列の語は ML-Quest の column_label の語 (推論の段階と同じ語)
+    assert [column["label"] for column in columns] == [
+        "上回る", "差が小さい (9%)"
+    ]
+
+
+def test_column_label_filled() -> None:
+    """
+    列の語が無い値でも, 応答の型が ML-Quest の語を足すことを確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    base = {
+        "column": "y", "metric": "mae", "metric_name": "MAE", "value": 1.0,
+        "trivial_name": "いつも平均を返す場合", "trivial_value": 2.0,
+        "rows": 10,
+    }
+    small = ColumnVerdict(**base, skill=0.35, level="good", small=True)
+    assert small.label == "差が小さい"
+    unclear = ColumnVerdict(**base, skill=0.1, level="unclear")
+    assert unclear.label == "差がはっきりしない"
+    # 受け取った語はそのまま
+    given = ColumnVerdict(**base, level="bad", label="下回る")
+    assert given.label == "下回る"
