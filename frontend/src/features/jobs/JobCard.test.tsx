@@ -300,6 +300,7 @@ describe('JobCard', () => {
           split: 'test',
           rows: 12,
           p_value: 0.014,
+          columns: [],
         },
       }))
       const jobs = listJobs()
@@ -334,6 +335,7 @@ describe('JobCard', () => {
           split: 'test',
           rows: 12,
           p_value: 0.4,
+          columns: [],
         },
       }))
       render(staged({ getRun, getResults, listJobs: listJobs() }, {}))
