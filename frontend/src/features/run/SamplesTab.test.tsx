@@ -259,7 +259,7 @@ describe('SamplesTab', () => {
     expect(within(section).getByText('エポック 3 の評価')).toBeInTheDocument()
     expect(within(section).getByText('検証なし')).toBeInTheDocument()
     expect(within(section).getByText(/2 エポックおき/)).toBeInTheDocument()
-    expect(within(section).getByText('ベストはエポック 2 (valid/loss)')).toBeInTheDocument()
+    expect(within(section).getByText('ベストはエポック 2 (検証の loss)')).toBeInTheDocument()
 
     fireEvent.change(screen.getByRole('combobox'), { target: { value: '1' } })
     expect(within(section).getByText('エポック 2 の評価')).toBeInTheDocument()

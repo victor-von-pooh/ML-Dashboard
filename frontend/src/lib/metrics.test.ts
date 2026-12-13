@@ -18,6 +18,7 @@ import {
   isUpliftEvaluation,
   metricLabel,
   metricNote,
+  metricText,
   hasAxis,
   identicalSeries,
   integerAxis,
@@ -513,5 +514,24 @@ describe('指標の良い向き', () => {
       null,
     ]
     expect(columnDirection('valid/score', bests)).toEqual({ direction: 'max', guessed: true })
+  })
+})
+
+describe('metricText', () => {
+  it('指標の列の名前を, 段階の言葉と名前の表の名前にする', () => {
+    expect(metricText('valid/qini')).toBe('検証の Qini 係数')
+    expect(metricText('valid/loss')).toBe('検証の loss')
+    expect(metricText('train/acc')).toBe('学習の accuracy')
+    // 日本語で始まる名前の前には空白を置かない
+    expect(metricText('valid/silhouette')).toBe('検証のシルエット係数')
+    expect(metricText('ari')).toBe('調整ランド指数 (ARI) の平均')
+    // 説明の無い指標も, 名前の表にあれば名前で出す
+    expect(metricText('valid/mae')).toBe('検証の MAE')
+    expect(metricText('valid/column_distance')).toBe('検証の作った表と本物の表の列ごとの分布の近さ')
+  })
+
+  it('名前の分からない指標は記録の名前のまま出す', () => {
+    expect(metricText('valid/f1')).toBe('valid/f1')
+    expect(metricText('my_metric')).toBe('my_metric')
   })
 })

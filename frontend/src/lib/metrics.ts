@@ -1,6 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
-import { metricName } from './names'
+import { getNames, metricName } from './names'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
 export const MAX_COMPARE = 8
@@ -707,6 +707,22 @@ export function phaseWord(name: string): string {
   if (slash < 0) return ''
   const phase = name.slice(0, slash)
   return Object.hasOwn(PHASE_WORDS, phase) ? (PHASE_WORDS[phase] ?? '') : ''
+}
+
+/**
+ * 指標の列の名前 (valid/qini など) を画面の名前にする (「検証の Qini 係数」). 段階 (valid/ など) は
+ * 「検証の」などにして前に添え, 英字の名前 (loss など) との間には空白を置く. 説明の無い指標 (MAE など)
+ * も名前の表にあれば名前で出し, 名前の表に無い指標は記録の名前のまま
+ */
+export function metricText(name: string): string {
+  const metric = name.slice(name.lastIndexOf('/') + 1)
+  const label =
+    metricLabel(name)?.label ??
+    (Object.hasOwn(getNames().metrics, metric) ? metricName(metric) : null)
+  if (label === null) return name
+  const phase = phaseWord(name)
+  const gap = phase && /^[A-Za-z]/.test(label) ? ' ' : ''
+  return `${phase}${gap}${label}`
 }
 
 /** 日本語の名前と説明を 1 つの文にする (グラフの見出しに添える). 知らない名前は null */

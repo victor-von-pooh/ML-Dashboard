@@ -16,7 +16,7 @@ import {
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
-import { directionLabel, metricLabel, phaseWord, type ColumnDirection } from '../lib/metrics'
+import { directionLabel, metricLabel, metricText, type ColumnDirection } from '../lib/metrics'
 import type { JobStatus } from '../lib/progress'
 import { STAGE_NAME } from '../lib/stage'
 
@@ -115,16 +115,9 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 export function MetricTitle({ name }: { name: string }) {
   const found = metricLabel(name)
   if (!found) return <span className="font-mono">{name}</span>
-  // 英字の名前 (loss など) は段階の言葉との間に空白を置く (「検証の loss」)
-  const phase = phaseWord(name)
-  const gap = phase && /^[A-Za-z]/.test(found.label) ? ' ' : ''
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
-      <span>
-        {phase}
-        {gap}
-        {found.label}
-      </span>
+      <span>{metricText(name)}</span>
       {found.note && (
         <span className="text-xs font-normal text-ink-2">{found.note.replace(/。$/, '')}</span>
       )}

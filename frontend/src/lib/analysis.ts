@@ -1,6 +1,6 @@
 import type { RunParams } from '../api/client'
 import { valueKey } from './evaluations'
-import { guessDirection, metricLabel, type Direction } from './metrics'
+import { guessDirection, metricLabel, metricText, type Direction } from './metrics'
 
 export type ParamValue = RunParams['params'][string]
 
@@ -106,12 +106,12 @@ export function metricOptions(runs: RunParams[]): MetricOption[] {
     runs.flatMap((run) => (run.evaluations ?? []).map((value) => valueKey(value))),
   )
   return [
-    { id: 'best', label: monitor ? `ベスト (${monitor})` : 'ベスト' },
+    { id: 'best', label: monitor ? `ベスト (${metricText(monitor)})` : 'ベスト' },
     // 学習率 (名前付きの複数の Optimizer の lr_<名前> も) は結果ではないので除外
     ...[...finals]
       .filter((key) => key !== 'lr' && !key.startsWith('lr_'))
       .sort()
-      .map((key) => ({ id: `final:${key}`, label: `最終 ${key}` })),
+      .map((key) => ({ id: `final:${key}`, label: `最終 ${metricText(key)}` })),
     ...[...evaluations].sort().map((key) => {
       // 日本語の名前は一覧と比較と同じ (知らない列は名前のまま)
       // 評価の名前は : を含まないので, 最初の : で分ける (列は : を含みうる)

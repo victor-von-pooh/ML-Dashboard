@@ -160,6 +160,15 @@ describe('実験の一覧の判定と絞り込み', () => {
     expect(within(side).getByText('学習の評価: 注意')).toBeVisible()
   })
 
+  it('右の欄のベストは, 監視する指標を名前の表の名前で出す', async () => {
+    runs = [run(2), run(1)]
+    renderProject()
+    const side = await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW)
+    const best = await within(side).findByText('検証の loss (demo)', {}, SLOW)
+    expect(best).toHaveAttribute('title', '記録の名前: valid/loss')
+    expect(within(side).queryByText(/valid\/loss/)).toBeNull()
+  })
+
   it('実験が 5 件までなら絞り込みの欄を出さない', async () => {
     runs = [5, 4, 3, 2, 1].map((index) => run(index))
     renderProject()

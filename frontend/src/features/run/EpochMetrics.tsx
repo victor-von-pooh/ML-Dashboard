@@ -10,6 +10,7 @@ import {
   type HistoryIndex,
 } from '../../lib/epochMetrics'
 import { formatMetric } from '../../lib/format'
+import { metricText } from '../../lib/metrics'
 
 /** 見本の横に並べる, 見本と同じエポックの評価 */
 export interface EpochMetricsSource {
@@ -95,7 +96,7 @@ export function EpochMetrics({
             </span>
           ) : (
             <span className="text-[11px] text-ink-3">
-              ベストはエポック {best.epoch} ({best.monitor})
+              ベストはエポック {best.epoch} ({metricText(best.monitor)})
             </span>
           ))}
       </div>
@@ -133,7 +134,13 @@ export function EpochMetrics({
                       scope="row"
                       className="min-w-[7.5rem] px-2 py-1 text-left align-top font-normal"
                     >
-                      <span className="font-mono text-ink">{row.name}</span>
+                      {metricText(row.name) !== row.name ? (
+                        <span className="text-ink" title={`記録の名前: ${row.name}`}>
+                          {metricText(row.name)}
+                        </span>
+                      ) : (
+                        <span className="font-mono text-ink">{row.name}</span>
+                      )}
                       {(row.direction || row.monitor) && (
                         <span className="mt-0.5 flex flex-col items-start gap-0.5 whitespace-nowrap">
                           {row.direction && <DirectionBadge value={row.direction} />}

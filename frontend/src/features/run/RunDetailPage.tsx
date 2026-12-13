@@ -27,7 +27,7 @@ import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
 import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
-import { validInterval } from '../../lib/metrics'
+import { metricText, validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus } from '../../lib/progress'
@@ -244,7 +244,7 @@ export function RunDetailPage() {
       : undefined
   const bestStat = (
     <Stat
-      label={data.best ? `ベスト ${data.best.monitor}` : 'ベスト'}
+      label={data.best ? `ベスト ${metricText(data.best.monitor)}` : 'ベスト'}
       value={formatMetric(data.best?.value)}
       hint={
         [
@@ -445,13 +445,15 @@ export function RunDetailPage() {
             <Stat
               label={
                 monitor
-                  ? `${running ? '最新' : '最終'} ${monitor}`
+                  ? `${running ? '最新' : '最終'} ${metricText(monitor)}`
                   : running
                     ? '最新エポック'
                     : '最終エポック'
               }
               value={formatMetric(monitor ? data.final_metrics[monitor] : undefined)}
-              hint={others.map(([key, value]) => `${key} ${formatMetric(value)}`).join(' · ')}
+              hint={others
+                .map(([key, value]) => `${metricText(key)} ${formatMetric(value)}`)
+                .join(' · ')}
             />
           </dl>
         </details>
@@ -612,7 +614,7 @@ export function RunDetailPage() {
 function Stat({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
     <div className="min-w-0">
-      <dt className="truncate text-[13px] text-ink-3" title={label}>
+      <dt className="line-clamp-2 text-[13px] text-ink-3" title={label}>
         {label}
       </dt>
       <dd className="tabular-nums truncate text-[20px] font-semibold">{value}</dd>
