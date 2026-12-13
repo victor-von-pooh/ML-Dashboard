@@ -45,23 +45,82 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
   const currentJob = job.isPending ? (readiness.data?.job ?? null) : (job.data ?? null)
   const running = currentJob?.status === 'running'
 
-  return (
-    <Card
-      title="学習の準備"
-      padded={false}
-      actions={
-        <Button
-          icon={RefreshCw}
-          onClick={() => {
-            start.reset()
-            recheck.mutate()
-          }}
-          disabled={recheck.isPending || readiness.isFetching || running}
-        >
-          {recheck.isPending || readiness.isFetching ? '確認しています' : '再確認'}
-        </Button>
-      }
+  const body = readiness.data && (
+    <ReadinessBody
+      readiness={readiness.data}
+      job={currentJob}
+      checking={readiness.isFetching || recheck.isPending}
+      confirming={confirming && !running}
+      onConfirm={() => {
+        start.reset()
+        setConfirming(true)
+      }}
+      onCancel={() => setConfirming(false)}
+      onStart={() => {
+        start.mutate(readiness.data.commands, {
+          onSettled: () => setConfirming(false),
+          // 確かめた後に変わった場合は, 確かめ直して新しいコマンドを出す
+          onError: () => recheck.mutate(),
+        })
+      }}
+      starting={start.isPending}
+      startError={start.error}
+      back={back}
+      onBack={onStageChange}
+      own={own}
+      recheckError={recheck.error}
+    />
+  )
+  const recheckButton = (
+    <Button
+      icon={RefreshCw}
+      onClick={() => {
+        start.reset()
+        recheck.mutate()
+      }}
+      disabled={recheck.isPending || readiness.isFetching || running}
     >
+      {recheck.isPending || readiness.isFetching ? '確認しています' : '再確認'}
+    </Button>
+  )
+
+  // 全て済んでいれば 1 行に畳む (済んだ準備は読まなくてよく, 実験の表を画面の上に出すため)
+  if (
+    readiness.data &&
+    isAllReady(readiness.data, currentJob, onStageChange !== undefined) &&
+    !confirming &&
+    !start.error &&
+    !recheck.error
+  ) {
+    return (
+      <section aria-label="学習の準備">
+        <details className="group rounded-xl border border-line bg-surface">
+          <summary className="flex cursor-pointer items-center gap-3 px-6 py-3 text-[15px]">
+            <Badge tone="done">済み</Badge>
+            <span>
+              <span className="font-medium">学習の準備</span>
+              <span className="text-ink-2">
+                :{' '}
+                {readinessItems(readiness.data, onStageChange !== undefined)
+                  .map((item) => item.label)
+                  .join('、')}
+              </span>
+            </span>
+            <span className="ml-auto shrink-0 text-[13px] whitespace-nowrap text-ink-3 group-open:hidden">
+              詳しく
+            </span>
+          </summary>
+          <div className="border-t border-line">
+            {body}
+            <div className="px-6 pb-4">{recheckButton}</div>
+          </div>
+        </details>
+      </section>
+    )
+  }
+
+  return (
+    <Card title="学習の準備" padded={false} actions={recheckButton}>
       {readiness.isPending ? (
         <div className="p-6">
           <Spinner label="学習の準備を確認しています" />
@@ -71,32 +130,30 @@ export function ReadinessCard({ projectId }: { projectId: string }) {
           <ErrorBox error={readiness.error} live={false} />
         </div>
       ) : (
-        <ReadinessBody
-          readiness={readiness.data}
-          job={currentJob}
-          checking={readiness.isFetching || recheck.isPending}
-          confirming={confirming && !running}
-          onConfirm={() => {
-            start.reset()
-            setConfirming(true)
-          }}
-          onCancel={() => setConfirming(false)}
-          onStart={() => {
-            start.mutate(readiness.data.commands, {
-              onSettled: () => setConfirming(false),
-              // 確かめた後に変わった場合は, 確かめ直して新しいコマンドを出す
-              onError: () => recheck.mutate(),
-            })
-          }}
-          starting={start.isPending}
-          startError={start.error}
-          back={back}
-          onBack={onStageChange}
-          own={own}
-          recheckError={recheck.error}
-        />
+        body
       )}
     </Card>
+  )
+}
+
+/**
+ * 学習の準備が全て済んでいるか (全ての項目が済みで, 環境のジョブが動いていない, 失敗していない,
+ * 手で入れるものと確かめられない機能とエラーが無い)
+ */
+function isAllReady(
+  readiness: ProjectReadiness,
+  job: EnvironmentJob | null,
+  inStudio: boolean,
+): boolean {
+  return (
+    readiness.ready &&
+    readinessItems(readiness, inStudio).every((item) => item.state === 'ok') &&
+    environmentAction(readiness) === null &&
+    readiness.manual.length === 0 &&
+    readiness.unknown.length === 0 &&
+    !readiness.requires_error &&
+    !readiness.check_error &&
+    (job === null || job.status === 'succeeded')
   )
 }
 

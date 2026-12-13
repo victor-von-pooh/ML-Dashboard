@@ -20,7 +20,14 @@ import {
   type RunStatus,
   type RunSummary,
 } from '../../api/client'
-import { useNotes, useProject, useRuns, useSaveNote } from '../../api/hooks'
+import {
+  useNextPath,
+  useNotes,
+  useProject,
+  useReadiness,
+  useRuns,
+  useSaveNote,
+} from '../../api/hooks'
 import { runTitle } from '../../lib/runChanges'
 import {
   Button,
@@ -169,6 +176,8 @@ function RunsPage({ projectId }: { projectId: string }) {
   const { embedded, project: problemId } = useStage()
   const project = useProject(projectId)
   const runs = useRuns(projectId)
+  const readiness = useReadiness(projectId)
+  const nextPath = useNextPath(problemId)
   const notes = useNotes(projectId)
   const saveNote = useSaveNote(projectId)
   const navigate = useNavigate()
@@ -400,9 +409,14 @@ function RunsPage({ projectId }: { projectId: string }) {
     navigate(`/projects/${projectId}/compare?${next.toString()}`)
   }
 
-  // 学習を起動する画面へのリンク. ML-Studio の下で問題を選んでいる間は次にすることのバーが緑の
-  // ボタンを持つので, 緑にしない (緑のボタンは 1 画面に 1 つ)
-  const launchClass = embedded && problemId !== null ? LINK_CLASS : PRIMARY_LINK_CLASS
+  // 学習を起動する画面へのリンク. 緑にするのは, 次にすることが学習の起動のときだけ (緑のボタンは
+  // 1 画面に 1 つで, 実験があれば次は結果を読むことのため). ML-Studio の下で問題を選んでいる間は
+  // 進捗の次にすることがこのプロジェクトの起動の画面か, 単独では準備が済んでいて実験が無いかで決める
+  const launchPrimary =
+    embedded && problemId !== null
+      ? nextPath === `/projects/${projectId}/launch`
+      : readiness.data?.ready === true && runs.data?.length === 0
+  const launchClass = launchPrimary ? PRIMARY_LINK_CLASS : LINK_CLASS
 
   return (
     <>
