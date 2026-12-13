@@ -39,7 +39,7 @@ type Step = NonNullable<NonNullable<RunSummary['inputs']>['steps']>[number]
 
 /** 手順の 1 行 (日本語の名前と, かける列) */
 export function stepText(step: Step): string {
-  const name = Object.hasOwn(STEP_NAMES, step.op) ? STEP_NAMES[step.op]! : step.op
+  const name = stepName(step.op)
   return step.columns && step.columns.length > 0 ? `${name} (${step.columns.join('、')})` : name
 }
 
@@ -320,6 +320,74 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
   return steps.filter((step) => step.op !== 'drop_columns')
 }
 
+/** 手順の名前 (表に無い手順は op のまま) */
+function stepName(op: string): string {
+  return Object.hasOwn(STEP_NAMES, op) ? STEP_NAMES[op]! : op
+}
+
+/**
+ * 手順の列を名前の順にそろえる (違いを比べるとき)
+ *
+ * 手順の列の並びは, 手順が作る列の並びしか変えない. 使った列は並びを問わずに比べるので, 列の
+ * 並びだけの違いは違いにしない (列の削除は表でもこの順に出す. sortedSteps). 列の無い列の削除は,
+ * 削除が無いのと同じなので除く
+ */
+function columnsSorted(steps: Step[]): Step[] {
+  return steps
+    .filter((step) => !(step.op === 'drop_columns' && (step.columns ?? []).length === 0))
+    .map((step) => ({ ...step, columns: [...(step.columns ?? [])].sort() }))
+}
+
+/**
+ * 前処理の手順の違いを, 何の手順をどう変えたかで言う
+ *
+ * 手順は名前と列 (stepText. 列は名前の順にそろえたもの) で数え合わせる. 同じ名前の手順が 1 つずつ
+ * 減って増え, 列だけが違えば「前処理の「標準化」の列を A から B にした」(列を書かない手順は
+ * 「自動」. 列の無い列の削除は比べる前に除くので, 列が空から増えれば足した, 空になれば外したと
+ * だけ言う). 増えた手順は「前処理に「欠損のある行の削除」を足した」, 減った手順は
+ * 「前処理から「…」を外した」, 並びだけが違えば「前処理の手順の並びを変えた」. 手順の引数と
+ * 当てはめた値は記録に無いので, 名前と列が同じ手順の違いは分からない
+ */
+function stepChanges(before: Step[], after: Step[]): RunChange[] {
+  const remaining = after.map(stepText)
+  const removed: Step[] = []
+  for (const step of before) {
+    const index = remaining.indexOf(stepText(step))
+    if (index >= 0) remaining.splice(index, 1)
+    else removed.push(step)
+  }
+  const added = after.filter((step) => {
+    const index = remaining.indexOf(stepText(step))
+    if (index < 0) return false
+    remaining.splice(index, 1)
+    return true
+  })
+  if (added.length === 0 && removed.length === 0)
+    return [{ kind: 'steps', text: '前処理の手順の並びを変えた' }]
+  const changes: RunChange[] = []
+  // 同じ手順が 1 つずつ減って増えたなら, 列を変えたと言う
+  for (const step of [...added]) {
+    const was = removed.filter((other) => other.op === step.op)
+    const now = added.filter((other) => other.op === step.op)
+    if (was.length !== 1 || now.length !== 1) continue
+    const from = was[0]!.columns ?? []
+    const to = step.columns ?? []
+    const columns = (list: string[]) => (list.length > 0 ? list.join('、') : '自動')
+    const words = [columns(from), 'から', columns(to), 'にした'].reduce(
+      joinWords,
+      `前処理の「${stepName(step.op)}」の列を`,
+    )
+    changes.push({ kind: 'steps', text: words })
+    added.splice(added.indexOf(step), 1)
+    removed.splice(removed.indexOf(was[0]!), 1)
+  }
+  const quoted = (steps: Step[]) => steps.map((step) => `「${stepText(step)}」`).join('と')
+  if (added.length > 0) changes.push({ kind: 'steps', text: `前処理に${quoted(added)}を足した` })
+  if (removed.length > 0)
+    changes.push({ kind: 'steps', text: `前処理から${quoted(removed)}を外した` })
+  return changes
+}
+
 /**
  * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
@@ -348,10 +416,9 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   const wasSteps = before.inputs?.steps
   const nowSteps = after.inputs?.steps
   if (wasSteps && nowSteps) {
-    const differs = featuresChanged
-      ? !same(stepsBesidesDrop(wasSteps), stepsBesidesDrop(nowSteps))
-      : !same(sortedSteps(wasSteps), sortedSteps(nowSteps))
-    if (differs) changes.push({ kind: 'steps', text: '前処理の手順を変えた' })
+    const wasList = columnsSorted(featuresChanged ? stepsBesidesDrop(wasSteps) : wasSteps)
+    const nowList = columnsSorted(featuresChanged ? stepsBesidesDrop(nowSteps) : nowSteps)
+    if (!same(wasList, nowList)) changes.push(...stepChanges(wasList, nowList))
   }
   const wasModel = before.model?.sha256
   const nowModel = after.model?.sha256
@@ -420,6 +487,28 @@ export function previousRun(run: RunSummary, runs: RunSummary[]): RunSummary | n
 export const TITLE_LIMIT = 60
 
 /**
+ * 上限より長い案を「…」で切る
+ *
+ * 「」の中で切れると閉じない括弧が残る. そのときは開いたままの「の前まで戻し, 末尾の「と」と空白も
+ * 除く (「前処理に「A」と「B」と「C…」でなく「前処理に「A」と「B」…」). 戻すと閉じた「」が 1 つも
+ * 残らなければ, 「」の中を「…」で切って閉じる (「前処理に「欠損のある…」」)
+ */
+export function cutTitle(title: string): string {
+  const cut = title.slice(0, TITLE_LIMIT - 1)
+  const open = cut.lastIndexOf('「')
+  if (open <= cut.lastIndexOf('」')) return `${cut.trimEnd()}…`
+  const kept = cut.slice(0, open).replace(/[と\s]+$/, '')
+  if (kept.includes('」')) return `${kept}…`
+  // 「の中を切って閉じる. 切る範囲の末尾に「があって中が残らないときは, 「の前で切る
+  const inner = title.slice(0, TITLE_LIMIT - 2)
+  const inside = inner.lastIndexOf('「')
+  if (inside > inner.lastIndexOf('」') && inside < inner.length - 1) {
+    return `${inner.trimEnd()}…」`
+  }
+  return `${kept.trimEnd()}…`
+}
+
+/**
  * 名前を付けていない実験への名前の案 (前の実験との違いから. 違いが分からなければ null)
  *
  * 学習の設定の違いは多くなりやすいので, 読み方, 使った列, 前処理の違いを先にし, 2 つまでにする.
@@ -434,7 +523,7 @@ export function suggestedTitle(run: RunSummary, runs: RunSummary[]): string | nu
   const shown = changes.filter((change) => !(featuresChanged && change.kind === 'model'))
   if (shown.length === 0) return null
   let title = shown[0]!.text
-  if (title.length > TITLE_LIMIT) return `${title.slice(0, TITLE_LIMIT - 1).trimEnd()}…`
+  if (title.length > TITLE_LIMIT) return cutTitle(title)
   const second = shown[1]
   if (second && title.length + 1 + second.text.length <= TITLE_LIMIT) title += `、${second.text}`
   return title

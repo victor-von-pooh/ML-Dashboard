@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { RunSummary } from '../api/client'
 import {
   changesBetween,
+  cutTitle,
   derivedText,
   runTitle,
   stepText,
@@ -460,6 +461,214 @@ describe('作る列の条件の言葉', () => {
     const numbered = (value: string) => [{ name: 7, column: 'rain', compare: '>=', value }]
     expect(texts(deriving('a', numbered('1')), deriving('b', numbered('5')))).toEqual([
       '7 の作り方を、rain が 1 以上から 5 以上に変えた',
+    ])
+  })
+})
+
+/** 列は同じで, 前処理の手順だけを変えた実験 */
+function withSteps(id: string, started: string, steps: { op: string; columns: string[] }[]) {
+  const base = run(id, started, ['temp_mean', 'humidity'])
+  return {
+    ...base,
+    inputs: { features: ['temp_mean', 'humidity'], steps, reading: reading('1') },
+  } as RunSummary
+}
+
+describe('前処理の手順の違い', () => {
+  const DROP = { op: 'drop_columns', columns: ['rain', 'cloud'] }
+  const STANDARD = { op: 'standardize', columns: [] }
+  const BEFORE = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [DROP, STANDARD])
+
+  it('足した手順を名前で書く (傘の課題で欠損のある行の削除を足した場合)', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      STANDARD,
+      { op: 'drop_missing', columns: [] },
+    ])
+    expect(changesBetween(BEFORE, after)).toEqual([
+      { kind: 'steps', text: '前処理に「欠損のある行の削除」を足した' },
+    ])
+    expect(suggestedTitle(after, [BEFORE, after])).toBe('前処理に「欠損のある行の削除」を足した')
+  })
+
+  it('外した手順は列とともに書き, 複数なら「と」でつなぐ', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理から「列の削除 (cloud、rain)」と「標準化」を外した',
+    ])
+  })
+
+  it('同じ手順の列だけが変われば, 列の違いを書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      { op: 'standardize', columns: ['temp_mean'] },
+    ])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理の「標準化」の列を自動から temp_mean にした',
+    ])
+  })
+
+  it('列の並びだけが違う手順は違いにしない', () => {
+    const before = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      DROP,
+      { op: 'standardize', columns: ['temp_mean', 'humidity'] },
+    ])
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      { op: 'drop_columns', columns: ['cloud', 'rain'] },
+      { op: 'standardize', columns: ['humidity', 'temp_mean'] },
+    ])
+    expect(changesBetween(before, after)).toEqual([])
+  })
+
+  it('列の並びを変えて列も足したときは, 列を名前の順で書く', () => {
+    const before = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      { op: 'standardize', columns: ['temp_mean', 'humidity'] },
+    ])
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      { op: 'standardize', columns: ['pressure', 'temp_mean', 'humidity'] },
+    ])
+    expect(changesBetween(before, after).map((change) => change.text)).toEqual([
+      '前処理の「標準化」の列を humidity、temp_mean から humidity、pressure、temp_mean にした',
+    ])
+  })
+
+  it('列が減って自動に戻れば「自動」と書く', () => {
+    const before = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      { op: 'standardize', columns: ['temp_mean'] },
+    ])
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [STANDARD])
+    expect(changesBetween(before, after).map((change) => change.text)).toEqual([
+      '前処理の「標準化」の列を temp_mean から自動にした',
+    ])
+  })
+
+  it('列の削除は列だけを言い, 空になるか空から増えたときは足した・外したと言う', () => {
+    const one = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      { op: 'drop_columns', columns: ['cloud'] },
+    ])
+    const two = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      { op: 'drop_columns', columns: ['rain', 'cloud'] },
+    ])
+    const none = withSteps('u/2026-12-13/23-00-00', '2026-12-13T23:00:00', [
+      { op: 'drop_columns', columns: [] },
+    ])
+    expect(changesBetween(one, two).map((change) => change.text)).toEqual([
+      '前処理の「列の削除」の列を cloud から cloud、rain にした',
+    ])
+    // 列の無い列の削除は無いのと同じなので, 足したことだけを言う
+    expect(changesBetween(none, one).map((change) => change.text)).toEqual([
+      '前処理に「列の削除 (cloud)」を足した',
+    ])
+    expect(changesBetween(one, none).map((change) => change.text)).toEqual([
+      '前処理から「列の削除 (cloud)」を外した',
+    ])
+  })
+
+  it('同じ名前の手順が複数あるときは, 数え合わせて増えた分だけを書く', () => {
+    const before = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      { op: 'impute', columns: ['rain'] },
+    ])
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      { op: 'impute', columns: ['rain'] },
+      { op: 'impute', columns: ['wind'] },
+    ])
+    expect(changesBetween(before, after).map((change) => change.text)).toEqual([
+      '前処理に「欠損の補完 (wind)」を足した',
+    ])
+  })
+
+  it('足した手順と外した手順を両方書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      { op: 'minmax', columns: [] },
+    ])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理に「最小最大正規化」を足した',
+      '前処理から「標準化」を外した',
+    ])
+  })
+
+  it('同じ名前の手順が 2 つずつ減って増えたときは, 列の違いにせず足した・外したと書く', () => {
+    const before = withSteps('u/2026-12-12/03-28-05', '2026-12-12T03:28:05', [
+      { op: 'impute', columns: ['rain'] },
+      { op: 'impute', columns: ['wind'] },
+    ])
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      { op: 'impute', columns: ['cloud'] },
+      { op: 'impute', columns: ['sunshine'] },
+    ])
+    expect(changesBetween(before, after).map((change) => change.text)).toEqual([
+      '前処理に「欠損の補完 (cloud)」と「欠損の補完 (sunshine)」を足した',
+      '前処理から「欠損の補完 (rain)」と「欠損の補完 (wind)」を外した',
+    ])
+  })
+
+  it('名前の表に無い手順は op のまま書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      STANDARD,
+      { op: 'lead', columns: [] },
+    ])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理に「lead」を足した',
+    ])
+  })
+
+  it('使った列が変わったときは, 列の削除の違いを手順の違いに数えない', () => {
+    const after = {
+      ...withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+        { op: 'drop_columns', columns: ['cloud'] },
+        STANDARD,
+        { op: 'drop_missing', columns: [] },
+      ]),
+    } as RunSummary
+    after.inputs = { ...after.inputs!, features: ['temp_mean', 'humidity', 'rain'] }
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      'rain の列を足した',
+      '前処理に「欠損のある行の削除」を足した',
+    ])
+  })
+
+  it('60 文字を超える案は「」の区切りまで戻して切る', () => {
+    const many = ['temp_max', 'temp_min', 'sunshine', 'pressure_sea'].map((column) => ({
+      op: 'impute',
+      columns: [column],
+    }))
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      STANDARD,
+      ...many,
+    ])
+    const title = suggestedTitle(after, [BEFORE, after])!
+    expect(title.length).toBeLessThanOrEqual(TITLE_LIMIT)
+    expect(title).toBe('前処理に「欠損の補完 (temp_max)」と「欠損の補完 (temp_min)」…')
+    // 1 つ目の「」の中で切れるときは, 中を切って閉じる
+    const long = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
+      DROP,
+      STANDARD,
+      { op: 'impute', columns: ['a'.repeat(30), 'b'.repeat(30)] },
+    ])
+    const cut = suggestedTitle(long, [BEFORE, long])!
+    expect(cut).toHaveLength(TITLE_LIMIT)
+    expect(cut.endsWith('…」')).toBe(true)
+  })
+
+  it('切る範囲の末尾に「があり, その前に」が無いときは「の前で切る', () => {
+    const title = `${'あ'.repeat(TITLE_LIMIT - 2)}「欠損のある行の削除」を足した`
+    expect(title.indexOf('「')).toBe(TITLE_LIMIT - 2)
+    const cut = cutTitle(title)
+    expect(cut).toBe(`${'あ'.repeat(TITLE_LIMIT - 2)}…`)
+    expect(cut.length).toBeLessThanOrEqual(TITLE_LIMIT)
+    expect(cut).not.toContain('」')
+    // 「の中に 1 文字も残らないときも, 空の「」にせず「の前で切る
+    const empty = `${'あ'.repeat(TITLE_LIMIT - 3)}「欠損のある行の削除」を足した`
+    expect(cutTitle(empty)).toBe(`${'あ'.repeat(TITLE_LIMIT - 3)}…`)
+  })
+
+  it('並びだけが違えば, 並びを変えたと書く', () => {
+    const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [STANDARD, DROP])
+    expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
+      '前処理の手順の並びを変えた',
     ])
   })
 })
