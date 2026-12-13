@@ -34,64 +34,101 @@ function columnValue(column: ColumnVerdict, value: number): string {
   return formatMetric(value)
 }
 
+/** 列ごとの判定の印と語と色 (緑でも差の割合が小さい列は, 黄の「差が小さい」と差の割合) */
+function columnMark(column: ColumnVerdict): { mark: string; label: string; text: string } {
+  const small = column.level === 'good' && column.small
+  const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
+  // 差が小さいかは今のやり方との差の割合でも決まるので, 表の相手の割合が
+  // しきい値以上のときは割合を出さない (「差が小さい (35%)」と食い違うため)
+  const label =
+    small && column.skill != null && column.skill < SMALL_SKILL
+      ? `差が小さい (${Math.round(column.skill * 100)}%)`
+      : small
+        ? '差が小さい'
+        : mark.label
+  return { ...mark, label }
+}
+
 /**
- * 予測する列ごとの判定の表 (列, 指標, モデルの値, 最も手強い相手とその値, 判定).
+ * 予測する列ごとの判定 (列, 判定, 指標, モデルの値, 最も手強い相手とその値).
+ * 幅が sm (640px) 以上では表にし, 判定を列の名前のすぐ後ろに置く. 狭い幅では列ごとに 1 枚のカードを
+ * 縦に並べる (表を横にスクロールすると, 判定が画面の外に出て, スクロールできることも分からないため).
  * 緑でも差の割合が小さい列は, 黄の「差が小さい」と差の割合を出す (全体の判定の色は変えない)
  */
 function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
   return (
-    // 狭い画面では表を縮めず横にスクロールする (相手の名前が 1 語ずつ折り返して読めなくなるため)
-    <div className="mt-2 overflow-x-auto">
-      <table className="w-full min-w-[36rem] text-sm">
-        <caption className="sr-only">予測する列ごとの判定</caption>
-        <thead className="text-left text-xs text-ink-3">
-          <tr className="border-b border-line">
-            <th className="py-1.5 pr-3 font-medium">列</th>
-            <th className="py-1.5 pr-3 font-medium">指標</th>
-            <th className="py-1.5 pr-3 text-right font-medium">値</th>
-            <th className="py-1.5 pr-3 font-medium">比べる相手</th>
-            <th className="py-1.5 pr-3 text-right font-medium">相手の値</th>
-            <th className="py-1.5 font-medium">判定</th>
-          </tr>
-        </thead>
-        <tbody>
-          {columns.map((column, index) => {
-            const small = column.level === 'good' && column.small
-            const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
-            // 差が小さいかは今のやり方との差の割合でも決まるので, 表の相手の割合が
-            // しきい値以上のときは割合を出さない (「差が小さい (35%)」と食い違うため)
-            const label =
-              small && column.skill != null && column.skill < SMALL_SKILL
-                ? `差が小さい (${Math.round(column.skill * 100)}%)`
-                : small
-                  ? '差が小さい'
-                  : mark.label
-            return (
-              <tr
-                key={`${column.column}-${index}`}
-                className="border-b border-line last:border-b-0"
-              >
-                <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
-                  {column.column}
-                </th>
-                <td className="py-1.5 pr-3 text-ink-2">{column.metric_name}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums text-ink">
-                  {columnValue(column, column.value)}
-                </td>
-                <td className="py-1.5 pr-3 text-ink-2">{column.trivial_name}</td>
-                <td className="py-1.5 pr-3 text-right tabular-nums text-ink-2">
-                  {columnValue(column, column.trivial_value)}
-                </td>
-                <td className={clsx('whitespace-nowrap py-1.5', mark.text)}>
+    <>
+      <ul aria-label="予測する列ごとの判定" className="mt-2 space-y-2 sm:hidden">
+        {columns.map((column, index) => {
+          const mark = columnMark(column)
+          return (
+            <li
+              key={`${column.column}-${index}`}
+              className="rounded-lg border border-line px-3 py-2 text-sm"
+            >
+              <p className="flex flex-wrap items-baseline justify-between gap-x-3">
+                <span className="break-all font-medium text-ink">{column.column}</span>
+                <span className={clsx('whitespace-nowrap', mark.text)}>
                   <span aria-hidden>{mark.mark} </span>
-                  {label}
-                </td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+                  {mark.label}
+                </span>
+              </p>
+              <p className="mt-1 text-ink-2">
+                {column.metric_name}{' '}
+                <span className="tabular-nums text-ink">{columnValue(column, column.value)}</span>
+              </p>
+              <p className="text-ink-2">
+                {column.trivial_name}{' '}
+                <span className="tabular-nums">{columnValue(column, column.trivial_value)}</span>
+              </p>
+            </li>
+          )
+        })}
+      </ul>
+      {/* 広い幅で相手の名前が長いときは, 表を縮めず横にスクロールする (1 語ずつ折り返して読めなくなるため) */}
+      <div className="mt-2 hidden overflow-x-auto sm:block">
+        <table className="w-full min-w-[36rem] text-sm">
+          <caption className="sr-only">予測する列ごとの判定</caption>
+          <thead className="text-left text-xs text-ink-3">
+            <tr className="border-b border-line">
+              <th className="py-1.5 pr-3 font-medium">列</th>
+              <th className="py-1.5 pr-3 font-medium">判定</th>
+              <th className="py-1.5 pr-3 font-medium">指標</th>
+              <th className="py-1.5 pr-3 text-right font-medium">値</th>
+              <th className="py-1.5 pr-3 font-medium">比べる相手</th>
+              <th className="py-1.5 text-right font-medium">相手の値</th>
+            </tr>
+          </thead>
+          <tbody>
+            {columns.map((column, index) => {
+              const mark = columnMark(column)
+              return (
+                <tr
+                  key={`${column.column}-${index}`}
+                  className="border-b border-line last:border-b-0"
+                >
+                  <th scope="row" className="py-1.5 pr-3 text-left font-medium text-ink">
+                    {column.column}
+                  </th>
+                  <td className={clsx('whitespace-nowrap py-1.5 pr-3', mark.text)}>
+                    <span aria-hidden>{mark.mark} </span>
+                    {mark.label}
+                  </td>
+                  <td className="py-1.5 pr-3 text-ink-2">{column.metric_name}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums text-ink">
+                    {columnValue(column, column.value)}
+                  </td>
+                  <td className="py-1.5 pr-3 text-ink-2">{column.trivial_name}</td>
+                  <td className="py-1.5 text-right tabular-nums text-ink-2">
+                    {columnValue(column, column.trivial_value)}
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
   )
 }
 
