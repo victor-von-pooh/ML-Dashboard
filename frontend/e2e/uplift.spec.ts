@@ -23,13 +23,13 @@ test.beforeAll(async ({ request }) => {
   projectId = ((await created.json()) as { id: string }).id
 })
 
-test('Qini の係数の学習曲線に, 日本語の説明と監視する指標の向きを添える', async ({ page }) => {
+test('Qini 係数の学習曲線に, 日本語の説明と監視する指標の向きを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
   const chart = page.getByRole('img', { name: 'qini のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
   await expect(card.getByText(/^効果の見積もりが高い順に並べたときの並びの良さ/)).toBeVisible()
-  await expect(card.getByText('Qini の係数', { exact: true })).toBeVisible()
+  await expect(card.getByText('Qini 係数', { exact: true })).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   await expect(card.getByText('監視する指標')).toBeVisible()
 })
@@ -48,11 +48,11 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(note.getByText(/処置群は処置した行、\s*対照群は処置しなかった行/)).toBeVisible()
   await expect(note.getByText(/正解の効果は顧客ごとには分かりません/)).toBeVisible()
 
-  // Qini の係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
+  // Qini 係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
   const table = page.locator('section').filter({ hasText: 'uplift_test' })
-  await expect(table.getByText('Qini の係数と上位 K 割の効果の差')).toBeVisible()
+  await expect(table.getByText('Qini 係数と上位 K 割の効果の差')).toBeVisible()
   await expect(
-    table.getByRole('columnheader', { name: /^Qini の係数\s*qini \(大きいほど良い\)$/ }),
+    table.getByRole('columnheader', { name: /^Qini 係数\s*qini \(大きいほど良い\)$/ }),
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
@@ -77,12 +77,12 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   ).toBeVisible()
 })
 
-test('一覧と比較で, テスト用の Qini の係数で実験を並べる', async ({ page }) => {
+test('一覧と比較で, テスト用の Qini 係数で実験を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}`)
-  // 向きの分かる列 (Qini の係数と上位 K 割の効果の差) を, 行の数より先に並べる
+  // 向きの分かる列 (Qini 係数と上位 K 割の効果の差) を, 行の数より先に並べる
   const headers = page.getByRole('columnheader', { name: /uplift_test/ })
   await expect(headers).toHaveCount(3)
-  await expect(headers.nth(0)).toContainText('Qini の係数')
+  await expect(headers.nth(0)).toContainText('Qini 係数')
   await expect(headers.nth(1)).toContainText('上位 K 割の効果の差')
   await expect(page.getByRole('row', { name: SLOW })).toContainText('0.2103')
   await expect(page.getByRole('row', { name: FAST })).toContainText('0.1534')
@@ -103,10 +103,10 @@ test('一覧と比較で, テスト用の Qini の係数で実験を並べる', 
   await page.getByRole('button', { name: /^比較/ }).click()
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   const evaluations = page.getByRole('region', { name: /^テスト用の評価/ })
-  const qini = evaluations.getByRole('columnheader', { name: /Qini の係数/ })
+  const qini = evaluations.getByRole('columnheader', { name: /Qini 係数/ })
   await expect(qini).toBeVisible()
   await expect(evaluations.locator('[title*="1 は理想の並び"]').first()).toBeVisible()
-  // 比較でも Qini の係数の見出しで良い順に並べる
+  // 比較でも Qini 係数の見出しで良い順に並べる
   await qini.getByRole('button').click()
   await expect(qini).toHaveAttribute('aria-sort', 'descending')
   const compared = evaluations.getByRole('row').filter({ hasText: 'purchased_uplift' })

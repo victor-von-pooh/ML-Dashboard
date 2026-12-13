@@ -6,6 +6,7 @@ import type { components } from './schema'
 // API の型 (バックエンドの OpenAPI から生成)
 type Schemas = components['schemas']
 export type AppInfo = Schemas['AppInfo']
+export type Names = Schemas['Names']
 export type ProjectInfo = Schemas['ProjectInfo']
 export type ProjectDetail = Schemas['ProjectDetail']
 export type ProjectCandidate = Schemas['ProjectCandidate']
@@ -171,6 +172,8 @@ export function createApi(base: string, part: string | null = null) {
       return `${base}/projects/${encodeURIComponent(projectId)}/runs/${encodeRunId(runId)}/files/${file}`
     },
     info: () => call<AppInfo>(`${base}/info`),
+    // 画面に出す指標の名前の表
+    names: () => call<Names>(`${base}/names`),
     listProjects: () => call<ProjectInfo[]>(`${base}/projects`),
     getProject: (id: string) => call<ProjectDetail>(`${base}/projects/${encodeURIComponent(id)}`),
     addProject: (body: ProjectCreate) =>

@@ -45,7 +45,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの目印を付け
   await expect(stability.getByRole('columnheader', { name: /^グループの数\s*k$/ })).toBeVisible()
   await expect(
     stability.getByRole('columnheader', {
-      name: /調整ランド指数の平均 \(比べる相手との差\)\s*ari_diff/,
+      name: /調整ランド指数 \(ARI\) の平均 \(比べる相手との差\)\s*ari_diff/,
     }),
   ).toBeVisible()
   const cells = stability.getByRole('row').nth(1).getByRole('cell')
@@ -92,7 +92,9 @@ test('群の数を変えた実験を一覧と比較で並べ, 群の安定性の
     name: 'テスト用の評価 (グループ分けは全ての行で求めた値)',
   })
   await expect(
-    evaluations.getByRole('columnheader', { name: /調整ランド指数の平均 \(比べる相手との差\)/ }),
+    evaluations.getByRole('columnheader', {
+      name: /調整ランド指数 \(ARI\) の平均 \(比べる相手との差\)/,
+    }),
   ).toBeVisible()
   // シルエット係数はどちらもそのままより悪い
   await expect(evaluations.getByRole('row').filter({ hasText: '悪い' })).toHaveCount(2)
@@ -118,7 +120,7 @@ test('群の数を変えた実験の分析で, 群の安定性の評価の値を
   await page.getByLabel('横軸: 学習の設定の項目').selectOption('group.k')
   await page
     .getByLabel('縦軸: 結果')
-    .selectOption({ label: '評価 group_stability:ari (調整ランド指数の平均)' })
+    .selectOption({ label: '評価 group_stability:ari (調整ランド指数 (ARI) の平均)' })
   // 評価の向き (大きいほど良い) を推測し, グループの数ごとの値を良い順に並べる
   await expect(page.getByLabel('良い向き')).toHaveValue('max')
   await expect(page.getByRole('img', { name: /group\.k と .* の散布図/ })).toBeVisible()

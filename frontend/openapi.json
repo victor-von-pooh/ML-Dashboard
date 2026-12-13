@@ -24,6 +24,25 @@
         }
       }
     },
+    "/api/names": {
+      "get": {
+        "summary": "Get Names",
+        "description": "画面に出す指標の名前の表を返す関数\n\n名前は ML-Quest の METRIC_NAMES が持つ. 画面は名前の表を\n持たず, ここから読む (段階をまたいで同じ名前で読めるように)\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標) の, キーから名前への辞書. 学習・評価の画面はタスクの\n    名前を出さないので, タスクの表は返さない",
+        "operationId": "get_names",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Names"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/projects": {
       "get": {
         "summary": "List Projects",
@@ -3752,6 +3771,22 @@
         },
         "type": "object",
         "title": "ModelSpecList"
+      },
+      "Names": {
+        "properties": {
+          "metrics": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metrics"
+          }
+        },
+        "type": "object",
+        "required": [
+          "metrics"
+        ],
+        "title": "Names"
       },
       "NextStep": {
         "properties": {

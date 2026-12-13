@@ -23,6 +23,7 @@ import { ProjectsPage } from './features/projects/ProjectsPage'
 import { RequirementsPage } from './features/requirements/RequirementsPage'
 import { RunDetailPage } from './features/run/RunDetailPage'
 import { ProjectRunsPage } from './features/runs/RunsPage'
+import { setNames } from './lib/names'
 import { StageContext, useStage, type StageKey, type StageValue } from './lib/stage'
 import { ThemeProvider } from './lib/theme'
 
@@ -221,6 +222,24 @@ export function StageApp({
   // ルーターは部品ごとに 1 つ (ML-Studio は段階を移るたびに部品を作り直す). パスの頭は最初の値を使う
   const router = useMountedRouter(basename)
   const api = useMemo(() => createApi(apiBase, part), [apiBase, part])
+  // 指標の名前の表は起動のときに 1 回読み, 読み終えてから (読めなくても) 画面を描く. ルーターの画面は
+  // 描き直しても同じ部品を返すので, 読んだ後に名前だけを描き直せないため. 読めないときはキーのまま出す
+  const [namesRead, setNamesRead] = useState(false)
+  useEffect(() => {
+    let alive = true
+    api
+      .names()
+      .then((names) => {
+        if (alive) setNames(names)
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (alive) setNamesRead(true)
+      })
+    return () => {
+      alive = false
+    }
+  }, [api])
   // 部品が ML-Studio の画面に知らせた値 (返ってきたときにプロジェクトの画面へ移さないため)
   const reported = useRef<string | null | undefined>(undefined)
   const report = useCallback(
@@ -260,7 +279,7 @@ export function StageApp({
             <ReportedBackContext.Provider value={reportedBack}>
               {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
               <div data-stage-root className="contents">
-                <RouterProvider router={router} />
+                {namesRead && <RouterProvider router={router} />}
               </div>
             </ReportedBackContext.Provider>
           </StageContext.Provider>

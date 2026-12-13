@@ -628,7 +628,7 @@ def test_group_values(client: TestClient, project_dir: Path) -> None:
 
 def test_anomaly_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の異常の検知の骨組みの形の, テスト用の上位 K 件の precision と
+    ML-Quest の異常の検知の骨組みの形の, テスト用の Precision@K と
     PR-AUC を一覧が返し, better が無くても名前から大きいほど良いとし, 行の数,
     異常の行の数, K には向きを付けないことと, 度合いの分布 (曲線), 上位の行の
     要約 (行が 2 つ以上の表), 検証用の評価を列にしないことを確かめる関数.
@@ -710,9 +710,9 @@ def test_anomaly_values(client: TestClient, project_dir: Path) -> None:
 
 def test_uplift_values(client: TestClient, project_dir: Path) -> None:
     """
-    ML-Quest の効果の見積もりの骨組みの形の, テスト用の Qini の係数と上位
+    ML-Quest の効果の見積もりの骨組みの形の, テスト用の Qini 係数と上位
     K 割の効果の差を一覧が返し, 書いた向き (better) を使い, better が無くても
-    Qini の係数を名前から大きいほど良いとすることと, Qini の曲線と検証用の
+    Qini 係数を名前から大きいほど良いとすることと, Qini の曲線と検証用の
     評価を列にしないことを確かめる関数
 
     Parameters
@@ -758,7 +758,7 @@ def test_uplift_values(client: TestClient, project_dir: Path) -> None:
         ("uplift_test", "estimated", None),
     ]
 
-    # 向きを書かない形でも, Qini の係数は名前から大きいほど良い
+    # 向きを書かない形でも, Qini 係数は名前から大きいほど良い
     assert metric_better("qini", "valid/loss", "min") == "higher"
     assert metric_better("uplift_at_k", "valid/loss", "min") is None
     assert metric_better("uplift_at_k", "valid/uplift_at_k", "max") == (

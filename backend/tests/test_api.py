@@ -3,6 +3,7 @@ import shutil
 import time
 from pathlib import Path
 
+import ml_quest
 import pytest
 from fastapi.testclient import TestClient
 
@@ -86,6 +87,27 @@ def test_info_home_is_the_real_server_home(
     link.symlink_to(real)
     monkeypatch.setenv("HOME", str(link))
     assert client.get("/api/info").json() == {"home": str(real.resolve())}
+
+
+def test_names_come_from_ml_quest(client: TestClient) -> None:
+    """
+    /api/names が, 指標の名前を ML-Quest の表のまま返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+
+    Returns
+    ----------
+    None
+    """
+    names = client.get("/api/names").json()
+
+    assert names == {"metrics": ml_quest.METRIC_NAMES}
+    # 画面のテストが先に置く写しも同じ中身
+    copy = Path(__file__).parents[2] / "frontend/src/test/names.json"
+    assert json.loads(copy.read_text(encoding="utf-8")) == names
 
 
 def test_register_and_list(client: TestClient, project_dir: Path) -> None:

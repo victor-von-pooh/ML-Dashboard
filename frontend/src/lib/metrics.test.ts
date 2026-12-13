@@ -349,9 +349,9 @@ describe('指標の良い向き', () => {
       'シルエット係数 (グループのまとまりの良さ。-1 から 1)',
     )
     expect(metricNote('ari_min')).toBe(
-      '調整ランド指数の最小 (作り直したグループとの一致度の最小値)',
+      '調整ランド指数 (ARI) の最も低い値 (作り直したグループとの一致度の最小値)',
     )
-    expect(metricNote('ari_diff')).toBe('調整ランド指数の平均 (比べる相手との差)')
+    expect(metricNote('ari_diff')).toBe('調整ランド指数 (ARI) の平均 (比べる相手との差)')
     expect(metricNote('silhouette_baseline')).toBe('シルエット係数 (比べる相手の値)')
     // 評価に固有の列は, その評価の名前を渡したときだけ
     expect(metricNote('k', 'group_stability')).toBe('グループの数')
@@ -363,7 +363,7 @@ describe('指標の良い向き', () => {
       note: 'グループの番号。「全体」は全ての行。',
     })
     expect(metricLabel('ari_diff')).toEqual({
-      label: '調整ランド指数の平均 (比べる相手との差)',
+      label: '調整ランド指数 (ARI) の平均 (比べる相手との差)',
       note: null,
     })
     expect(metricNote('k', 'ranking_test')).toBeNull()
@@ -397,8 +397,8 @@ describe('指標の良い向き', () => {
     expect(metricLabel('k', 'anomaly_test_extra')).toBeNull()
     expect(metricLabel('k', 'my_anomaly_test')).toBeNull()
     // 学習曲線の指標は評価の名前なしでも引く
-    expect(metricLabel('valid/precision_at_k')?.label).toBe('上位 K 件の precision')
-    expect(evaluationTitle('anomaly_test')).toBe('上位 K 件の precision と PR-AUC')
+    expect(metricLabel('valid/precision_at_k')?.label).toBe('Precision@K')
+    expect(evaluationTitle('anomaly_test')).toBe('Precision@K と PR-AUC')
     expect(evaluationTitle('anomaly_scores_unlabeled')).toBe('異常スコアの分布')
     expect(evaluationTitle('anomaly_top_valid')).toBe('上位の行の要約')
     expect(evaluationTitle('group_stability')).toBeNull()
@@ -416,7 +416,7 @@ describe('指標の良い向き', () => {
     expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照群の行の数')
     expect(metricLabel('k', 'uplift_test')?.label).toBe('上位の割合 K')
     expect(metricNote('qini', 'uplift_test')).toMatch(
-      /^Qini の係数 \(.*0 はランダムに割り当てた場合と同じ/,
+      /^Qini 係数 \(.*0 はランダムに割り当てた場合と同じ/,
     )
     expect(metricLabel('uplift_at_k', 'uplift_test')?.label).toBe('上位 K 割の効果の差')
     expect(metricLabel('effect', 'uplift_test')?.label).toBe('全体の効果の差')
@@ -428,8 +428,8 @@ describe('指標の良い向き', () => {
     expect(metricLabel('treated', 'qini_curve_test')).toBeNull()
     expect(metricLabel('treated', 'uplift_test_extra')).toBeNull()
     // 学習曲線の指標は評価の名前なしでも引く
-    expect(metricLabel('valid/qini')?.label).toBe('Qini の係数')
-    expect(evaluationTitle('uplift_test')).toBe('Qini の係数と上位 K 割の効果の差')
+    expect(metricLabel('valid/qini')?.label).toBe('Qini 係数')
+    expect(evaluationTitle('uplift_test')).toBe('Qini 係数と上位 K 割の効果の差')
     expect(evaluationTitle('qini_curve_valid')).toBe('Qini の曲線')
     expect(isUpliftEvaluation('qini_curve_test')).toBe(true)
     expect(isUpliftEvaluation('anomaly_test')).toBe(false)
@@ -485,7 +485,7 @@ describe('指標の良い向き', () => {
     expect(guessDirection('valid/pinball_loss')).toBe('min')
   })
 
-  it('効果を見積もるの Qini の係数は名前から大きいほど良いと推測する', () => {
+  it('効果を見積もるの Qini 係数は名前から大きいほど良いと推測する', () => {
     expect(guessDirection('valid/qini')).toBe('max')
     expect(columnDirection('valid/qini', [{ monitor: 'valid/qini', mode: 'max' }])).toEqual({
       direction: 'max',
