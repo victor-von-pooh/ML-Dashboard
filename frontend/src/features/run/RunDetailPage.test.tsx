@@ -545,6 +545,61 @@ describe('実験の詳細の次の段階への案内', () => {
   })
 })
 
+describe('段に分けた問題の実験の詳細で同じ文を繰り返さない', () => {
+  const REASON =
+    '学習のプロジェクトの記録がありません (問題の設定の段階で学習のプロジェクトを書き出してください)。'
+
+  it('名前の欄, 推論へ進めない理由, 次にすることの文は 1 回ずつ出す', async () => {
+    // 同じ並びに同じ key の部品があると, 描き直すたびに名前の欄が増える
+    const errors = vi.spyOn(console, 'error')
+    stubApi('/api/train', {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      verdict: {
+        level: 'good',
+        title: '比べる相手を上回りました',
+        text: 'テスト用の 30 行で、MAE は 0.6584 でした。',
+        chance: null,
+        reason: null,
+        split: 'test',
+        rows: 30,
+        p_value: 0.001,
+        columns: [],
+        recorded: true,
+      },
+      parts: [
+        { name: '天気', state: 'done', summary: '', selectable: true },
+        { name: '傘', state: 'blocked', summary: REASON, selectable: true },
+      ],
+    })
+    renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+      onStageChange: vi.fn(),
+      nextStage: 'infer',
+      project: 'q1',
+    })
+    await screen.findByRole('heading', { name: '比べる相手を上回りました' }, SLOW)
+    const tries = screen.getByRole('region', { name: '次に試すこと' })
+    await within(tries).findByText(/まだ学習を始められません/, {}, SLOW)
+    const body = document.body.textContent ?? ''
+    const count = (text: string) => body.split(text).length - 1
+
+    expect(screen.getAllByText('名前:')).toHaveLength(1)
+    expect(count('2 段目「傘」は、まだ学習を始められません。')).toBe(1)
+    expect(count('推論の段階へ進めます。')).toBe(1)
+    // 推論へ進めない理由は「推論へ進む」の下だけに出し, 下の「次にすること」で繰り返さない
+    expect(
+      within(tries).getByText(/全ての段の学習が済むと、推論の段階へ進めます。$/),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/^次にすること:/)).toBeNull()
+    // 理由は直前の文にあるので「この理由」と近くを指す
+    expect(body).toContain('この理由のとおりに直してから、学習してください。')
+    expect(body).not.toContain('上の理由')
+    expect(errors.mock.calls.some((args) => String(args[0]).includes('same key'))).toBe(false)
+    errors.mockRestore()
+  })
+})
+
 describe('実験の詳細の詳しく見る欄', () => {
   it('詳細のタブはたたんだ「詳しく見る」に入れ, 開くと出す', async () => {
     stubApi('/api', { jobs: [], bundle: true, runGate: null })

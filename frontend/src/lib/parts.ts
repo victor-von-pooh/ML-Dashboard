@@ -111,12 +111,17 @@ export function remainingSentences(remaining: RemainingParts): string[] {
   if (sentences.length === 0) return []
   const first = remaining.first
   if (first !== null) {
+    // 直前の文が, 最初に学習する段の理由か (そうなら「この理由」と近くを指す)
+    const reason = remaining.reasons[first.name]
+    const reasonJustBefore =
+      reason !== undefined &&
+      sentences[sentences.length - 1] === `${first.name}は、まだ学習を始められません。${reason}`
     const action =
       first.state === 'stale'
         ? '学習し直してください'
         : first.state === 'blocked'
           ? remaining.reasons[first.name]
-            ? '上の理由のとおりに直してから、学習してください'
+            ? `${reasonJustBefore ? 'この理由' : 'その段の理由'}のとおりに直してから、学習してください`
             : 'その段で足りないもの (データセットやモデルの定義) を前の段階で用意してから、学習してください'
           : '学習してください'
     sentences.push(`まず上部のバーにある「段」の欄で ${first.name}を選び、${action}。`)
