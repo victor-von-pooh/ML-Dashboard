@@ -80,6 +80,12 @@ export function MonitorSection({
   const problems = trainings.data?.problems ?? []
   // 値を入れた問題の設定 (problem.yaml の場所)
   const [sourcePath, setSourcePath] = useState<string | null>(filledFrom ?? null)
+  // 欄を開いた後に欄の外で値を入れたときも, 出どころを合わせる
+  const [seenFilled, setSeenFilled] = useState(filledFrom ?? null)
+  if ((filledFrom ?? null) !== seenFilled) {
+    setSeenFilled(filledFrom ?? null)
+    if (filledFrom) setSourcePath(filledFrom)
+  }
   const source = problems.find((item) => item.problem_path === sourcePath) ?? null
 
   const fill = (item: ProblemTraining) => {

@@ -356,6 +356,8 @@ function LaunchForm({
     if (edited && !window.confirm('書き換えた内容を捨てて、別の学習の設定に切り替えますか')) return
     setChosenPath(path)
     setDraft(null)
+    // 前の config に自動で入れた指標の記録は, 新しい config の中身と比べられないので捨てる
+    setAutoFilled(null)
     // 捨てた書き換えは, 新しい config を読む間に外されても下書きに残さない
     dropDraft()
     setRestored(null)
@@ -381,6 +383,7 @@ function LaunchForm({
     if (switching) {
       setChosenPath(matched)
       setDraft(null)
+      setAutoFilled(null)
       dropDraft()
       setRestored(null)
     }
@@ -470,10 +473,14 @@ function LaunchForm({
     if (invalid) {
       setFormError('フォームにエラーのある欄があります。直してから開始してください。')
       // たたんだ「調整する」の中の欄には移れないので, 先に開いてから移る
-      const toggle = adjustRef.current?.querySelector<HTMLButtonElement>(
-        'button[aria-expanded="false"]',
-      )
-      if (toggle && invalid.closest('[hidden]')) {
+      // 欄を隠しているたたむ欄 (中身の id を aria-controls で指すボタン) を探す
+      const panel = invalid.closest<HTMLElement>('[hidden]')
+      const toggle = panel
+        ? Array.from(
+            adjustRef.current?.querySelectorAll<HTMLButtonElement>('button[aria-controls]') ?? [],
+          ).find((button) => button.getAttribute('aria-controls') === panel.id)
+        : undefined
+      if (toggle) {
         toggle.click()
         setTimeout(() => invalid.focus(), 0)
       } else {

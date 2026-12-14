@@ -74,7 +74,10 @@ export function useMonitorAutoFill({
     placeholderData: (previous) => previous,
     enabled,
   })
-  const offer = enabled && resolved.data?.monitor_in_default === false
+  // 今の中身の結果を読むまで決めない (開いた直後の空の中身や, 選び直す前の config の結果で
+  // 入れると, config が自分で書いた指標を上書きするため)
+  const current = enabled && debounced === text && resolved.isSuccess && !resolved.isPlaceholderData
+  const offer = current && resolved.data?.monitor_in_default === false
   const trainings = useProblemTrainings(offer)
   const { project: chosenProblem } = useStage()
   const recordedBy = (trainings.data?.problems ?? []).filter(

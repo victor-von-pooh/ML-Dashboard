@@ -468,7 +468,7 @@ export function RunDetailPage() {
 
       {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く (R32).
           URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
-      <Fold title="詳しく見る" defaultOpen={params.has('tab')}>
+      <Fold key={data.id} title="詳しく見る" defaultOpen={params.has('tab')}>
         {results.data?.task && (
           <div className="mb-6">
             <TaskPanel task={results.data.task} />
