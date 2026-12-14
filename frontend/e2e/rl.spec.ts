@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-import { openLaunchDetails } from './details.ts'
+import { openLaunchDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh が写した強化学習の確認用のプロジェクト (学習せずに置いた実験を持つ)
 // CI には Gymnasium を入れないので, config の requires: [rl] は足りない
@@ -26,6 +26,7 @@ test.beforeAll(async ({ request }) => {
 
 test('強化学習の指標を学習曲線で見て, 方策の守りを確かめる', async ({ page, request }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN_ID}`)
+  await openRunDetails(page)
   // source.yaml の無い実験は, 再実行の理由に条件だけを出す
   await expect(page.getByText(/source\.yaml\) が記録されていない実験です。$/)).toBeVisible()
 
@@ -78,6 +79,7 @@ test('強化学習の指標を学習曲線で見て, 方策の守りを確かめ
 test('記録した軌跡から方策の良さを見積もり, 当てにならない見積もりを知らせる', async ({ page }) => {
   // 軌跡のタブ: 確率の列のある CartPole の検証の軌跡 (12 エピソード) を先に選ぶ
   await page.goto(`/projects/${projectId}/runs/${RUN_ID}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /軌跡/ }).click()
   await expect(page).toHaveURL(/tab=trajectories/)
   const picker = page.getByLabel('軌跡', { exact: true })
@@ -122,6 +124,7 @@ test('記録した軌跡から方策の良さを見積もり, 当てにならな
 test('学習曲線の横軸を環境のステップ数にし, 比較でも選ぶ', async ({ page }) => {
   // 実験の詳細: step の extra で記録した env_steps を横軸に選べる
   await page.goto(`/projects/${projectId}/runs/${RUN_ID}`)
+  await openRunDetails(page)
   const axis = page.getByLabel('横軸')
   await expect(axis.getByRole('option')).toHaveText(['エポック', 'env_steps'])
   await axis.selectOption('env_steps')

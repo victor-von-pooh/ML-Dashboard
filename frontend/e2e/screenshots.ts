@@ -5,6 +5,8 @@ import path from 'node:path'
 
 import { chromium, type APIRequestContext, type Page } from '@playwright/test'
 
+import { openLaunchDetails, openRunDetails } from './details.ts'
+
 const baseURL = process.env.SHOTS_URL ?? 'http://127.0.0.1:8792'
 const token = process.env.SHOTS_TOKEN ?? 'shots-token'
 const demoDir = process.env.SHOTS_DEMO ?? ''
@@ -201,9 +203,11 @@ try {
   }
   await page.setViewportSize({ width: detailWidth, height: HEIGHT })
   await page.goto(`/projects/${projectId}/runs/${spiral.id}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /学習曲線/ }).waitFor()
   await guideShot('run_charts.jpg')
   await page.goto(`/projects/${projectId}/runs/${sgd.id}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /画像の推移/ }).click()
   await settle(page)
   // 一覧の小さな画像が全て読み終わるのを待つ
@@ -220,8 +224,8 @@ try {
 
   // 学習の起動 (T_max: auto と warmup を書いて確かめ, 補う値の通知を出す)
   await page.goto(`/projects/${projectId}/launch`)
-  // 慣れた人向けの欄を入れた「詳しく」を開いて撮る
-  await page.locator('summary', { hasText: /^詳しく \(スクリプト/ }).click()
+  // 慣れた人向けの欄を入れた「調整する」を開いて撮る
+  await openLaunchDetails(page)
   await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
   const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
   await editor.fill(

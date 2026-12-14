@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の表の生成の骨組みと同じ形の評価と見本を
 // e2e/make_tables.py で書いた確認用のプロジェクト
 const TABLES_DIR = path.resolve(import.meta.dirname, '.work', 'tables')
@@ -24,6 +26,7 @@ test.beforeAll(async ({ request }) => {
 
 test('監視の valid/column_distance は小さいほど良く, 最良のエポックが 2', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
+  await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'column_distance のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
@@ -37,6 +40,7 @@ test('監視の valid/column_distance は小さいほど良く, 最良のエポ�
 
 test('列ごとの分布の近さの表を, 値の無い欄を「-」にして出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
   const valid = page.locator('section').filter({ hasText: 'column_distance_valid' })
   const table = valid.getByRole('table')
@@ -51,6 +55,7 @@ test('列ごとの分布の近さの表を, 値の無い欄を「-」にして�
 
 test('作った表と本物の表の CSV の見本を表で見て, 並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
 
   // 見本ごとの表 (100 行と列の名前)

@@ -14,7 +14,8 @@ import {
   parseInput,
   setYamlValue,
 } from '../../lib/yamlEdit'
-import { type AutoFilledMonitor, MonitorSection } from './MonitorSection'
+import { MonitorSection } from './MonitorSection'
+import type { AutoFilledMonitor } from './useMonitorAutoFill'
 
 type Config = Record<string, unknown>
 
@@ -442,6 +443,7 @@ export function ConfigForm({
   script,
   text,
   autoFillMonitor,
+  monitorFilledFrom,
   onMonitorCleared,
   onMonitorAutoFilled,
   onChange,
@@ -454,6 +456,8 @@ export function ConfigForm({
   text: string
   /** 問題の設定の監視する指標と向きを初めに入れるか */
   autoFillMonitor: boolean
+  /** 欄の外で監視する指標を入れた問題の設定 (problem.yaml の場所) */
+  monitorFilledFrom?: string | null
   /** ユーザーが監視する指標を空にしたとき */
   onMonitorCleared: () => void
   /** 問題の設定の監視する指標を自動で入れたとき */
@@ -595,6 +599,7 @@ export function ConfigForm({
             }
             projectPath={projectPath}
             autoFill={autoFillMonitor}
+            filledFrom={monitorFilledFrom}
             onCleared={onMonitorCleared}
             onAutoFilled={onMonitorAutoFilled}
             disabled={stale}

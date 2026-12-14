@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の効果の見積もりの骨組みと同じ形の評価を
 // e2e/make_uplift.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const UPLIFT_DIR = path.resolve(import.meta.dirname, '.work', 'uplift')
@@ -25,6 +27,7 @@ test.beforeAll(async ({ request }) => {
 
 test('Qini 係数の学習曲線に, 日本語の説明と監視する指標の向きを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'qini のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
@@ -38,6 +41,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   const note = page.getByRole('region', { name: '効果の見積もりの評価の読み方' })

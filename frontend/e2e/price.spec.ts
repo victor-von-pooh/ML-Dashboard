@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の価格の最適化の骨組みと同じ形の評価を
 // e2e/make_price.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const PRICE_DIR = path.resolve(import.meta.dirname, '.work', 'price')
@@ -25,6 +27,7 @@ test.beforeAll(async ({ request }) => {
 
 test('売れた数の MAE の学習曲線に, 監視する指標と小さいほど良いを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'mae のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
@@ -36,6 +39,7 @@ test('評価のタブで, 変える割合の候補と上限 (%) と読み方, �
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   const note = page.getByRole('region', { name: '価格の最適化の評価の読み方' })

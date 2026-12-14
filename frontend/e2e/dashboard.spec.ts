@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { openLaunchDetails } from './details.ts'
+import { openLaunchDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
@@ -217,6 +217,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   const listed = await request.get(`/api/projects/${projectId}/runs`)
   const runs = (await listed.json()) as { id: string }[]
   await page.goto(`/projects/${projectId}/runs/${runs[0]!.id}`)
+  await openRunDetails(page)
 
   await expect(page.getByRole('heading', { name: '何の実験か' })).toBeVisible()
   await expect(page.getByText('予測する (predict)')).toBeVisible()
@@ -491,6 +492,7 @@ test('検証の間隔をフォームで変え, 検証したエポックだけを
 
   // 学習曲線には, 検証の値を点で描いた旨を添える
   await page.goto(`/projects/${projectId}/runs/${newest.id}`)
+  await openRunDetails(page)
   await expect(page.getByRole('tab', { name: /学習曲線/ })).toBeVisible()
   await expect(
     page.getByText(/valid\/acc は記録のあるエポック .* を点で示し、\s*間を線でつないでいます/),

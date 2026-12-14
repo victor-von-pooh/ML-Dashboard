@@ -135,6 +135,18 @@ function stubApi(base = '/api/train', jobs?: () => Promise<Response>) {
   return fetchMock
 }
 
+/** 学習の起動の画面の「調整する」のボタン (見出しの行) */
+function adjustToggle() {
+  return screen.findByRole('button', { name: /^調整する/ })
+}
+
+/** 学習の起動の画面の「調整する」を開き (開いていればそのまま), config の中身の欄を返す */
+async function launchEditor() {
+  const toggle = await adjustToggle()
+  if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle)
+  return screen.findByRole('textbox', { name: '学習の設定の中身' })
+}
+
 /** 選んだ問題の自動の登録だけを失敗させる fetch (登録のダイアログの呼び出しを確かめるため) */
 function stubApiWithoutAutoRegister() {
   const inner = stubApi()
@@ -633,7 +645,7 @@ describe('外したときの下書き', () => {
   async function editLaunch(props: Partial<StageAppProps> = {}, jobs?: () => Promise<Response>) {
     const fetchMock = stubApi('/api/train', jobs)
     const view = renderStage('/train/projects/p1/launch', props)
-    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     fireEvent.change(editor, { target: { value: 'trainer:\n  epochs: 9\n' } })
     // 起動の画面のフォーム (登録簿, config の解決) も apiBase の下に呼ぶ
@@ -660,7 +672,7 @@ describe('外したときの下書き', () => {
 
     renderStage('/train/projects/p1/launch')
     expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
-    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     expect(editor).toHaveValue('trainer:\n  epochs: 9\n')
     fireEvent.click(screen.getByRole('button', { name: '下書きを捨てる' }))
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
@@ -686,7 +698,7 @@ describe('外したときの下書き', () => {
     expect(notice).toBeInTheDocument()
     expect(screen.queryByText(/下書きから戻しました/)).not.toBeInTheDocument()
     // 画面はいつもの選び方で開き, 下書きの中身は戻さない
-    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     // 書き換えていないものとして黙って消さない
     await new Promise((resolve) => setTimeout(resolve, 1200))
@@ -708,7 +720,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:': { value: gone, time: new Date().toISOString() } }),
     )
     renderStage('/train/projects/p1/launch')
-    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     expect(screen.getByRole('button', { name: '下書きを捨てる' })).toBeInTheDocument()
     fireEvent.change(editor, { target: { value: 'trainer:\n  epochs: 9\n' } })
@@ -730,7 +742,7 @@ describe('外したときの下書き', () => {
       JSON.stringify({ 'launch:p1:': { value: gone, time: '2026-01-02T03:04:05.000Z' } }),
     )
     const view = renderStage('/train/projects/p1/launch')
-    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     fireEvent.change(editor, { target: { value: `${CONFIG_TEXT}#` } })
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
@@ -774,7 +786,7 @@ describe('外したときの下書き', () => {
 
   it('書き換えを元に戻すと下書きを消す', async () => {
     await editLaunch()
-    const editor = screen.getByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(launchDraft()).toBeDefined(), { timeout: 3000 })
     fireEvent.change(editor, { target: { value: CONFIG_TEXT } })
     await waitFor(() => expect(launchDraft()).toBeUndefined())
@@ -1056,7 +1068,7 @@ describe('モデルの定義の形がデータセットと合わない', () => {
   it('起動の画面: config が別の定義を使うときは出さない', async () => {
     stubShape()
     renderStage('/train/projects/p1/launch', { project: 'sales', onStageChange: vi.fn() })
-    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await screen.findByRole('region', { name: 'モデルの定義の形がデータセットと合いません' })
     fireEvent.change(editor, { target: { value: 'model:\n  spec: models/other.yaml\n' } })
     await waitFor(() =>
@@ -1108,7 +1120,7 @@ describe('進みが変わったときの onProgressChange', () => {
         : Response.json({ detail: '起動しません' }, { status: 400 }),
     )
     renderStage('/train/projects/p1/launch', { onProgressChange })
-    const editor = await screen.findByRole('textbox', { name: '学習の設定の中身' })
+    const editor = await launchEditor()
     await waitFor(() => expect(editor).toHaveValue(CONFIG_TEXT))
     const start = screen.getByRole('button', { name: '学習を開始' })
     await waitFor(() => expect(start).toBeEnabled())
@@ -1336,8 +1348,8 @@ describe('狭い画面の移動のメニュー', () => {
   })
 })
 
-describe('慣れた人向けの欄を「詳しく」に入れる', () => {
-  it('学習の起動の画面は, 学習するものの要約と「学習を開始」を出し, 欄は閉じた「詳しく」に入れる', async () => {
+describe('学習の起動の画面の調整する欄', () => {
+  it('学習するものの要約と「学習を開始」を出し, 欄はたたんだ「調整する」に入れる', async () => {
     stubApi()
     renderStage('/train/projects/p1/launch')
     const summary = await screen.findByRole('region', { name: '学習するもの' })
@@ -1345,29 +1357,79 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
       expect(summary).toHaveTextContent('train.py を train.yaml の設定で学習します'),
     )
     expect(screen.getByRole('button', { name: '学習を開始' })).toBeInTheDocument()
-    const details = screen.getByText(/^詳しく/).closest('details')!
-    expect(details.open).toBe(false)
-    expect(within(details).getByLabelText('学習のスクリプト')).toBeInTheDocument()
-    fireEvent.click(screen.getByText(/^詳しく/))
-    expect(details.open).toBe(true)
+    const toggle = await adjustToggle()
+    expect(toggle).toHaveAccessibleName('調整する、既定のまま')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // たたんだ中身は開くまで描かない
+    expect(screen.queryByLabelText('学習のスクリプト')).not.toBeInTheDocument()
+    // 起動の前の確認は ① に置く
+    expect(screen.getByRole('button', { name: '学習の設定を確認する' })).toBeVisible()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByLabelText('学習のスクリプト')).toBeInTheDocument()
   })
 
-  /** 学習の起動の画面の「詳しく」 */
-  const launchDetails = () => screen.getByText(/^詳しく \(スクリプト/).closest('details')!
+  it('たたんだままでも, 問題の設定の監視する指標を入れて要約に出し, 変えた項目に数えない', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input)
+      if (url.startsWith('/api/train/projects/p1/validate'))
+        return Response.json({
+          ok: true,
+          error: null,
+          diff: {},
+          monitor_in_default: false,
+          mode_in_default: false,
+          config: { trainer: { epochs: 3 } },
+        })
+      if (url.startsWith('/api/train/problems/training'))
+        return Response.json({
+          problems: [
+            {
+              problem: '総菜を作る量',
+              problem_path: '/home/problems/sales/problem.yaml',
+              project_path: '/work/sales',
+              monitor: 'valid/mae',
+              mode: 'min',
+              reason: null,
+              updated_at: null,
+            },
+          ],
+        })
+      return inner(input, init)
+    })
+    renderStage('/train/projects/p1/launch')
+    const summary = await screen.findByRole('region', { name: '学習するもの' })
+    await waitFor(
+      () =>
+        expect(summary).toHaveTextContent(
+          '監視する指標は問題「総菜を作る量」の設定から valid/mae を入れました。',
+        ),
+      { timeout: 3000 },
+    )
+    const toggle = await adjustToggle()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(toggle).toHaveAccessibleName('調整する、既定のまま')
+    // 開くと, フォームの欄にも入れた値と出どころが出る
+    fireEvent.click(toggle)
+    expect(await launchEditor()).toHaveValue(
+      'trainer:\n  epochs: 3\n  monitor: valid/mae\n  mode: min\n',
+    )
+  })
 
-  it('実験から開いたときは「詳しく」を初めから開く', async () => {
+  it('実験から開いたときもたたんで始める', async () => {
     stubApi()
     renderStage('/train/projects/p1/launch?run=r1')
     await screen.findByRole('region', { name: '学習するもの' })
-    expect(launchDetails().open).toBe(true)
+    expect(await adjustToggle()).toHaveAttribute('aria-expanded', 'false')
   })
 
-  it('下書きを戻したときは「詳しく」を初めから開く', async () => {
+  it('下書きを戻したときはたたんだまま, たたんだ行に変えた項目の数を出す', async () => {
     stubApi()
     const saved = {
       script: 'train.py',
       configPath: 'configs/experiment/train.yaml',
-      text: 'trainer:\n  epochs: 9\n',
+      text: 'trainer:\n  epochs: 9\n  precision: bf16\n',
     }
     window.localStorage.setItem(
       'ml-dashboard:drafts',
@@ -1375,10 +1437,12 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
     )
     renderStage('/train/projects/p1/launch')
     expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
-    expect(launchDetails().open).toBe(true)
+    const toggle = await adjustToggle()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    await waitFor(() => expect(toggle).toHaveAccessibleName('調整する、2 項目を変えた'))
   })
 
-  it('フォームにエラーのある欄があるまま開始を押すと, 「詳しく」を開いてその欄に移る', async () => {
+  it('フォームにエラーのある欄があるまま, たたんで開始を押すと, 「調整する」を開いてその欄に移る', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
       String(input).startsWith('/api/train/projects/p1/validate')
@@ -1392,19 +1456,22 @@ describe('慣れた人向けの欄を「詳しく」に入れる', () => {
         : inner(input, init),
     )
     renderStage('/train/projects/p1/launch')
+    const toggle = await adjustToggle()
+    fireEvent.click(toggle)
     const epochs = await screen.findByLabelText('エポック数')
-    expect(launchDetails().open).toBe(false)
     fireEvent.change(epochs, { target: { value: '0' } })
     fireEvent.blur(epochs)
     await waitFor(() => expect(epochs).toHaveAttribute('aria-invalid', 'true'))
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
     const start = screen.getByRole('button', { name: '学習を開始' })
     await waitFor(() => expect(start).toBeEnabled())
     fireEvent.click(start)
     expect(
       await screen.findByText('フォームにエラーのある欄があります。直してから開始してください。'),
     ).toBeInTheDocument()
-    expect(launchDetails().open).toBe(true)
-    expect(epochs).toHaveFocus()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    await waitFor(() => expect(epochs).toHaveFocus())
   })
 
   it('スクリプトが無いときは, 要約にも理由を出す', async () => {

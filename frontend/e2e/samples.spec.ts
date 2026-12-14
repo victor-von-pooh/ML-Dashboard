@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Found の save_sample で見本を書いた確認用のプロジェクト
 const SAMPLES_DIR = path.resolve(import.meta.dirname, '.work', 'samples')
 const CURRENT_RUN = 'shapes/2026-11-21/10-00-00'
@@ -24,6 +26,7 @@ test.beforeAll(async ({ request }) => {
 
 test('領域の見本を絵と凡例で見る', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${CURRENT_RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
 
   // 色分けした絵が読み込まれ, 番号の表から作った凡例が番号の順に並ぶ
@@ -46,6 +49,7 @@ test('領域の見本を絵と凡例で見る', async ({ page }) => {
 
 test('見本の横に同じエポックの学習用と検証用の指標を出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${CURRENT_RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
 
   // エポック 2 の見本は, history.csv のエポック 2 の行とベストの目印を添える
@@ -70,6 +74,7 @@ test('見本の横に同じエポックの学習用と検証用の指標を出�
 
 test('点群の見本を元の座標と正規化した座標で見る', async ({ page, request }) => {
   await page.goto(`/projects/${projectId}/runs/${CURRENT_RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
 
   // 開いたときは元の座標で, 軸に単位を添える
@@ -104,6 +109,7 @@ test('点群の見本を元の座標と正規化した座標で見る', async ({
 
 test('新しいバージョンの一覧の点群は, 元の座標に戻せないと出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${NEWER_RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
   await expect(page.getByText(/元の座標に\s*戻せません/)).toBeVisible()
   await expect(page.getByRole('img', { name: 'shape の点群を上から見た図' })).toBeVisible()

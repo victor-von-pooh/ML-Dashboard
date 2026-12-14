@@ -1,4 +1,4 @@
-import { isMap, parseDocument } from 'yaml'
+import { isMap, parse, parseDocument } from 'yaml'
 
 /** experiment の config の中身に, 点区切りの項目の値を書き込む (コメントは残す) */
 export function setYamlValue(text: string, key: string, value: unknown): string {
@@ -38,6 +38,39 @@ export function deleteYamlValue(text: string, key: string): string {
     if (isMap(parent) && parent.items.length === 0) document.deleteIn(path.slice(0, depth))
   }
   return document.toString()
+}
+
+/** 辞書を, 点区切りの項目と葉の値 (配列は 1 つの値) の組に平らにする */
+function flatten(value: unknown, prefix: string, out: Map<string, string>): void {
+  if (value !== null && typeof value === 'object' && !Array.isArray(value)) {
+    const entries = Object.entries(value)
+    // 空の辞書も 1 つの値として数える ({} を足しただけの書き換えも変えた項目にするため)
+    if (entries.length === 0 && prefix !== '') out.set(prefix, '{}')
+    for (const [key, item] of entries) flatten(item, prefix ? `${prefix}.${key}` : key, out)
+    return
+  }
+  if (prefix !== '') out.set(prefix, JSON.stringify(value) ?? 'undefined')
+}
+
+/**
+ * 2 つの config の中身で値の違う項目 (点区切り) を返す. コメントと書き方の違いは数えない.
+ * どちらかが読めない YAML の場合は null
+ */
+export function changedYamlKeys(before: string, after: string): string[] | null {
+  let left: unknown
+  let right: unknown
+  try {
+    left = parse(before)
+    right = parse(after)
+  } catch {
+    return null
+  }
+  const a = new Map<string, string>()
+  const b = new Map<string, string>()
+  flatten(left ?? {}, '', a)
+  flatten(right ?? {}, '', b)
+  const keys = new Set([...a.keys(), ...b.keys()])
+  return [...keys].filter((key) => a.get(key) !== b.get(key)).sort()
 }
 
 /** 入力欄の文字を, 引数の種類に合わせた値に変える. 変えられない場合は undefined */

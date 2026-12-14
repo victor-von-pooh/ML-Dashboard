@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest のランキングの骨組みと同じ形の評価を
 // e2e/make_ranking.py で書いた確認用のプロジェクト (監視は valid/loss)
 const RANKING_DIR = path.resolve(import.meta.dirname, '.work', 'ranking')
@@ -24,6 +26,7 @@ test.beforeAll(async ({ request }) => {
 
 test('監視が loss でも, Recall@K と NDCG の学習曲線は大きいほど良い (推測)', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
+  await openRunDetails(page)
   for (const name of ['recall_at_k', 'ndcg']) {
     const chart = page.getByRole('img', { name: `${name} のエポックごとの推移` })
     await expect(chart).toBeVisible()
@@ -34,6 +37,7 @@ test('監視が loss でも, Recall@K と NDCG の学習曲線は大きいほど
 
 test('評価のタブで, 人気順との差に符号と良し悪しの目印を付ける', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   // テスト用はどちらの指標も人気順より良い

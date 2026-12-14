@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の異常の検知の骨組みと同じ形の評価を
 // e2e/make_anomaly.py で書いた確認用のプロジェクト (自己符号化器の実験と,
 // モデルの定義の記録が無く推論パッケージを持つ, 学習するパラメータの無い距離に基づく
@@ -31,6 +33,7 @@ test('評価のタブで, K と人が確かめる件数の上限と, 度合い�
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)
+  await openRunDetails(page)
   // 学習の記録が無い実験は, 学習曲線の代わりに評価のタブへ案内する
   await expect(
     page.getByText(/学習の記録 \(run\.json と history\.csv\) が無い実験です/),
@@ -132,6 +135,7 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
 
   // 詳細: 学習曲線は検証の指標だけで, 学習の記録が無い旨は出さない
   await page.goto(`/projects/${projectId}/runs/${FITTED}`)
+  await openRunDetails(page)
   await expect(page.getByRole('img', { name: '状態: 完了' })).toBeVisible()
   await expect(page.getByRole('heading', { name: /^Precision@K/ })).toBeVisible()
   await expect(page.getByRole('heading', { name: /^PR-AUC/ })).toBeVisible()

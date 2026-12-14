@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の需要の予測と発注の骨組みと同じ形の評価と発注の数の
 // 表を e2e/make_demand.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const DEMAND_DIR = path.resolve(import.meta.dirname, '.work', 'demand')
@@ -27,6 +29,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   const note = page.getByRole('region', { name: '需要の予測と発注の評価の読み方' })

@@ -28,6 +28,7 @@ export {
   EmptyState,
   ErrorBox,
   FieldError,
+  Fold,
   PageHeader,
   Spinner,
   StatTile,

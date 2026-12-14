@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の群分けの骨組みと同じ形の評価を
 // e2e/make_groups.py で書いた確認用のプロジェクト (グループの数 3 と 4 の実験)
 const GROUPS_DIR = path.resolve(import.meta.dirname, '.work', 'groups')
@@ -25,6 +27,7 @@ test.beforeAll(async ({ request }) => {
 
 test('シルエット係数の学習曲線に, 日本語の説明と監視する指標の向きを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${THREE}`)
+  await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'silhouette のエポックごとの推移' })
   await expect(chart).toBeVisible()
   const card = page.locator('section').filter({ has: chart })
@@ -36,6 +39,7 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
 
 test('評価のタブで, 群の安定性の差に良し悪しの目印を付け, 群の要約を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${THREE}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   // 群の安定性: 列の特徴をそのまま分けた群との差. 調整ランド指数は同じで,
