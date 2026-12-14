@@ -17,6 +17,7 @@ import {
   Button,
   Card,
   ErrorBox,
+  Fold,
   PageHeader,
   Spinner,
   StageCrumbs,
@@ -458,11 +459,6 @@ export function RunDetailPage() {
         </details>
       </Card>
 
-      {results.data?.task && (
-        <div className="mb-6">
-          <TaskPanel task={results.data.task} />
-        </div>
-      )}
       {results.data?.notices.map((notice, index) => (
         <p key={index} className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
@@ -470,141 +466,151 @@ export function RunDetailPage() {
         </p>
       ))}
 
-      <div className="mb-6">
-        <NotePanel key={data.id} projectId={projectId} runId={data.id} />
-      </div>
-
-      <Tabs<TabId>
-        idBase={idBase}
-        label="実験の詳細"
-        value={tab}
-        onChange={setTab}
-        items={[
-          { id: 'charts', label: '学習曲線' },
-          // 読む間に URL で開いたタブは, 選んだ状態を保つために数なしで出す
-          ...(evaluations.length > 0 || (results.isPending && tab === 'evaluations')
-            ? [
-                {
-                  id: 'evaluations' as const,
-                  label: '評価',
-                  count: results.isPending ? undefined : evaluations.length,
-                },
-              ]
-            : []),
-          ...(sampleNames > 0 || (results.isPending && tab === 'samples')
-            ? [
-                {
-                  id: 'samples' as const,
-                  label: '見本',
-                  count: results.isPending ? undefined : sampleNames,
-                },
-              ]
-            : []),
-          ...(results.data?.policy || (results.isPending && tab === 'policy')
-            ? [{ id: 'policy' as const, label: '方策' }]
-            : []),
-          ...(trajectories.length > 0 || (results.isPending && tab === 'trajectories')
-            ? [
-                {
-                  id: 'trajectories' as const,
-                  label: '軌跡',
-                  count: results.isPending ? undefined : trajectories.length,
-                },
-              ]
-            : []),
-          ...(series.length > 0
-            ? [{ id: 'images' as const, label: '画像の推移', count: series.length }]
-            : []),
-          { id: 'config', label: '学習の設定', count: Object.keys(data.diff).length },
-          { id: 'model', label: 'モデル' },
-          { id: 'env', label: '環境' },
-          { id: 'log', label: 'ログ' },
-          { id: 'files', label: 'ファイル', count: data.files.length },
-        ]}
-      />
-      <div className="mt-4" {...tabPanelProps(idBase, tab)}>
-        {tab === 'charts' &&
-          (history.data ? (
-            <MetricCharts
-              history={history.data}
-              best={data.best}
-              earlyStoppedEpoch={data.early_stopped_epoch}
-              validInterval={validInterval(data.config)}
-              untrained={untrained}
-            />
-          ) : history.error ? (
-            <ErrorBox error={history.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
-        {tab === 'evaluations' &&
-          (results.data ? (
-            <EvaluationsTab
-              evaluations={evaluations}
-              config={data.config}
-              files={data.files}
-              projectId={projectId}
-              runId={data.id}
-            />
-          ) : results.error ? (
-            <ErrorBox error={results.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {tab === 'samples' &&
-          (results.data ? (
-            <SamplesTab
-              samples={samples}
-              projectId={projectId}
-              runId={data.id}
-              history={history.data}
-              historyFailed={history.error != null && !history.data}
-              best={data.best}
-              validInterval={validInterval(data.config)}
-            />
-          ) : results.error ? (
-            <ErrorBox error={results.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {tab === 'policy' &&
-          (results.data?.policy ? (
-            <PolicyTab
-              policy={results.data.policy}
-              outcomes={results.data.policy_outcomes}
-              history={history.data}
-              best={data.best}
-            />
-          ) : results.error ? (
-            <ErrorBox error={results.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {tab === 'trajectories' &&
-          (results.data ? (
-            <TrajectoriesTab trajectories={trajectories} projectId={projectId} runId={data.id} />
-          ) : results.error ? (
-            <ErrorBox error={results.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {tab === 'images' && (
-          <ImageTimeline series={series} projectId={projectId} runId={data.id} />
+      {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く (R32).
+          URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
+      <Fold key={data.id} title="詳しく見る" defaultOpen={params.has('tab')}>
+        {results.data?.task && (
+          <div className="mb-6">
+            <TaskPanel task={results.data.task} />
+          </div>
         )}
-        {tab === 'config' && <ConfigTab run={data} />}
-        {tab === 'model' && <ModelTab run={data} />}
-        {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
-        {tab === 'log' &&
-          (log.data ? (
-            <LogTab entries={log.data} />
-          ) : log.error ? (
-            <ErrorBox error={log.error} live={false} />
-          ) : (
-            <Spinner />
-          ))}
-        {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
-      </div>
+
+        <div className="mb-6">
+          <NotePanel key={data.id} projectId={projectId} runId={data.id} />
+        </div>
+
+        <Tabs<TabId>
+          idBase={idBase}
+          label="実験の詳細"
+          value={tab}
+          onChange={setTab}
+          items={[
+            { id: 'charts', label: '学習曲線' },
+            // 読む間に URL で開いたタブは, 選んだ状態を保つために数なしで出す
+            ...(evaluations.length > 0 || (results.isPending && tab === 'evaluations')
+              ? [
+                  {
+                    id: 'evaluations' as const,
+                    label: '評価',
+                    count: results.isPending ? undefined : evaluations.length,
+                  },
+                ]
+              : []),
+            ...(sampleNames > 0 || (results.isPending && tab === 'samples')
+              ? [
+                  {
+                    id: 'samples' as const,
+                    label: '見本',
+                    count: results.isPending ? undefined : sampleNames,
+                  },
+                ]
+              : []),
+            ...(results.data?.policy || (results.isPending && tab === 'policy')
+              ? [{ id: 'policy' as const, label: '方策' }]
+              : []),
+            ...(trajectories.length > 0 || (results.isPending && tab === 'trajectories')
+              ? [
+                  {
+                    id: 'trajectories' as const,
+                    label: '軌跡',
+                    count: results.isPending ? undefined : trajectories.length,
+                  },
+                ]
+              : []),
+            ...(series.length > 0
+              ? [{ id: 'images' as const, label: '画像の推移', count: series.length }]
+              : []),
+            { id: 'config', label: '学習の設定', count: Object.keys(data.diff).length },
+            { id: 'model', label: 'モデル' },
+            { id: 'env', label: '環境' },
+            { id: 'log', label: 'ログ' },
+            { id: 'files', label: 'ファイル', count: data.files.length },
+          ]}
+        />
+        <div className="mt-4" {...tabPanelProps(idBase, tab)}>
+          {tab === 'charts' &&
+            (history.data ? (
+              <MetricCharts
+                history={history.data}
+                best={data.best}
+                earlyStoppedEpoch={data.early_stopped_epoch}
+                validInterval={validInterval(data.config)}
+                untrained={untrained}
+              />
+            ) : history.error ? (
+              <ErrorBox error={history.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
+          {tab === 'evaluations' &&
+            (results.data ? (
+              <EvaluationsTab
+                evaluations={evaluations}
+                config={data.config}
+                files={data.files}
+                projectId={projectId}
+                runId={data.id}
+              />
+            ) : results.error ? (
+              <ErrorBox error={results.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {tab === 'samples' &&
+            (results.data ? (
+              <SamplesTab
+                samples={samples}
+                projectId={projectId}
+                runId={data.id}
+                history={history.data}
+                historyFailed={history.error != null && !history.data}
+                best={data.best}
+                validInterval={validInterval(data.config)}
+              />
+            ) : results.error ? (
+              <ErrorBox error={results.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {tab === 'policy' &&
+            (results.data?.policy ? (
+              <PolicyTab
+                policy={results.data.policy}
+                outcomes={results.data.policy_outcomes}
+                history={history.data}
+                best={data.best}
+              />
+            ) : results.error ? (
+              <ErrorBox error={results.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {tab === 'trajectories' &&
+            (results.data ? (
+              <TrajectoriesTab trajectories={trajectories} projectId={projectId} runId={data.id} />
+            ) : results.error ? (
+              <ErrorBox error={results.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {tab === 'images' && (
+            <ImageTimeline series={series} projectId={projectId} runId={data.id} />
+          )}
+          {tab === 'config' && <ConfigTab run={data} />}
+          {tab === 'model' && <ModelTab run={data} />}
+          {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
+          {tab === 'log' &&
+            (log.data ? (
+              <LogTab entries={log.data} />
+            ) : log.error ? (
+              <ErrorBox error={log.error} live={false} />
+            ) : (
+              <Spinner />
+            ))}
+          {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
+        </div>
+      </Fold>
     </>
   )
 }

@@ -6,8 +6,9 @@ import { useProblemTrainings, useRuns } from '../../api/hooks'
 import { describedBy } from '../../components/common-utils'
 import { FieldError } from '../../components/ui'
 import { problemIdOf, useStage } from '../../lib/stage'
-import { deleteYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { useShortPath } from '../../lib/useShortPath'
+import { setYamlValue } from '../../lib/yamlEdit'
+import { type AutoFilledMonitor, samePath, writeMonitor } from './useMonitorAutoFill'
 
 type Config = Record<string, unknown>
 type Mode = 'min' | 'max'
@@ -18,36 +19,10 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'max', label: 'max (大きいほど良い)' },
 ]
 
-/**
- * 末尾の区切りを除いた場所 (問題の設定の記録とプロジェクトの場所を比べるため).
- * どちらもバックエンドがホームを展開してリンクを辿った場所
- */
-function samePath(left: string | null | undefined, right: string): boolean {
-  if (!left) return false
-  const trim = (path: string) => path.replace(/\/+$/, '')
-  return trim(left) === trim(right)
-}
-
 /** 問題の設定 1 件の値を, 選択肢の文にする */
 function optionLabel(item: ProblemTraining): string {
   if (item.monitor && item.mode) return `${item.problem} (${item.monitor}, ${item.mode})`
   return `${item.problem} (使えません)`
-}
-
-/** 監視する指標と向きを config に書く (空の指標は消して ML-Found の既定に戻す) */
-function writeMonitor(text: string, monitor: string | null, mode: Mode | null): string {
-  let next = monitor
-    ? setYamlValue(text, 'trainer.monitor', monitor)
-    : deleteYamlValue(text, 'trainer.monitor')
-  if (mode) next = setYamlValue(next, 'trainer.mode', mode)
-  return next
-}
-
-/** 問題の設定から自動で入れた監視する指標 */
-export interface AutoFilledMonitor {
-  monitor: string
-  /** 値を入れた問題の名前 */
-  problem: string
 }
 
 /**
@@ -63,6 +38,7 @@ export function MonitorSection({
   modeWritten,
   projectPath,
   autoFill,
+  filledFrom,
   onCleared,
   disabled,
   onEdit,
@@ -79,6 +55,8 @@ export function MonitorSection({
   projectPath: string
   /** 問題の設定の値を初めに入れるか (実験の設定でもう一度起動する場合は入れない) */
   autoFill: boolean
+  /** 欄の外 (useMonitorAutoFill) で値を入れた問題の設定 (problem.yaml の場所) */
+  filledFrom?: string | null
   /** ユーザーが指標を空にしたとき (config を選び直しても入れ直さないため) */
   onCleared: () => void
   disabled: boolean
@@ -101,7 +79,13 @@ export function MonitorSection({
   const trainings = useProblemTrainings(offer)
   const problems = trainings.data?.problems ?? []
   // 値を入れた問題の設定 (problem.yaml の場所)
-  const [sourcePath, setSourcePath] = useState<string | null>(null)
+  const [sourcePath, setSourcePath] = useState<string | null>(filledFrom ?? null)
+  // 欄を開いた後に欄の外で値を入れたときも, 出どころを合わせる
+  const [seenFilled, setSeenFilled] = useState(filledFrom ?? null)
+  if ((filledFrom ?? null) !== seenFilled) {
+    setSeenFilled(filledFrom ?? null)
+    if (filledFrom) setSourcePath(filledFrom)
+  }
   const source = problems.find((item) => item.problem_path === sourcePath) ?? null
 
   const fill = (item: ProblemTraining) => {

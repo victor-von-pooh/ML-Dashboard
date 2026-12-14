@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { cards, openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の需要の予測と発注の骨組みと同じ形の評価と発注の数の
 // 表を e2e/make_demand.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const DEMAND_DIR = path.resolve(import.meta.dirname, '.work', 'demand')
@@ -27,6 +29,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   const note = page.getByRole('region', { name: '需要の予測と発注の評価の読み方' })
@@ -38,7 +41,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(note.getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeVisible()
 
   // 需要の誤差と発注の数の損の比べ (損の比は % で書く)
-  const table = page.locator('section').filter({ hasText: 'demand_test' }).filter({
+  const table = cards(page).filter({ hasText: 'demand_test' }).filter({
     hasText: '需要の予測の誤差と発注の数の損',
   })
   await expect(
@@ -66,7 +69,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(table.getByRole('cell', { name: '76.81 %' })).toBeVisible()
 
   // 水準ごとの pinball loss (水準の数の行)
-  const levels = page.locator('section').filter({ hasText: 'demand_levels_test' })
+  const levels = cards(page).filter({ hasText: 'demand_levels_test' })
   await expect(levels.getByText('水準ごとの pinball loss', { exact: true })).toBeVisible()
   await expect(
     levels.getByRole('columnheader', { name: /^pinball loss\s*loss \(小さいほど良い\)$/ }),

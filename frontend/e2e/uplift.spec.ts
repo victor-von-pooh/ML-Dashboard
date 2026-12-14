@@ -2,6 +2,8 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
+import { cards, openRunDetails } from './details.ts'
+
 // e2e/serve.sh がコピーし, ML-Quest の効果の見積もりの骨組みと同じ形の評価を
 // e2e/make_uplift.py で書いた確認用のプロジェクト (学習率を変えた 2 つの実験)
 const UPLIFT_DIR = path.resolve(import.meta.dirname, '.work', 'uplift')
@@ -25,9 +27,10 @@ test.beforeAll(async ({ request }) => {
 
 test('Qini 係数の学習曲線に, 日本語の説明と監視する指標の向きを添える', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'qini のエポックごとの推移' })
   await expect(chart).toBeVisible()
-  const card = page.locator('section').filter({ has: chart })
+  const card = cards(page).filter({ has: chart })
   await expect(card.getByText(/^効果の見積もりが高い順に並べたときの並びの良さ/)).toBeVisible()
   await expect(card.getByText('Qini 係数', { exact: true })).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
@@ -38,6 +41,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${SLOW}`)
+  await openRunDetails(page)
   await page.getByRole('tab', { name: /評価/ }).click()
 
   const note = page.getByRole('region', { name: '効果の見積もりの評価の読み方' })
@@ -49,7 +53,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(note.getByText(/正解の効果は顧客ごとには分かりません/)).toBeVisible()
 
   // Qini 係数と上位 K 割の効果の差の表 (どちらも大きいほど良い. K は % で書く)
-  const table = page.locator('section').filter({ hasText: 'uplift_test' })
+  const table = cards(page).filter({ hasText: 'uplift_test' })
   await expect(table.getByText('Qini 係数と上位 K 割の効果の差')).toBeVisible()
   await expect(
     table.getByRole('columnheader', { name: /^Qini 係数\s*qini \(大きいほど良い\)$/ }),
@@ -68,7 +72,7 @@ test('評価のタブで, K と配る数の上限と読み方, Qini の曲線と
   await expect(table.getByRole('cell', { name: '上位 30 %' })).toBeVisible()
 
   // Qini の曲線: Qini の値とでたらめに配る線 (上位の行の数は目盛りが違うので描かない)
-  const curve = page.locator('section').filter({ hasText: 'qini_curve_test' })
+  const curve = cards(page).filter({ hasText: 'qini_curve_test' })
   await expect(curve.getByText('Qini の曲線', { exact: true })).toBeVisible()
   await expect(
     curve.getByRole('img', {

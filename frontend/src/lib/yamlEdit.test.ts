@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  changedYamlKeys,
   checkParamValue,
   describeRange,
   deleteYamlValue,
@@ -124,5 +125,24 @@ describe('describeRange', () => {
       '0 より大きい値にしてください。',
     )
     expect(describeRange({ kind: 'float' })).toBe('')
+  })
+})
+
+describe('changedYamlKeys', () => {
+  it('値の違う項目だけを点区切りで返し, コメントと書き方の違いは数えない', () => {
+    const before = '# 既定\ntrainer:\n  epochs: 10\noptimizer: {name: Adam}\n'
+    const after = 'trainer:\n  epochs: 20 # 長くする\noptimizer:\n  name: Adam\n'
+    expect(changedYamlKeys(before, after)).toEqual(['trainer.epochs'])
+  })
+
+  it('足した項目と消した項目も数え, 配列は 1 つの値として比べる', () => {
+    const before = 'a: 1\nb: [1, 2]\n'
+    const after = 'b: [1, 3]\nc:\n  d: true\n'
+    expect(changedYamlKeys(before, after)).toEqual(['a', 'b', 'c.d'])
+  })
+
+  it('空の文書どうしは違いが無く, 読めない YAML は null', () => {
+    expect(changedYamlKeys('', '# メモだけ\n')).toEqual([])
+    expect(changedYamlKeys('a: 1\n', 'a: [1\n')).toBeNull()
   })
 })

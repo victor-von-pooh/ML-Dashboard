@@ -544,3 +544,26 @@ describe('実験の詳細の次の段階への案内', () => {
     })
   })
 })
+
+describe('実験の詳細の詳しく見る欄', () => {
+  it('詳細のタブはたたんだ「詳しく見る」に入れ, 開くと出す', async () => {
+    stubApi('/api', { jobs: [], bundle: true, runGate: null })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    const toggle = await screen.findByRole('button', { name: '詳しく見る' }, SLOW)
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('tablist', { name: '実験の詳細' })).not.toBeInTheDocument()
+    // 推論の段階で使う案内は ① に出す
+    expect(screen.getByText('この実験を推論の段階で使うには')).toBeVisible()
+    fireEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('tablist', { name: '実験の詳細' })).toBeInTheDocument()
+  })
+
+  it('URL でタブを指して開いたときは, 「詳しく見る」を開いて始める', async () => {
+    stubApi('/api', { jobs: [], bundle: true, runGate: null })
+    renderAt(`/projects/p1/runs/${RUN_ID}?tab=config`)
+    const toggle = await screen.findByRole('button', { name: '詳しく見る' }, SLOW)
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByRole('tab', { name: /学習の設定/ })).toHaveAttribute('aria-selected', 'true')
+  })
+})
