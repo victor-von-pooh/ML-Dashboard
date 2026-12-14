@@ -108,10 +108,10 @@ export function FailureCard({
               {loading
                 ? '読み込み中'
                 : outputError
-                  ? '標準出力を読めませんでした。下の「詳しく」でもう一度読み込めます。'
+                  ? '標準出力を読めませんでした。下の「詳しく見る」でもう一度読み込めます。'
                   : tail || '(出力はありません)'}
             </pre>
-            <p className="text-xs text-ink-3">全体は下の「詳しく」で読めます。</p>
+            <p className="text-xs text-ink-3">全体は下の「詳しく見る」で読めます。</p>
           </div>
         </details>
       </div>

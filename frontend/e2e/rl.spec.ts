@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-import { openLaunchDetails, openRunDetails } from './details.ts'
+import { openLaunchDetails, openMoreDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh が写した強化学習の確認用のプロジェクト (学習せずに置いた実験を持つ)
 // CI には Gymnasium を入れないので, config の requires: [rl] は足りない
@@ -152,8 +152,8 @@ test('学習曲線の横軸を環境のステップ数にし, 比較でも選ぶ
 test('足りない追加の依存のカードを見て, 学習の開始が止まる', async ({ page }) => {
   // 実験の一覧から追加の依存の一覧を開く
   await page.goto(`/projects/${projectId}`)
-  // 追加の依存は「設定を変えて学習する」に畳んである
-  await page.getByText('設定を変えて学習する', { exact: false }).click()
+  // 追加の依存へのリンクは「詳しく見る」にたたんである
+  await openMoreDetails(page)
   await page.getByRole('link', { name: '追加の依存' }).click()
   await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/requirements$`))
   // 確認はプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある

@@ -3,7 +3,7 @@ import path from 'node:path'
 
 import { expect, test, type APIRequestContext } from '@playwright/test'
 
-import { openLaunchDetails, openRunDetails } from './details.ts'
+import { openLaunchDetails, openMoreDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh が作ったデモのプロジェクト
 const DEMO_DIR = path.resolve(import.meta.dirname, '.work', 'demo')
@@ -88,10 +88,14 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(badge).toHaveAttribute('aria-expanded', 'true')
   await page.keyboard.press('Escape')
   await expect(badge).toHaveAttribute('aria-expanded', 'false')
-  // 守る指標の状態の表示と評価の値で絞り込む
+  // 守る指標の状態の表示と評価の値で絞り込む. 絞り込みはたたんだ「詳しく見る」の中にある
+  await expect(page.getByPlaceholder(/絞り込/)).toHaveCount(0)
+  await openMoreDetails(page)
   await page.getByRole('button', { name: /^低下/ }).click()
   await expect(page).toHaveURL(/guard=dropped/)
   await expect(rows).toHaveCount(6)
+  // 絞り込んでいる間は, 表の上に件数と外すボタンが出る
+  await expect(page.getByText(/^絞り込んでいます \(6 \/ 6 件\)/)).toBeVisible()
   await page.getByRole('button', { name: /^低下/ }).click()
   const search = page.getByPlaceholder(/絞り込/).first()
   await search.fill('accuracy_diff>1')
@@ -135,6 +139,8 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   rmSync(COPIES_DIR, { recursive: true, force: true })
   await page.reload()
   await expect(rows).toHaveCount(2)
+  await openMoreDetails(page)
+  await expect(page.getByRole('heading', { name: '評価の列', exact: true })).toBeVisible()
   await expect(page.getByPlaceholder(/絞り込/)).toHaveCount(0)
 
   // 実験の詳細では学習曲線と, エポックごとの決定境界の画像を見られる
@@ -360,6 +366,17 @@ test('フォームで config を変え, 学習を起動して完了まで見届�
   // 終わったジョブには進んだエポックと, 同じ設定でもう一度起動するボタン
   await expect(page.getByText(/3 \/ 3 エポック/).first()).toBeVisible()
   await expect(page.getByRole('button', { name: '同じ設定でやり直す' })).toBeVisible()
+  // 標準出力はたたんだ「詳しく見る」の中にあり, 開くまで描かない
+  await expect(page.getByLabel('学習の標準出力')).toHaveCount(0)
+  await openMoreDetails(page)
+  const stdout = page.getByLabel('学習の標準出力')
+  await expect(stdout).toBeVisible()
+  // 開いたときは末尾まで送ってある
+  await expect
+    .poll(() =>
+      stdout.evaluate((element) => element.scrollHeight - element.scrollTop - element.clientHeight),
+    )
+    .toBeLessThan(40)
 
   // 起動した学習が実験の一覧に加わり, フォームで変えた Optimizer で学習している
   await page.goto(`/projects/${projectId}`)

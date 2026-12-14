@@ -36,6 +36,7 @@ import {
   Card,
   EmptyState,
   ErrorBox,
+  Fold,
   PageHeader,
   Spinner,
   StageCrumbs,
@@ -407,13 +408,16 @@ function RunsPage({ projectId }: { projectId: string }) {
 
   // 絞り込みの欄とチップは, 実験が多いときか, 絞り込んでいるときだけ出す (絞り込んだまま
   // 欄を隠すと, 外せなくなるため)
-  const showFilters =
-    all.length >= FILTER_MIN_RUNS ||
-    query !== '' ||
-    status !== 'all' ||
-    guardFilter !== null ||
-    starredOnly ||
-    tag !== null
+  // 絞り込んでいるか (URL か入力欄に条件がある). 絞り込みは ③ にたたむので, ① の表の上にも
+  // 絞り込んでいることと外すボタンを出す (たたんだまま表が欠けて見えないように)
+  const filtering =
+    query !== '' || status !== 'all' || guardFilter !== null || starredOnly || tag !== null
+  const showFilters = all.length >= FILTER_MIN_RUNS || filtering
+  const clearFilters = () => {
+    setQueryText('')
+    setSeenQuery('')
+    update({ q: null, status: null, guard: null, star: null, tag: null })
+  }
 
   if (project.error) {
     return (
@@ -519,161 +523,15 @@ function RunsPage({ projectId }: { projectId: string }) {
           >
             {all.length > 0 && (
               <>
-                {showFilters && (
-                  <div className="mb-3 flex flex-wrap items-center gap-3">
-                    <div className="relative min-w-56 flex-1">
-                      <Search className="absolute top-2.5 left-2.5 size-4 text-ink-3" aria-hidden />
-                      <input
-                        value={query}
-                        onChange={(event) => setQuery(event.target.value)}
-                        aria-label="実験を絞り込む"
-                        placeholder={
-                          (hasModel ? '名前、モデルの定義、' : '名前、') +
-                          (evaluationColumns.length > 0
-                            ? '既定との違い、評価の値で絞り込む (例: 学習率, accuracy>=0.9)'
-                            : '既定との違いで絞り込む (例: 学習率)')
-                        }
-                        className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
-                      />
-                    </div>
-                    <div className="flex flex-wrap gap-1" role="group" aria-label="状態で絞り込む">
-                      {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
-                      {STATUS_FILTERS.filter(
-                        (item) => item.id === 'all' || counts[item.id] || item.id === status,
-                      ).map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setStatus(item.id)}
-                          aria-pressed={status === item.id}
-                          className={clsx(
-                            'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                            status === item.id
-                              ? 'border-accent bg-accent-soft text-accent-text'
-                              : 'border-line text-ink-2 hover:bg-surface-2',
-                          )}
-                        >
-                          {item.label} <span className="tabular-nums">{counts[item.id] ?? 0}</span>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-                {((showFilters && (hasGuard || guardFilter)) || evaluationColumns.length > 0) && (
-                  <div className="mb-3 flex flex-wrap items-center gap-3">
-                    {showFilters && (hasGuard || guardFilter) && (
-                      <div
-                        className="flex flex-wrap gap-1"
-                        role="group"
-                        aria-label="ガードレール指標で絞り込む"
-                      >
-                        <span className="self-center text-xs text-ink-3">ガードレール指標:</span>
-                        {GUARD_FILTERS.filter(
-                          (item) => guardCounts[item] || item === guardFilter,
-                        ).map((item) => (
-                          <button
-                            key={item}
-                            type="button"
-                            onClick={() => setGuardFilter(guardFilter === item ? null : item)}
-                            aria-pressed={guardFilter === item}
-                            className={clsx(
-                              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                              guardFilter === item
-                                ? 'border-accent bg-accent-soft text-accent-text'
-                                : 'border-line text-ink-2 hover:bg-surface-2',
-                            )}
-                          >
-                            {GUARD_LABELS[item]}{' '}
-                            <span className="tabular-nums">{guardCounts[item] ?? 0}</span>
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                    {evaluationColumns.length > 0 && (
-                      <div className="ml-auto">
-                        <EvaluationColumnPicker
-                          columns={evaluationColumns}
-                          chosen={shownColumns}
-                          limit={MAX_LIST_COLUMNS}
-                          onChange={setShownColumns}
-                        />
-                      </div>
-                    )}
-                  </div>
-                )}
-                {unresolved.length > 0 && (
-                  <p className="mb-2 text-xs text-ink-3">
-                    {unresolved.join('、')} の列が無いか、2 つ以上の評価にあるので、
-                    文字で絞り込んでいます。値で絞り込むには「評価の列」の名前 (評価の名前:列)
-                    で書いてください。
+                {filtering && (
+                  <p className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-ink-2">
+                    <span>
+                      絞り込んでいます ({visible.length} / {all.length} 件)。
+                    </span>
+                    <Button variant="ghost" onClick={clearFilters}>
+                      絞り込みを外す
+                    </Button>
                   </p>
-                )}
-                {noticed.length > 0 && (
-                  <details className="mb-2 text-xs text-ink-3">
-                    <summary className="cursor-pointer">
-                      評価の一部を出せない実験が {noticed.length} 件あります (開くと実験ごとの理由)
-                    </summary>
-                    <ul className="mt-1 space-y-0.5 pl-4">
-                      {noticed.map((run) => (
-                        <li key={run.id} className="break-all">
-                          <span className="font-mono">{run.id}</span>: {run.evaluations?.notice}
-                        </li>
-                      ))}
-                    </ul>
-                  </details>
-                )}
-                {showFilters && (tagChips.length > 0 || starredCount > 0 || starredOnly) && (
-                  <div
-                    className="mb-3 flex flex-wrap items-center gap-1"
-                    role="group"
-                    aria-label="星とタグで絞り込む"
-                  >
-                    {(starredCount > 0 || starredOnly) && (
-                      <button
-                        type="button"
-                        onClick={() => setStarredOnly((value) => !value)}
-                        aria-pressed={starredOnly}
-                        className={clsx(
-                          'rounded-full border px-3 py-1 text-xs font-medium',
-                          starredOnly
-                            ? 'border-accent bg-accent-soft text-accent-text'
-                            : 'border-line text-ink-2 hover:bg-surface-2',
-                        )}
-                      >
-                        <span aria-hidden>★ </span>星付き{' '}
-                        <span className="tabular-nums">{starredCount}</span>
-                      </button>
-                    )}
-                    {shownTags.map(({ tag: item, count }) => (
-                      <button
-                        key={item}
-                        type="button"
-                        onClick={() => setTag((current) => (current === item ? null : item))}
-                        aria-pressed={tag === item}
-                        className={clsx(
-                          'rounded-full border px-3 py-1 text-xs',
-                          tag === item
-                            ? 'border-accent bg-accent-soft text-accent-text'
-                            : 'border-line text-ink-2 hover:bg-surface-2',
-                        )}
-                      >
-                        <span aria-hidden># </span>
-                        <span className="inline-block max-w-40 truncate align-bottom" title={item}>
-                          {item}
-                        </span>{' '}
-                        <span className="tabular-nums text-ink-3">{count}</span>
-                      </button>
-                    ))}
-                    {tagChips.length > TAG_LIMIT && (
-                      <button
-                        type="button"
-                        onClick={() => setShowAllTags((value) => !value)}
-                        className="px-2 py-1 text-xs text-accent-text hover:underline"
-                      >
-                        {showAllTags ? 'たたむ' : `他 ${tagChips.length - shownTags.length} 個`}
-                      </button>
-                    )}
-                  </div>
                 )}
                 {hiddenSelected > 0 && (
                   <p className="mb-2 text-xs text-ink-3">
@@ -800,51 +658,236 @@ function RunsPage({ projectId }: { projectId: string }) {
             )}
           </Card>
 
-          <details className="rounded-xl border border-line bg-surface">
-            <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
-              設定を変えて学習する (エポック数、スクリプト、実験用の学習の設定)
-            </summary>
-            <div className="space-y-3 px-6 pb-4 text-[15px]">
-              <p className="text-ink-2">ふだんは変えなくてよい。</p>
-              <div className="flex flex-wrap gap-2">
-                <Link to={`/projects/${projectId}/launch`} className={LINK_CLASS}>
-                  <Play className="size-4" aria-hidden />
-                  設定を変えて起動する
-                </Link>
-                <Link to={`/projects/${projectId}/requirements`} className={LINK_CLASS}>
-                  <PackageCheck className="size-4" aria-hidden />
-                  追加の依存
-                </Link>
-                <Link to={`/projects/${projectId}/analysis`} className={LINK_CLASS}>
-                  <ChartScatter className="size-4" aria-hidden />
-                  分析
-                </Link>
-              </div>
+          {/* ③ 詳しく見る欄. 絞り込み, 評価の列の選び, 場所, 分析と追加の依存の画面は見るだけなので
+              たたんで置く (R32). URL で絞り込んでいるときは, 行き先が欄の中なので開いて始める.
+              学習の設定は学習の起動の画面の「調整する」で変えるので, この画面に ② は無い.
+              key は URL の絞り込みで替えない (打つたびに作り直すと入力欄の focus を失うため.
+              同じ画面で絞り込みの URL に移ったときは, ① の「絞り込みを外す」で外せる) */}
+          <Fold key={`fold:${projectId}`} title="詳しく見る" defaultOpen={filtering}>
+            <div className="flex flex-col gap-6">
+              {(showFilters || evaluationColumns.length > 0 || noticed.length > 0) && (
+                <section aria-labelledby={`${projectId}-filters`}>
+                  <h3 id={`${projectId}-filters`} className="mb-3 text-[15px] font-bold">
+                    {showFilters ? '実験の絞り込みと評価の列' : '評価の列'}
+                  </h3>
+                  {showFilters && (
+                    <div className="mb-3 flex flex-wrap items-center gap-3">
+                      <div className="relative min-w-56 flex-1">
+                        <Search
+                          className="absolute top-2.5 left-2.5 size-4 text-ink-3"
+                          aria-hidden
+                        />
+                        <input
+                          value={query}
+                          onChange={(event) => setQuery(event.target.value)}
+                          aria-label="実験を絞り込む"
+                          placeholder={
+                            (hasModel ? '名前、モデルの定義、' : '名前、') +
+                            (evaluationColumns.length > 0
+                              ? '既定との違い、評価の値で絞り込む (例: 学習率, accuracy>=0.9)'
+                              : '既定との違いで絞り込む (例: 学習率)')
+                          }
+                          className="h-9 w-full rounded-lg border border-line bg-surface pr-3 pl-8 text-sm outline-none focus:border-accent"
+                        />
+                      </div>
+                      <div
+                        className="flex flex-wrap gap-1"
+                        role="group"
+                        aria-label="状態で絞り込む"
+                      >
+                        {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
+                        {STATUS_FILTERS.filter(
+                          (item) => item.id === 'all' || counts[item.id] || item.id === status,
+                        ).map((item) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setStatus(item.id)}
+                            aria-pressed={status === item.id}
+                            className={clsx(
+                              'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                              status === item.id
+                                ? 'border-accent bg-accent-soft text-accent-text'
+                                : 'border-line text-ink-2 hover:bg-surface-2',
+                            )}
+                          >
+                            {item.label}{' '}
+                            <span className="tabular-nums">{counts[item.id] ?? 0}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {((showFilters && (hasGuard || guardFilter)) || evaluationColumns.length > 0) && (
+                    <div className="mb-3 flex flex-wrap items-center gap-3">
+                      {showFilters && (hasGuard || guardFilter) && (
+                        <div
+                          className="flex flex-wrap gap-1"
+                          role="group"
+                          aria-label="ガードレール指標で絞り込む"
+                        >
+                          <span className="self-center text-xs text-ink-3">ガードレール指標:</span>
+                          {GUARD_FILTERS.filter(
+                            (item) => guardCounts[item] || item === guardFilter,
+                          ).map((item) => (
+                            <button
+                              key={item}
+                              type="button"
+                              onClick={() => setGuardFilter(guardFilter === item ? null : item)}
+                              aria-pressed={guardFilter === item}
+                              className={clsx(
+                                'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
+                                guardFilter === item
+                                  ? 'border-accent bg-accent-soft text-accent-text'
+                                  : 'border-line text-ink-2 hover:bg-surface-2',
+                              )}
+                            >
+                              {GUARD_LABELS[item]}{' '}
+                              <span className="tabular-nums">{guardCounts[item] ?? 0}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {evaluationColumns.length > 0 && (
+                        <div className="ml-auto">
+                          <EvaluationColumnPicker
+                            columns={evaluationColumns}
+                            chosen={shownColumns}
+                            limit={MAX_LIST_COLUMNS}
+                            onChange={setShownColumns}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )}
+                  {unresolved.length > 0 && (
+                    <p className="mb-2 text-xs text-ink-3">
+                      {unresolved.join('、')} の列が無いか、2 つ以上の評価にあるので、
+                      文字で絞り込んでいます。値で絞り込むには「評価の列」の名前 (評価の名前:列)
+                      で書いてください。
+                    </p>
+                  )}
+                  {noticed.length > 0 && (
+                    <details className="mb-2 text-xs text-ink-3">
+                      <summary className="cursor-pointer">
+                        評価の一部を出せない実験が {noticed.length} 件あります
+                        (開くと実験ごとの理由)
+                      </summary>
+                      <ul className="mt-1 space-y-0.5 pl-4">
+                        {noticed.map((run) => (
+                          <li key={run.id} className="break-all">
+                            <span className="font-mono">{run.id}</span>: {run.evaluations?.notice}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  )}
+                  {showFilters && (tagChips.length > 0 || starredCount > 0 || starredOnly) && (
+                    <div
+                      className="mb-3 flex flex-wrap items-center gap-1"
+                      role="group"
+                      aria-label="星とタグで絞り込む"
+                    >
+                      {(starredCount > 0 || starredOnly) && (
+                        <button
+                          type="button"
+                          onClick={() => setStarredOnly((value) => !value)}
+                          aria-pressed={starredOnly}
+                          className={clsx(
+                            'rounded-full border px-3 py-1 text-xs font-medium',
+                            starredOnly
+                              ? 'border-accent bg-accent-soft text-accent-text'
+                              : 'border-line text-ink-2 hover:bg-surface-2',
+                          )}
+                        >
+                          <span aria-hidden>★ </span>星付き{' '}
+                          <span className="tabular-nums">{starredCount}</span>
+                        </button>
+                      )}
+                      {shownTags.map(({ tag: item, count }) => (
+                        <button
+                          key={item}
+                          type="button"
+                          onClick={() => setTag((current) => (current === item ? null : item))}
+                          aria-pressed={tag === item}
+                          className={clsx(
+                            'rounded-full border px-3 py-1 text-xs',
+                            tag === item
+                              ? 'border-accent bg-accent-soft text-accent-text'
+                              : 'border-line text-ink-2 hover:bg-surface-2',
+                          )}
+                        >
+                          <span aria-hidden># </span>
+                          <span
+                            className="inline-block max-w-40 truncate align-bottom"
+                            title={item}
+                          >
+                            {item}
+                          </span>{' '}
+                          <span className="tabular-nums text-ink-3">{count}</span>
+                        </button>
+                      ))}
+                      {tagChips.length > TAG_LIMIT && (
+                        <button
+                          type="button"
+                          onClick={() => setShowAllTags((value) => !value)}
+                          className="px-2 py-1 text-xs text-accent-text hover:underline"
+                        >
+                          {showAllTags ? 'たたむ' : `他 ${tagChips.length - shownTags.length} 個`}
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </section>
+              )}
+              <section
+                aria-labelledby={`${projectId}-place`}
+                className="flex flex-col gap-1.5 text-[15px]"
+              >
+                <h3 id={`${projectId}-place`} className="text-[15px] font-bold">
+                  このプロジェクト
+                </h3>
+                {project.data ? (
+                  <>
+                    <p
+                      className="font-mono text-[13px] break-all text-ink-3"
+                      title={project.data.path}
+                    >
+                      {short(project.data.path)}
+                    </p>
+                    {project.data.output_dirs.length > 0 && (
+                      <p className="text-[13px] break-all text-ink-3">
+                        出力先: {project.data.output_dirs.map((dir) => short(dir)).join('、')}
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="text-[13px] text-ink-3">読み込み中</p>
+                )}
+              </section>
+              <section aria-labelledby={`${projectId}-tools`} className="flex flex-col gap-2">
+                <h3 id={`${projectId}-tools`} className="text-[15px] font-bold">
+                  ほかの画面
+                </h3>
+                <div className="flex flex-wrap gap-2">
+                  <Link to={`/projects/${projectId}/analysis`} className={LINK_CLASS}>
+                    <ChartScatter className="size-4" aria-hidden />
+                    分析
+                  </Link>
+                  <Link to={`/projects/${projectId}/requirements`} className={LINK_CLASS}>
+                    <PackageCheck className="size-4" aria-hidden />
+                    追加の依存
+                  </Link>
+                </div>
+              </section>
             </div>
-          </details>
+          </Fold>
         </div>
 
         <aside
           aria-label="このプロジェクトの要点"
           className="flex min-w-0 flex-[1_1_260px] flex-col gap-5 text-[15px]"
         >
-          <div className="flex flex-col gap-1.5 border-b border-line pb-5">
-            <h2 className="text-[15px] font-bold">このプロジェクト</h2>
-            {project.data ? (
-              <>
-                <p className="font-mono text-[13px] break-all text-ink-3" title={project.data.path}>
-                  {short(project.data.path)}
-                </p>
-                {project.data.output_dirs.length > 0 && (
-                  <p className="text-[13px] break-all text-ink-3">
-                    出力先: {project.data.output_dirs.map((dir) => short(dir)).join('、')}
-                  </p>
-                )}
-              </>
-            ) : (
-              <p className="text-[13px] text-ink-3">読み込み中</p>
-            )}
-          </div>
           <div className="flex flex-col gap-1.5">
             <h2 className="text-[15px] font-bold">これまでの結果</h2>
             {all.length === 0 ? (

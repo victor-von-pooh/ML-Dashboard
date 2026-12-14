@@ -2,7 +2,7 @@ import { RefreshCw } from 'lucide-react'
 import { Link, useParams } from 'react-router'
 
 import { useProject, useRecheckRequirements, useRequirements } from '../../api/hooks'
-import { Button, Card, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
+import { Button, ErrorBox, Fold, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { formatDateTime } from '../../lib/format'
 import { RequirementCard } from './RequirementCard'
 import { useShortPath } from '../../lib/useShortPath'
@@ -73,7 +73,10 @@ export function RequirementsPage() {
               <RequirementCard key={requirement.name} requirement={requirement} />
             ))}
           </div>
-          <Card title="学習に必要な機能の書き方">
+          {/* ③ 詳しく見る欄. config に requires を書く方法は, 学習のスクリプトを書く人が要るときに
+              読む説明なので, たたんで置く (R32) */}
+          <Fold title="詳しく見る">
+            <h3 className="mb-3 text-[15px] font-bold">学習に必要な機能の書き方</h3>
             <div className="space-y-2 text-sm text-ink-2">
               <p>
                 既定の学習の設定の一番上に <code className="font-mono">requires</code> を書くと、
@@ -91,7 +94,7 @@ export function RequirementsPage() {
                 {'既定に無い項目は、実験用の学習の設定に書けません。'}
               </p>
             </div>
-          </Card>
+          </Fold>
         </div>
       )}
     </>

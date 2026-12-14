@@ -1,9 +1,9 @@
 import { Play, Terminal } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { useCallback, useEffect, useRef } from 'react'
+import { Link, useParams } from 'react-router'
 
 import { useBatches, useJob, useJobOutput, useJobs } from '../../api/hooks'
-import { EmptyState, ErrorBox, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
+import { EmptyState, ErrorBox, Fold, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { batchLabels } from '../../lib/batches'
 import { BatchCard } from './BatchCard'
 import { FailureCard } from './FailureCard'
@@ -16,6 +16,13 @@ export function JobsPage() {
   const finished = jobs.data?.filter((job) => job.status !== 'running') ?? []
   const batches = useBatches()
   const labels = batchLabels(batches.data ?? [])
+  // 実行中が無いときに, 最後に起動した学習が失敗していれば ① で知らせる (終わったジョブは
+  // ③ にたたむので, 失敗に気付けるように)
+  const last = finished.reduce<(typeof finished)[number] | undefined>(
+    (newest, job) => (!newest || job.created_at > newest.created_at ? job : newest),
+    undefined,
+  )
+  const lastFailed = last?.state === 'failed' ? last : undefined
 
   return (
     <>
@@ -32,6 +39,7 @@ export function JobsPage() {
         </EmptyState>
       )}
       {batches.error && <ErrorBox error={batches.error} live={false} />}
+      {/* ① 決める欄. 候補のまとまりと実行中の学習は, 進み具合を見て止めるかを決めるので上に並べる */}
       {(batches.data?.length ?? 0) > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 text-sm font-semibold">候補のまとまり ({batches.data?.length})</h2>
@@ -52,15 +60,30 @@ export function JobsPage() {
           </div>
         </section>
       )}
+      {jobs.data && jobs.data.length > 0 && running.length === 0 && (
+        <p className="mb-8 text-[15px] text-ink-2">
+          {lastFailed ? (
+            <>
+              <span className="text-critical-text">最後に起動した学習は失敗しました。</span>{' '}
+              <Link to={`/jobs/${lastFailed.id}`} className="text-accent-text hover:underline">
+                失敗の理由を見る
+              </Link>
+            </>
+          ) : (
+            '実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。'
+          )}
+        </p>
+      )}
+      {/* ③ 詳しく見る欄. 終わったジョブは結果を実験の一覧で読むので, 履歴としてたたんで置く (R32) */}
       {finished.length > 0 && (
-        <section>
-          <h2 className="mb-3 text-sm font-semibold">終了 ({finished.length})</h2>
+        <Fold title="詳しく見る">
+          <h3 className="mb-3 text-sm font-semibold">終了 ({finished.length})</h3>
           <div className="space-y-3">
             {finished.map((job) => (
               <JobCard key={job.id} job={job} batchLabel={labels.get(job.id)} />
             ))}
           </div>
-        </section>
+        </Fold>
       )}
     </>
   )
@@ -72,7 +95,7 @@ function finishedAfter(finishedAt: string | null | undefined, readAt: number): b
   return Number.isFinite(finished) && readAt < finished
 }
 
-/** 1 つのジョブの状態, 進捗, 失敗の理由と直し方. 標準出力は「詳しく」の中に置く */
+/** 1 つのジョブの状態, 進捗, 失敗の理由と直し方. 標準出力は「詳しく見る」の中に置く */
 export function JobDetailPage() {
   const { jobId = '' } = useParams()
   const job = useJob(jobId)
@@ -81,8 +104,6 @@ export function JobDetailPage() {
   const consoleRef = useRef<HTMLPreElement>(null)
   const following = useRef(true)
   const failed = job.data?.state === 'failed'
-  // 標準出力を入れた「詳しく」を開いているか (失敗したときの末尾は「失敗の理由」に出すので閉じておく)
-  const [outputOpen, setOutputOpen] = useState(false)
 
   // 学習が終わったら, 最後の出力を読むためにもう一度読み直す
   const wasRunning = useRef(false)
@@ -96,7 +117,23 @@ export function JobDetailPage() {
   useEffect(() => {
     const element = consoleRef.current
     if (element && following.current) element.scrollTop = element.scrollHeight
-  }, [output.data?.text, outputOpen])
+  }, [output.data?.text])
+  // 「詳しく見る」を開いて標準出力の欄が見えたときも, 末尾まで送る. Fold はたたんでも中身を
+  // 隠すだけで, 隠れている間は送れないので, 見えるようになったことを見張る
+  const watcher = useRef<IntersectionObserver | null>(null)
+  const attachConsole = useCallback((element: HTMLPreElement | null) => {
+    consoleRef.current = element
+    watcher.current?.disconnect()
+    watcher.current = null
+    if (!element) return
+    if (following.current) element.scrollTop = element.scrollHeight
+    if (typeof IntersectionObserver === 'undefined') return
+    watcher.current = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting) && following.current)
+        element.scrollTop = element.scrollHeight
+    })
+    watcher.current.observe(element)
+  }, [])
 
   return (
     <>
@@ -127,34 +164,28 @@ export function JobDetailPage() {
               outputError={output.isError}
             />
           )}
-          <details
-            open={outputOpen}
-            onToggle={(event) => setOutputOpen(event.currentTarget.open)}
-            className="rounded-xl border border-line bg-surface"
-          >
-            <summary className="cursor-pointer px-6 py-4 text-[15px] font-medium">
-              <span className="inline-flex items-center gap-2">
-                <Terminal className="size-4" aria-hidden />
-                詳しく (標準出力の末尾)
-              </span>
-            </summary>
-            <div className="border-t border-line">
-              {output.error && <ErrorBox error={output.error} live={false} />}
-              <pre
-                ref={consoleRef}
-                onScroll={(event) => {
-                  const element = event.currentTarget
-                  following.current =
-                    element.scrollHeight - element.scrollTop - element.clientHeight < 40
-                }}
-                tabIndex={0}
-                aria-label="学習の標準出力"
-                className="relative max-h-[480px] overflow-auto bg-surface-2/40 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
-              >
-                {output.isPending ? '読み込み中' : output.data?.text || '(まだ出力はありません)'}
-              </pre>
-            </div>
-          </details>
+          {/* ③ 詳しく見る欄. 標準出力は見るだけなので, たたんで置く (R32). 失敗したときの末尾は
+              ① の「失敗の理由」に出す */}
+          <Fold key={`fold:${jobId}`} title="詳しく見る">
+            <h3 className="mb-3 inline-flex items-center gap-2 text-[15px] font-bold">
+              <Terminal className="size-4" aria-hidden />
+              標準出力の末尾
+            </h3>
+            {output.error && <ErrorBox error={output.error} live={false} />}
+            <pre
+              ref={attachConsole}
+              onScroll={(event) => {
+                const element = event.currentTarget
+                following.current =
+                  element.scrollHeight - element.scrollTop - element.clientHeight < 40
+              }}
+              tabIndex={0}
+              aria-label="学習の標準出力"
+              className="relative max-h-[480px] overflow-auto rounded-lg bg-surface-2/40 p-4 font-mono text-xs leading-relaxed whitespace-pre-wrap text-ink-2"
+            >
+              {output.isPending ? '読み込み中' : output.data?.text || '(まだ出力はありません)'}
+            </pre>
+          </Fold>
         </div>
       )}
     </>

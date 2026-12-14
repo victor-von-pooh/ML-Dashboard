@@ -23,6 +23,13 @@ export async function openRunDetails(page: Page): Promise<void> {
 }
 
 /**
+ * 実験の一覧, ジョブ, 追加の依存の画面で, 絞り込みや標準出力などを入れた「詳しく見る」を開く
+ */
+export async function openMoreDetails(page: Page): Promise<void> {
+  await openFold(page, /^詳しく見る$/)
+}
+
+/**
  * 画面の中の欄 (section). 実験の詳細の「詳しく見る」の欄は中の全てのカードを含むので除く
  * (文字や図で欄を絞るときに, 外側の欄も当たらないように)
  */
