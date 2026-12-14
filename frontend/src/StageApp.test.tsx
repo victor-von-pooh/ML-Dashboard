@@ -1641,6 +1641,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(await screen.findByRole('heading', { name: '実行中 (1)' })).toBeVisible()
     expect(screen.getByRole('button', { name: 'すぐに止める' })).toBeVisible()
     const toggle = screen.getByRole('button', { name: /^詳しく見る/ })
+    expect(toggle).toHaveAccessibleName('詳しく見る、終わったジョブ 1 件')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('heading', { name: '終了 (1)' })).toBeNull()
     fireEvent.click(toggle)
@@ -1664,23 +1665,73 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     )
   })
 
-  it('ジョブの一覧は, 実行中が無く最後に起動した学習が失敗していれば, ① にそのことと失敗の理由へのリンクを出す', async () => {
+  it('ジョブの一覧は, 最後に終わった学習が失敗していれば, 実行中の学習があっても ① にそのことと失敗の理由へのリンクを出す', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
         return Response.json([
-          { ...jobOf('j1', 'finished', 'completed'), created_at: '2026-11-28T09:00:00+09:00' },
+          jobOf('j3', 'running', 'running'),
+          {
+            ...jobOf('j1', 'finished', 'completed'),
+            finished_at: '2026-11-28T09:30:00+09:00',
+          },
           jobOf('j2', 'finished', 'failed'),
         ])
       return inner(input, init)
     })
     renderStage('/train/jobs')
-    expect(await screen.findByText('最後に起動した学習は失敗しました。')).toBeVisible()
+    expect(await screen.findByText('最後に終わった学習は失敗しました。')).toBeVisible()
     expect(screen.getByRole('link', { name: '失敗の理由を見る' })).toHaveAttribute(
       'href',
       '/train/jobs/j2',
     )
-    expect(screen.queryByText(/^実行中の学習はありません。/)).toBeNull()
+    expect(screen.getByRole('heading', { name: '実行中 (1)' })).toBeVisible()
+    // 終わったジョブの数を, たたんだ見出しの行に出す
+    expect(screen.getByRole('button', { name: /^詳しく見る/ })).toHaveAccessibleName(
+      '詳しく見る、終わったジョブ 2 件',
+    )
+  })
+
+  it('ジョブの一覧は, 最後に終わった学習が成功していれば失敗の文を出さない', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).split('?')[0] === '/api/train/jobs')
+        return Response.json([
+          {
+            ...jobOf('j1', 'finished', 'failed'),
+            finished_at: '2026-11-28T09:30:00+09:00',
+          },
+          jobOf('j2', 'finished', 'completed'),
+        ])
+      return inner(input, init)
+    })
+    renderStage('/train/jobs')
+    expect(await screen.findByText(/^実行中の学習はありません。/)).toBeVisible()
+    expect(screen.queryByText('最後に終わった学習は失敗しました。')).toBeNull()
+  })
+
+  it('ジョブの詳細で進み具合が出ないときは, 「標準出力を見る」で「詳しく見る」を開いて標準出力へ送る', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      const url = String(input).split('?')[0]
+      if (url === '/api/train/jobs/j2') return Response.json(jobOf('j2', 'running', 'running'))
+      if (url === '/api/train/jobs/j2/output') return Response.json({ text: 'reading data' })
+      return inner(input, init)
+    })
+    renderStage('/train/jobs/j2')
+    const toggle = await screen.findByRole('button', { name: /^詳しく見る/ })
+    expect(toggle).toHaveAccessibleName('詳しく見る、標準出力の末尾')
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    fireEvent.click(await screen.findByRole('button', { name: '標準出力を見る' }))
+    const output = await screen.findByLabelText('学習の標準出力')
+    expect(screen.getByRole('button', { name: /^詳しく見る/ })).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
+    expect(output).toHaveFocus()
+    await waitFor(() => expect(output).toHaveTextContent('reading data'))
+    // 緑のボタンにしない
+    expect(screen.getByRole('button', { name: '標準出力を見る' })).not.toHaveClass('bg-primary-bg')
   })
 
   it('ジョブが無ければ, 「詳しく見る」を出さない', async () => {
@@ -1706,6 +1757,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(await screen.findByText(/^確認した Python:/)).toBeVisible()
     expect(screen.getByRole('button', { name: '再確認' })).toBeVisible()
     const toggle = screen.getByRole('button', { name: /^詳しく見る/ })
+    expect(toggle).toHaveAccessibleName('詳しく見る、書き方の説明')
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('heading', { name: '学習に必要な機能の書き方' })).toBeNull()
     fireEvent.click(toggle)

@@ -184,6 +184,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     runs = [5, 4, 3, 2, 1].map((index) => run(index))
     renderProject()
     await screen.findByRole('table', {}, SLOW)
+    expect(await detailsToggle()).toHaveAccessibleName('詳しく見る、場所、ほかの画面')
     await openDetails()
     expect(screen.queryByRole('textbox', { name: '実験を絞り込む' })).toBeNull()
     expect(screen.queryByRole('group', { name: '状態で絞り込む' })).toBeNull()
@@ -249,6 +250,8 @@ describe('実験の一覧の 3 つの欄', () => {
     expect(screen.queryByRole('button', { name: /^調整する/ })).toBeNull()
     const toggle = await detailsToggle()
     expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // 中に何があるかを, たたんだ見出しの行に出す
+    expect(toggle).toHaveAccessibleName('詳しく見る、絞り込み、場所、ほかの画面')
     // たたんだ中身は開くまで描かない
     expect(screen.queryByRole('textbox', { name: '実験を絞り込む' })).toBeNull()
     expect(screen.queryByRole('heading', { name: 'このプロジェクト' })).toBeNull()

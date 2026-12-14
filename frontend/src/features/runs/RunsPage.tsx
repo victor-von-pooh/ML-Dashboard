@@ -413,6 +413,15 @@ function RunsPage({ projectId }: { projectId: string }) {
   const filtering =
     query !== '' || status !== 'all' || guardFilter !== null || starredOnly || tag !== null
   const showFilters = all.length >= FILTER_MIN_RUNS || filtering
+  // たたんだ「詳しく見る」の見出しの行に, 中に何があるかを出す
+  const moreSummary = [
+    showFilters ? '絞り込み' : null,
+    evaluationColumns.length > 0 ? '評価の列' : null,
+    '場所',
+    'ほかの画面',
+  ]
+    .filter(Boolean)
+    .join('、')
   const clearFilters = () => {
     setQueryText('')
     setSeenQuery('')
@@ -663,7 +672,12 @@ function RunsPage({ projectId }: { projectId: string }) {
               学習の設定は学習の起動の画面の「調整する」で変えるので, この画面に ② は無い.
               key は URL の絞り込みで替えない (打つたびに作り直すと入力欄の focus を失うため.
               同じ画面で絞り込みの URL に移ったときは, ① の「絞り込みを外す」で外せる) */}
-          <Fold key={`fold:${projectId}`} title="詳しく見る" defaultOpen={filtering}>
+          <Fold
+            key={`fold:${projectId}`}
+            title="詳しく見る"
+            summary={moreSummary}
+            defaultOpen={filtering}
+          >
             <div className="flex flex-col gap-6">
               {(showFilters || evaluationColumns.length > 0 || noticed.length > 0) && (
                 <section aria-labelledby={`${projectId}-filters`}>

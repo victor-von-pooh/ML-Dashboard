@@ -1,5 +1,5 @@
 import { Play, Terminal } from 'lucide-react'
-import { useCallback, useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
 import { useBatches, useJob, useJobOutput, useJobs } from '../../api/hooks'
@@ -16,10 +16,11 @@ export function JobsPage() {
   const finished = jobs.data?.filter((job) => job.status !== 'running') ?? []
   const batches = useBatches()
   const labels = batchLabels(batches.data ?? [])
-  // 実行中が無いときに, 最後に起動した学習が失敗していれば ① で知らせる (終わったジョブは
+  // 最後に終わった学習が失敗していれば, 実行中の学習があっても ① で知らせる (終わったジョブは
   // ③ にたたむので, 失敗に気付けるように)
+  const endedAt = (job: (typeof finished)[number]) => job.finished_at ?? job.created_at
   const last = finished.reduce<(typeof finished)[number] | undefined>(
-    (newest, job) => (!newest || job.created_at > newest.created_at ? job : newest),
+    (newest, job) => (!newest || endedAt(job) > endedAt(newest) ? job : newest),
     undefined,
   )
   const lastFailed = last?.state === 'failed' ? last : undefined
@@ -40,6 +41,14 @@ export function JobsPage() {
       )}
       {batches.error && <ErrorBox error={batches.error} live={false} />}
       {/* ① 決める欄. 候補のまとまりと実行中の学習は, 進み具合を見て止めるかを決めるので上に並べる */}
+      {lastFailed && (
+        <p className="mb-6 text-[15px]">
+          <span className="text-critical-text">最後に終わった学習は失敗しました。</span>{' '}
+          <Link to={`/jobs/${lastFailed.id}`} className="text-accent-text hover:underline">
+            失敗の理由を見る
+          </Link>
+        </p>
+      )}
       {(batches.data?.length ?? 0) > 0 && (
         <section className="mb-8">
           <h2 className="mb-3 text-sm font-semibold">候補のまとまり ({batches.data?.length})</h2>
@@ -62,21 +71,12 @@ export function JobsPage() {
       )}
       {jobs.data && jobs.data.length > 0 && running.length === 0 && (
         <p className="mb-8 text-[15px] text-ink-2">
-          {lastFailed ? (
-            <>
-              <span className="text-critical-text">最後に起動した学習は失敗しました。</span>{' '}
-              <Link to={`/jobs/${lastFailed.id}`} className="text-accent-text hover:underline">
-                失敗の理由を見る
-              </Link>
-            </>
-          ) : (
-            '実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。'
-          )}
+          実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。
         </p>
       )}
       {/* ③ 詳しく見る欄. 終わったジョブは結果を実験の一覧で読むので, 履歴としてたたんで置く (R32) */}
       {finished.length > 0 && (
-        <Fold title="詳しく見る">
+        <Fold title="詳しく見る" summary={`終わったジョブ ${finished.length} 件`}>
           <h3 className="mb-3 text-sm font-semibold">終了 ({finished.length})</h3>
           <div className="space-y-3">
             {finished.map((job) => (
@@ -121,12 +121,21 @@ export function JobDetailPage() {
   // 「詳しく見る」を開いて標準出力の欄が見えたときも, 末尾まで送る. Fold はたたんでも中身を
   // 隠すだけで, 隠れている間は送れないので, 見えるようになったことを見張る
   const watcher = useRef<IntersectionObserver | null>(null)
+  // 「標準出力を見る」で ③ を開いた回数 (開いて作り直すために Fold の key に使う) と,
+  // 開いた後に標準出力の欄へ送るか
+  const [shown, setShown] = useState(0)
+  const showing = useRef(false)
   const attachConsole = useCallback((element: HTMLPreElement | null) => {
     consoleRef.current = element
     watcher.current?.disconnect()
     watcher.current = null
     if (!element) return
     if (following.current) element.scrollTop = element.scrollHeight
+    if (showing.current) {
+      showing.current = false
+      element.scrollIntoView?.({ block: 'nearest' })
+      element.focus()
+    }
     if (typeof IntersectionObserver === 'undefined') return
     watcher.current = new IntersectionObserver((entries) => {
       if (entries.some((entry) => entry.isIntersecting) && following.current)
@@ -152,7 +161,14 @@ export function JobDetailPage() {
       {job.error && <ErrorBox error={job.error} live={false} />}
       {job.data && (
         <div className="space-y-4">
-          <JobCard job={job.data} detail />
+          <JobCard
+            job={job.data}
+            detail
+            onShowOutput={() => {
+              showing.current = true
+              setShown((count) => count + 1)
+            }}
+          />
           {failed && (
             <FailureCard
               job={job.data}
@@ -166,7 +182,12 @@ export function JobDetailPage() {
           )}
           {/* ③ 詳しく見る欄. 標準出力は見るだけなので, たたんで置く (R32). 失敗したときの末尾は
               ① の「失敗の理由」に出す */}
-          <Fold key={`fold:${jobId}`} title="詳しく見る">
+          <Fold
+            key={`fold:${jobId}:${shown}`}
+            title="詳しく見る"
+            summary="標準出力の末尾"
+            defaultOpen={shown > 0}
+          >
             <h3 className="mb-3 inline-flex items-center gap-2 text-[15px] font-bold">
               <Terminal className="size-4" aria-hidden />
               標準出力の末尾
