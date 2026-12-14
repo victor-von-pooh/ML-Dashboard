@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-import { cards, openRunDetails } from './details.ts'
+import { cards, openMoreDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh がコピーし, ML-Quest の異常の検知の骨組みと同じ形の評価を
 // e2e/make_anomaly.py で書いた確認用のプロジェクト (自己符号化器の実験と,
@@ -127,6 +127,8 @@ test('ML-Found の fit で残したパラメータの無いモデルの実験を
   await expect(row).toContainText('1 / 1')
   await expect(row).toContainText('0.7302')
   // 実験が 3 件なので絞り込みの欄は出ない. URL で状態を絞り込むと, 外せるように欄が出る
+  await openMoreDetails(page)
+  await expect(page.getByRole('heading', { name: '評価の列', exact: true })).toBeVisible()
   await expect(page.getByRole('group', { name: '状態で絞り込む' })).toHaveCount(0)
   await page.goto(`/projects/${projectId}?status=completed`)
   await expect(page.getByRole('button', { name: /^完了/ })).toHaveAttribute('aria-pressed', 'true')

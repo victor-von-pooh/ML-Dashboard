@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ExternalLink, OctagonX, RotateCcw, SkipBack, Square } from 'lucide-react'
+import { ExternalLink, OctagonX, RotateCcw, SkipBack, Square, Terminal } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -181,7 +181,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
 const LONG_WAIT = 600
 
 /** 学習が始まる前 (データを読んでいる間) の様子と待った時間 */
-function PreparingNote({ job }: { job: JobInfo }) {
+function PreparingNote({ job, onShowOutput }: { job: JobInfo; onShowOutput?: () => void }) {
   const now = useNow(true)
   const waited = secondsSince(job.created_at, now)
   return (
@@ -191,10 +191,20 @@ function PreparingNote({ job }: { job: JobInfo }) {
         。学習が始まると、進み具合と残り時間が出ます。
       </p>
       {waited !== null && waited >= LONG_WAIT && (
-        <p className="text-xs text-ink-2">
-          10
-          分たっても進み具合が出ません。学習のスクリプトが進み具合を書かないか、止まっているかもしれません。下の「詳しく」で標準出力を確認してください。
-        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <p className="text-xs text-ink-2">
+            10
+            分たっても進み具合が出ません。学習のスクリプトが進み具合を書かないか、止まっているかもしれません。
+            {onShowOutput
+              ? '標準出力を確認してください。'
+              : 'ジョブの詳細で標準出力を確認してください。'}
+          </p>
+          {onShowOutput && (
+            <Button icon={Terminal} onClick={onShowOutput}>
+              標準出力を見る
+            </Button>
+          )}
+        </div>
       )}
     </div>
   )
@@ -205,11 +215,14 @@ export function JobCard({
   job,
   detail = false,
   batchLabel,
+  onShowOutput,
 }: {
   job: JobInfo
   detail?: boolean
   /** 候補のまとまりのジョブなら, どの定義の何番目か */
   batchLabel?: string
+  /** ③ 詳しく見る欄を開いて標準出力へ送る (ジョブの詳細だけ) */
+  onShowOutput?: () => void
 }) {
   const stop = useStopJob()
   const running = job.status === 'running'
@@ -410,7 +423,9 @@ export function JobCard({
           />
         </div>
       )}
-      {running && !finishing && !job.progress && <PreparingNote job={job} />}
+      {running && !finishing && !job.progress && (
+        <PreparingNote job={job} onShowOutput={onShowOutput} />
+      )}
       {/* 止め方の違いは, 進み具合の後ろに閉じて置く (学習中に最初に知りたいのは,
           今どこまで進んだかで, 止め方ではないため) */}
       {running && !finishing && (

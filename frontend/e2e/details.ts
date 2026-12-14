@@ -23,11 +23,19 @@ export async function openRunDetails(page: Page): Promise<void> {
 }
 
 /**
- * 画面の中の欄 (section). 実験の詳細の「詳しく見る」の欄は中の全てのカードを含むので除く
+ * 実験の一覧, ジョブ, 追加の依存の画面で, 絞り込みや標準出力などを入れた「詳しく見る」を開く
+ */
+export async function openMoreDetails(page: Page): Promise<void> {
+  // ボタンの名前は「詳しく見る、標準出力の末尾」のように中身の要約が続くので, 前方一致で探す
+  await openFold(page, /^詳しく見る/)
+}
+
+/**
+ * 画面の中の欄 (section). 「詳しく見る」の欄は中の全てのカードを含むので除く
  * (文字や図で欄を絞るときに, 外側の欄も当たらないように)
  */
 export function cards(page: Page): Locator {
   return page
     .locator('section')
-    .filter({ hasNot: page.getByRole('button', { name: /^詳しく見る$/ }) })
+    .filter({ hasNot: page.getByRole('button', { name: /^詳しく見る/ }) })
 }

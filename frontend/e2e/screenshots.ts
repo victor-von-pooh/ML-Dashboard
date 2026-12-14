@@ -151,11 +151,10 @@ try {
   if ((await dropped.count()) === 0) throw new Error('「低下」の目印のある実験がありません')
   await dropped.first().click()
   await page.getByText(/^低下: /).waitFor()
-  // 学習の準備のカード (作業用のディレクトリの環境の注意) と, その下の間より下だけを写す
+  // 見出しの「学習を起動」から, たたんだ「詳しく見る」までの画面の全体を写す
   const main = await page.getByRole('main').boundingBox()
-  const readiness = await page.getByRole('region', { name: '学習の準備' }).boundingBox()
   if (!main) throw new Error('一覧の画面が見つかりません')
-  const top = readiness ? readiness.y + readiness.height + 12 : main.y
+  const top = main.y
   await page.screenshot({
     path: path.join(imagesDir, 'guide', 'runs.jpg'),
     quality: 85,

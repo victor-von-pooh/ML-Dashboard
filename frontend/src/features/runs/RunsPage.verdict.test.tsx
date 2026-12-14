@@ -109,6 +109,17 @@ function renderProject() {
 
 const SLOW = { timeout: 5000 }
 
+/** 「詳しく見る」のボタン (見出しの行) */
+function detailsToggle() {
+  return screen.findByRole('button', { name: /^詳しく見る/ }, SLOW)
+}
+
+/** 「詳しく見る」を開く (開いていればそのまま) */
+async function openDetails() {
+  const toggle = await detailsToggle()
+  if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle)
+}
+
 describe('実験の一覧の判定と絞り込み', () => {
   it('表の左端の学習の評価の列に良し悪しのバッジを出し, 完了していない実験は「-」にする', async () => {
     runs = [
@@ -173,6 +184,8 @@ describe('実験の一覧の判定と絞り込み', () => {
     runs = [5, 4, 3, 2, 1].map((index) => run(index))
     renderProject()
     await screen.findByRole('table', {}, SLOW)
+    expect(await detailsToggle()).toHaveAccessibleName('詳しく見る、場所、ほかの画面')
+    await openDetails()
     expect(screen.queryByRole('textbox', { name: '実験を絞り込む' })).toBeNull()
     expect(screen.queryByRole('group', { name: '状態で絞り込む' })).toBeNull()
   })
@@ -181,6 +194,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     runs = [6, 5, 4, 3, 2, 1].map((index) => run(index))
     renderProject()
     await screen.findByRole('table', {}, SLOW)
+    await openDetails()
     expect(screen.getByRole('textbox', { name: '実験を絞り込む' })).toBeVisible()
     expect(screen.getByRole('group', { name: '状態で絞り込む' })).toBeVisible()
   })
@@ -193,6 +207,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     renderProject()
     const table = await screen.findByRole('table', {}, SLOW)
     expect(within(table).getAllByRole('checkbox')).toHaveLength(6)
+    await openDetails()
     const group = screen.getByRole('group', { name: '状態で絞り込む' })
     fireEvent.click(within(group).getByRole('button', { name: /^完了/ }))
     expect(within(group).getByRole('button', { name: /^完了/ })).toHaveAttribute(
@@ -218,5 +233,85 @@ describe('実験の一覧の判定と絞り込み', () => {
       />,
     )
     expect(await screen.findByRole('group', { name: '状態で絞り込む' }, SLOW)).toBeVisible()
+  })
+})
+
+describe('実験の一覧の 3 つの欄', () => {
+  it('① に準備, 実験の表, 学習を起動, これまでの結果を並べ, 絞り込みと場所は「詳しく見る」にたたむ', async () => {
+    runs = [6, 5, 4, 3, 2, 1].map((index) => run(index))
+    renderProject()
+    const table = await screen.findByRole('table', {}, SLOW)
+    expect(within(table).getAllByRole('checkbox')).toHaveLength(6)
+    expect(screen.getByRole('link', { name: '学習を起動' })).toBeVisible()
+    expect(
+      await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW),
+    ).toHaveTextContent('これまでの結果')
+    // ② は無い (学習の設定は学習の起動の画面の「調整する」で変える)
+    expect(screen.queryByRole('button', { name: /^調整する/ })).toBeNull()
+    const toggle = await detailsToggle()
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    // 中に何があるかを, たたんだ見出しの行に出す
+    expect(toggle).toHaveAccessibleName('詳しく見る、絞り込み、場所、ほかの画面')
+    // たたんだ中身は開くまで描かない
+    expect(screen.queryByRole('textbox', { name: '実験を絞り込む' })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'このプロジェクト' })).toBeNull()
+    expect(screen.queryByRole('link', { name: '分析' })).toBeNull()
+    fireEvent.click(toggle)
+    expect(screen.getByRole('textbox', { name: '実験を絞り込む' })).toBeVisible()
+    expect(screen.getByRole('heading', { name: 'このプロジェクト' })).toBeVisible()
+    expect(screen.getByRole('link', { name: '分析' })).toBeVisible()
+    expect(screen.getByRole('link', { name: '追加の依存' })).toBeVisible()
+  })
+
+  it('たたんだ欄の中に緑のボタンを置かない', async () => {
+    runs = [6, 5, 4, 3, 2, 1].map((index) => run(index))
+    renderProject()
+    await screen.findByRole('table', {}, SLOW)
+    const toggle = await detailsToggle()
+    fireEvent.click(toggle)
+    const panel = document.getElementById(toggle.getAttribute('aria-controls')!)!
+    expect(within(panel).getByRole('link', { name: '分析' })).toBeVisible()
+    expect(panel.querySelectorAll('.bg-primary-bg')).toHaveLength(0)
+  })
+
+  it('URL で絞り込んで開くと「詳しく見る」を開いて始め, ① の「絞り込みを外す」で全ての実験に戻す', async () => {
+    runs = [run(3, { status: 'running', verdict: null }), run(2), run(1)]
+    window.history.pushState({}, '', '/projects/p1?status=running')
+    render(
+      <StageApp
+        basename=""
+        apiBase="/api"
+        project={null}
+        onProjectChange={() => {}}
+        onProjectsChange={() => {}}
+        embedded={false}
+      />,
+    )
+    const table = await screen.findByRole('table', {}, SLOW)
+    expect(within(table).getAllByRole('checkbox')).toHaveLength(1)
+    expect(await detailsToggle()).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText(/^絞り込んでいます \(1 \/ 3 件\)/)).toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: '絞り込みを外す' }))
+    await vi.waitFor(() =>
+      expect(within(screen.getByRole('table')).getAllByRole('checkbox')).toHaveLength(3),
+    )
+    expect(screen.queryByRole('button', { name: '絞り込みを外す' })).toBeNull()
+    expect(window.location.search).toBe('')
+  })
+
+  it('打ちかけの検索の文字も「絞り込みを外す」で消し, URL に書き戻さない', async () => {
+    runs = [6, 5, 4, 3, 2, 1].map((index) => run(index))
+    renderProject()
+    await screen.findByRole('table', {}, SLOW)
+    await openDetails()
+    const search = screen.getByRole('textbox', { name: '実験を絞り込む' })
+    fireEvent.change(search, { target: { value: 'zzz' } })
+    // URL に書く前 (打ち終えるのを待つ間) でも, ① に絞り込んでいることが出る
+    fireEvent.click(await screen.findByRole('button', { name: '絞り込みを外す' }))
+    expect(search).toHaveValue('')
+    await new Promise((resolve) => setTimeout(resolve, 600))
+    expect(search).toHaveValue('')
+    expect(window.location.search).toBe('')
+    expect(within(screen.getByRole('table')).getAllByRole('checkbox')).toHaveLength(6)
   })
 })
