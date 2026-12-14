@@ -961,6 +961,7 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "ml-eda" },
     { name = "ml-found" },
     { name = "ml-quest" },
     { name = "omegaconf" },
@@ -982,6 +983,7 @@ dev = [
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
+    { name = "ml-eda", git = "https://github.com/victor-von-pooh/ML-EDA.git" },
     { name = "ml-found", editable = "../ML-Found" },
     { name = "ml-quest", editable = "../ML-Quest" },
     { name = "omegaconf", specifier = ">=2.3" },
@@ -998,6 +1000,17 @@ dev = [
     { name = "mypy", specifier = ">=1.13" },
     { name = "pytest", specifier = ">=8.3" },
     { name = "ruff", specifier = ">=0.8" },
+]
+
+[[package]]
+name = "ml-eda"
+version = "0.1.0"
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#9251912fdc2f4b2e747897cb66b6d785c41ce011" }
+dependencies = [
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pandas" },
+    { name = "pyyaml" },
 ]
 
 [[package]]

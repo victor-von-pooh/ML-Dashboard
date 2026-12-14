@@ -1,39 +1,6 @@
 import type { RunNote, RunSummary } from '../api/client'
 import { configLabel, configValueText } from './configNames'
-
-/**
- * 前処理の手順の日本語の名前 (キーは ML-EDA の手順の名前 op)
- *
- * データの分析の段階 (ML-Fathom の stepNames.ts) と同じ名前. 表に無い手順は op のまま出す
- */
-const STEP_NAMES: Readonly<Record<string, string>> = {
-  drop_columns: '列の削除',
-  drop_missing: '欠損のある行の削除',
-  drop_duplicates: '重複した行の削除',
-  normalize_text: '表記ゆれの統一',
-  filter_rows: '行の絞り込み',
-  cast: '型の変換',
-  impute: '欠損の補完',
-  clip: '外れ値の切り詰め',
-  log: '対数変換',
-  standardize: '標準化',
-  minmax: '最小最大正規化',
-  one_hot: 'ワンホットエンコード',
-  label_encode: 'ラベルエンコード',
-  datetime_parts: '日時の分解',
-  lag: 'ラグと移動平均',
-  resize: '画像のリサイズ',
-  grayscale: 'グレースケール化',
-  rgb: 'RGB への変換',
-  normalize: '画素の正規化',
-  vocabulary: '語彙の作成とトークン化',
-  resize_mask: 'マスクのリサイズ',
-  sample_points: '点の数の統一',
-  normalize_cloud: '点群の正規化',
-  resample: 'リサンプリング',
-  mix_channels: 'チャンネル数の統一',
-  fix_length: '長さの統一',
-}
+import { stepName } from './names'
 
 type Step = NonNullable<NonNullable<RunSummary['inputs']>['steps']>[number]
 
@@ -318,11 +285,6 @@ export interface RunChange {
 /** 列の削除以外の手順 (使った列の違いと重ねて数えないため) */
 function stepsBesidesDrop(steps: Step[]): Step[] {
   return steps.filter((step) => step.op !== 'drop_columns')
-}
-
-/** 手順の名前 (表に無い手順は op のまま) */
-function stepName(op: string): string {
-  return Object.hasOwn(STEP_NAMES, op) ? STEP_NAMES[op]! : op
 }
 
 /**
