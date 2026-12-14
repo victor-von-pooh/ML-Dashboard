@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { expect, test } from '@playwright/test'
 
-import { openRunDetails } from './details.ts'
+import { cards, openRunDetails } from './details.ts'
 
 // e2e/serve.sh がコピーし, ML-Quest の群分けの骨組みと同じ形の評価を
 // e2e/make_groups.py で書いた確認用のプロジェクト (グループの数 3 と 4 の実験)
@@ -30,7 +30,7 @@ test('シルエット係数の学習曲線に, 日本語の説明と監視する
   await openRunDetails(page)
   const chart = page.getByRole('img', { name: 'silhouette のエポックごとの推移' })
   await expect(chart).toBeVisible()
-  const card = page.locator('section').filter({ has: chart })
+  const card = cards(page).filter({ has: chart })
   await expect(card.getByText('シルエット係数', { exact: true })).toBeVisible()
   await expect(card.getByText('グループのまとまりの良さ。-1 から 1')).toBeVisible()
   await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
@@ -44,7 +44,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの目印を付け
 
   // 群の安定性: 列の特徴をそのまま分けた群との差. 調整ランド指数は同じで,
   // シルエット係数だけがそのままより悪い
-  const stability = page.locator('section').filter({ hasText: 'group_stability' })
+  const stability = cards(page).filter({ hasText: 'group_stability' })
   await expect(stability.getByText('列の特徴をそのまま k-means で分けたグループ')).toBeVisible()
   await expect(stability.getByRole('columnheader', { name: /^グループの数\s*k$/ })).toBeVisible()
   await expect(
@@ -57,7 +57,7 @@ test('評価のタブで, 群の安定性の差に良し悪しの目印を付け
   await expect(cells.nth(11)).toHaveText(/^-.*悪い$/)
 
   // 群の要約: 群ごとの行と最後の全体の行
-  const summary = page.locator('section').filter({ hasText: 'group_summary' })
+  const summary = cards(page).filter({ hasText: 'group_summary' })
   await expect(summary.getByRole('columnheader', { name: /^行の数\s*rows$/ })).toBeVisible()
   await expect(summary.getByRole('columnheader', { name: /^グループ\s*group$/ })).toBeVisible()
   await expect(summary.getByRole('columnheader', { name: /^割合\s*share$/ })).toBeVisible()

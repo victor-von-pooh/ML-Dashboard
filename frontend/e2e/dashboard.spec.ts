@@ -142,6 +142,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
     .getByRole('link', { name: /spiral/ })
     .first()
     .click()
+  await openRunDetails(page)
   await expect(page.getByRole('tab', { name: /学習曲線/ })).toBeVisible()
   await page.getByRole('tab', { name: /画像の推移/ }).click()
   await expect(page.getByRole('img', { name: /boundary の epoch 3/ })).toBeVisible()
@@ -303,6 +304,11 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
   // スクリプトと config を選んだ状態で開き, URL に実験を残す
   await expect(page).toHaveURL(/\/launch\?run=/)
   await expect(page.getByText(/のスクリプトと実験用の学習の設定を入れました/)).toBeVisible()
+  // 「調整する」はたたんで始め, たたんだ行で既定と違うことが分かる
+  const adjust = page.getByRole('button', { name: /^調整する/ })
+  await expect(adjust).toHaveAttribute('aria-expanded', 'false')
+  await expect(adjust).toHaveAccessibleName(/\d+ 項目を変えた$/)
+  await openLaunchDetails(page)
   await expect(page.getByLabel('実験用の学習の設定')).toHaveValue(
     'configs/experiment/examples/quick_sgd.yaml',
   )
