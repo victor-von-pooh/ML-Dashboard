@@ -10,6 +10,7 @@ import clsx from 'clsx'
 import {
   AlertTriangle,
   Check,
+  ChevronRight,
   Circle,
   CircleCheck,
   CircleMinus,
@@ -897,5 +898,87 @@ export function MoreMenu({
         </div>
       )}
     </div>
+  )
+}
+
+/**
+ * 見出しの行を押して開け閉めする欄 (R32 の ② 調整する欄と ③ 詳しく見る欄). 初めは
+ * たたみ, 見出しの行のボタン (aria-expanded, aria-controls) を押すか Enter, Space で
+ * 開け閉めする. 見出しの行には, たたんでいても読める短い要約 (summary) を出す
+ * (ボタンの名前は「見出し、要約」, 区域の名前は見出しだけ).
+ * 開いたかは部品の中だけで持ち, 画面を開き直すと初めの形に戻す. 中身は初めて開くまで
+ * 描かない. 一度開いた後は, たたんでも描いたまま隠す (開くまで重い中身を描かず, 一度
+ * 開いた後は中の入力やタブの選びを残すため)
+ */
+export function Fold({
+  title,
+  summary,
+  children,
+  level = 2,
+  defaultOpen = false,
+}: {
+  title: string
+  /** 見出しの行に出す短い要約 (「既定のまま」「3 項目を変えた」など) */
+  summary?: string
+  children: ReactNode
+  /** 見出しの段 (既定は 2) */
+  level?: 2 | 3
+  /** 開いた形で始めるか (行き先が欄の中を指すときだけ true. 初めの値だけを使い, 後から替えても開け閉めしない) */
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
+  const [drawn, setDrawn] = useState(defaultOpen)
+  const titleId = useId()
+  const panelId = useId()
+  const Heading = level === 3 ? 'h3' : 'h2'
+
+  const toggle = () => {
+    setOpen((now) => !now)
+    setDrawn(true)
+  }
+
+  return (
+    <section aria-labelledby={titleId} className="rounded-xl border border-line bg-surface">
+      <Heading className="m-0">
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={toggle}
+          className={clsx(
+            'flex w-full flex-wrap items-center gap-x-3 gap-y-1 px-6 py-3 text-left transition-colors hover:bg-surface-2',
+            open ? 'rounded-t-xl' : 'rounded-xl',
+            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent',
+          )}
+        >
+          <ChevronRight
+            aria-hidden
+            className={clsx(
+              'size-5 shrink-0 text-ink-2 motion-safe:transition-transform',
+              open && 'rotate-90',
+            )}
+          />
+          <span
+            id={titleId}
+            className={clsx(
+              'leading-tight font-bold text-ink',
+              level === 3 ? 'text-[17px]' : 'text-[20px]',
+            )}
+          >
+            {title}
+          </span>
+          {summary && (
+            <span className="text-sm font-normal text-ink-2">
+              {/* 読み上げで見出しと要約を区切る (見た目は flex の間で区切る) */}
+              <span className="sr-only">、</span>
+              {summary}
+            </span>
+          )}
+        </button>
+      </Heading>
+      <div id={panelId} hidden={!open} className="border-t border-line p-6">
+        {drawn && children}
+      </div>
+    </section>
   )
 }
