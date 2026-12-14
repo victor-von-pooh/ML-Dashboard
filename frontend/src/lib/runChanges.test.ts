@@ -201,7 +201,9 @@ describe('実験の違いと名前の案', () => {
     expect(stepText({ op: 'drop_columns', columns: ['date', 'cloud'] })).toBe(
       '列の削除 (date、cloud)',
     )
-    expect(stepText({ op: 'lead', columns: [] })).toBe('lead')
+    // 名前は ML-EDA の STEP_NAMES (/api/names の steps) から引く. 表に無い手順は op のまま
+    expect(stepText({ op: 'lead', columns: [] })).toBe('目的変数を先へずらす')
+    expect(stepText({ op: 'unknown_step', columns: [] })).toBe('unknown_step')
   })
 })
 
@@ -607,10 +609,10 @@ describe('前処理の手順の違い', () => {
     const after = withSteps('u/2026-12-13/22-54-27', '2026-12-13T22:54:27', [
       DROP,
       STANDARD,
-      { op: 'lead', columns: [] },
+      { op: 'unknown_step', columns: [] },
     ])
     expect(changesBetween(BEFORE, after).map((change) => change.text)).toEqual([
-      '前処理に「lead」を足した',
+      '前処理に「unknown_step」を足した',
     ])
   })
 

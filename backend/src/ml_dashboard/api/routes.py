@@ -3,6 +3,7 @@ from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
 
+import ml_eda
 import ml_quest
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
@@ -309,15 +310,18 @@ def get_info() -> AppInfo:
 class Names(BaseModel):
     # 指標の名前 (キーは学習の記録と評価の列の名前)
     metrics: dict[str, str]
+    # 前処理の手順の名前 (キーは ML-EDA の手順の名前 op)
+    steps: dict[str, str]
 
 
 @router.get("/names")
 def get_names() -> Names:
     """
-    画面に出す指標の名前の表を返す関数
+    画面に出す指標と前処理の手順の名前の表を返す関数
 
-    名前は ML-Quest の METRIC_NAMES が持つ. 画面は名前の表を
-    持たず, ここから読む (段階をまたいで同じ名前で読めるように)
+    名前は値を決めているライブラリが持つ (指標は ML-Quest の METRIC_NAMES,
+    前処理の手順は ML-EDA の STEP_NAMES). 画面は名前の表を持たず, ここから
+    読む (段階をまたいで同じ名前で読めるように)
 
     Parameters
     ----------
@@ -326,10 +330,12 @@ def get_names() -> Names:
     Returns
     ----------
     names: Names
-        metrics (指標) の, キーから名前への辞書. 学習・評価の画面はタスクの
-        名前を出さないので, タスクの表は返さない
+        metrics (指標), steps (前処理の手順) ごとの, キーから名前への辞書.
+        学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
-    names = Names(metrics=dict(ml_quest.METRIC_NAMES))
+    names = Names(
+        metrics=dict(ml_quest.METRIC_NAMES), steps=dict(ml_eda.STEP_NAMES)
+    )
 
     return names
 

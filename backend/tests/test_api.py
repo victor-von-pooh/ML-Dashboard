@@ -4,6 +4,7 @@ import shutil
 import time
 from pathlib import Path
 
+import ml_eda
 import ml_found.experiment.name
 import ml_quest
 import pytest
@@ -93,9 +94,10 @@ def test_info_home_is_the_real_server_home(
     assert client.get("/api/info").json() == {"home": str(real.resolve())}
 
 
-def test_names_come_from_ml_quest(client: TestClient) -> None:
+def test_names_come_from_libraries(client: TestClient) -> None:
     """
-    /api/names が, 指標の名前を ML-Quest の表のまま返すことを確かめる関数
+    /api/names が, 指標の名前を ML-Quest の表のまま, 前処理の手順の名前を
+    ML-EDA の表のまま返すことを確かめる関数
 
     Parameters
     ----------
@@ -108,7 +110,9 @@ def test_names_come_from_ml_quest(client: TestClient) -> None:
     """
     names = client.get("/api/names").json()
 
-    assert names == {"metrics": ml_quest.METRIC_NAMES}
+    assert names == {
+        "metrics": ml_quest.METRIC_NAMES, "steps": ml_eda.STEP_NAMES
+    }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること
     copy = Path(__file__).parents[2] / "frontend/src/test/names.json"

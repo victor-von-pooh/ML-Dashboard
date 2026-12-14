@@ -1,16 +1,19 @@
 /**
- * 画面に出す指標の名前 (バックエンドの `/api/names` が返す表)
+ * 画面に出す指標と前処理の手順の名前 (バックエンドの `/api/names` が返す表)
  *
- * 名前は値を決めているライブラリ (ML-Quest の METRIC_NAMES) が持つ. 画面は名前の表を持たず,
+ * 名前は値を決めているライブラリ (指標は ML-Quest の METRIC_NAMES, 前処理の手順は ML-EDA の
+ * STEP_NAMES) が持つ. 画面は名前の表を持たず,
  * 起動のときに 1 回読んだ表から引く. 読み込む前と, 表に無いキーは, キーをそのまま出す
  */
 export interface Names {
   /** 指標の名前 (キーは学習の記録と評価の列の名前) */
   metrics: Record<string, string>
+  /** 前処理の手順の名前 (キーは ML-EDA の手順の名前 op) */
+  steps: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
-const EMPTY: Names = { metrics: {} }
+const EMPTY: Names = { metrics: {}, steps: {} }
 
 let current: Names = EMPTY
 const listeners = new Set<() => void>()
@@ -37,4 +40,9 @@ export function subscribeNames(listener: () => void): () => void {
 /** 指標の名前 (表に無いキーはそのまま) */
 export function metricName(metric: string): string {
   return Object.hasOwn(current.metrics, metric) ? current.metrics[metric]! : metric
+}
+
+/** 前処理の手順の名前 (表に無い手順は op のまま) */
+export function stepName(op: string): string {
+  return Object.hasOwn(current.steps, op) ? current.steps[op]! : op
 }
