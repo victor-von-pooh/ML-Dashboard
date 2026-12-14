@@ -211,6 +211,10 @@ export function RunDetailPage() {
   const proceeded = proceededRun === `${projectId}/${runId}`
   const verdictHolds =
     data.status === 'completed' && (results.isPending || (verdict?.level === 'bad' && !proceeded))
+  // 次に試すこと (判定が無ければ空)
+  const tries = verdict
+    ? nextTries(verdict, overfitOf(history.data, data.best, data.early_stopped_epoch))
+    : []
   // 学習の記録が無く評価だけを持つ実験 (学習曲線の代わりに評価のタブへ案内する)
   const untrained =
     !hasFile('run.json') &&
@@ -325,7 +329,8 @@ export function RunDetailPage() {
           </>
         )}
       </p>
-      <RunTitleField key={data.id} projectId={projectId} run={data} />
+      {/* key は同じ並びの「詳しく見る」の欄と分ける (同じ key だと, 描き直すたびに名前の欄が増えるため) */}
+      <RunTitleField key={`title:${data.id}`} projectId={projectId} run={data} />
       {verdict && (
         <VerdictCard
           verdict={verdict}
@@ -336,7 +341,7 @@ export function RunDetailPage() {
       )}
       {verdict && (
         <NextTriesCard
-          items={nextTries(verdict, overfitOf(history.data, data.best, data.early_stopped_epoch))}
+          items={tries}
           canProceed={showNextStage && !verdictHolds}
           relaunchTo={
             relaunch.data?.reason
@@ -352,6 +357,7 @@ export function RunDetailPage() {
           hasBundle={hasBundle}
           hasModel={data.model != null}
           path={data.path ?? null}
+          shownInTries={tries.some((item) => item.kind === 'infer')}
         />
       )}
       {finishing && ownJob && (
@@ -468,7 +474,7 @@ export function RunDetailPage() {
 
       {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く (R32).
           URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
-      <Fold key={data.id} title="詳しく見る" defaultOpen={params.has('tab')}>
+      <Fold key={`fold:${data.id}`} title="詳しく見る" defaultOpen={params.has('tab')}>
         {results.data?.task && (
           <div className="mb-6">
             <TaskPanel task={results.data.task} />
@@ -694,7 +700,7 @@ function NextTriesCard({
       : staged && parts.isError
         ? '段ごとの学習の進捗を読めませんでした。全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。'
         : partsReady && sentences.length > 0
-          ? `${sentences.join('')}全ての段の学習が済んでから、推論の段階へ進めます。`
+          ? sentences.join('')
           : partsReady && target !== 'infer'
             ? '上部の段階の並びから、推論の段階を開いてください。'
             : null
@@ -715,10 +721,13 @@ function NextStageNote({
   hasBundle,
   hasModel,
   path,
+  shownInTries,
 }: {
   hasBundle: boolean
   hasModel: boolean
   path: string | null
+  /** 推論へ進めない理由を「次に試すこと」の「推論へ進む」の下に出したか (出したら, ここで繰り返さない) */
+  shownInTries: boolean
 }) {
   const short = useShortPath()
   const stage = useStage()
@@ -740,12 +749,12 @@ function NextStageNote({
     (hasModel ? 'プロジェクトの既定の学習の設定にある model.spec は書き換えません。' : '')
   return (
     <>
-      {partsReady && sentences.length > 0 && (
+      {!shownInTries && partsReady && sentences.length > 0 && (
         <p role="status" className="mb-2 text-sm text-ink">
           次にすること: {sentences.join('')}
         </p>
       )}
-      {staged && parts.isError && (
+      {!shownInTries && staged && parts.isError && (
         <p role="status" className="mb-2 text-sm text-ink-2">
           段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
         </p>

@@ -83,7 +83,7 @@ describe('NextTries', () => {
       onStageChange: vi.fn(),
       inferTarget: null,
       inferNote:
-        '2 段目「傘」の学習がまだ済んでいません。全ての段の学習が済んでから、推論の段階へ進めます。',
+        '2 段目「傘」の学習がまだ済んでいません。全ての段の学習が済むと、推論の段階へ進めます。',
     })
     expect(screen.queryByRole('button', { name: '推論へ進む' })).toBeNull()
     expect(screen.getByText(/2 段目「傘」の学習がまだ済んでいません/)).toBeInTheDocument()
