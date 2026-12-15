@@ -13,7 +13,7 @@ import {
 } from '../../api/hooks'
 import { Badge, Button, Card, ErrorBox, type BadgeTone } from '../../components/ui'
 import {
-  JOB_STATUS,
+  environmentJobState,
   environmentAction,
   readinessItems,
   type ReadinessState,
@@ -370,7 +370,7 @@ export function JobLog({
   return (
     <>
       <p role="status" className="sr-only">
-        環境のジョブ: {JOB_STATUS[job.status]}
+        環境のジョブ: {environmentJobState(job.status)}
       </p>
       <details open={(running && !quiet) || failed} className="rounded-lg border border-line">
         <summary className="flex cursor-pointer items-center gap-2 px-3 py-2">
@@ -384,7 +384,7 @@ export function JobLog({
             aria-hidden
           />
           <span>
-            環境のジョブ: {JOB_STATUS[job.status]}
+            環境のジョブ: {environmentJobState(job.status)}
             {quiet && <span className="text-ink-3"> (コマンドの出力)</span>}
           </span>
           {job.return_code != null && job.return_code !== 0 && (

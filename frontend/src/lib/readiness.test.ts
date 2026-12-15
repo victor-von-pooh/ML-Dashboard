@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ProjectReadiness } from '../api/client'
-import { environmentAction, readinessItems, reshapeHint } from './readiness'
+import { environmentAction, environmentJobState, readinessItems, reshapeHint } from './readiness'
 
 /** 確かめた結果の例 (.venv が無いプロジェクト) */
 function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
@@ -157,5 +157,15 @@ describe('readinessItems', () => {
     })
     expect(readinessItems(switchOnly)[1]?.state).toBe('missing')
     expect(environmentAction(switchOnly)).toBe('.venv を使う')
+  })
+})
+
+describe('environmentJobState', () => {
+  it('環境のジョブの状態を, 学習のジョブと同じ状態の名前 (/api/names の states) で出す', () => {
+    expect(environmentJobState('running')).toBe('実行中')
+    expect(environmentJobState('succeeded')).toBe('完了')
+    expect(environmentJobState('failed')).toBe('失敗')
+    // サーバーの起動し直しで途切れたものは, ユーザーが止めた「中断」でなく失敗に理由を添える
+    expect(environmentJobState('interrupted')).toBe('失敗 (途中でサーバーを起動し直したため)')
   })
 })

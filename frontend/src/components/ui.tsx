@@ -78,7 +78,7 @@ const STATUS_HINT: Record<JobStatus, string> = {
   finishing: '学習を終え、評価や推論パッケージの書き出しなど、学習後の処理をしています',
   stopped: '中断の要求 (STOP、登録した関数) か Ctrl-C で止めました',
   failed: '正しく終わりませんでした',
-  unknown: '途中で止まったか、結果が残っていません',
+  unknown: 'まだ動いているか、どう終わったかが分かりません (記録が残っていません)',
 }
 
 /**
