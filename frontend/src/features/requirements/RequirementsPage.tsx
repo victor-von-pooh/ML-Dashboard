@@ -24,7 +24,7 @@ export function RequirementsPage() {
           />
         }
         title="追加の依存"
-        subtitle="標準では入らない機能 (強化学習の環境、MuJoCo、ROS 2、CUDA など) が入っているかどうかと、入れ方"
+        subtitle="標準では入らないもの (強化学習の環境、MuJoCo、ROS 2、CUDA など) が入っているかどうかと、入れ方"
         actions={
           <>
             <Link
@@ -76,12 +76,12 @@ export function RequirementsPage() {
           {/* ③ 詳しく見る欄. config に requires を書く方法は, 学習のスクリプトを書く人が要るときに
               読む説明なので, たたんで置く (R32) */}
           <Fold title="詳しく見る" summary="書き方の説明">
-            <h3 className="mb-3 text-[15px] font-bold">学習に必要な機能の書き方</h3>
+            <h3 className="mb-3 text-[15px] font-bold">追加の依存の書き方</h3>
             <div className="space-y-2 text-sm text-ink-2">
               <p>
                 既定の学習の設定の一番上に <code className="font-mono">requires</code> を書くと、
                 {
-                  '足りない機能があるときに学習の起動の画面で開始のボタンが押せなくなり、次の手順が出ます。'
+                  '足りない追加の依存があるときに学習の起動の画面で開始のボタンが押せなくなり、次の手順が出ます。'
                 }
               </p>
               <pre className="rounded-md bg-surface-2 px-3 py-2 font-mono text-xs">
