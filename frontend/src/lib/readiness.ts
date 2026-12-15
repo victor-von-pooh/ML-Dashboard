@@ -203,5 +203,5 @@ export const JOB_STATUS: Record<EnvironmentJob['status'], string> = {
   running: '実行中',
   succeeded: '完了',
   failed: '失敗',
-  interrupted: '中断 (サーバーを起動し直したため)',
+  interrupted: '失敗 (途中でサーバーを起動し直したため)',
 }

@@ -378,7 +378,7 @@ export function RunDetailPage() {
           <StatusBadge status={jobStatus(ownJob)} />
           <span>
             学習のジョブが、学習後の処理 (評価や推論パッケージの書き出しなど) の途中で
-            {jobStatus(ownJob) === 'stopped' ? '止まりました' : '失敗しました'}。
+            {jobStatus(ownJob) === 'stopped' ? '中断しました' : '失敗しました'}。
             推論パッケージを書き終えていない場合があるので、推論の段階で使う方法は表示しません。
             ジョブの出力を確認してください。
           </span>
