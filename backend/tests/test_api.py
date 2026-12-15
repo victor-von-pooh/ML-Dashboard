@@ -5,13 +5,16 @@ import time
 from pathlib import Path
 
 import ml_eda
+import ml_found.experiment
 import ml_found.experiment.name
+import ml_inference
 import ml_quest
 import pytest
 from fastapi.testclient import TestClient
 from ml_found import read_experiment_name, write_experiment_name
 
 from ml_dashboard.api.notes import NAME_FILE
+from ml_dashboard.core.job_state import JOB_STATE_NAMES
 from ml_dashboard.core.runs import optimizers_from_config
 
 from conftest import write_run
@@ -96,8 +99,9 @@ def test_info_home_is_the_real_server_home(
 
 def test_names_come_from_libraries(client: TestClient) -> None:
     """
-    /api/names が, 指標の名前を ML-Quest の表のまま, 前処理の手順の名前を
-    ML-EDA の表のまま返すことを確かめる関数
+    /api/names が, 名前を持ち主のライブラリの表のまま返すことを確かめる
+    関数 (指標などは ML-Quest, 前処理の手順などは ML-EDA, 分割と異常の
+    度合いの決め方は ML-Inference, コピーしなかった理由は ML-Found)
 
     Parameters
     ----------
@@ -117,6 +121,10 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "origins": ml_eda.ORIGIN_NAMES,
         "outputs": ml_quest.OUTPUT_NAMES,
         "roles": ml_quest.ROLE_NAMES,
+        "splits": ml_inference.SPLIT_NAMES,
+        "scores": ml_inference.SCORE_NAMES,
+        "skips": ml_found.experiment.SKIP_REASONS,
+        "states": JOB_STATE_NAMES,
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること

@@ -59,6 +59,7 @@ import {
 import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
 import { MAX_COMPARE, metricText, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
+import { stateName } from '../../lib/names'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
 import { useStage } from '../../lib/stage'
@@ -120,14 +121,20 @@ function NoVerdict({ label }: { label: string }) {
   )
 }
 
-const STATUS_FILTERS: { id: RunStatus | 'all'; label: string }[] = [
-  { id: 'all', label: 'すべて' },
-  { id: 'completed', label: '完了' },
-  { id: 'running', label: '実行中' },
-  { id: 'stopped', label: '中断' },
-  { id: 'failed', label: '失敗' },
-  { id: 'unknown', label: '未完了' },
+/** 状態で絞り込むボタンの並び. 状態の名前は /api/names の states (バックエンドの JOB_STATE_NAMES) */
+const STATUS_FILTERS: (RunStatus | 'all')[] = [
+  'all',
+  'completed',
+  'running',
+  'stopped',
+  'failed',
+  'unknown',
 ]
+
+/** 絞り込むボタンの名前 */
+function filterLabel(id: RunStatus | 'all'): string {
+  return id === 'all' ? 'すべて' : stateName(id)
+}
 
 /** 並べ替えに使う値 */
 function sortValue(run: RunSummary, key: SortKey): number {
@@ -257,7 +264,7 @@ function RunsPage({ projectId }: { projectId: string }) {
     return () => window.clearTimeout(timer)
   })
   const statusParam = params.get('status')
-  const status: RunStatus | 'all' = STATUS_FILTERS.some((item) => item.id === statusParam)
+  const status: RunStatus | 'all' = STATUS_FILTERS.some((item) => item === statusParam)
     ? (statusParam as RunStatus)
     : 'all'
   const setStatus = (value: RunStatus | 'all') => update({ status: value === 'all' ? null : value })
@@ -711,22 +718,22 @@ function RunsPage({ projectId }: { projectId: string }) {
                       >
                         {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
                         {STATUS_FILTERS.filter(
-                          (item) => item.id === 'all' || counts[item.id] || item.id === status,
+                          (item) => item === 'all' || counts[item] || item === status,
                         ).map((item) => (
                           <button
-                            key={item.id}
+                            key={item}
                             type="button"
-                            onClick={() => setStatus(item.id)}
-                            aria-pressed={status === item.id}
+                            onClick={() => setStatus(item)}
+                            aria-pressed={status === item}
                             className={clsx(
                               'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
-                              status === item.id
+                              status === item
                                 ? 'border-accent bg-accent-soft text-accent-text'
                                 : 'border-line text-ink-2 hover:bg-surface-2',
                             )}
                           >
-                            {item.label}{' '}
-                            <span className="tabular-nums">{counts[item.id] ?? 0}</span>
+                            {filterLabel(item)}{' '}
+                            <span className="tabular-nums">{counts[item] ?? 0}</span>
                           </button>
                         ))}
                       </div>

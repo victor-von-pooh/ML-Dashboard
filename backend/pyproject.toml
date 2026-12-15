@@ -14,6 +14,9 @@ dependencies = [
     # 画面に出す前処理の手順の名前 (STEP_NAMES) を受け取る
     "ml-eda",
     "ml-found",
+    # 画面に出す分割と異常の度合いの決め方の名前 (SPLIT_NAMES と
+    # SCORE_NAMES) を受け取る
+    "ml-inference",
     # 結果の良し悪しの判定 (ml_quest.verdict) と, 問題の設定から学習の
     # 監視する指標と向きを受け取る
     "ml-quest",
@@ -44,6 +47,7 @@ required-version = ">=0.13.10"
 [tool.uv.sources]
 ml-eda = { git = "https://github.com/victor-von-pooh/ML-EDA.git" }
 ml-found = { path = "../ML-Found", editable = true }
+ml-inference = { git = "https://github.com/victor-von-pooh/ML-Inference.git" }
 ml-quest = { path = "../ML-Quest", editable = true }
 # Linux (CI) では CUDA の無い軽い PyTorch を使う
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]

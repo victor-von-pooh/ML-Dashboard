@@ -14,6 +14,19 @@ JobState = Literal[
     "running", "finishing", "completed", "stopped", "failed", "unknown"
 ]
 
+# ジョブの状態の名前. 状態の値を決めるこのモジュールが 1 か所だけで持ち,
+# 学習・評価の画面 (/api/names の states), ML-Studio の画面と ML-Mobile
+# (ML-Studio のスマホ用の API の state_name) はここから受け取る. 実験の
+# 状態 (RunStatus) の名前も同じ語
+JOB_STATE_NAMES: dict[str, str] = {
+    "running": "実行中",
+    "finishing": "終了処理中",
+    "completed": "完了",
+    "stopped": "中断",
+    "failed": "失敗",
+    "unknown": "未完了",
+}
+
 
 def progress_ratio(progress: Progress) -> float:
     """

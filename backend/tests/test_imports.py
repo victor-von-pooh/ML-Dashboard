@@ -81,3 +81,36 @@ def test_startup_does_not_import_torch(tmp_path: Path) -> None:
     assert result.stdout.strip().splitlines()[-1:] == ["False False"], (
         result.stdout + result.stderr
     )
+
+
+def test_names_do_not_import_torch() -> None:
+    """
+    名前の表 (/api/names) を作っても PyTorch を読み込まないことを確かめる
+    関数
+
+    画面は起動してすぐに名前の表を読むので, ML-Found と ML-Inference の
+    名前の表 (コピーしなかった理由, 分割, 異常の度合いの決め方) は torch を
+    読まずに受け取る
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    code = (
+        "import sys; "
+        "from ml_dashboard.api.routes import get_names; "
+        "names = get_names(); "
+        "print('torch' in sys.modules, "
+        "bool(names.skips and names.splits and names.scores))"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True,
+        timeout=120
+    )
+    assert result.stdout.strip().splitlines()[-1:] == ["False True"], (
+        result.stdout + result.stderr
+    )

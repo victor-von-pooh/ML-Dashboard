@@ -3426,7 +3426,7 @@ def test_relaunch_model_spec(
     # 中身が記録と違うコピー, コピーしていない実験, 知らない status は今の定義
     for status, digest, message in (
         ("copied", "0" * 64, "中身が"),
-        ("missing", sha, "定義のファイルがありません"),
+        ("missing", sha, "定義のファイルが無かったので、コピーしていません"),
         ("renamed", sha, "(renamed)"),
     ):
         result = plan(status, digest)
@@ -3514,8 +3514,8 @@ def test_relaunch_model_spec(
     assert (
         "モデルの定義は今のプロジェクトの models/base.yaml から組み立てます "
         "(定義のファイルは記録と同じ中身で、外部の重みのファイルは"
-        "比べていません): この実験はモデルの定義をコピーしていません "
-        "(定義のファイルがありません)"
+        "比べていません): 学習を始めたときに定義のファイルが無かったので、"
+        "コピーしていません"
     ) in result["notes"]
     (project_dir / "models" / "base.yaml").write_bytes(b"layers: []\n")
     result = plan(status="missing")

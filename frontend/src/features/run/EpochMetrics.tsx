@@ -3,12 +3,7 @@ import { useMemo } from 'react'
 
 import type { BestValue } from '../../api/client'
 import { DirectionBadge } from '../../components/ui'
-import {
-  epochMetrics,
-  PHASE_LABELS,
-  type EpochCell,
-  type HistoryIndex,
-} from '../../lib/epochMetrics'
+import { epochMetrics, phaseLabel, type EpochCell, type HistoryIndex } from '../../lib/epochMetrics'
 import { formatMetric } from '../../lib/format'
 import { knownMetricText, metricText } from '../../lib/metrics'
 
@@ -122,7 +117,7 @@ export function EpochMetrics({
                   </th>
                   {table.phases.map((phase) => (
                     <th key={phase} scope="col" className="px-2 py-1 text-right font-medium">
-                      {PHASE_LABELS[phase]}
+                      {phaseLabel(phase)}
                     </th>
                   ))}
                 </tr>

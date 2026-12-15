@@ -2,7 +2,8 @@
  * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
  * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形は ML-Quest, 前処理の手順, 正解の
- * 出どころ, 終わり方は ML-EDA が持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
+ * 出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
+ * コピーしなかった理由は ML-Found, ジョブと実験の状態はこのアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
  * 読み込む前と, 表に無いキーは, キーをそのまま出す
  */
 export interface Names {
@@ -18,6 +19,14 @@ export interface Names {
   origins: Record<string, string>
   /** エピソードの終わり方の名前 (キーは安全上の制約付きの評価の end) */
   ends: Record<string, string>
+  /** 分割の名前 (キーは評価の split と, 学習の記録の列の頭の train, valid) */
+  splits: Record<string, string>
+  /** 異常の度合いの決め方の名前 (キーは config の anomaly.score) */
+  scores: Record<string, string>
+  /** モデルの定義をコピーしなかった理由の文 (キーは source.yaml の model_spec の status) */
+  skips: Record<string, string>
+  /** ジョブと実験の状態の名前 (キーはジョブの state と実験の status) */
+  states: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -28,6 +37,10 @@ const EMPTY: Names = {
   outputs: {},
   origins: {},
   ends: {},
+  splits: {},
+  scores: {},
+  skips: {},
+  states: {},
 }
 
 let current: Names = EMPTY
@@ -65,4 +78,24 @@ export function stepName(op: string): string {
 /** エピソードの終わり方の名前 (表に無い値はそのまま) */
 export function endName(value: string): string {
   return Object.hasOwn(current.ends, value) ? current.ends[value]! : value
+}
+
+/** 分割の名前 (表に無い値はそのまま) */
+export function splitName(value: string): string {
+  return Object.hasOwn(current.splits, value) ? current.splits[value]! : value
+}
+
+/** 異常の度合いの決め方の名前 (表に無い値はそのまま) */
+export function scoreName(value: string): string {
+  return Object.hasOwn(current.scores, value) ? current.scores[value]! : value
+}
+
+/** モデルの定義をコピーしなかった理由の文 (表に無い値は null) */
+export function skipReason(status: string): string | null {
+  return Object.hasOwn(current.skips, status) ? current.skips[status]! : null
+}
+
+/** ジョブと実験の状態の名前 (表に無い値はそのまま) */
+export function stateName(value: string): string {
+  return Object.hasOwn(current.states, value) ? current.states[value]! : value
 }

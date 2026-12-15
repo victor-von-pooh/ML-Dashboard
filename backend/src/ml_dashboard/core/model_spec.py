@@ -8,6 +8,7 @@ import yaml
 from ml_quest.verdict_files import read_plain_file
 from omegaconf import DictConfig, OmegaConf
 
+from ml_dashboard.core.loader import skip_reasons
 from ml_dashboard.core.models import RunModelSpec
 from ml_dashboard.core.projects import ProjectError, get_output_dirs
 from ml_dashboard.core.runs import DATE_PATTERN, TIME_PATTERN, read_source
@@ -33,21 +34,6 @@ COPY_REFUSED_CODE = "model_spec_copy_refused"
 
 # 実験のディレクトリだと見分けるファイル (コピーの場所を指す model.spec の判定)
 RUN_MARKERS = ("config.yaml", "source.yaml")
-
-# モデルの定義を写さなかった理由 (ML-Found の source.yaml の model_spec の
-# status. 実験の詳細の画面の言葉と同じ. 知らない値は写していないものとして
-# 値のまま出す)
-MODEL_SPEC_REASONS = {
-    "missing": "定義のファイルがありません",
-    "outside": "定義がプロジェクトの外にあります",
-    "link": "定義の場所がシンボリックリンクです",
-    "not_file": "定義がファイルではありません (ディレクトリなど)",
-    "unreadable": "定義を読めません",
-    "too_large": "定義が 16 MiB を超えています",
-    "invalid": "定義の場所を読めません",
-    "write_failed": "コピーを書けませんでした",
-}
-
 
 class CopyRefusedError(Exception):
     # 実験に写した定義を使えずに起動しないことを表す例外. 応答は 400 と
@@ -176,6 +162,29 @@ def read_copy(copy: Path) -> tuple[Optional[bytes], Optional[str]]:
     return content, None
 
 
+def copy_skip_reason(status: Optional[str]) -> str:
+    """
+    モデルの定義をコピーしなかった理由の文を返す関数
+
+    Parameters
+    ----------
+    status: Optional[str]
+        source.yaml の model_spec の status (copied 以外)
+
+    Returns
+    ----------
+    reason: str
+        ML-Found の SKIP_REASONS の文 (後ろにつなぐので「。」は外す).
+        知らない値は, コピーしていないことに値を添えた文
+    """
+    reasons = skip_reasons()
+    if status is not None and status in reasons:
+        return reasons[status].removesuffix("。")
+    reason = f"この実験はモデルの定義をコピーしていません ({status})"
+
+    return reason
+
+
 def find_model_spec_copy(
     project_dir: Path, run_dir: Path, spec: RunModelSpec
 ) -> tuple[Optional[str], Optional[str]]:
@@ -200,8 +209,7 @@ def find_model_spec_copy(
     """
     # 写した記録のある実験だけの選別 (知らない status は写していないもの)
     if spec.status != "copied":
-        reason = MODEL_SPEC_REASONS.get(spec.status or "", spec.status)
-        return None, f"この実験はモデルの定義をコピーしていません ({reason})"
+        return None, copy_skip_reason(spec.status)
     if spec.sha256 is None:
         return None, "コピーしたモデルの定義の sha256 が記録されていません"
 

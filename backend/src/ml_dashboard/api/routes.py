@@ -4,12 +4,15 @@ from pathlib import Path
 from typing import Any, Optional
 
 import ml_eda
+import ml_inference
 import ml_quest
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
+from ml_dashboard.core.job_state import JOB_STATE_NAMES
+from ml_dashboard.core.loader import skip_reasons
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     History,
@@ -320,6 +323,15 @@ class Names(BaseModel):
     outputs: dict[str, str]
     # 役割の名前 (キーは task.yaml の role)
     roles: dict[str, str]
+    # 分割の名前 (キーは評価の split と, 学習の記録の列の頭の train, valid)
+    splits: dict[str, str]
+    # 異常の度合いの決め方の名前 (キーは config の anomaly.score)
+    scores: dict[str, str]
+    # モデルの定義をコピーしなかった理由の文 (キーは source.yaml の
+    # model_spec の status)
+    skips: dict[str, str]
+    # ジョブと実験の状態の名前 (キーはジョブの state と実験の status)
+    states: dict[str, str]
 
 
 @router.get("/names")
@@ -328,8 +340,11 @@ def get_names() -> Names:
     画面に出す名前の表を返す関数
 
     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
-    前処理の手順, 正解の出どころ, 終わり方は ML-EDA). 画面は名前の表を持たず,
-    ここから読む (段階をまたいで同じ名前で読めるように)
+    前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの
+    決め方は ML-Inference, コピーしなかった理由は ML-Found, ジョブの状態は
+    このアプリの job_state). 画面は名前の表を
+    持たず, ここから読む (段階をまたいで同じ名前で読めるように).
+    ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
 
     Parameters
     ----------
@@ -339,8 +354,9 @@ def get_names() -> Names:
     ----------
     names: Names
         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
-        形), origins (正解の出どころ), ends (終わり方) ごとの, キーから名前
-        への辞書.
+        形), origins (正解の出どころ), ends (終わり方), splits (分割),
+        scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
+        理由), states (ジョブと実験の状態) ごとの, キーから名前への辞書.
         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
     names = Names(
@@ -350,6 +366,10 @@ def get_names() -> Names:
         origins=dict(ml_eda.ORIGIN_NAMES),
         outputs=dict(ml_quest.OUTPUT_NAMES),
         roles=dict(ml_quest.ROLE_NAMES),
+        splits=dict(ml_inference.SPLIT_NAMES),
+        scores=dict(ml_inference.SCORE_NAMES),
+        skips=skip_reasons(),
+        states=dict(JOB_STATE_NAMES),
     )
 
     return names
