@@ -14,6 +14,8 @@ export interface Names {
   roles: Record<string, string>
   /** 出力の形の名前 (キーは task.yaml の output) */
   outputs: Record<string, string>
+  /** 正解の出どころの名前 (キーは task.yaml の target.origin.type) */
+  origins: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -22,6 +24,7 @@ const EMPTY: Names = {
   steps: {},
   roles: {},
   outputs: {},
+  origins: {},
 }
 
 let current: Names = EMPTY

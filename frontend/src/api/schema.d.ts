@@ -2020,6 +2020,10 @@ export interface components {
             steps: {
                 [key: string]: string;
             };
+            /** Origins */
+            origins: {
+                [key: string]: string;
+            };
             /** Outputs */
             outputs: {
                 [key: string]: string;

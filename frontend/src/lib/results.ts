@@ -10,17 +10,6 @@ export const METHOD_LABELS: Record<string, string> = {
   scratch: '一から学習',
 }
 
-export const ORIGIN_LABELS: Record<string, string> = {
-  process: '今ある処理の出力',
-  annotation: '人が付けた',
-  measurement: '測定',
-  synthetic: '作った正確な正解',
-  environment: '環境の報酬',
-  self: 'データ自身から作った正解',
-  none: '無い',
-  unknown: '分からない',
-}
-
 /** 値の名前を「画面の言葉 (名前)」にする. 知らない名前はそのまま, 無ければ null */
 export function labelOf(labels: Record<string, string>, value: string | null | undefined) {
   if (value == null) return null

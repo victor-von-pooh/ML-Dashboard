@@ -3793,6 +3793,13 @@
             "type": "object",
             "title": "Steps"
           },
+          "origins": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Origins"
+          },
           "outputs": {
             "additionalProperties": {
               "type": "string"
@@ -3812,6 +3819,7 @@
         "required": [
           "metrics",
           "steps",
+          "origins",
           "outputs",
           "roles"
         ],

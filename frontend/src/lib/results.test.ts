@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Evaluation, RunFile, Sample } from '../api/client'
 import { groupImageSeries } from './images'
+import { getNames } from './names'
 import {
   curveSeries,
   formatCell,
@@ -11,7 +12,6 @@ import {
   labelOf,
   axisLabel,
   className,
-  ORIGIN_LABELS,
   sampleEpochLabel,
 } from './results'
 
@@ -58,11 +58,12 @@ describe('labelOf', () => {
     expect(labelOf(ROLES, 'future_role')).toBe('future_role')
     expect(labelOf(ROLES, 'toString')).toBe('toString')
     expect(labelOf(ROLES, null)).toBeNull()
-    expect(labelOf(ORIGIN_LABELS, 'self')).toBe('データ自身から作った正解 (self)')
-    // 正解の無い実験 (クラスタリングなど) は「分からない」と出さない
-    expect(labelOf(ORIGIN_LABELS, 'none')).toBe('無い (none)')
-    expect(labelOf(ORIGIN_LABELS, 'environment')).toBe('環境の報酬 (environment)')
-    expect(labelOf(ORIGIN_LABELS, 'future_origin')).toBe('future_origin')
+    expect(labelOf(getNames().origins, 'self')).toBe('データ自身から作った正解 (self)')
+    // 正解の出どころは /api/names の origins (ML-EDA の ORIGIN_NAMES) から引く. 正解の無い実験
+    // (クラスタリングなど) は「分からない」と出さない
+    expect(labelOf(getNames().origins, 'none')).toBe('正解なし (none)')
+    expect(labelOf(getNames().origins, 'environment')).toBe('環境の報酬 (environment)')
+    expect(labelOf(getNames().origins, 'future_origin')).toBe('future_origin')
   })
 })
 

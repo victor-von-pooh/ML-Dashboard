@@ -5,7 +5,7 @@ import { Link } from 'react-router'
 
 import { encodeRunId, type RunTask } from '../../api/client'
 import { Card } from '../../components/ui'
-import { labelOf, METHOD_LABELS, ORIGIN_LABELS } from '../../lib/results'
+import { labelOf, METHOD_LABELS } from '../../lib/results'
 import { getNames } from '../../lib/names'
 
 /** 設定の値を読める文字にする (辞書は JSON) */
@@ -81,7 +81,7 @@ function Origin({ task }: { task: RunTask }) {
   }
   return (
     <div className="text-sm text-ink">
-      <p className="font-medium">{labelOf(ORIGIN_LABELS, origin.type)}</p>
+      <p className="font-medium">{labelOf(getNames().origins, origin.type)}</p>
       <p className="text-xs text-ink-3">{task.origin_note}</p>
     </div>
   )

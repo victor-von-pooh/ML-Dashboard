@@ -312,6 +312,8 @@ class Names(BaseModel):
     metrics: dict[str, str]
     # 前処理の手順の名前 (キーは ML-EDA の手順の名前 op)
     steps: dict[str, str]
+    # 正解の出どころの名前 (キーは task.yaml の target.origin.type)
+    origins: dict[str, str]
     # 出力の形の名前 (キーは task.yaml の output)
     outputs: dict[str, str]
     # 役割の名前 (キーは task.yaml の role)
@@ -340,6 +342,7 @@ def get_names() -> Names:
     names = Names(
         metrics=dict(ml_quest.METRIC_NAMES),
         steps=dict(ml_eda.STEP_NAMES),
+        origins=dict(ml_eda.ORIGIN_NAMES),
         outputs=dict(ml_quest.OUTPUT_NAMES),
         roles=dict(ml_quest.ROLE_NAMES),
     )
