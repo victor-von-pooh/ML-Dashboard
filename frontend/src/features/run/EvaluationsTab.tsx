@@ -316,8 +316,8 @@ function upliftSettings(config: Record<string, unknown> | null | undefined): {
 function UpliftNote({ config }: { config: Record<string, unknown> | null | undefined }) {
   const { k, budget } = upliftSettings(config)
   const top = k != null ? `上位 ${formatPercent(k)}` : null
-  // 上位 K 割の効果の差の呼び方 (K が分かれば % で)
-  const lift = top ? `${top} の効果の差` : '上位 K 割の効果の差'
+  // 上位 K 割の効果の差の名前 (ML-Quest の指標の名前. K の値は上の項目に出す)
+  const lift = metricName('uplift_at_k')
   const items: [string, string][] = []
   if (top) items.push(['上位の割合 K', top])
   if (budget != null) items.push(['配る数の上限', `${budget.toLocaleString()} 件`])

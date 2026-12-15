@@ -1,6 +1,11 @@
 import type { BestValue, History, HistoryRow } from '../api/client'
-import { columnDirection, groupMetrics, judgedOnly, type ColumnDirection } from './metrics'
-import { splitName } from './names'
+import {
+  columnDirection,
+  groupMetrics,
+  judgedOnly,
+  phaseName,
+  type ColumnDirection,
+} from './metrics'
 
 /** 指標の列の分け方 (学習用, 学習用データの評価し直し, 検証用, どれでもない列) */
 export type Phase = 'train' | 'train_eval' | 'valid' | 'other'
@@ -8,11 +13,10 @@ export type Phase = 'train' | 'train_eval' | 'valid' | 'other'
 /** 表の列の順 */
 const PHASE_ORDER: Phase[] = ['train', 'train_eval', 'valid', 'other']
 
-/** 表の列の見出し. 学習用と検証用の名前は /api/names の splits (ML-Inference の SPLIT_NAMES) */
+/** 表の列の見出し. 名前は列の名前の段階の名前 (phaseName) と同じ. 名前の表を読む前は段階の値のまま */
 export function phaseLabel(phase: Phase): string {
-  if (phase === 'train_eval') return `${splitName('train')} (評価し直し)`
   if (phase === 'other') return 'その他の値 (学習率など)'
-  return splitName(phase)
+  return phaseName(phase) ?? phase
 }
 
 /**

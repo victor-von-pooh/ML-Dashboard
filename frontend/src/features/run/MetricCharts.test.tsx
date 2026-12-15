@@ -72,9 +72,9 @@ describe('MetricCharts', () => {
 
     // 毎エポックの train/loss はつながず, loss は名前から推測した向き
     const loss = drawn.get('loss のエポックごとの推移')!
-    // 凡例は見出しと同じ指標の名前 (記録の名前ではなく「学習の loss」)
-    expect(loss.map((item) => item.name)).toEqual(['学習の loss', '検証の loss'])
-    expect(loss.find((item) => item.name === '学習の loss')!.sparse).toBeUndefined()
+    // 凡例は見出しと同じ指標の名前 (記録の名前ではなく「学習用の loss」)
+    expect(loss.map((item) => item.name)).toEqual(['学習用の loss', '検証用の loss'])
+    expect(loss.find((item) => item.name === '学習用の loss')!.sparse).toBeUndefined()
     expect(within(card('loss')).getByText(/小さいほど良い/)).toHaveTextContent('(推測)')
 
     // 学習率には向きを出さない

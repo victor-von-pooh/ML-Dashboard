@@ -1,6 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
-import { getNames, metricName } from './names'
+import { getNames, metricName, splitName } from './names'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
 export const MAX_COMPARE = 8
@@ -706,25 +706,38 @@ export function metricLabel(name: string, evaluation?: string): MetricLabel | nu
   return null
 }
 
-/** 列の名前の段階 (train/ など) の日本語. 比較の画面で同じ指標の段階を見分けるために添える */
-const PHASE_WORDS: Record<string, string> = {
-  train: '学習の',
-  train_eval: '評価し直した学習の',
-  valid: '検証の',
-  test: 'テストの',
+/**
+ * 列の名前の段階 (train/ など) の名前. train, valid, test は /api/names の splits (ML-Inference の
+ * SPLIT_NAMES) の名前をそのまま使う. train_eval (学習を終えた重みで学習用の分割を評価し直した値) は
+ * このアプリが決める値なので, 名前はここに 1 つだけ置く. 分割の名前の表に無い段階は null
+ */
+export function phaseName(phase: string): string | null {
+  const key = phase === 'train_eval' ? 'train' : phase
+  if (!Object.hasOwn(getNames().splits, key)) return null
+  const split = splitName(key)
+  return phase === 'train_eval' ? `評価し直した${split}` : split
 }
 
-/** 列の名前の段階を日本語にする (例: valid/loss は「検証の」). 段階の無い名前は空文字 */
+/** 学習の記録の列の名前の頭に付く段階 (名前は phaseName で引く) */
+const NAMED_PHASES = new Set(['train', 'train_eval', 'valid', 'test'])
+
+/**
+ * 列の名前の段階を, 指標の名前の前に添える語にする (例: valid/loss は「検証用の」). 比較の画面で
+ * 同じ指標の段階を見分けるために添える. 名前の表を読めなかったときは段階の値で書く (「valid の」).
+ * 段階の無い名前と, 知らない段階は空文字
+ */
 export function phaseWord(name: string): string {
   const slash = name.indexOf('/')
   if (slash < 0) return ''
   const phase = name.slice(0, slash)
-  return Object.hasOwn(PHASE_WORDS, phase) ? (PHASE_WORDS[phase] ?? '') : ''
+  if (!NAMED_PHASES.has(phase)) return ''
+  const label = phaseName(phase) ?? phase
+  return `${label}${/[A-Za-z]$/.test(label) ? ' ' : ''}の`
 }
 
 /**
- * 指標の列の名前 (valid/qini など) を画面の名前にする (「検証の Qini 係数」). 段階 (valid/ など) は
- * 「検証の」などにして前に添え, 英字の名前 (loss など) との間には空白を置く. 説明の無い指標 (MAE など)
+ * 指標の列の名前 (valid/qini など) を画面の名前にする (「検証用の Qini 係数」). 段階 (valid/ など) は
+ * 「検証用の」などにして前に添え, 英字の名前 (loss など) との間には空白を置く. 説明の無い指標 (MAE など)
  * も名前の表にあれば名前で出す. 名前の分からない指標は null
  */
 export function knownMetricText(name: string): string | null {

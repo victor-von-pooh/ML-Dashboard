@@ -175,7 +175,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     runs = [run(2), run(1)]
     renderProject()
     const side = await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW)
-    const best = await within(side).findByText('検証の loss (demo)', {}, SLOW)
+    const best = await within(side).findByText('検証用の loss (demo)', {}, SLOW)
     expect(best).toHaveAttribute('title', '記録の名前: valid/loss')
     expect(within(side).queryByText(/valid\/loss/)).toBeNull()
   })
