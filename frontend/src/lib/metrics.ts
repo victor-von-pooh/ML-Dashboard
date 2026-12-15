@@ -636,6 +636,19 @@ const VERDICT_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
       rows: { label: '行の数', note: null },
     },
   ],
+  [
+    // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
+    /^current_untested$/,
+    '問題の設定で答えた比べる相手と比べなかった理由',
+    {
+      name: { label: '問題の設定で答えた比べる相手', note: null },
+      question: {
+        label: '答えると比べられる問い',
+        note: 'この問いに答えて学習し直すと、問題の設定で答えた比べる相手とも比べます。',
+      },
+      reason: { label: '比べなかった理由', note: null },
+    },
+  ],
 ]
 
 // 評価の日本語の名前 (指標の名前を含むものは, 名前の表を読んだ後に作る関数)
