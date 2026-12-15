@@ -433,3 +433,28 @@ describe('ProgressBar', () => {
     expect(bar).not.toHaveAttribute('aria-valuenow')
   })
 })
+
+describe('JobCard の終わった時刻', () => {
+  it('終わった時刻 (finished_at) が無いジョブは, 起動の時刻だけを出して「終了」を出さない', () => {
+    render(
+      wrap(<JobCard job={job({ status: 'finished', state: 'completed', finished_at: null })} />),
+    )
+    expect(screen.getByText(/^開始 /)).toBeInTheDocument()
+    expect(screen.queryByText(/ · 終了 /)).toBeNull()
+  })
+
+  it('終わった時刻があるジョブは, 「終了」と時刻を出す', () => {
+    render(
+      wrap(
+        <JobCard
+          job={job({
+            status: 'finished',
+            state: 'completed',
+            finished_at: '2026-11-28T10:01:00+09:00',
+          })}
+        />,
+      ),
+    )
+    expect(screen.getByText(/ · 終了 /)).toBeInTheDocument()
+  })
+})
