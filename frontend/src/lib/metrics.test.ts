@@ -384,6 +384,17 @@ describe('指標の良い向き', () => {
     expect(metricLabel('correct', 'trivial_test')?.label).toBe('モデルが当てた数')
   })
 
+  it('今のやり方と比べなかったことの表 (current_untested) に日本語の題と列の名前を付ける', () => {
+    expect(evaluationTitle('current_untested')).toBe(
+      '問題の設定で答えた比べる相手と比べなかった理由',
+    )
+    expect(metricLabel('name', 'current_untested')?.label).toBe('問題の設定で答えた比べる相手')
+    expect(metricLabel('question', 'current_untested')?.label).toBe('答えると比べられる問い')
+    expect(metricLabel('reason', 'current_untested')?.label).toBe('比べなかった理由')
+    // 名前の前後に別の文字が付いたものは引かない
+    expect(evaluationTitle('current_untested_test')).toBeNull()
+  })
+
   it('異常の検知の評価は, 名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
     expect(metricLabel('k', 'anomaly_test')?.label).toBe('上位の件数 K')
     expect(metricLabel('anomalies', 'anomaly_unlabeled')?.label).toBe('異常の行の数')
