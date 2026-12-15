@@ -99,7 +99,7 @@
     "unlabeled": "正解なし"
   },
   "scores": {
-    "autoencoder": "オートエンコーダーの再構成の誤差",
+    "autoencoder": "オートエンコーダーの再構成誤差",
     "distance": "学習用の正常の行の中心からの距離"
   },
   "skips": {
