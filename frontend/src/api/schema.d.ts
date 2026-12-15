@@ -47,8 +47,10 @@ export interface paths {
          * @description 画面に出す名前の表を返す関数
          *
          *     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
-         *     前処理の手順, 正解の出どころ, 終わり方は ML-EDA). 画面は名前の表を持たず,
-         *     ここから読む (段階をまたいで同じ名前で読めるように)
+         *     前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの
+         *     決め方は ML-Inference, コピーしなかった理由は ML-Found). 画面は名前の表を
+         *     持たず, ここから読む (段階をまたいで同じ名前で読めるように).
+         *     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
          *
          *     Parameters
          *     ----------
@@ -58,8 +60,9 @@ export interface paths {
          *     ----------
          *     names: Names
          *         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
-         *         形), origins (正解の出どころ), ends (終わり方) ごとの, キーから名前
-         *         への辞書.
+         *         形), origins (正解の出どころ), ends (終わり方), splits (分割),
+         *         scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
+         *         理由) ごとの, キーから名前への辞書.
          *         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
          */
         get: operations["get_names"];
@@ -2047,6 +2050,18 @@ export interface components {
             };
             /** Roles */
             roles: {
+                [key: string]: string;
+            };
+            /** Splits */
+            splits: {
+                [key: string]: string;
+            };
+            /** Scores */
+            scores: {
+                [key: string]: string;
+            };
+            /** Skips */
+            skips: {
                 [key: string]: string;
             };
         };

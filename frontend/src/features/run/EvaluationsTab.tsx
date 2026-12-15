@@ -16,7 +16,7 @@ import {
   isUpliftEvaluation,
   metricLabel,
 } from '../../lib/metrics'
-import { metricName } from '../../lib/names'
+import { metricName, scoreName } from '../../lib/names'
 import { curveSeries, formatCell, formatPercent, numericColumns } from '../../lib/results'
 import { EvaluationCell } from '../runs/EvaluationColumns'
 import { CsvSample } from './CsvSample'
@@ -212,12 +212,6 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
   )
 }
 
-// 異常の検知の度合いの決め方 (config の anomaly.score) の日本語の名前
-const ANOMALY_SCORES: Record<string, string> = {
-  autoencoder: 'オートエンコーダーの再構成誤差',
-  distance: '学習用の正常の行の中心からの距離',
-}
-
 /** config の anomaly の項目 (ML-Quest の異常の検知の骨組みの score, k, capacity) */
 function anomalySettings(config: Record<string, unknown> | null | undefined): {
   score: string | null
@@ -233,7 +227,8 @@ function anomalySettings(config: Record<string, unknown> | null | undefined): {
     typeof value === 'number' && Number.isInteger(value) && value > 0 ? value : null
   const score = typeof values.score === 'string' ? values.score : null
   return {
-    score: score ? (ANOMALY_SCORES[score] ?? score) : null,
+    // 度合いの決め方の名前は /api/names の scores (ML-Inference の SCORE_NAMES)
+    score: score ? scoreName(score) : null,
     k: count(values.k),
     capacity: count(values.capacity),
   }

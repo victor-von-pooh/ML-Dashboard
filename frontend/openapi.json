@@ -27,7 +27,7 @@
     "/api/names": {
       "get": {
         "summary": "Get Names",
-        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,\n前処理の手順, 正解の出どころ, 終わり方は ML-EDA). 画面は名前の表を持たず,\nここから読む (段階をまたいで同じ名前で読めるように)\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方) ごとの, キーから名前\n    への辞書.\n    学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない",
+        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,\n前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの\n決め方は ML-Inference, コピーしなかった理由は ML-Found). 画面は名前の表を\n持たず, ここから読む (段階をまたいで同じ名前で読めるように).\nML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方), splits (分割),\n    scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった\n    理由) ごとの, キーから名前への辞書.\n    学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない",
         "operationId": "get_names",
         "responses": {
           "200": {
@@ -3866,6 +3866,27 @@
             },
             "type": "object",
             "title": "Roles"
+          },
+          "splits": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Splits"
+          },
+          "scores": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Scores"
+          },
+          "skips": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Skips"
           }
         },
         "type": "object",
@@ -3875,7 +3896,10 @@
           "ends",
           "origins",
           "outputs",
-          "roles"
+          "roles",
+          "splits",
+          "scores",
+          "skips"
         ],
         "title": "Names"
       },

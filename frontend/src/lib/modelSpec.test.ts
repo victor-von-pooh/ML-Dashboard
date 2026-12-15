@@ -15,14 +15,15 @@ describe('モデルの定義のコピー', () => {
   })
 
   it('写さなかった理由を言葉にし, 知らない値は写していないものとして値のまま出す', () => {
+    // 理由の文は /api/names の skips (ML-Found の SKIP_REASONS) のまま. 末尾の「。」は外す
     expect(modelSpecStatus({ path: 'm.yaml', status: 'missing', sha256: null })).toBe(
-      'コピーしていません: 定義のファイルがありません',
+      '学習を始めたときに定義のファイルが無かったので、コピーしていません',
     )
     expect(modelSpecStatus({ status: 'renamed' })).toBe('コピーしていません: renamed')
     expect(modelSpecStatus({ status: 'toString' })).toBe('コピーしていません: toString')
     expect(modelSpecStatus({ path: 'm.yaml' })).toBe('コピーしたか分かりません')
     expect(describeModelSpec({ status: 'link' })).toBe(
-      '場所が分かりません (コピーしていません: 定義の場所がシンボリックリンクです)',
+      '場所が分かりません (定義のファイルか途中のディレクトリがシンボリックリンクだったので、コピーしていません)',
     )
   })
 })
