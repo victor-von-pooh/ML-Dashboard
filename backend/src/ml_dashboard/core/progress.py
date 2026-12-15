@@ -486,8 +486,12 @@ def stale_progress(
 class PlaceJobs:
     # 学習のプロジェクトの場所を登録したプロジェクトのジョブの様子 (1 度の
     # 走査で求める). 実行中か終了処理中のジョブがあるか, 最も新しく起動
-    # したジョブ, その実験のディレクトリ (無いか辿れなければ None)
+    # したジョブ, その実験のディレクトリ (無いか辿れなければ None).
+    # environment は環境のジョブが動いているか, then はそのジョブが終わった
+    # 後に学習を起動するか (起動の画面の「学習を開始」から始めたもの)
     running: bool = False
+    environment: bool = False
+    then: bool = False
     latest: Optional[Job] = None
     run_dir: Optional[Path] = None
 
@@ -806,7 +810,8 @@ def progress_of(
         問題の設定
     jobs: Callable[[Path], PlaceJobs]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトの
-        ジョブの様子 (実行中か, 最も新しいジョブとその実験) を返す関数
+        ジョブの様子 (実行中か, 環境のジョブが動いているか, 最も新しい
+        ジョブとその実験) を返す関数
     registered: Callable[[Path], Optional[Project]]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトを
         返す関数 (登録していなければ None)
@@ -850,6 +855,16 @@ def progress_of(
         return StageProgress(
             state="running", summary="学習中か、終了処理中です。"
         )
+
+    # 環境のジョブが動いている間も, 待てばよいので running. 失敗か中断で
+    # 終わった環境のジョブは, 今までどおり次の 1 手で案内する
+    if found.environment:
+        summary = (
+            "学習に使う環境を作っています。終わると学習が始まります。"
+            if found.then else
+            "学習に使う環境を整えています。終わると学習を始められます。"
+        )
+        return StageProgress(state="running", summary=summary)
 
     progress = stale_progress(place, cfg, needs)
     failure = (

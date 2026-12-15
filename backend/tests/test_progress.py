@@ -370,6 +370,89 @@ def test_running(
     assert before == after
 
 
+def test_environment_running(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    学習に使う環境を作るジョブが動いている間は, 学習のジョブと同じ形で
+    running を返し, 失敗か中断で終わった後は今までどおり次の 1 手を返す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.jobs import now_iso
+    from ml_dashboard.core.models import EnvironmentJob
+
+    from conftest import api_app
+
+    put_problem(pathfinder_home, project)
+    project_id = register(client, project)
+    environments = api_app(client).state.environments
+    waiting = get(client)["next"]
+    assert waiting["detail"] == (
+        "学習に使う環境がまだありません。"
+        "「学習を開始」で環境を作ってから始めます。"
+    )
+
+    # 起動の画面の「学習を開始」から始めた環境のジョブが動いている間は,
+    # 学習のジョブと同じ形の running で, 終わると学習が始まると伝える
+    environments.starting.add(project_id)
+    job = EnvironmentJob(
+        project_id=project_id, status="running", started_at=now_iso(),
+        then_kind="job"
+    )
+    environments.save(job)
+    body = get(client)
+    assert body == {
+        "state": "running",
+        "summary": "学習に使う環境を作っています。"
+        "終わると学習が始まります。",
+        "back": None, "next": None
+    }
+
+    # 学習を起動しない環境のジョブ (足りないものを入れるだけ) と, 記録を
+    # 書く前の確認の間は, 終わった後に始められると伝える
+    job.then_kind = None
+    environments.save(job)
+    alone = {
+        "state": "running",
+        "summary": "学習に使う環境を整えています。"
+        "終わると学習を始められます。",
+        "back": None, "next": None
+    }
+    assert get(client) == alone
+    (environments.job_dir(project_id) / "job.json").unlink()
+    assert get(client) == alone
+
+    # 失敗して終わったジョブは running にせず, 今までの次の 1 手のまま
+    environments.starting.discard(project_id)
+    job.status = "failed"
+    job.finished_at = now_iso()
+    job.return_code = 1
+    job.then_kind = "job"
+    environments.save(job)
+    body = get(client)
+    assert body["state"] == "none" and body["next"] == waiting
+
+    # 動かしたスレッドが居ない running の記録 (中断) も同じ
+    job.status = "running"
+    job.finished_at = job.return_code = None
+    environments.save(job)
+    body = get(client)
+    assert body["state"] == "none" and body["next"] == waiting
+
+
 def test_done_stale(
     client: TestClient, project: Path, pathfinder_home: Path
 ) -> None:
