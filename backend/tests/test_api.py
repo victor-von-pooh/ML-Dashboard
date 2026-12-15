@@ -302,8 +302,57 @@ def test_runs(client: TestClient, project_dir: Path) -> None:
     }
     assert run["duration_sec"] == 0.26
     assert run["early_stopped_epoch"] == 3
+    # 止めた理由の材料 (config に待つ回数が無いので None)
+    assert run["early_stop"]["epoch"] == 3
+    assert run["early_stop"]["monitor"] == "valid/acc"
+    assert run["early_stop"]["patience"] is None
+    # 止めていない実験は None
+    assert runs[0]["early_stop"] is None
     assert run["final_metrics"]["lr"] is None
     assert run["diff"]["trainer.epochs"]["experiment"] == 10
+
+
+def test_runs_early_stop(client: TestClient, project_dir: Path) -> None:
+    """
+    Early Stopping で止めた理由の材料を, run.json と config から読むことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project_dir: Path
+        実験を置いたプロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 待つ回数と検証の間隔を config に, 監視する指標を run.json に書く
+    run_dir = project_dir / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    (run_dir / "config.yaml").write_text(
+        "experiment:\n  name: demo\ntrainer:\n  epochs: 10\n"
+        "  valid_every_n_epochs: 2\n"
+        "  early_stopping:\n    use: true\n    patience: 4\n"
+    )
+    (run_dir / "run.json").write_text(json.dumps({
+        "format_version": 1, "status": "completed", "monitor": "valid/loss",
+        "mode": "min", "early_stopped_epoch": 8, "planned_epochs": 10,
+    }))
+    project_id = register(client, project_dir)
+    runs = client.get(f"/api/projects/{project_id}/runs").json()
+    run = next(item for item in runs if item["id"].endswith("10-00-00"))
+    assert run["early_stop"] == {
+        "epoch": 8, "monitor": "valid/loss", "patience": 4, "interval": 2
+    }
+
+    # 待つ回数が正の整数でなければ None
+    (run_dir / "config.yaml").write_text(
+        "trainer:\n  early_stopping:\n    patience: true\n"
+    )
+    runs = client.get(f"/api/projects/{project_id}/runs").json()
+    run = next(item for item in runs if item["id"].endswith("10-00-00"))
+    assert run["early_stop"]["patience"] is None
 
 
 def test_runs_verdict(client: TestClient, project_dir: Path) -> None:

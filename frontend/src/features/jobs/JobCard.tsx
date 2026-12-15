@@ -30,6 +30,7 @@ import {
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
+import { earlyStopText } from '../../lib/earlyStop'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
 export function ProgressBar({
@@ -287,6 +288,10 @@ export function JobCard({
                 .join('、') || '既定との違いなし'}
               {Object.keys(run.diff).length > 3 && ' …'}
             </p>
+          )}
+          {/* Early Stopping で止めたときは, 予定より少ないエポックで終えた理由を 1 行で出す */}
+          {run && !progressing && earlyStopText(run.early_stop) && (
+            <p className="text-xs text-ink-2">{earlyStopText(run.early_stop)}</p>
           )}
           <p className="tabular-nums text-xs text-ink-3">
             開始 {formatDateTime(job.created_at)}

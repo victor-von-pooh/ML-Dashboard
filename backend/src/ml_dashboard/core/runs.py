@@ -24,6 +24,7 @@ from ml_dashboard.core.logs import (
 )
 from ml_dashboard.core.models import (
     BestValue,
+    EarlyStop,
     FileKind,
     History,
     LogEntry,
@@ -858,6 +859,28 @@ def read_json(path: Path) -> dict[str, Any]:
     return data
 
 
+def positive_int(value: Any) -> Optional[int]:
+    """
+    正の整数ならその値を返す関数
+
+    Parameters
+    ----------
+    value: Any
+        config から読んだ値
+
+    Returns
+    ----------
+    number: Optional[int]
+        正の整数ならその値, 他 (真偽値, 小数, 文字など) は None
+    """
+    # bool は int の子なので先に外す
+    if isinstance(value, bool) or not isinstance(value, int) or value <= 0:
+        return None
+    number = value
+
+    return number
+
+
 def section(config: dict[str, Any], name: str) -> dict[str, Any]:
     """
     config の節を辞書で取得する関数
@@ -1224,6 +1247,50 @@ class RunData:
 
         return best
 
+    def early_stop(
+        self, epoch: Optional[float], trainer: dict[str, Any],
+        interval: Any
+    ) -> Optional[EarlyStop]:
+        """
+        Early Stopping で止めた理由の材料を集める関数
+
+        Parameters
+        ----------
+        epoch: Optional[float]
+            Early Stopping で止めたエポック (止めていなければ None)
+        trainer: dict[str, Any]
+            config の trainer の節
+        interval: Any
+            検証の間隔 (config かログから読んだ値. 読めなければ None)
+
+        Returns
+        ----------
+        early_stop: Optional[EarlyStop]
+            止めたエポック, 監視する指標, 待つ検証の回数, 検証の間隔.
+            止めていない実験は None
+        """
+        # 監視する指標は run.json を優先し, 無ければ config から
+        if epoch is None:
+            return None
+        monitor, _ = get_monitor(self.config, self.history.columns)
+        if isinstance(self.status.get("monitor"), str):
+            monitor = self.status["monitor"]
+
+        # 待つ回数と検証の間隔は, 正の整数だけを使う
+        settings = trainer.get("early_stopping")
+        patience = (
+            settings.get("patience") if isinstance(settings, dict) else None
+        )
+        every = to_float(interval)
+        early_stop = EarlyStop(
+            epoch=int(epoch), monitor=monitor or None,
+            patience=positive_int(patience),
+            interval=int(every) if every and every.is_integer()
+            and every > 0 else None,
+        )
+
+        return early_stop
+
     def newer_formats(self) -> list[str]:
         """
         ダッシュボードの知っているバージョンより新しい形式で書かれたファイルを
@@ -1359,6 +1426,7 @@ class RunData:
             best=self.best(),
             duration_sec=duration,
             early_stopped_epoch=int(early) if early is not None else None,
+            early_stop=self.early_stop(early, trainer, interval),
             diff=load_yaml(self.run_dir / "diff.yaml"),
             final_metrics=final_metrics,
             progress=(
