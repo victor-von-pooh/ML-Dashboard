@@ -986,7 +986,7 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "ml-eda", git = "https://github.com/victor-von-pooh/ML-EDA.git" },
     { name = "ml-found", editable = "../ML-Found" },
-    { name = "ml-inference", git = "https://github.com/victor-von-pooh/ML-Inference.git?branch=names-without-torch" },
+    { name = "ml-inference", git = "https://github.com/victor-von-pooh/ML-Inference.git" },
     { name = "ml-quest", editable = "../ML-Quest" },
     { name = "omegaconf", specifier = ">=2.3" },
     { name = "pydantic", specifier = ">=2.9" },
@@ -1055,7 +1055,7 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid"]
 [[package]]
 name = "ml-inference"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git?branch=names-without-torch#57b838f072207b99a0c54fe7ea473ea595fd508a" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#24b21c4fa61d5a07d96cad998d663b5d80ac907b" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },

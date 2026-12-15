@@ -47,7 +47,7 @@ required-version = ">=0.13.10"
 [tool.uv.sources]
 ml-eda = { git = "https://github.com/victor-von-pooh/ML-EDA.git" }
 ml-found = { path = "../ML-Found", editable = true }
-ml-inference = { git = "https://github.com/victor-von-pooh/ML-Inference.git", branch = "names-without-torch" }
+ml-inference = { git = "https://github.com/victor-von-pooh/ML-Inference.git" }
 ml-quest = { path = "../ML-Quest", editable = true }
 # Linux (CI) では CUDA の無い軽い PyTorch を使う
 torch = [{ index = "pytorch-cpu", marker = "sys_platform == 'linux'" }]
