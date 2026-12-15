@@ -103,9 +103,9 @@ describe('PolicyTab', () => {
     const table = screen.getByRole('table', { name: 'guarded_episodes の終え方ごとの割合' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(6)
-    expect(rows[2]).toHaveTextContent('環境の時間切れ')
+    expect(rows[2]).toHaveTextContent('打ち切り (truncated)')
     expect(rows[2]).toHaveTextContent('50.0%')
-    expect(rows[5]).toHaveTextContent('安全上の制約で引き継ぎ')
+    expect(rows[5]).toHaveTextContent('安全上の制約で元の制御に戻した')
     expect(
       screen.getByText(/安全上の制約によって止めたか元の制御に戻した: 25.0%/),
     ).toHaveTextContent('(2 / 8)')

@@ -53,6 +53,14 @@
     "mix_channels": "チャンネル数の統一",
     "fix_length": "長さの統一"
   },
+  "ends": {
+    "terminated": "終了 (terminated)",
+    "truncated": "打ち切り (truncated)",
+    "max_steps": "ステップ数の上限",
+    "stop": "安全上の制約で停止",
+    "handover": "安全上の制約で元の制御に戻した",
+    "open": "終わりの記録なし"
+  },
   "origins": {
     "process": "今ある処理の出力",
     "annotation": "人が付けた",

@@ -16,6 +16,8 @@ export interface Names {
   outputs: Record<string, string>
   /** 正解の出どころの名前 (キーは task.yaml の target.origin.type) */
   origins: Record<string, string>
+  /** エピソードの終わり方の名前 (キーは安全上の制約付きの評価の end) */
+  ends: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -25,6 +27,7 @@ const EMPTY: Names = {
   roles: {},
   outputs: {},
   origins: {},
+  ends: {},
 }
 
 let current: Names = EMPTY
@@ -57,4 +60,9 @@ export function metricName(metric: string): string {
 /** 前処理の手順の名前 (表に無い手順は op のまま) */
 export function stepName(op: string): string {
   return Object.hasOwn(current.steps, op) ? current.steps[op]! : op
+}
+
+/** エピソードの終わり方の名前 (表に無い値はそのまま) */
+export function endName(value: string): string {
+  return Object.hasOwn(current.ends, value) ? current.ends[value]! : value
 }

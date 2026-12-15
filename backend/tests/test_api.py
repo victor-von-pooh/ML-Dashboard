@@ -113,6 +113,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
     assert names == {
         "metrics": ml_quest.METRIC_NAMES,
         "steps": ml_eda.STEP_NAMES,
+        "ends": ml_eda.END_NAMES,
         "origins": ml_eda.ORIGIN_NAMES,
         "outputs": ml_quest.OUTPUT_NAMES,
         "roles": ml_quest.ROLE_NAMES,
