@@ -312,6 +312,8 @@ class Names(BaseModel):
     metrics: dict[str, str]
     # 前処理の手順の名前 (キーは ML-EDA の手順の名前 op)
     steps: dict[str, str]
+    # 役割の名前 (キーは task.yaml の role)
+    roles: dict[str, str]
 
 
 @router.get("/names")
@@ -334,7 +336,9 @@ def get_names() -> Names:
         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
     names = Names(
-        metrics=dict(ml_quest.METRIC_NAMES), steps=dict(ml_eda.STEP_NAMES)
+        metrics=dict(ml_quest.METRIC_NAMES),
+        steps=dict(ml_eda.STEP_NAMES),
+        roles=dict(ml_quest.ROLE_NAMES),
     )
 
     return names

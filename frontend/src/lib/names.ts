@@ -10,10 +10,16 @@ export interface Names {
   metrics: Record<string, string>
   /** 前処理の手順の名前 (キーは ML-EDA の手順の名前 op) */
   steps: Record<string, string>
+  /** 役割の名前 (キーは task.yaml の role) */
+  roles: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
-const EMPTY: Names = { metrics: {}, steps: {} }
+const EMPTY: Names = {
+  metrics: {},
+  steps: {},
+  roles: {},
+}
 
 let current: Names = EMPTY
 const listeners = new Set<() => void>()

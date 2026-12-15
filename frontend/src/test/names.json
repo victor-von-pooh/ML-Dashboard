@@ -52,5 +52,12 @@
     "resample": "リサンプリング",
     "mix_channels": "チャンネル数の統一",
     "fix_length": "長さの統一"
+  },
+  "roles": {
+    "predict": "予測する",
+    "generate": "生成する",
+    "rank": "ランキング",
+    "group": "クラスタリング",
+    "effect": "効果を見積もる"
   }
 }

@@ -3792,12 +3792,20 @@
             },
             "type": "object",
             "title": "Steps"
+          },
+          "roles": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Roles"
           }
         },
         "type": "object",
         "required": [
           "metrics",
-          "steps"
+          "steps",
+          "roles"
         ],
         "title": "Names"
       },

@@ -11,7 +11,6 @@ import {
   labelOf,
   axisLabel,
   className,
-  ROLE_LABELS,
   OUTPUT_LABELS,
   ORIGIN_LABELS,
   sampleEpochLabel,
@@ -49,13 +48,16 @@ function evaluation(rows: Evaluation['rows'], columns: string[], x: string | nul
   }
 }
 
+// labelOf に渡す名前の表の見本 (役割の名前は /api/names の roles から引く)
+const ROLES: Record<string, string> = { predict: '予測する' }
+
 describe('labelOf', () => {
   it('知っている名前は画面の言葉と名前, 知らない名前はそのまま, 無ければ null', () => {
-    expect(labelOf(ROLE_LABELS, 'predict')).toBe('予測する (predict)')
+    expect(labelOf(ROLES, 'predict')).toBe('予測する (predict)')
     expect(labelOf(OUTPUT_LABELS, 'action')).toBe('行動 (action)')
-    expect(labelOf(ROLE_LABELS, 'future_role')).toBe('future_role')
-    expect(labelOf(ROLE_LABELS, 'toString')).toBe('toString')
-    expect(labelOf(ROLE_LABELS, null)).toBeNull()
+    expect(labelOf(ROLES, 'future_role')).toBe('future_role')
+    expect(labelOf(ROLES, 'toString')).toBe('toString')
+    expect(labelOf(ROLES, null)).toBeNull()
     expect(labelOf(ORIGIN_LABELS, 'self')).toBe('データ自身から作った正解 (self)')
     // 正解の無い実験 (クラスタリングなど) は「分からない」と出さない
     expect(labelOf(ORIGIN_LABELS, 'none')).toBe('無い (none)')

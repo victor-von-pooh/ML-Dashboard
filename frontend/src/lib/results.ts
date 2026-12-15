@@ -1,14 +1,6 @@
 import type { Evaluation, Sample } from '../api/client'
 
 // ML-Found の task.yaml の値の名前 (ML-Quest の言葉) と画面の言葉
-export const ROLE_LABELS: Record<string, string> = {
-  predict: '予測する',
-  generate: '作る',
-  rank: 'ランキング',
-  group: 'クラスタリング',
-  effect: '効果を見積もる',
-}
-
 export const OUTPUT_LABELS: Record<string, string> = {
   class: 'クラス',
   value: '値',
