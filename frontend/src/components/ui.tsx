@@ -17,6 +17,7 @@ import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { directionLabel, knownMetricText, metricLabel, type ColumnDirection } from '../lib/metrics'
+import { stateName } from '../lib/names'
 import type { JobStatus } from '../lib/progress'
 import { STAGE_NAME } from '../lib/stage'
 
@@ -61,13 +62,14 @@ export function StageCrumbs({ links = [] }: { links?: { to: string; label: React
   )
 }
 
-const STATUS: Record<JobStatus, { label: string; icon: LucideIcon; className: string }> = {
-  completed: { label: '完了', icon: CheckCircle2, className: 'text-good-text bg-good/10' },
-  running: { label: '実行中', icon: Loader2, className: 'text-accent-text bg-accent/10' },
-  finishing: { label: '終了処理中', icon: Loader2, className: 'text-accent-text bg-accent/10' },
-  stopped: { label: '中断', icon: PauseCircle, className: 'text-serious-text bg-serious/10' },
-  failed: { label: '失敗', icon: XCircle, className: 'text-critical-text bg-critical/10' },
-  unknown: { label: '未完了', icon: CircleHelp, className: 'text-ink-2 bg-surface-2' },
+// 状態ごとのアイコンと色. 状態の名前は /api/names の states (バックエンドの JOB_STATE_NAMES)
+const STATUS: Record<JobStatus, { icon: LucideIcon; className: string }> = {
+  completed: { icon: CheckCircle2, className: 'text-good-text bg-good/10' },
+  running: { icon: Loader2, className: 'text-accent-text bg-accent/10' },
+  finishing: { icon: Loader2, className: 'text-accent-text bg-accent/10' },
+  stopped: { icon: PauseCircle, className: 'text-serious-text bg-serious/10' },
+  failed: { icon: XCircle, className: 'text-critical-text bg-critical/10' },
+  unknown: { icon: CircleHelp, className: 'text-ink-2 bg-surface-2' },
 }
 
 const STATUS_HINT: Record<JobStatus, string> = {
@@ -85,7 +87,8 @@ const STATUS_HINT: Record<JobStatus, string> = {
  * 行ごとに出すので, 知らせると重なるため)
  */
 export function StatusBadge({ status }: { status: JobStatus }) {
-  const { label, icon: Icon, className } = STATUS[status]
+  const { icon: Icon, className } = STATUS[status]
+  const label = stateName(status)
   return (
     <span
       role="img"

@@ -3,7 +3,7 @@
  *
  * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形は ML-Quest, 前処理の手順, 正解の
  * 出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
- * コピーしなかった理由は ML-Found が持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
+ * コピーしなかった理由は ML-Found, ジョブと実験の状態はこのアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
  * 読み込む前と, 表に無いキーは, キーをそのまま出す
  */
 export interface Names {
@@ -25,6 +25,8 @@ export interface Names {
   scores: Record<string, string>
   /** モデルの定義をコピーしなかった理由の文 (キーは source.yaml の model_spec の status) */
   skips: Record<string, string>
+  /** ジョブと実験の状態の名前 (キーはジョブの state と実験の status) */
+  states: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -38,6 +40,7 @@ const EMPTY: Names = {
   splits: {},
   scores: {},
   skips: {},
+  states: {},
 }
 
 let current: Names = EMPTY
@@ -90,4 +93,9 @@ export function scoreName(value: string): string {
 /** モデルの定義をコピーしなかった理由の文 (表に無い値は null) */
 export function skipReason(status: string): string | null {
   return Object.hasOwn(current.skips, status) ? current.skips[status]! : null
+}
+
+/** ジョブと実験の状態の名前 (表に無い値はそのまま) */
+export function stateName(value: string): string {
+  return Object.hasOwn(current.states, value) ? current.states[value]! : value
 }
