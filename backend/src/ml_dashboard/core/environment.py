@@ -736,6 +736,31 @@ class EnvironmentJobs:
 
         return alive
 
+    def launches(self, project_id: str) -> bool:
+        """
+        動いている環境のジョブが, 終わった後に学習か候補のまとまりを起動
+        するかを返す関数 (記録を読むだけで書き換えない)
+
+        Parameters
+        ----------
+        project_id: str
+            プロジェクトの ID
+
+        Returns
+        ----------
+        launches: bool
+            記録が実行中で, 終わった後に起動するものがあれば True. 記録を
+            書く前 (始める前の確認の間) か読めなければ False
+        """
+        with self.lock:
+            data = read_json(self.job_dir(project_id) / "job.json")
+        launches = (
+            bool(data) and data.get("status") == "running"
+            and data.get("then_kind") is not None
+        )
+
+        return launches
+
     def start(
         self, project: Project, commands: list[list[str]],
         training: Optional[Callable[[str], bool]] = None,

@@ -466,7 +466,8 @@ def list_recorded_projects(request: Request) -> RecordedProjects:
 def place_jobs(request: Request, place: Path) -> PlaceJobs:
     """
     登録したプロジェクトのジョブを 1 度だけ走査し, 実行中か終了処理中の
-    ジョブがあるかと, 最も新しく起動したジョブとその実験を返す関数
+    ジョブがあるか, 環境のジョブが動いているか, 最も新しく起動したジョブと
+    その実験を返す関数
 
     Parameters
     ----------
@@ -478,8 +479,10 @@ def place_jobs(request: Request, place: Path) -> PlaceJobs:
     Returns
     ----------
     jobs: PlaceJobs
-        running, latest (起動の時刻, 終わった時刻, ID の順で最も新しい
-        もの), run_dir (最も新しいジョブの実験. 無いか辿れなければ None)
+        running, environment (環境のジョブが動いているか), then (その
+        ジョブが終わった後に学習を起動するか), latest
+        (起動の時刻, 終わった時刻, ID の順で最も新しいもの), run_dir
+        (最も新しいジョブの実験. 無いか辿れなければ None)
     """
     # この場所の登録のジョブだけの job.json の読み取り (GET で保存しない
     # ため, refresh は通さず, プロセスの生死は is_active で確認)
@@ -490,6 +493,14 @@ def place_jobs(request: Request, place: Path) -> PlaceJobs:
     found = PlaceJobs()
     if not projects:
         return found
+
+    # 環境のジョブはこのプロセスのスレッドの有無で動いているかを見て,
+    # 記録は読むだけにする (GET で書き換えないため)
+    environments = request.app.state.environments
+    for project_id in projects:
+        if environments.running(project_id):
+            found.environment = True
+            found.then = found.then or environments.launches(project_id)
     manager = request.app.state.jobs
     for path in manager.jobs_dir.glob("*/job.json"):
         job = manager.load(path.parent.name)
