@@ -405,7 +405,7 @@ describe('EvaluationsTab', () => {
     const note = screen.getByRole('region', { name: '効果の見積もりの評価の読み方' })
     expect(within(note).getByText('上位 30 %')).toBeInTheDocument()
     expect(within(note).getByText('500 件')).toBeInTheDocument()
-    expect(within(note).getByText(/上位 30 % の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
+    expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
     expect(screen.getByText('Qini 係数と上位 K 割の効果の差')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
       '行の数rows',

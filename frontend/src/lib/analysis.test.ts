@@ -49,8 +49,8 @@ describe('analysis', () => {
 
   it('ベストと最後の指標の選択肢は, 指標の名前で出す', () => {
     expect(metricOptions(runs.slice(0, 1))).toEqual([
-      { id: 'best', label: 'ベスト (検証の accuracy)' },
-      { id: 'final:valid/loss', label: '最終 検証の loss' },
+      { id: 'best', label: 'ベスト (検証用の accuracy)' },
+      { id: 'final:valid/loss', label: '最終 検証用の loss' },
     ])
   })
 
