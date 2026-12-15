@@ -55,7 +55,7 @@ test('強化学習の指標を学習曲線で見て, 方策の守りを確かめ
   await expect(
     outcome.getByText(/安全上の制約によって止めたか元の制御に戻した: 20\.0%/),
   ).toContainText('(4 / 20)')
-  const ends = outcome.getByRole('table', { name: 'guarded_episodes の終え方ごとの割合' })
+  const ends = outcome.getByRole('table', { name: 'guarded_episodes の終わり方ごとの割合' })
   await expect(ends.getByRole('row')).toHaveCount(6)
   await expect(ends.getByRole('row').nth(1)).toContainText('20.0%')
   await expect(ends.getByRole('row').nth(2)).toContainText('60.0%')

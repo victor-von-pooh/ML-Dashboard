@@ -64,7 +64,7 @@ describe('PolicyTab', () => {
     expect(screen.getByRole('note')).toBeInTheDocument()
   })
 
-  it('守り付きの評価の終え方ごとの割合, 守りが働いた割合, 学習の成功の割合を出す', () => {
+  it('守り付きの評価の終わり方ごとの割合, 守りが働いた割合, 学習の成功の割合を出す', () => {
     const outcome: PolicyOutcome = {
       name: 'guarded_episodes',
       split: 'simulator',
@@ -100,7 +100,7 @@ describe('PolicyTab', () => {
         best={{ monitor: 'valid/reward', mode: 'max', epoch: 1, value: 10 }}
       />,
     )
-    const table = screen.getByRole('table', { name: 'guarded_episodes の終え方ごとの割合' })
+    const table = screen.getByRole('table', { name: 'guarded_episodes の終わり方ごとの割合' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(6)
     expect(rows[2]).toHaveTextContent('打ち切り (truncated)')
@@ -171,7 +171,7 @@ describe('PolicyTab', () => {
     expect(screen.getByText(/valid\/success がありません/)).toBeInTheDocument()
   })
 
-  it('行の無い評価と知らない終え方を出す', () => {
+  it('行の無い評価と知らない終わり方を出す', () => {
     render(
       <PolicyTab
         policy={policy}

@@ -147,7 +147,7 @@ function ActionsTable({ space, allowed }: { space: PolicySpace; allowed: number[
   )
 }
 
-/** 守り付きの評価 1 つの, 終え方ごとの割合と守りが止めたか元の制御に戻した割合 */
+/** 守り付きの評価 1 つの, 終わり方ごとの割合と守りが止めたか元の制御に戻した割合 */
 function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
   const details = [
     outcome.split && `分割 ${outcome.split}`,
@@ -176,10 +176,10 @@ function OutcomeTable({ outcome }: { outcome: PolicyOutcome }) {
           </p>
           <div className="relative overflow-x-auto">
             <table className="w-full text-sm">
-              <caption className="sr-only">{`${outcome.name} の終え方ごとの割合`}</caption>
+              <caption className="sr-only">{`${outcome.name} の終わり方ごとの割合`}</caption>
               <thead>
                 <tr className="border-b border-line text-left text-xs text-ink-3">
-                  <th className="px-4 py-1.5 font-medium whitespace-nowrap">終え方</th>
+                  <th className="px-4 py-1.5 font-medium whitespace-nowrap">終わり方</th>
                   <th className="px-4 py-1.5 text-right font-medium whitespace-nowrap">
                     エピソード
                   </th>
@@ -220,12 +220,12 @@ function OutcomesCard({
 }) {
   const success = history ? trainingSuccess(history, best) : null
   return (
-    <Card title="評価の終え方と成功の割合">
+    <Card title="評価の終わり方と成功の割合">
       <div className="space-y-4">
         {outcomes.length === 0 ? (
           <p className="text-sm text-ink-2">
             安全上の制約を付けた評価がありません。学習のスクリプトで <code>evaluate_policy</code>{' '}
-            の行を <code>save_evaluation</code> で残すと、終え方ごとの割合をここに出します。
+            の行を <code>save_evaluation</code> で残すと、終わり方ごとの割合をここに出します。
           </p>
         ) : (
           outcomes.map((outcome) => <OutcomeTable key={outcome.name} outcome={outcome} />)

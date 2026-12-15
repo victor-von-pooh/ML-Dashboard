@@ -696,7 +696,7 @@ class RunPolicy(BaseModel):
     metadata: dict[str, Any] = {}
 
 
-# 守り付きの評価のエピソードの終え方 (ML-Found の evaluate_policy の end.
+# 守り付きの評価のエピソードの終わり方 (ML-Found の evaluate_policy の end.
 # other は知らない値と値の無い行)
 PolicyEnd = Literal[
     "terminated", "truncated", "max_steps", "stop", "handover", "other"
@@ -704,7 +704,7 @@ PolicyEnd = Literal[
 
 
 class PolicyEndShare(BaseModel):
-    # 終え方ごとのエピソードの数と割合 (エピソードが無ければ ratio は None)
+    # 終わり方ごとのエピソードの数と割合 (エピソードが無ければ ratio は None)
     end: PolicyEnd
     count: int
     ratio: Optional[float] = None
@@ -712,7 +712,7 @@ class PolicyEndShare(BaseModel):
 
 class PolicyOutcome(BaseModel):
     # 守り付きの評価 (ML-Found の evaluate_policy の行を save_evaluation で
-    # 残した表) の全ての行から数えた, 終え方ごとの割合と, 守りが止めたか
+    # 残した表) の全ての行から数えた, 終わり方ごとの割合と, 守りが止めたか
     # 元の制御に戻した (end が stop か handover の) エピソードの割合
     name: str
     split: Optional[str] = None

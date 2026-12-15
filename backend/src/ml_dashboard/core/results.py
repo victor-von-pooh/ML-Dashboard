@@ -71,14 +71,14 @@ from ml_dashboard.core.runs import (
 
 LOGGER = logging.getLogger(__name__)
 
-# 守り付きの評価 (ML-Found の evaluate_policy の行) の終え方の並びと,
+# 守り付きの評価 (ML-Found の evaluate_policy の行) の終わり方の並びと,
 # 守りの結果ごとの数の列 (ML-Found の docs/DESIGN.md の「守り付きの評価」)
 POLICY_ENDS: tuple[PolicyEnd, ...] = (
     "terminated", "truncated", "max_steps", "stop", "handover"
 )
 POLICY_STATUSES = ("ok", "clipped", "fallback", "stop", "handover")
 
-# 守りが行動を返さずにエピソードを終えた終え方
+# 守りが行動を返さずにエピソードを終えたときの終わり方
 POLICY_GUARDED_ENDS: tuple[PolicyEnd, ...] = ("stop", "handover")
 
 # ML-Found の実験のディレクトリの任意のファイル (ML-Found の docs/FORMAT.md)
@@ -791,7 +791,7 @@ def share(count: int, total: int) -> Optional[float]:
 
 def to_policy_outcome(data: dict[str, Any]) -> Optional[PolicyOutcome]:
     """
-    守り付きの評価の全ての行から, 終え方ごとの割合を数える関数
+    守り付きの評価の全ての行から, 終わり方ごとの割合を数える関数
 
     画面に返す行は先頭だけなので, 割合はファイルの全ての行から求める
 
@@ -803,13 +803,13 @@ def to_policy_outcome(data: dict[str, Any]) -> Optional[PolicyOutcome]:
     Returns
     ----------
     outcome: Optional[PolicyOutcome]
-        終え方ごとの割合, 守り付きの評価でない場合は None
+        終わり方ごとの割合, 守り付きの評価でない場合は None
     """
     if not is_policy_evaluation(data):
         return None
     rows: list[dict[str, Any]] = data["rows"]
 
-    # 終え方ごとの数. 知らない値と値の無い行は other
+    # 終わり方ごとの数. 知らない値と値の無い行は other
     counts: dict[PolicyEnd, int] = {end: 0 for end in POLICY_ENDS}
     other = 0
     for row in rows:

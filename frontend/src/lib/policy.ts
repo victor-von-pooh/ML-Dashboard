@@ -104,7 +104,7 @@ export function weightsStatus(status: RunPolicy['weights_status']): {
 }
 
 /**
- * 終え方の説明 (ML-Found の evaluate_policy の end). 名前は /api/names の ends (ML-EDA の
+ * 終わり方の説明 (ML-Found の evaluate_policy の end). 名前は /api/names の ends (ML-EDA の
  * END_NAMES) から引く. other は値でなく, 知らない値と値の無いものをまとめた区分
  */
 export function describeEnd(end: PolicyEndShare['end']): string {
