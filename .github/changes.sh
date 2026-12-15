@@ -32,7 +32,8 @@ jobs_for() {
     # 画面の API の型はバックエンドの仕様から作るので, バックエンドを変えたら
     # frontend も流す (pnpm gen:api の差を見る)
     backend/*) echo backend frontend e2e; return ;;
-    frontend/*) echo frontend e2e; return ;;
+    # backend のテストが frontend のファイル (names.json など) を読むので, backend も流す
+    frontend/*) echo backend frontend e2e; return ;;
   esac
   # 上の階の md (TODO.md, CLAUDE.md など) は文書
   if [[ $1 != */* && $1 == *.md ]]; then
