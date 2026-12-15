@@ -121,11 +121,21 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ steps.playwright-version.outputs.version }}
+      # runner に最初から入っている packages.microsoft.com は e2e で使わず, 一時的に 403 を返して
+      # apt-get update ごと落とすことがあるので外す. 他のサーバーの一時的な失敗には 1 回だけ待って再試行する
+      - name: 使わない apt のリポジトリを外す
+        run: |
+          for f in /etc/apt/sources.list.d/*; do
+            if grep -q 'packages\.microsoft\.com' "$f"; then
+              echo "外す: $f"
+              sudo rm -f "$f"
+            fi
+          done
       - if: steps.playwright-cache.outputs.cache-hit != 'true'
-        run: pnpm exec playwright install --with-deps chromium
+        run: pnpm exec playwright install --with-deps chromium || { sleep 30; pnpm exec playwright install --with-deps chromium; }
         working-directory: frontend
       - if: steps.playwright-cache.outputs.cache-hit == 'true'
-        run: pnpm exec playwright install-deps chromium
+        run: pnpm exec playwright install-deps chromium || { sleep 30; pnpm exec playwright install-deps chromium; }
         working-directory: frontend
       - run: pnpm e2e
         working-directory: frontend
