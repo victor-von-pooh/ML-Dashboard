@@ -1717,6 +1717,49 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(screen.queryByText('最後に終わった学習は失敗しました。')).toBeNull()
   })
 
+  it('ジョブの一覧は, 終わった時刻 (finished_at) が無いジョブを起動した時刻で並べて, 最後に終わった学習を選ぶ', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).split('?')[0] === '/api/train/jobs')
+        return Response.json([
+          // 9:00 に起動して 10:30 に終わった失敗のジョブ
+          {
+            ...jobOf('j1', 'finished', 'failed'),
+            created_at: '2026-11-28T09:00:00+09:00',
+            finished_at: '2026-11-28T10:30:00+09:00',
+          },
+          // 終わった時刻の無い (前の記録の) 完了のジョブ. 起動した 10:00 を終わった時刻とみなす
+          { ...jobOf('j2', 'finished', 'completed'), finished_at: null },
+        ])
+      return inner(input, init)
+    })
+    renderStage('/train/jobs')
+    expect(await screen.findByText('最後に終わった学習は失敗しました。')).toBeVisible()
+    expect(screen.getByRole('link', { name: '失敗の理由を見る' })).toHaveAttribute(
+      'href',
+      '/train/jobs/j1',
+    )
+  })
+
+  it('ジョブの一覧は, 終わった時刻が無いジョブでも, 起動した時刻が新しければ最後に終わった学習として選ぶ', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).split('?')[0] === '/api/train/jobs')
+        return Response.json([
+          {
+            ...jobOf('j1', 'finished', 'failed'),
+            created_at: '2026-11-28T09:00:00+09:00',
+            finished_at: '2026-11-28T09:30:00+09:00',
+          },
+          { ...jobOf('j2', 'finished', 'completed'), finished_at: null },
+        ])
+      return inner(input, init)
+    })
+    renderStage('/train/jobs')
+    expect(await screen.findByText(/^実行中の学習はありません。/)).toBeVisible()
+    expect(screen.queryByText('最後に終わった学習は失敗しました。')).toBeNull()
+  })
+
   it('ジョブの詳細で進み具合が出ないときは, 「標準出力を見る」で「詳しく見る」を開いて標準出力へ送る', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
