@@ -222,12 +222,13 @@ describe('StageApp', () => {
     fireEvent.click(jobs)
     await waitFor(() => expect(window.location.pathname).toBe('/train/jobs'))
     await waitFor(() => expect(calledUrls(fetchMock)).toContain('/api/train/jobs'))
-    // 指標の名前の表も apiBase の下から読む
+    // 指標の名前の表も apiBase の下から読む. 読めたら通知は出さない
     expect(calledUrls(fetchMock)).toContain('/api/train/names')
+    expect(screen.queryByText(/名前の表を読めませんでした/)).not.toBeInTheDocument()
     expect(calledUrls(fetchMock).every((url) => url.startsWith('/api/train/'))).toBe(true)
   })
 
-  it('指標の名前の表を読めなくても, 通知を 1 行出して画面を描き始める', async () => {
+  it('名前の表を読めなくても, 画面の上に通知を 1 か所だけ出して画面を描き始める', async () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     const inner = stubApi()
     vi.stubGlobal('fetch', (input: RequestInfo | URL, init?: RequestInit) =>
@@ -238,6 +239,11 @@ describe('StageApp', () => {
     renderStage('/train')
     expect(await screen.findByRole('link', { name: 'sales' })).toBeInTheDocument()
     expect(warn).toHaveBeenCalledTimes(1)
+    // 画面の上に 1 か所だけ, 英字の名前で出していることを通知する
+    expect(
+      screen.getByText('名前の表を読めませんでした。英字の名前で出しています。'),
+    ).toBeInTheDocument()
+    expect(screen.getAllByText(/名前の表を読めませんでした/)).toHaveLength(1)
     warn.mockRestore()
   })
 
@@ -263,6 +269,7 @@ describe('StageApp', () => {
     })
     expect(await screen.findByRole('link', { name: 'sales' })).toBeInTheDocument()
     expect(warn).toHaveBeenCalledTimes(1)
+    expect(screen.getAllByText(/名前の表を読めませんでした/)).toHaveLength(1)
     warn.mockRestore()
   })
 

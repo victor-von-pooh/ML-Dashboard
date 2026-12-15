@@ -2,7 +2,8 @@ import { afterEach, expect, test } from 'vitest'
 
 import names from '../test/names.json'
 import { metricLabel } from './metrics'
-import { getNames, metricName, setNames, subscribeNames } from './names'
+import { endName, getNames, metricName, setNames, stepName, subscribeNames } from './names'
+import { labelOf } from './results'
 
 afterEach(() => {
   setNames(names)
@@ -37,4 +38,22 @@ test('名前の表を置き直すと購読している関数に通知し, 購読
   stop()
   setNames(names)
   expect(count).toBe(1)
+})
+
+test('受け取った役割, 出力の形, 正解の出どころ, 終わり方の名前を引き, 表に無いキーはキーのまま出す', () => {
+  expect(labelOf(getNames().roles, 'generate')).toBe('生成する (generate)')
+  expect(labelOf(getNames().outputs, 'effect')).toBe('行動ごとの差 (effect)')
+  expect(labelOf(getNames().origins, 'none')).toBe('正解なし (none)')
+  expect(endName('handover')).toBe('安全上の制約で元の制御に戻した')
+  expect(labelOf(getNames().roles, 'my_role')).toBe('my_role')
+  expect(endName('my_end')).toBe('my_end')
+  expect(stepName('my_step')).toBe('my_step')
+})
+
+test('名前の表が空なら、役割, 出力の形, 正解の出どころ, 終わり方はキーのまま出す', () => {
+  setNames({})
+  expect(labelOf(getNames().roles, 'generate')).toBe('generate')
+  expect(labelOf(getNames().outputs, 'effect')).toBe('effect')
+  expect(labelOf(getNames().origins, 'none')).toBe('none')
+  expect(endName('handover')).toBe('handover')
 })
