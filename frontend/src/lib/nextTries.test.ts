@@ -67,6 +67,13 @@ describe('nextTries', () => {
     expect(kinds(verdictOf('bad'), OVERFIT)).toEqual(['overfit', 'data', 'model'])
   })
 
+  it('推論へ進むの理由は, 何を上回ったかを言い切らない (判定のカードの見出しに任せる)', () => {
+    const [infer] = nextTries(verdictOf('good'), null)
+    expect(infer?.kind).toBe('infer')
+    expect(infer?.reason).toBe('この実験を推論の段階で使い、新しいデータの答えを出します。')
+    expect(infer?.reason).not.toContain('上回りました')
+  })
+
   it('判定できなければ覚えすぎの兆しだけを出す', () => {
     expect(kinds(verdictOf('unknown'), null)).toEqual([])
     expect(kinds(verdictOf('unknown'), OVERFIT)).toEqual(['overfit'])
