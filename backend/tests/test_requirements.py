@@ -449,12 +449,12 @@ def test_unchecked_and_empty_registry() -> None:
     status = requires_status(["cuda"], report)
     assert status.missing == [] and status.unchecked == ["cuda"]
     assert any("cuda" in text for text in describe_warnings(status))
-    # 画面の文は設定のキー (requires) でなく, 学習に要るライブラリと書く
+    # 画面の文は設定のキー (requires) でなく, 追加の依存と書く
     for text in describe_warnings(status):
-        assert "requires" not in text and "学習に要るライブラリ" in text
+        assert "requires" not in text and "追加の依存" in text
 
     empty = to_report("py", "now", {"requirements": []})
-    assert empty.error == "ML-Found の登録簿の結果に機能がありません。"
+    assert empty.error == "ML-Found の登録簿の結果に追加の依存がありません。"
     assert isinstance(empty, RequirementReport)
 
 

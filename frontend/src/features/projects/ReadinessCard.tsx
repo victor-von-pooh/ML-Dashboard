@@ -265,7 +265,7 @@ function ReadinessBody({
       <div className="space-y-3 px-6 py-4 empty:hidden">
         {readiness.manual.length > 0 && (
           <div className="text-xs text-ink-2">
-            pip では入らない機能は公式の手順で入れます:{' '}
+            pip では入らない追加の依存は公式の手順で入れます:{' '}
             {readiness.manual.map((requirement) => {
               const url = safeUrl(requirement.install.url)
               return url ? (
@@ -289,8 +289,8 @@ function ReadinessBody({
         )}
         {readiness.unknown.length > 0 && (
           <p className="text-xs text-ink-2">
-            学習に要るライブラリのうち、{readiness.unknown.join('、')} は確認できる一覧に無いため、
-            ここでは入れられません (プロジェクト固有の機能は、学習のスクリプトが確認します)。
+            {readiness.unknown.join('、')} は確認できる追加の依存の一覧に無いため、
+            ここでは入れられません (プロジェクト固有の追加の依存は、学習のスクリプトが確認します)。
           </p>
         )}
         {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}

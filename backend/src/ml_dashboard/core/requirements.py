@@ -271,7 +271,7 @@ def to_report(
         report = RequirementReport(
             python=python, checked_at=checked_at, ml_found=False,
             error=(
-                "プロジェクトの Python で、学習に必要な機能を調べられません "
+                "プロジェクトの Python で、追加の依存を調べられません "
                 "(ML-Found が入っていないか、古いバージョンです): "
                 f"{payload['error']}"
             )
@@ -286,7 +286,7 @@ def to_report(
     ]
     error = None
     if not items:
-        error = "ML-Found の登録簿の結果に機能がありません。"
+        error = "ML-Found の登録簿の結果に追加の依存がありません。"
     elif len(requirements) < len(items):
         error = (
             "ML-Found の登録簿の結果の形が違います "
@@ -457,7 +457,7 @@ def read_requires(cfg: Any) -> tuple[list[str], Optional[str]]:
         isinstance(name, str) and name.strip() for name in value
     ):
         error = (
-            "requires は機能の名前のリストで書いてください "
+            "requires は追加の依存の名前のリストで書いてください "
             f"(例: requires: [rl]): {value!r}"
         )
         return names, error
@@ -649,7 +649,7 @@ def describe_missing(status: RequiresStatus) -> str:
         parts.append(f"{names} は入っているバージョンが古いです ({details})")
     steps = "。".join(describe_next_step(item) for item in status.missing)
     message = (
-        f"学習に要るライブラリのうち、{'、'.join(parts)} "
+        f"追加の依存のうち、{'、'.join(parts)} "
         f"(プロジェクトの Python: {status.python})。次の手順: {steps}"
     )
 
@@ -673,20 +673,20 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     warnings = []
     if status.unknown:
         warnings.append(
-            "学習に要るライブラリのうち、" + "、".join(status.unknown)
-            + " は確認できる一覧に無いので、入っているかを確認していません"
+            "、".join(status.unknown) + " は確認できる追加の依存の一覧に"
+            "無いので、入っているかを確認していません"
         )
     unchecked = [
         name for name in status.unchecked if name not in status.unknown
     ]
     if unchecked:
         warnings.append(
-            "学習に要るライブラリのうち、" + "、".join(unchecked)
+            "追加の依存のうち、" + "、".join(unchecked)
             + " は入っているかを確認できませんでした"
         )
     if status.check_error is not None:
         warnings.append(
-            "学習に要るライブラリが入っているかを確認できませんでした: "
+            "追加の依存が入っているかを確認できませんでした: "
             f"{status.check_error}"
         )
 
