@@ -212,6 +212,8 @@ export function StageApp({
   // 同じ部品を返すので, 読んだ後に名前だけを描き直せないからだ. 読めないときと NAMES_TIMEOUT_MS
   // を過ぎても返事が無いときは, 空の表 (キーのまま出す) で描き始める (白い画面で止めないため)
   const [namesRead, setNamesRead] = useState(false)
+  // 名前の表を読めなかったか (読めなかったときは, 画面の上に 1 か所だけ通知を出す)
+  const [namesFailed, setNamesFailed] = useState(false)
   useEffect(() => {
     let alive = true
     const controller = new AbortController()
@@ -222,7 +224,9 @@ export function StageApp({
         if (alive) setNames(names)
       })
       .catch((error: unknown) => {
-        if (alive) console.warn('指標の名前の表を読めないので、キーのまま出します:', error)
+        if (!alive) return
+        console.warn('名前の表を読めないので、キーのまま出します:', error)
+        setNamesFailed(true)
       })
       .finally(() => {
         clearTimeout(timer)
@@ -273,6 +277,11 @@ export function StageApp({
           <StageContext.Provider value={stage}>
             {/* 部品の範囲の目印 (ML-Studio の画面で押したキーを拾わないため. 箱は作らない) */}
             <div data-stage-root className="contents">
+              {namesFailed && (
+                <p role="status" className="px-4 py-2 text-xs text-ink-2">
+                  名前の表を読めませんでした。英字の名前で出しています。
+                </p>
+              )}
               {namesRead && <RouterProvider router={router} />}
             </div>
           </StageContext.Provider>

@@ -44,11 +44,11 @@ export interface paths {
         };
         /**
          * Get Names
-         * @description 画面に出す指標と前処理の手順の名前の表を返す関数
+         * @description 画面に出す名前の表を返す関数
          *
-         *     名前は値を決めているライブラリが持つ (指標は ML-Quest の METRIC_NAMES,
-         *     前処理の手順は ML-EDA の STEP_NAMES). 画面は名前の表を持たず, ここから
-         *     読む (段階をまたいで同じ名前で読めるように)
+         *     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
+         *     前処理の手順, 正解の出どころ, 終わり方は ML-EDA). 画面は名前の表を持たず,
+         *     ここから読む (段階をまたいで同じ名前で読めるように)
          *
          *     Parameters
          *     ----------
@@ -57,7 +57,9 @@ export interface paths {
          *     Returns
          *     ----------
          *     names: Names
-         *         metrics (指標), steps (前処理の手順) ごとの, キーから名前への辞書.
+         *         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
+         *         形), origins (正解の出どころ), ends (終わり方) ごとの, キーから名前
+         *         への辞書.
          *         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
          */
         get: operations["get_names"];
@@ -2018,6 +2020,22 @@ export interface components {
             };
             /** Steps */
             steps: {
+                [key: string]: string;
+            };
+            /** Ends */
+            ends: {
+                [key: string]: string;
+            };
+            /** Origins */
+            origins: {
+                [key: string]: string;
+            };
+            /** Outputs */
+            outputs: {
+                [key: string]: string;
+            };
+            /** Roles */
+            roles: {
                 [key: string]: string;
             };
         };

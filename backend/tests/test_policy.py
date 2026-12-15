@@ -292,7 +292,7 @@ def episode_row(index: int, end: Any) -> dict[str, Any]:
 
 def test_policy_outcomes(client: TestClient, project_dir: Path) -> None:
     """
-    守り付きの評価の全ての行から終え方ごとの割合と, 守りが止めたか元の
+    守り付きの評価の全ての行から終わり方ごとの割合と, 守りが止めたか元の
     制御に戻したエピソードの割合を数えることを確かめる関数
 
     Parameters

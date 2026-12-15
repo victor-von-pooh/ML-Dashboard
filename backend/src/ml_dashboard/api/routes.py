@@ -312,16 +312,24 @@ class Names(BaseModel):
     metrics: dict[str, str]
     # 前処理の手順の名前 (キーは ML-EDA の手順の名前 op)
     steps: dict[str, str]
+    # エピソードの終わり方の名前 (キーは安全上の制約付きの評価の end)
+    ends: dict[str, str]
+    # 正解の出どころの名前 (キーは task.yaml の target.origin.type)
+    origins: dict[str, str]
+    # 出力の形の名前 (キーは task.yaml の output)
+    outputs: dict[str, str]
+    # 役割の名前 (キーは task.yaml の role)
+    roles: dict[str, str]
 
 
 @router.get("/names")
 def get_names() -> Names:
     """
-    画面に出す指標と前処理の手順の名前の表を返す関数
+    画面に出す名前の表を返す関数
 
-    名前は値を決めているライブラリが持つ (指標は ML-Quest の METRIC_NAMES,
-    前処理の手順は ML-EDA の STEP_NAMES). 画面は名前の表を持たず, ここから
-    読む (段階をまたいで同じ名前で読めるように)
+    名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
+    前処理の手順, 正解の出どころ, 終わり方は ML-EDA). 画面は名前の表を持たず,
+    ここから読む (段階をまたいで同じ名前で読めるように)
 
     Parameters
     ----------
@@ -330,11 +338,18 @@ def get_names() -> Names:
     Returns
     ----------
     names: Names
-        metrics (指標), steps (前処理の手順) ごとの, キーから名前への辞書.
+        metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
+        形), origins (正解の出どころ), ends (終わり方) ごとの, キーから名前
+        への辞書.
         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
     names = Names(
-        metrics=dict(ml_quest.METRIC_NAMES), steps=dict(ml_eda.STEP_NAMES)
+        metrics=dict(ml_quest.METRIC_NAMES),
+        steps=dict(ml_eda.STEP_NAMES),
+        ends=dict(ml_eda.END_NAMES),
+        origins=dict(ml_eda.ORIGIN_NAMES),
+        outputs=dict(ml_quest.OUTPUT_NAMES),
+        roles=dict(ml_quest.ROLE_NAMES),
     )
 
     return names

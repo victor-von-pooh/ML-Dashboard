@@ -91,7 +91,7 @@ describe('TaskPanel', () => {
         base_experiment: null,
       }),
     )
-    expect(screen.getByText('無い (none)')).toBeInTheDocument()
+    expect(screen.getByText('正解なし (none)')).toBeInTheDocument()
     expect(screen.queryByText(/分からない/)).not.toBeInTheDocument()
     expect(screen.getByText(/正解は無い \(クラスタリングなど\)/)).toBeInTheDocument()
   })

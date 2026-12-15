@@ -5,13 +5,8 @@ import { Link } from 'react-router'
 
 import { encodeRunId, type RunTask } from '../../api/client'
 import { Card } from '../../components/ui'
-import {
-  labelOf,
-  METHOD_LABELS,
-  ORIGIN_LABELS,
-  OUTPUT_LABELS,
-  ROLE_LABELS,
-} from '../../lib/results'
+import { labelOf, METHOD_LABELS } from '../../lib/results'
+import { getNames } from '../../lib/names'
 
 /** 設定の値を読める文字にする (辞書は JSON) */
 function settingsText(settings: unknown): string | null {
@@ -86,7 +81,7 @@ function Origin({ task }: { task: RunTask }) {
   }
   return (
     <div className="text-sm text-ink">
-      <p className="font-medium">{labelOf(ORIGIN_LABELS, origin.type)}</p>
+      <p className="font-medium">{labelOf(getNames().origins, origin.type)}</p>
       <p className="text-xs text-ink-3">{task.origin_note}</p>
     </div>
   )
@@ -128,8 +123,8 @@ export function TaskPanel({ task }: { task: RunTask }) {
   return (
     <Card title="何の実験か">
       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Item label="役割">{labelOf(ROLE_LABELS, task.role)}</Item>
-        <Item label="出力">{labelOf(OUTPUT_LABELS, task.output)}</Item>
+        <Item label="役割">{labelOf(getNames().roles, task.role)}</Item>
+        <Item label="出力">{labelOf(getNames().outputs, task.output)}</Item>
         <Item label="正解の種類">{task.target_kind}</Item>
         <Item label="作り方">{labelOf(METHOD_LABELS, task.method)}</Item>
         <Item label="出力の意味" className="sm:col-span-2 lg:col-span-4">

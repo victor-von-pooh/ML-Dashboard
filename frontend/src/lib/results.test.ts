@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Evaluation, RunFile, Sample } from '../api/client'
 import { groupImageSeries } from './images'
+import { getNames } from './names'
 import {
   curveSeries,
   formatCell,
@@ -11,9 +12,6 @@ import {
   labelOf,
   axisLabel,
   className,
-  ROLE_LABELS,
-  OUTPUT_LABELS,
-  ORIGIN_LABELS,
   sampleEpochLabel,
 } from './results'
 
@@ -49,18 +47,23 @@ function evaluation(rows: Evaluation['rows'], columns: string[], x: string | nul
   }
 }
 
+// labelOf に渡す名前の表の見本 (役割の名前は /api/names の roles から引く)
+const ROLES: Record<string, string> = { predict: '予測する' }
+const OUTPUTS: Record<string, string> = { action: '行動' }
+
 describe('labelOf', () => {
   it('知っている名前は画面の言葉と名前, 知らない名前はそのまま, 無ければ null', () => {
-    expect(labelOf(ROLE_LABELS, 'predict')).toBe('予測する (predict)')
-    expect(labelOf(OUTPUT_LABELS, 'action')).toBe('行動 (action)')
-    expect(labelOf(ROLE_LABELS, 'future_role')).toBe('future_role')
-    expect(labelOf(ROLE_LABELS, 'toString')).toBe('toString')
-    expect(labelOf(ROLE_LABELS, null)).toBeNull()
-    expect(labelOf(ORIGIN_LABELS, 'self')).toBe('データ自身から作った正解 (self)')
-    // 正解の無い実験 (クラスタリングなど) は「分からない」と出さない
-    expect(labelOf(ORIGIN_LABELS, 'none')).toBe('無い (none)')
-    expect(labelOf(ORIGIN_LABELS, 'environment')).toBe('環境の報酬 (environment)')
-    expect(labelOf(ORIGIN_LABELS, 'future_origin')).toBe('future_origin')
+    expect(labelOf(ROLES, 'predict')).toBe('予測する (predict)')
+    expect(labelOf(OUTPUTS, 'action')).toBe('行動 (action)')
+    expect(labelOf(ROLES, 'future_role')).toBe('future_role')
+    expect(labelOf(ROLES, 'toString')).toBe('toString')
+    expect(labelOf(ROLES, null)).toBeNull()
+    expect(labelOf(getNames().origins, 'self')).toBe('データ自身から作った正解 (self)')
+    // 正解の出どころは /api/names の origins (ML-EDA の ORIGIN_NAMES) から引く. 正解の無い実験
+    // (クラスタリングなど) は「分からない」と出さない
+    expect(labelOf(getNames().origins, 'none')).toBe('正解なし (none)')
+    expect(labelOf(getNames().origins, 'environment')).toBe('環境の報酬 (environment)')
+    expect(labelOf(getNames().origins, 'future_origin')).toBe('future_origin')
   })
 })
 

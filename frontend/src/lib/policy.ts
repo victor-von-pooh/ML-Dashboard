@@ -6,6 +6,7 @@ import type {
   PolicySpace,
   RunPolicy,
 } from '../api/client'
+import { endName } from './names'
 
 // 表にする要素の上限 (要素の多い空間は先頭だけ)
 export const MAX_POLICY_ROWS = 200
@@ -102,19 +103,12 @@ export function weightsStatus(status: RunPolicy['weights_status']): {
   return { label: '未確認', tone: 'warning' }
 }
 
-// 守り付きの評価の終え方の説明 (ML-Found の evaluate_policy の end)
-const END_LABELS: Record<PolicyEndShare['end'], string> = {
-  terminated: '環境が終了',
-  truncated: '環境の時間切れ',
-  max_steps: 'ステップ数の上限',
-  stop: '安全上の制約で停止',
-  handover: '安全上の制約で引き継ぎ',
-  other: 'その他 (知らない値、値なし)',
-}
-
-/** 終え方の説明 */
+/**
+ * 終わり方の説明 (ML-Found の evaluate_policy の end). 名前は /api/names の ends (ML-EDA の
+ * END_NAMES) から引く. other は値でなく, 知らない値と値の無いものをまとめた区分
+ */
 export function describeEnd(end: PolicyEndShare['end']): string {
-  return END_LABELS[end]
+  return end === 'other' ? 'その他 (知らない値、値なし)' : endName(end)
 }
 
 /** 割合を百分率で出す (小数 1 桁). 無い割合は「-」 */

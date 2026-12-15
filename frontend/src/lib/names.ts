@@ -1,19 +1,34 @@
 /**
- * 画面に出す指標と前処理の手順の名前 (バックエンドの `/api/names` が返す表)
+ * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
- * 名前は値を決めているライブラリ (指標は ML-Quest の METRIC_NAMES, 前処理の手順は ML-EDA の
- * STEP_NAMES) が持つ. 画面は名前の表を持たず,
- * 起動のときに 1 回読んだ表から引く. 読み込む前と, 表に無いキーは, キーをそのまま出す
+ * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形は ML-Quest, 前処理の手順, 正解の
+ * 出どころ, 終わり方は ML-EDA が持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
+ * 読み込む前と, 表に無いキーは, キーをそのまま出す
  */
 export interface Names {
   /** 指標の名前 (キーは学習の記録と評価の列の名前) */
   metrics: Record<string, string>
   /** 前処理の手順の名前 (キーは ML-EDA の手順の名前 op) */
   steps: Record<string, string>
+  /** 役割の名前 (キーは task.yaml の role) */
+  roles: Record<string, string>
+  /** 出力の形の名前 (キーは task.yaml の output) */
+  outputs: Record<string, string>
+  /** 正解の出どころの名前 (キーは task.yaml の target.origin.type) */
+  origins: Record<string, string>
+  /** エピソードの終わり方の名前 (キーは安全上の制約付きの評価の end) */
+  ends: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
-const EMPTY: Names = { metrics: {}, steps: {} }
+const EMPTY: Names = {
+  metrics: {},
+  steps: {},
+  roles: {},
+  outputs: {},
+  origins: {},
+  ends: {},
+}
 
 let current: Names = EMPTY
 const listeners = new Set<() => void>()
@@ -45,4 +60,9 @@ export function metricName(metric: string): string {
 /** 前処理の手順の名前 (表に無い手順は op のまま) */
 export function stepName(op: string): string {
   return Object.hasOwn(current.steps, op) ? current.steps[op]! : op
+}
+
+/** エピソードの終わり方の名前 (表に無い値はそのまま) */
+export function endName(value: string): string {
+  return Object.hasOwn(current.ends, value) ? current.ends[value]! : value
 }

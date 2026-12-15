@@ -1,29 +1,6 @@
 import type { Evaluation, Sample } from '../api/client'
 
 // ML-Found の task.yaml の値の名前 (ML-Quest の言葉) と画面の言葉
-export const ROLE_LABELS: Record<string, string> = {
-  predict: '予測する',
-  generate: '作る',
-  rank: 'ランキング',
-  group: 'クラスタリング',
-  effect: '効果を見積もる',
-}
-
-export const OUTPUT_LABELS: Record<string, string> = {
-  class: 'クラス',
-  value: '値',
-  distribution: '分布',
-  region: '領域',
-  shape: '形',
-  text: '文',
-  image: '画像',
-  table: '表',
-  ranking: '順位',
-  cluster: 'グループ',
-  effect: '効果',
-  action: '行動',
-}
-
 export const METHOD_LABELS: Record<string, string> = {
   rule: '規則',
   pretrained: '既製のモデルをそのまま',
@@ -31,17 +8,6 @@ export const METHOD_LABELS: Record<string, string> = {
   partial: '一部を微調整',
   finetune: '全体を微調整',
   scratch: '一から学習',
-}
-
-export const ORIGIN_LABELS: Record<string, string> = {
-  process: '今ある処理の出力',
-  annotation: '人が付けた',
-  measurement: '測定',
-  synthetic: '作った正確な正解',
-  environment: '環境の報酬',
-  self: 'データ自身から作った正解',
-  none: '無い',
-  unknown: '分からない',
 }
 
 /** 値の名前を「画面の言葉 (名前)」にする. 知らない名前はそのまま, 無ければ null */

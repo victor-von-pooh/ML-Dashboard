@@ -64,7 +64,7 @@ describe('PolicyTab', () => {
     expect(screen.getByRole('note')).toBeInTheDocument()
   })
 
-  it('守り付きの評価の終え方ごとの割合, 守りが働いた割合, 学習の成功の割合を出す', () => {
+  it('守り付きの評価の終わり方ごとの割合, 守りが働いた割合, 学習の成功の割合を出す', () => {
     const outcome: PolicyOutcome = {
       name: 'guarded_episodes',
       split: 'simulator',
@@ -100,12 +100,12 @@ describe('PolicyTab', () => {
         best={{ monitor: 'valid/reward', mode: 'max', epoch: 1, value: 10 }}
       />,
     )
-    const table = screen.getByRole('table', { name: 'guarded_episodes の終え方ごとの割合' })
+    const table = screen.getByRole('table', { name: 'guarded_episodes の終わり方ごとの割合' })
     const rows = within(table).getAllByRole('row')
     expect(rows).toHaveLength(6)
-    expect(rows[2]).toHaveTextContent('環境の時間切れ')
+    expect(rows[2]).toHaveTextContent('打ち切り (truncated)')
     expect(rows[2]).toHaveTextContent('50.0%')
-    expect(rows[5]).toHaveTextContent('安全上の制約で引き継ぎ')
+    expect(rows[5]).toHaveTextContent('安全上の制約で元の制御に戻した')
     expect(
       screen.getByText(/安全上の制約によって止めたか元の制御に戻した: 25.0%/),
     ).toHaveTextContent('(2 / 8)')
@@ -171,7 +171,7 @@ describe('PolicyTab', () => {
     expect(screen.getByText(/valid\/success がありません/)).toBeInTheDocument()
   })
 
-  it('行の無い評価と知らない終え方を出す', () => {
+  it('行の無い評価と知らない終わり方を出す', () => {
     render(
       <PolicyTab
         policy={policy}
