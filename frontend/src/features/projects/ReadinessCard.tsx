@@ -289,7 +289,7 @@ function ReadinessBody({
         )}
         {readiness.unknown.length > 0 && (
           <p className="text-xs text-ink-2">
-            requires の {readiness.unknown.join('、')} は確認できる機能の一覧に無いため、
+            学習に要るライブラリのうち、{readiness.unknown.join('、')} は確認できる一覧に無いため、
             ここでは入れられません (プロジェクト固有の機能は、学習のスクリプトが確認します)。
           </p>
         )}

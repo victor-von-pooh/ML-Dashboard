@@ -839,7 +839,7 @@ function LaunchForm({
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (
             <p aria-hidden className="text-xs text-ink-3">
-              学習の設定の requires を確認しています
+              学習に要るライブラリを確認しています
             </p>
           )}
           {edited && (
@@ -1132,11 +1132,11 @@ function RequiresNotice({
   // 開始のボタンを押せない理由の短い要約 (読み上げと aria-describedby に使う)
   const described = missing.length > 0 ? describeMissing(missing) : null
   const summary = pending
-    ? '学習の設定の requires を確認しています'
+    ? '学習に要るライブラリを確認しています'
     : described
       ? described.summary
       : error
-        ? '学習の設定の requires にエラーがあるので開始できません。'
+        ? '学習に要るライブラリの指定 (requires) にエラーがあるので開始できません。'
         : ''
   const link = (
     <Link to={`/projects/${projectId}/requirements`} className="text-accent-text hover:underline">
@@ -1151,10 +1151,12 @@ function RequiresNotice({
       {requestError && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires を確認できませんでした: {requestError.message}
+          学習に要るライブラリを確認できませんでした: {requestError.message}
         </p>
       )}
-      {error && <ErrorBox error={`学習の設定の requires のエラー: ${error}`} live={false} />}
+      {error && (
+        <ErrorBox error={`学習に要るライブラリの指定 (requires) のエラー: ${error}`} live={false} />
+      )}
       {described && (
         <Card
           name="開始を止めた追加の依存"
@@ -1187,13 +1189,14 @@ function RequiresNotice({
       {unknown.length > 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の {unknown.join('、')} は確認できる機能の一覧に無いので、確認していません
+          学習に要るライブラリのうち、{unknown.join('、')}{' '}
+          は確認できる一覧に無いので、入っているかを確認していません
         </p>
       )}
       {checkError && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          requires の機能が入っているかを確認できませんでした (開始は止めません): {checkError}
+          学習に要るライブラリが入っているかを確認できませんでした (開始は止めません): {checkError}
         </p>
       )}
     </div>

@@ -649,7 +649,7 @@ def describe_missing(status: RequiresStatus) -> str:
         parts.append(f"{names} は入っているバージョンが古いです ({details})")
     steps = "。".join(describe_next_step(item) for item in status.missing)
     message = (
-        f"学習の設定の requires に書いた機能のうち、{'、'.join(parts)} "
+        f"学習に要るライブラリのうち、{'、'.join(parts)} "
         f"(プロジェクトの Python: {status.python})。次の手順: {steps}"
     )
 
@@ -673,20 +673,20 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     warnings = []
     if status.unknown:
         warnings.append(
-            "requires の " + "、".join(status.unknown) + " は確認できる"
-            "機能の一覧に無いので、入っているかを確認していません"
+            "学習に要るライブラリのうち、" + "、".join(status.unknown)
+            + " は確認できる一覧に無いので、入っているかを確認していません"
         )
     unchecked = [
         name for name in status.unchecked if name not in status.unknown
     ]
     if unchecked:
         warnings.append(
-            "requires の " + "、".join(unchecked) + " は入っているかを"
-            "確認できませんでした"
+            "学習に要るライブラリのうち、" + "、".join(unchecked)
+            + " は入っているかを確認できませんでした"
         )
     if status.check_error is not None:
         warnings.append(
-            "requires の機能が入っているかを確認できませんでした: "
+            "学習に要るライブラリが入っているかを確認できませんでした: "
             f"{status.check_error}"
         )
 
