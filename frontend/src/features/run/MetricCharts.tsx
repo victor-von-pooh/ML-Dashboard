@@ -136,7 +136,7 @@ export function MetricCharts({
       <p className="py-10 text-center text-sm text-ink-3">
         {untrained
           ? '学習の記録 (run.json と history.csv) が無い実験です。学習を行わない実験 (異常の検知の距離に基づく異常スコアなど) の結果は評価のタブで見ます。'
-          : '記録された指標がありません。最初のエポックを終える前に止まったか、学習中です。'}
+          : '記録された指標がありません。最初のエポックを終える前に学習が終わったか、まだ学習中です。'}
       </p>
     )
   }

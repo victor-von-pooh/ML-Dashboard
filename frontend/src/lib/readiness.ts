@@ -1,4 +1,5 @@
 import type { ConfigPath, EnvironmentJob, ProjectReadiness } from '../api/client'
+import { stateName } from './names'
 import type { StageKey } from './stage'
 
 /**
@@ -198,10 +199,13 @@ export function environmentAction(readiness: ProjectReadiness): string | null {
   return readiness.environment_exists ? '足りないものを入れる' : '環境を作る'
 }
 
-/** 環境のジョブの状態の文 */
-export const JOB_STATUS: Record<EnvironmentJob['status'], string> = {
-  running: '実行中',
-  succeeded: '完了',
-  failed: '失敗',
-  interrupted: '失敗 (途中でサーバーを起動し直したため)',
+/**
+ * 環境のジョブの状態の文. 語は学習のジョブと同じ /api/names の states (バックエンドの
+ * JOB_STATE_NAMES) から作り, 写しを持たない (同じ終わり方が別の語で出ないようにするため)
+ */
+export function environmentJobState(status: EnvironmentJob['status']): string {
+  if (status === 'running') return stateName('running')
+  if (status === 'succeeded') return stateName('completed')
+  if (status === 'failed') return stateName('failed')
+  return `${stateName('failed')} (途中でサーバーを起動し直したため)`
 }
