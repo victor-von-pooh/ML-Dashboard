@@ -340,7 +340,7 @@ API と, 確認と画面の配信を, 2 つの FastAPI のアプリに分ける 
 | メソッドとパス | 内容 |
 | --- | --- |
 | `GET /api/auth` | 起動したときのトークンを Cookie に保存して画面に移る |
-| `GET /api/names` | 画面に出す名前の表. 指標の名前 `metrics` (ML-Quest の `METRIC_NAMES`) と前処理の手順の名前 `steps` (ML-EDA の `STEP_NAMES`). どちらもキーから名前への辞書 |
+| `GET /api/names` | 画面に出す名前の表. 指標の名前 `metrics` (ML-Quest の `METRIC_NAMES`), 前処理の手順の名前 `steps` (ML-EDA の `STEP_NAMES`), `task.yaml` の役割の名前 `roles` (ML-Quest の `ROLE_NAMES`), 出力の形の名前 `outputs` (ML-Quest の `OUTPUT_NAMES`), 正解の出どころの名前 `origins` (ML-EDA の `ORIGIN_NAMES`), 安全上の制約付きの評価の終え方の名前 `ends` (ML-EDA の `END_NAMES`). どれもキーから名前への辞書. 終え方の `other` は値でなく, 知らない値と値の無いものをまとめた区分なので, 画面の文 (「その他 (知らない値、値なし)」) で出す |
 | `GET /api/info` | このアプリを動かしている利用者のホームの実パス `home` (画面が場所を `~` から書くため) |
 | `GET /api/projects` | 登録したプロジェクトの一覧. 各行に, 場所を記録した問題の識別子 `problem_id` と段の名前 `part` (記録の無いプロジェクトは両方 null. 段が 1 つの問題は `part` だけ null. 同じ場所を記録した問題が複数あれば, ジョブの `problem_id` と同じく更新が最も新しい 1 件) を付ける. 選んだ段 (ヘッダー `x-ml-part`) では絞らない (開いたプロジェクトが同じ問題の別の段のものかを画面が判断できるようにするため). 問題の設定のファイルが変わらない間は, 読んだ対応をキャッシュして使う (画面が一覧と詳細を何度も読み直すため) |
 | `POST /api/projects` | プロジェクトを登録する |
