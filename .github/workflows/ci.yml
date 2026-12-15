@@ -6,7 +6,33 @@ on:
   pull_request:
 
 jobs:
+  # 変えたファイルを見て, 下の backend, frontend, e2e のどれを流すかを決める
+  # (決まりは .github/changes.sh). 飛ばしたジョブは skipped として結果に残る.
+  # PR は base と PR の head をマージしたコミットで動くので, 1 つ前のコミット (base) との差を見る.
+  # main への push と手で動かしたときは全てを流す
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.changes.outputs.backend }}
+      frontend: ${{ steps.changes.outputs.frontend }}
+      e2e: ${{ steps.changes.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD | bash .github/changes.sh | tee -a "$GITHUB_OUTPUT"
+          else
+            bash .github/changes.sh --all | tee -a "$GITHUB_OUTPUT"
+          fi
+
   backend:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -24,6 +50,8 @@ jobs:
       - run: uv run pytest -q
 
   frontend:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,6 +88,8 @@ jobs:
 
   # デモのプロジェクトで実際にダッシュボードを起動し, ブラウザで操作する
   e2e:
+    needs: changes
+    if: needs.changes.outputs.e2e == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
