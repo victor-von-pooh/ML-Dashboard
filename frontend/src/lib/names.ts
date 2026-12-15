@@ -12,6 +12,8 @@ export interface Names {
   steps: Record<string, string>
   /** 役割の名前 (キーは task.yaml の role) */
   roles: Record<string, string>
+  /** 出力の形の名前 (キーは task.yaml の output) */
+  outputs: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -19,6 +21,7 @@ const EMPTY: Names = {
   metrics: {},
   steps: {},
   roles: {},
+  outputs: {},
 }
 
 let current: Names = EMPTY

@@ -113,6 +113,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
     assert names == {
         "metrics": ml_quest.METRIC_NAMES,
         "steps": ml_eda.STEP_NAMES,
+        "outputs": ml_quest.OUTPUT_NAMES,
         "roles": ml_quest.ROLE_NAMES,
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で

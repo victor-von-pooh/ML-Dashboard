@@ -11,7 +11,6 @@ import {
   labelOf,
   axisLabel,
   className,
-  OUTPUT_LABELS,
   ORIGIN_LABELS,
   sampleEpochLabel,
 } from './results'
@@ -50,11 +49,12 @@ function evaluation(rows: Evaluation['rows'], columns: string[], x: string | nul
 
 // labelOf に渡す名前の表の見本 (役割の名前は /api/names の roles から引く)
 const ROLES: Record<string, string> = { predict: '予測する' }
+const OUTPUTS: Record<string, string> = { action: '行動' }
 
 describe('labelOf', () => {
   it('知っている名前は画面の言葉と名前, 知らない名前はそのまま, 無ければ null', () => {
     expect(labelOf(ROLES, 'predict')).toBe('予測する (predict)')
-    expect(labelOf(OUTPUT_LABELS, 'action')).toBe('行動 (action)')
+    expect(labelOf(OUTPUTS, 'action')).toBe('行動 (action)')
     expect(labelOf(ROLES, 'future_role')).toBe('future_role')
     expect(labelOf(ROLES, 'toString')).toBe('toString')
     expect(labelOf(ROLES, null)).toBeNull()

@@ -53,6 +53,20 @@
     "mix_channels": "チャンネル数の統一",
     "fix_length": "長さの統一"
   },
+  "outputs": {
+    "class": "クラス",
+    "value": "値",
+    "distribution": "分布",
+    "region": "位置や領域",
+    "shape": "3D の形",
+    "text": "文",
+    "image": "画像",
+    "table": "表",
+    "ranking": "順位",
+    "cluster": "グループ",
+    "effect": "行動ごとの差",
+    "action": "行動"
+  },
   "roles": {
     "predict": "予測する",
     "generate": "生成する",
