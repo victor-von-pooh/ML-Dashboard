@@ -2787,6 +2787,52 @@
         ],
         "title": "ConfigText"
       },
+      "EarlyStop": {
+        "properties": {
+          "epoch": {
+            "type": "integer",
+            "title": "Epoch"
+          },
+          "monitor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Monitor"
+          },
+          "patience": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patience"
+          },
+          "interval": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interval"
+          }
+        },
+        "type": "object",
+        "required": [
+          "epoch"
+        ],
+        "title": "EarlyStop"
+      },
       "EnvSection": {
         "properties": {
           "title": {
@@ -4671,6 +4717,16 @@
             ],
             "title": "Early Stopped Epoch"
           },
+          "early_stop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "diff": {
             "additionalProperties": true,
             "type": "object",
@@ -6159,6 +6215,16 @@
             ],
             "title": "Early Stopped Epoch"
           },
+          "early_stop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "diff": {
             "additionalProperties": true,
             "type": "object",
@@ -7208,6 +7274,16 @@
               }
             ],
             "title": "Early Stopped Epoch"
+          },
+          "early_stop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyStop"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "diff": {
             "additionalProperties": true,

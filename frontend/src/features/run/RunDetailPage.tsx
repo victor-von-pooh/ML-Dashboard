@@ -49,6 +49,7 @@ import { VerdictCard } from './VerdictCard'
 import { NextTries } from './NextTries'
 import { nextTries, overfitOf } from '../../lib/nextTries'
 import { useShortPath } from '../../lib/useShortPath'
+import { earlyStopText } from '../../lib/earlyStop'
 
 // 同じファイルの一覧からは同じ並びを返し, 描画のたびに作り直さないようにする
 const seriesCache = new WeakMap<RunFile[], ReturnType<typeof groupImageSeries>>()
@@ -425,8 +426,12 @@ export function RunDetailPage() {
                 )}
               </>
             }
+            // Early Stopping で止めたときは, 予定より少ないエポックで終えた理由の 1 文
             hint={
-              data.early_stopped_epoch ? `Early Stopping (${data.early_stopped_epoch})` : undefined
+              earlyStopText(data.early_stop) ??
+              (data.early_stopped_epoch
+                ? `Early Stopping (${data.early_stopped_epoch})`
+                : undefined)
             }
           />
           <Stat

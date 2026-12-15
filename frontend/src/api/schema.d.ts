@@ -1704,6 +1704,17 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** EarlyStop */
+        EarlyStop: {
+            /** Epoch */
+            epoch: number;
+            /** Monitor */
+            monitor?: string | null;
+            /** Patience */
+            patience?: number | null;
+            /** Interval */
+            interval?: number | null;
+        };
         /** EnvSection */
         EnvSection: {
             /** Title */
@@ -2267,6 +2278,7 @@ export interface components {
             duration_sec: number | null;
             /** Early Stopped Epoch */
             early_stopped_epoch: number | null;
+            early_stop?: components["schemas"]["EarlyStop"] | null;
             /** Diff */
             diff: {
                 [key: string]: unknown;
@@ -2713,6 +2725,7 @@ export interface components {
             duration_sec: number | null;
             /** Early Stopped Epoch */
             early_stopped_epoch: number | null;
+            early_stop?: components["schemas"]["EarlyStop"] | null;
             /** Diff */
             diff: {
                 [key: string]: unknown;
@@ -3009,6 +3022,7 @@ export interface components {
             duration_sec: number | null;
             /** Early Stopped Epoch */
             early_stopped_epoch: number | null;
+            early_stop?: components["schemas"]["EarlyStop"] | null;
             /** Diff */
             diff: {
                 [key: string]: unknown;
