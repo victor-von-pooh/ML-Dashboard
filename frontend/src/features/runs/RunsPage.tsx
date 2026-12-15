@@ -417,8 +417,8 @@ function RunsPage({ projectId }: { projectId: string }) {
   const moreSummary = [
     showFilters ? '絞り込み' : null,
     evaluationColumns.length > 0 ? '評価の列' : null,
-    '場所',
-    'ほかの画面',
+    'プロジェクトの場所',
+    '分析と追加の依存の画面',
   ]
     .filter(Boolean)
     .join('、')
@@ -859,7 +859,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                 className="flex flex-col gap-1.5 text-[15px]"
               >
                 <h3 id={`${projectId}-place`} className="text-[15px] font-bold">
-                  このプロジェクト
+                  プロジェクトの場所
                 </h3>
                 {project.data ? (
                   <>
@@ -881,7 +881,7 @@ function RunsPage({ projectId }: { projectId: string }) {
               </section>
               <section aria-labelledby={`${projectId}-tools`} className="flex flex-col gap-2">
                 <h3 id={`${projectId}-tools`} className="text-[15px] font-bold">
-                  ほかの画面
+                  分析と追加の依存の画面
                 </h3>
                 <div className="flex flex-wrap gap-2">
                   <Link to={`/projects/${projectId}/analysis`} className={LINK_CLASS}>
