@@ -193,6 +193,50 @@ describe('useEnvironmentJob', () => {
     expect(onProgressChange).toHaveBeenCalledTimes(1)
   })
 
+  it('環境ができた後にサーバーが学習を起動したときにも呼ぶ', async () => {
+    let index = 0
+    const jobs = [
+      { status: 'running', then_kind: 'job', then_id: null },
+      { status: 'succeeded', then_kind: 'job', then_id: null },
+      { status: 'succeeded', then_kind: 'job', then_id: 'j1' },
+    ]
+    const { wrapper, onProgressChange, client } = setup({
+      getEnvironmentJob: async () => jobs[Math.min(index, jobs.length - 1)],
+    })
+    renderHook(() => useEnvironmentJob('p1'), { wrapper })
+    await waitFor(() =>
+      expect(client.getQueryData(['projects', 'p1', 'environment'])).toBeDefined(),
+    )
+    await act(async () => {})
+    const next = async () => {
+      index += 1
+      await act(async () => {
+        await client.invalidateQueries({ queryKey: ['projects', 'p1', 'environment'] })
+      })
+    }
+    // 環境のジョブが終わったときに 1 度, 学習を起動したときに 1 度
+    await next()
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(1))
+    await next()
+    await waitFor(() => expect(onProgressChange).toHaveBeenCalledTimes(2))
+    await next()
+    expect(onProgressChange).toHaveBeenCalledTimes(2)
+  })
+
+  it('開いたときに前の起動が済んでいるだけでは呼ばない', async () => {
+    const { wrapper, onProgressChange, client } = setup({
+      getEnvironmentJob: async () => ({ status: 'succeeded', then_kind: 'job', then_id: 'old' }),
+    })
+    renderHook(() => useEnvironmentJob('p1'), { wrapper })
+    await waitFor(() =>
+      expect(client.getQueryData(['projects', 'p1', 'environment'])).toBeDefined(),
+    )
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: ['projects', 'p1', 'environment'] })
+    })
+    expect(onProgressChange).not.toHaveBeenCalled()
+  })
+
   it('終わった状態が届かず, 記録が無くなっただけでは呼ばない', async () => {
     const { onProgressChange, next } = await run(['running', null])
     await next()

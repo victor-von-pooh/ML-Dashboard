@@ -665,6 +665,18 @@ export function useEnvironmentJob(projectId: string) {
     }
     previous.current = status
   }, [status, projectId, client, onProgressChange])
+  // 環境ができた後にサーバーが学習を起動したら, ML-Studio に進みを読み直してもらい, ジョブの一覧も
+  // 読み直す. 環境のジョブが終わった時点ではまだ学習が始まっておらず, 進みは未着手のままのため
+  // 読む前は undefined (最初に読んだ値が前の起動のものなら, 進みの変化として扱わないため)
+  const launched = query.data === undefined ? undefined : (query.data?.then_id ?? null)
+  const previousLaunched = useRef(launched)
+  useEffect(() => {
+    if (previousLaunched.current === null && launched != null) {
+      void client.invalidateQueries({ queryKey: keys.jobs })
+      onProgressChange()
+    }
+    previousLaunched.current = launched
+  }, [launched, client, onProgressChange])
   return query
 }
 
