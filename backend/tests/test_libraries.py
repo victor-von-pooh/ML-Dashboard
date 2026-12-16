@@ -1,4 +1,3 @@
-import json
 import subprocess
 from pathlib import Path
 from typing import Optional
@@ -59,6 +58,11 @@ def test_commit_from_git_url(monkeypatch: pytest.MonkeyPatch) -> None:
         "vcs_info": {"vcs": "git", "commit_id": "main"}
     })
     assert libraries.installed_commit("ml-eda") is None
+    fake_direct_url(monkeypatch, {
+        "url": "https://github.com/victor-von-pooh/ML-EDA.git",
+        "vcs_info": {"vcs": "git", "commit_id": f"{COMMIT}\n"}
+    })
+    assert libraries.installed_commit("ml-eda") is None
 
 
 def test_commit_from_directory(
@@ -99,6 +103,11 @@ def test_commit_from_directory(
     })
     assert libraries.installed_commit("ml-found") == head
 
+    # コミットしていない変更があっても, HEAD のコミットを返す
+    (repo / "changed.py").write_text("x = 1\n", encoding="utf-8")
+    subprocess.run(["git", "add", "changed.py"], cwd=repo, check=True)
+    assert libraries.installed_commit("ml-found") == head
+
     # git の checkout でないディレクトリと, PyPI などから入れたもの
     plain = tmp_path / "plain"
     plain.mkdir()
@@ -132,22 +141,71 @@ def test_library_revisions(monkeypatch: pytest.MonkeyPatch) -> None:
         libraries.library_revisions.cache_clear()
 
 
-def test_read_direct_url_of_installed() -> None:
+class FakeDistribution:
+    def __init__(self, text: Optional[str]):
+        # read_text が返す direct_url.json の中身を保存
+        self.text = text
+
+    def read_text(self, filename: str) -> Optional[str]:
+        """
+        決めた中身を返す関数
+
+        Parameters
+        ----------
+        filename: str
+            読むファイルの名前 (direct_url.json)
+
+        Returns
+        ----------
+        text: Optional[str]
+            中身, ファイルが無い場合は None
+        """
+        assert filename == "direct_url.json"
+        text = self.text
+
+        return text
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        (None, None),
+        ("{broken", None),
+        ('["not", "a", "dict"]', None),
+        ('{"url": "file:///x", "dir_info": {}}',
+         {"url": "file:///x", "dir_info": {}}),
+    ]
+)
+def test_read_direct_url(
+    monkeypatch: pytest.MonkeyPatch, text: Optional[str],
+    expected: Optional[dict[str, object]]
+) -> None:
     """
-    入っていないパッケージでは None を返し, 入っているパッケージでは
-    JSON の辞書か None を返すことを確かめる関数
+    direct_url.json が無い, 壊れている, 辞書でない場合は None を返し,
+    辞書なら中身を返すことを確かめる関数
 
     Parameters
     ----------
-    None
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+    text: Optional[str]
+        direct_url.json の中身, None の場合はファイルが無い
+    expected: Optional[dict[str, object]]
+        返るはずの値
 
     Returns
     ----------
     None
     """
+    monkeypatch.setattr(
+        libraries.importlib.metadata, "distribution",
+        lambda name: FakeDistribution(text)
+    )
+    assert libraries.read_direct_url("ml-eda") == expected
+
+    # 入っていないパッケージ
+    monkeypatch.undo()
     assert libraries.read_direct_url("no-such-package-for-test") is None
-    found = libraries.read_direct_url("ml-found")
-    assert found is None or isinstance(json.loads(json.dumps(found)), dict)
 
 
 def test_install_command_without_sources() -> None:

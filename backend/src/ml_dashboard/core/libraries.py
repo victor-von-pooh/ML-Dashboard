@@ -28,7 +28,7 @@ LIBRARIES = ("ml-found", "ml-eda", "ml-modelcontrol", "ml-inference")
 GIT_TIMEOUT = 10
 
 # コミットの形 (git の 40 桁の 16 進)
-COMMIT_PATTERN = re.compile(r"^[0-9a-f]{40}$")
+COMMIT_PATTERN = re.compile(r"[0-9a-f]{40}")
 
 
 def read_direct_url(distribution: str) -> Optional[dict[str, Any]]:
@@ -67,6 +67,9 @@ def head_commit(directory: Path) -> Optional[str]:
     """
     ディレクトリの git の HEAD のコミットを読む関数
 
+    コミットしていない変更があっても HEAD だけを読む (変更は学習の環境に
+    入らない)
+
     Parameters
     ----------
     directory: Path
@@ -85,7 +88,7 @@ def head_commit(directory: Path) -> Optional[str]:
     except (OSError, subprocess.SubprocessError):
         return None
     commit = done.stdout.strip()
-    if COMMIT_PATTERN.match(commit) is None:
+    if COMMIT_PATTERN.fullmatch(commit) is None:
         return None
 
     return commit
@@ -112,7 +115,7 @@ def installed_commit(distribution: str) -> Optional[str]:
     vcs_info = direct_url.get("vcs_info")
     if isinstance(vcs_info, dict) and vcs_info.get("vcs") == "git":
         commit = vcs_info.get("commit_id")
-        if isinstance(commit, str) and COMMIT_PATTERN.match(commit):
+        if isinstance(commit, str) and COMMIT_PATTERN.fullmatch(commit):
             return commit
         return None
     url = direct_url.get("url")
