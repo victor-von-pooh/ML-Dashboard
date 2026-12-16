@@ -1,15 +1,5 @@
 import type { Evaluation, Sample } from '../api/client'
 
-// ML-Found の task.yaml の値の名前 (ML-Quest の言葉) と画面の言葉
-export const METHOD_LABELS: Record<string, string> = {
-  rule: '規則',
-  pretrained: '既製のモデルをそのまま',
-  head: '既製の特徴の上に頭だけ学習',
-  partial: '一部を微調整',
-  finetune: '全体を微調整',
-  scratch: '一から学習',
-}
-
 /** 値の名前を「画面の言葉 (名前)」にする. 知らない名前はそのまま, 無ければ null */
 export function labelOf(labels: Record<string, string>, value: string | null | undefined) {
   if (value == null) return null

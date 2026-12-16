@@ -1,7 +1,7 @@
 /**
  * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
- * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形は ML-Quest, 前処理の手順, 正解の
+ * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形, 作り方, 評価の種類と列は ML-Quest, 前処理の手順, 正解の
  * 出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
  * コピーしなかった理由と Optimizer, Scheduler の引数の名前は ML-Found, ジョブと実験の状態は
  * このアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
@@ -32,6 +32,12 @@ export interface Names {
   optimizer_params: Record<string, string>
   /** Scheduler の引数の名前 (キーは config の scheduler.params の引数) */
   scheduler_params: Record<string, string>
+  /** 作り方の名前 (キーは task.yaml の method) */
+  methods: Record<string, string>
+  /** 評価の種類の名前 (キーは評価の種類. 分割の付く評価は分割を除いた名前) */
+  evaluation_titles: Record<string, string>
+  /** 評価の種類ごとの列の名前 (評価の種類から, 列と名前の表への表) */
+  evaluation_columns: Record<string, Record<string, string>>
 }
 
 /** 読み込む前の空の表 */
@@ -48,6 +54,9 @@ const EMPTY: Names = {
   states: {},
   optimizer_params: {},
   scheduler_params: {},
+  methods: {},
+  evaluation_titles: {},
+  evaluation_columns: {},
 }
 
 let current: Names = EMPTY
@@ -105,4 +114,18 @@ export function skipReason(status: string): string | null {
 /** ジョブと実験の状態の名前 (表に無い値はそのまま) */
 export function stateName(value: string): string {
   return Object.hasOwn(current.states, value) ? current.states[value]! : value
+}
+
+/** 評価の種類の名前 (表に無い種類は null. 呼ぶ側は評価の名前のまま出す) */
+export function evaluationKindTitle(kind: string): string | null {
+  const titles = current.evaluation_titles
+  return Object.hasOwn(titles, kind) ? titles[kind]! : null
+}
+
+/** 評価の種類の列の名前 (表に無い列は null) */
+export function evaluationColumnName(kind: string, column: string): string | null {
+  const columns = Object.hasOwn(current.evaluation_columns, kind)
+    ? current.evaluation_columns[kind]
+    : undefined
+  return columns && Object.hasOwn(columns, column) ? columns[column]! : null
 }

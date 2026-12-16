@@ -190,5 +190,144 @@
     "threshold_mode": "改善の測り方 (ReduceLROnPlateau)",
     "total_iters": "学習率を変える回数",
     "total_steps": "全ステップ数 (OneCycleLR)"
+  },
+  "methods": {
+    "rule": "規則",
+    "pretrained": "既製のモデルをそのまま",
+    "head": "既製の特徴の上に頭だけ学習",
+    "partial": "一部を微調整",
+    "finetune": "全体を微調整",
+    "scratch": "一から学習"
+  },
+  "evaluation_titles": {
+    "trivial": "比べる相手との比較",
+    "outcomes": "当たり、見逃し、空振りの数",
+    "target_errors": "予測する列ごとのずれ",
+    "current_untested": "問題の設定で答えた比べる相手と比べなかった理由",
+    "anomaly_scores": "異常スコアの分布",
+    "anomaly_top": "上位の行の要約",
+    "anomaly": "Precision@K と PR-AUC",
+    "qini_curve": "Qini の曲線",
+    "uplift": "Qini 係数と上位 K 割の効果の差",
+    "price": "販売数の予測の誤差と見込みの利益",
+    "demand_levels": "水準ごとの pinball loss",
+    "demand": "需要の予測の誤差と発注の数の損"
+  },
+  "evaluation_columns": {
+    "group_stability": {
+      "k": "グループの数",
+      "method": "作り直し方",
+      "repeats": "作り直した回数"
+    },
+    "group_summary": {
+      "group": "グループ",
+      "rows": "行の数",
+      "share": "割合",
+      "stability": "安定性"
+    },
+    "trivial": {
+      "rows": "比べた行の数",
+      "correct": "モデルが当てた数",
+      "accuracy": "accuracy",
+      "trivial_correct": "比べる相手が当てた数",
+      "trivial_answer": "相手がいつも返す答え",
+      "trivial_name": "比べる相手",
+      "trivial_rate": "相手の accuracy",
+      "better_rows": "モデルのずれが小さい行の数",
+      "worse_rows": "モデルのずれが大きい行の数",
+      "error": "モデルのずれ",
+      "trivial_error": "相手のずれ",
+      "error_name": "ずれの数え方",
+      "metric": "比べた指標",
+      "metric_name": "指標の名前",
+      "column": "予測する列",
+      "value": "モデルの値",
+      "trivial_value": "相手の値",
+      "diff_mean": "差の平均",
+      "diff_sd": "差の標準偏差"
+    },
+    "outcomes": {
+      "rows": "行の数",
+      "hit": "当たり (要る)",
+      "miss": "見逃し",
+      "false_alarm": "空振り",
+      "pass": "当たり (要らない)",
+      "positive": "行動が要るクラス"
+    },
+    "target_errors": {
+      "column": "予測する列",
+      "mae": "平均のずれ",
+      "trivial_mae": "平均を答えた場合のずれ",
+      "rows": "行の数"
+    },
+    "current_untested": {
+      "name": "問題の設定で答えた比べる相手",
+      "question": "答えると比べられる問い",
+      "reason": "比べなかった理由"
+    },
+    "anomaly_scores": {
+      "quantile": "分位",
+      "score": "異常スコア"
+    },
+    "anomaly_top": {
+      "rank": "順位",
+      "score": "異常スコア",
+      "column": "最も外れた列",
+      "column_share": "その列が占める割合"
+    },
+    "anomaly": {
+      "rows": "行の数",
+      "anomalies": "異常の行の数",
+      "k": "上位の件数 K",
+      "precision_at_k": "Precision@K",
+      "average_precision": "PR-AUC"
+    },
+    "qini_curve": {
+      "rows": "上位の行の数",
+      "fraction": "上位の行の割合",
+      "qini": "Qini の値",
+      "random": "ランダムに割り当てた場合の線"
+    },
+    "uplift": {
+      "rows": "行の数",
+      "treated": "処置群の行の数",
+      "control": "対照群の行の数",
+      "k": "上位の割合 K",
+      "qini": "Qini 係数",
+      "uplift_at_k": "上位 K 割の効果の差",
+      "effect": "全体の効果の差",
+      "estimated": "効果の見積もりの平均"
+    },
+    "price": {
+      "rows": "行の数",
+      "products": "商品の数",
+      "mae": "販売数の MAE",
+      "rmse": "販売数の RMSE",
+      "elasticity": "値段の弾力性の平均",
+      "elasticity_counted": "弾力性を数えた商品の数",
+      "profit": "選んだ値段での見込みの利益",
+      "current_profit": "今の値段での見込みの利益",
+      "profit_gain": "見込みの利益の差",
+      "profit_ratio": "見込みの利益の比",
+      "changed": "値段を変える商品の数",
+      "max_change": "値段を変える幅の上限"
+    },
+    "demand_levels": {
+      "level": "水準",
+      "loss": "pinball loss"
+    },
+    "demand": {
+      "rows": "行の数",
+      "products": "商品の数",
+      "mae": "需要の MAE",
+      "pinball_loss": "pinball loss の平均",
+      "order_cost": "選んだ発注の数での損",
+      "baseline_cost": "前の期間と同じ数の発注での損",
+      "order_cost_saving": "発注の数の損の差",
+      "order_cost_ratio": "発注の数の損の比",
+      "capped": "上限に当たった行の数",
+      "level": "発注に使う水準 τ",
+      "max_order": "発注の数の上限"
+    }
   }
 }
