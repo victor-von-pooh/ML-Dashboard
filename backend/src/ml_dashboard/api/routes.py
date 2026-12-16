@@ -12,7 +12,7 @@ from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
 from ml_dashboard.core.job_state import job_state_names
-from ml_dashboard.core.loader import skip_reasons
+from ml_dashboard.core.loader import optim_param_names, skip_reasons
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     History,
@@ -332,6 +332,10 @@ class Names(BaseModel):
     skips: dict[str, str]
     # ジョブと実験の状態の名前 (キーはジョブの state と実験の status)
     states: dict[str, str]
+    # Optimizer の引数の名前 (キーは config の optimizer.params の引数)
+    optimizer_params: dict[str, str]
+    # Scheduler の引数の名前 (キーは config の scheduler.params の引数)
+    scheduler_params: dict[str, str]
 
 
 @router.get("/names")
@@ -341,9 +345,10 @@ def get_names() -> Names:
 
     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
     前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの
-    決め方は ML-Inference, コピーしなかった理由は ML-Found, ジョブの状態は
-    このアプリの job_state). 画面は名前の表を
-    持たず, ここから読む (段階をまたいで同じ名前で読めるように).
+    決め方は ML-Inference, コピーしなかった理由, Optimizer の引数の名前,
+    Scheduler の引数の名前は ML-Found, ジョブの状態はこのアプリの
+    job_state). 画面は名前の表を持たず, ここから読む (段階をまたいで同じ
+    名前で読めるように).
     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
 
     Parameters
@@ -356,9 +361,12 @@ def get_names() -> Names:
         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
         形), origins (正解の出どころ), ends (終わり方), splits (分割),
         scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
-        理由), states (ジョブと実験の状態) ごとの, キーから名前への辞書.
+        理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
+        引数), scheduler_params (Scheduler の引数) ごとの, キーから名前への
+        辞書.
         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
+    optimizer_params, scheduler_params = optim_param_names()
     names = Names(
         metrics=dict(ml_quest.METRIC_NAMES),
         steps=dict(ml_eda.STEP_NAMES),
@@ -370,6 +378,8 @@ def get_names() -> Names:
         scores=dict(ml_inference.SCORE_NAMES),
         skips=skip_reasons(),
         states=job_state_names(),
+        optimizer_params=optimizer_params,
+        scheduler_params=scheduler_params,
     )
 
     return names

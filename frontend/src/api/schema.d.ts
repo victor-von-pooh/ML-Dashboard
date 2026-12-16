@@ -48,9 +48,10 @@ export interface paths {
          *
          *     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
          *     前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの
-         *     決め方は ML-Inference, コピーしなかった理由は ML-Found, ジョブの状態は
-         *     このアプリの job_state). 画面は名前の表を
-         *     持たず, ここから読む (段階をまたいで同じ名前で読めるように).
+         *     決め方は ML-Inference, コピーしなかった理由, Optimizer の引数の名前,
+         *     Scheduler の引数の名前は ML-Found, ジョブの状態はこのアプリの
+         *     job_state). 画面は名前の表を持たず, ここから読む (段階をまたいで同じ
+         *     名前で読めるように).
          *     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
          *
          *     Parameters
@@ -63,7 +64,9 @@ export interface paths {
          *         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
          *         形), origins (正解の出どころ), ends (終わり方), splits (分割),
          *         scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
-         *         理由), states (ジョブと実験の状態) ごとの, キーから名前への辞書.
+         *         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
+         *         引数), scheduler_params (Scheduler の引数) ごとの, キーから名前への
+         *         辞書.
          *         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
          */
         get: operations["get_names"];
@@ -2067,6 +2070,14 @@ export interface components {
             };
             /** States */
             states: {
+                [key: string]: string;
+            };
+            /** Optimizer Params */
+            optimizer_params: {
+                [key: string]: string;
+            };
+            /** Scheduler Params */
+            scheduler_params: {
                 [key: string]: string;
             };
         };

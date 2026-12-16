@@ -97,7 +97,7 @@ describe('実験の違いと名前の案', () => {
     expect(changesBetween(adam, sgd).map((change) => change.text)).toEqual([
       'model.depth を 4 にした',
       'Optimizer の種類を SGD にした',
-      'モメンタムを 0.9 にした',
+      'モメンタムの係数を 0.9 にした',
       '学習後の学習データの再評価を「する」にした',
     ])
     // 差分に無い項目は既定の値に戻したと 1 つの文にまとめ (3 つ以上は最初の項目と数), default にしか無い項目
@@ -109,7 +109,7 @@ describe('実験の違いと名前の案', () => {
     expect(changesBetween(sgd, back).map((change) => change.text)).toEqual([
       'data.source を "" にした',
       'model.depth など 3 項目を既定の値に戻した',
-      'モメンタムの指定をやめた',
+      'モメンタムの係数の指定をやめた',
     ])
   })
 
