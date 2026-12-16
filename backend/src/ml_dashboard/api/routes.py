@@ -276,7 +276,7 @@ def to_info(
         found = None
     problem_id, part = found if found is not None else (None, None)
     info = ProjectInfo(
-        **project.__dict__, run_count=len(runs), latest_run=latest,
+        **project.known_fields(), run_count=len(runs), latest_run=latest,
         error=error, problem_id=problem_id, part=part
     )
 
