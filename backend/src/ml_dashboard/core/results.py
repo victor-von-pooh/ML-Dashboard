@@ -29,7 +29,9 @@ from ml_quest.verdict_files import (
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
+    decision_outcomes,
     named_evaluations,
+    part_note,
     problem_words,
     read_run_problem,
     run_brief,
@@ -1552,7 +1554,9 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=safe_verdict(evaluations, problem),
+        verdict=with_card_notes(
+            safe_verdict(evaluations, problem), problem, evaluations
+        ),
         brief=safe_brief(problem, evaluations)
     )
 
@@ -1608,6 +1612,44 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     model = Verdict(**verdict.to_dict(), recorded=recorded)
 
     return model
+
+
+def with_card_notes(
+    verdict: Verdict, problem: Optional[dict[str, Any]],
+    evaluations: list[Evaluation]
+) -> Verdict:
+    """
+    判定のカードに添える文 (段の添え書きと, 見逃しと空振りの数) を足す関数
+
+    Parameters
+    ----------
+    verdict: Verdict
+        判定
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    noted: Verdict
+        判定できた判定なら, 前の段からつないだ入力を持つ段に part_note を,
+        損の差で判定した実験に outcomes (同じ分割の見逃しと空振りの数) を
+        足したもの. 判定できないときはそのまま (添える判定が無いため)
+    """
+    if verdict.level == "unknown":
+        return verdict
+    update: dict[str, Any] = {}
+    note = part_note(problem)
+    if note:
+        update["part_note"] = note
+    if verdict.measure == "decision":
+        line = decision_outcomes(problem, evaluations, verdict.split)
+        if line:
+            update["outcomes"] = line
+    noted = verdict.model_copy(update=update) if update else verdict
+
+    return noted
 
 
 def safe_verdict(

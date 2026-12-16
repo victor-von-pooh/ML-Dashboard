@@ -2,11 +2,14 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
+from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import results
+from ml_dashboard.core.briefs import PART_NOTE, linked_part, part_note
 from ml_dashboard.core.models import ColumnVerdict
 from ml_dashboard.core.results import read_verdict
 
@@ -177,3 +180,227 @@ def test_column_label_filled() -> None:
     # 受け取った語はそのまま
     given = ColumnVerdict(**base, level="bad", label="下回る")
     assert given.label == "下回る"
+
+
+# 傘の課題の 2 段目の損の差の表 (テスト用の 548 日. 見逃しの損 5, 空振りの
+# 損 1 で, いつも持っていく場合の損 414 と比べる)
+DECISION_ROWS = [{
+    "rows": 548, "value": 174.0, "trivial_name": "いつも傘を持っていく場合",
+    "trivial_value": 414.0, "diff_mean": (174.0 - 414.0) / 548,
+    "diff_sd": 1.0,
+    "diff_counts": [[-1.0, 300], [0.0, 233], [4.0, 15]],
+    "better": "lower", "unit": "日",
+}]
+
+
+def write_chained(run_dir: Path, tmp_path: Path, part: str) -> None:
+    """
+    2 つの段に分けた傘の問題の元と, その 1 つの段のコピーを書く関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        コピーを置く実験のディレクトリ
+    tmp_path: Path
+        元の問題の設定を置くディレクトリ
+    part: str
+        コピーの元の段の名前 (天気か傘)
+
+    Returns
+    ----------
+    None
+    """
+    # 2 段目は 1 段目の出力 (湿度) をつなぐ
+    origin = {
+        "format_version": 3, "name": "3 日後に傘を持っていくか",
+        "ml": {"use": True, "parts": [
+            {"id": "天気", "target": {"column": "湿度"}},
+            {"id": "傘", "target": {"column": "umbrella"}, "from": [
+                {"part": "天気", "output": "湿度", "column": "湿度"}
+            ]},
+        ]},
+    }
+    origin_path = tmp_path / "origin.yaml"
+    origin_path.write_text(
+        yaml.safe_dump(origin, allow_unicode=True), encoding="utf-8"
+    )
+    copy = {
+        "format_version": 3, "name": "3 日後に傘を持っていくか",
+        "origin": str(origin_path), "origin_part": part,
+        "ml": {"use": True, "parts": [{"id": part}]},
+    }
+    (run_dir / "problem.yaml").write_text(
+        yaml.safe_dump(copy, allow_unicode=True), encoding="utf-8"
+    )
+
+
+def test_results_verdict_decision(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    損の差の表がある実験は, 損の差の判定を全体の判定にし, 指標の判定を
+    metric_verdict に入れて返すことを確かめる関数. 前の段からつないだ
+    入力がある段の判定には, この段だけで数えたことの文が付く
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        元の問題の設定を置くディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 548, "correct": 420, "trivial_correct": 414,
+          "trivial_answer": "0"}], baseline=None
+    )
+    write_evaluation(run_dir, "decision_test", DECISION_ROWS, baseline=None)
+
+    # 段に分けた問題でなければ, 文は付かない
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["measure"] == "decision"
+    assert verdict["level"] == "good"
+    assert "548 日の損は 174 でした" in verdict["text"]
+    assert verdict["metric_verdict"]["measure"] == "metric"
+    assert "accuracy" in verdict["metric_verdict"]["text"]
+    assert verdict["part_note"] is None
+    # 進捗と一覧が読む判定も損の差で決まる
+    assert read_verdict(run_dir).measure == "decision"
+
+    # 2 段目 (つなぎのある段) には文が付き, 1 段目には付かない
+    write_chained(run_dir, tmp_path, "傘")
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["part_note"] == PART_NOTE
+    write_chained(run_dir, tmp_path, "天気")
+    assert client.get(url).json()["verdict"]["part_note"] is None
+
+
+def test_linked_part_without_origin(tmp_path: Path) -> None:
+    """
+    元の問題の設定を読めないときは, コピーが意思決定を持つか (最後の段だけ
+    が持つ) で, つなぎのある段かを決めることを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        読めない元の場所を作るディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    copy: dict[str, Any] = {
+        "format_version": 3, "origin": str(tmp_path / "missing.yaml"),
+        "origin_part": "傘", "ml": {"parts": [{"id": "傘"}]},
+    }
+    assert linked_part(copy) is False
+    copy["action"] = {"decision": {"type": "triage"}}
+    assert linked_part(copy) is True
+    copy["action"] = {"decision": {"type": "none"}}
+    assert linked_part(copy) is False
+    # 段に分けた問題のコピーでなければ, 文は付かない
+    assert part_note({"format_version": 3}) is None
+    assert part_note(None) is None
+
+
+def test_results_verdict_decision_outcomes(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    損の差で判定した実験の判定に, 同じ分割の見逃しと空振りの数の文が付く
+    ことと, 判定できないときは添える文を付けないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        元の問題の設定を置くディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, umbrella_problem())
+    write_evaluation(run_dir, "decision_test", DECISION_ROWS, baseline=None)
+    write_evaluation(
+        run_dir, "outcomes_test",
+        [{"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2,
+          "pass": 412, "positive": "1", "threshold": 1 / 6}], baseline=None
+    )
+    response = client.get(url).json()
+    verdict = response["verdict"]
+    assert verdict["measure"] == "decision"
+    # 要点の 1 行目と同じ文 (要点にも残す)
+    assert verdict["outcomes"] == response["brief"]["lines"][0]
+    assert "残りの 46 日は見逃す" in verdict["outcomes"]
+
+    # 違う分割の表しか無ければ付けない
+    (run_dir / "evaluations" / "outcomes_test.json").unlink()
+    write_evaluation(
+        run_dir, "outcomes_valid",
+        [{"rows": 100, "hit": 20, "miss": 5, "false_alarm": 1,
+          "pass": 74, "positive": "1", "threshold": 1 / 6}],
+        split="valid", baseline=None
+    )
+    assert client.get(url).json()["verdict"]["outcomes"] is None
+
+    # 判定できない (灰) ときは, 段の添え書きも数の文も付けない
+    write_chained(run_dir, tmp_path, "傘")
+    write_evaluation(
+        run_dir, "decision_test", [{**DECISION_ROWS[0], "better": "up"}],
+        baseline=None
+    )
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "unknown"
+    assert verdict["part_note"] is None
+    assert verdict["outcomes"] is None
+
+
+def test_results_verdict_decision_over_metric(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    損の差が緑で指標が赤のときは, 全体の判定を緑にし, 指標の赤は
+    metric_verdict に残すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    # accuracy は常に「0」を返すモデルより明らかに悪い
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 548, "correct": 380, "trivial_correct": 414,
+          "trivial_answer": "0"}], baseline=None
+    )
+    write_evaluation(run_dir, "decision_test", DECISION_ROWS, baseline=None)
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "good"
+    assert verdict["metric_verdict"]["level"] == "bad"
+    # 進捗が読む判定も全体 (損の差) の緑
+    assert read_verdict(run_dir).level == "good"

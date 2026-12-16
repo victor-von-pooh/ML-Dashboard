@@ -1,6 +1,7 @@
 {
   "split": [
     "trivial",
+    "decision",
     "outcomes",
     "target_errors",
     "anomaly_scores",
