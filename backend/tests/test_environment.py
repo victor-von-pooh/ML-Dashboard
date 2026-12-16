@@ -52,6 +52,7 @@ def mock_commands(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
     """
     REPORT_CACHE.clear()
     monkeypatch.setattr(environment, "find_uv", no_uv)
+    monkeypatch.setattr(environment, "library_revisions", no_revisions)
     monkeypatch.setattr(environment, "venv_command", bare_venv)
     monkeypatch.setattr(environment, "install_command", echo_install)
     yield
@@ -74,6 +75,24 @@ def no_uv() -> Optional[str]:
     uv = None
 
     return uv
+
+
+def no_revisions() -> dict[str, str]:
+    """
+    固定するコミットが無いものとする関数 (pip の指定は git の main のまま)
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    revisions: dict[str, str]
+        常に空
+    """
+    revisions: dict[str, str] = {}
+
+    return revisions
 
 
 def bare_venv(project_dir: Path, uv: Optional[str]) -> list[str]:
@@ -256,6 +275,42 @@ def test_create_environment(client: TestClient, project_dir: Path) -> None:
         echo_install(readiness["target_python"], [FOUND, EDA], None)
     ]
     assert after["job"]["status"] == "succeeded"
+
+
+def test_pinned_libraries(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ダッシュボードが動いているコミットが分かれば, 環境に入れる ML-Found と
+    段階のライブラリがそのコミットに固定されることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API のクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    found = "1" * 40
+    eda = "2" * 40
+    monkeypatch.setattr(
+        environment, "library_revisions",
+        lambda: {"ml-found": found, "ml-eda": eda}
+    )
+    config = project_dir / "configs" / "default" / "train.yaml"
+    config.write_text(READY_CONFIG, encoding="utf-8")
+    project_id = register(client, project_dir)
+
+    readiness = client.get(f"/api/projects/{project_id}/readiness").json()
+    assert readiness["commands"][1][-2:] == [
+        f"{FOUND}@{found}", f"{EDA}@{eda}"
+    ]
 
 
 def test_ready_project(client: TestClient, project_dir: Path) -> None:
