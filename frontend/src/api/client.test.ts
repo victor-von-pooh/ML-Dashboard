@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
+import { FETCH_FAILED_TEXT } from '../components/common-utils'
 import { ApiError, COPY_REFUSED_CODE, createApi, isCopyRefused, request } from './client'
 
 afterEach(() => {
@@ -35,8 +36,19 @@ describe('request のエラー', () => {
       vi.fn(async () => new Response('oops', { status: 500, statusText: 'Server Error' })),
     )
     const text: unknown = await request('/api/x').catch((caught: unknown) => caught)
-    expect((text as ApiError).message).toBe('500 Server Error')
+    expect((text as ApiError).message).toBe(
+      'サーバーから読めない応答が返りました (ステータスコード 500)。' +
+        'サーバーを起動した端末に出ているログを確認してください。',
+    )
     expect((text as ApiError).code).toBeNull()
+  })
+
+  it('サーバーに接続できないときは, 英語の Failed to fetch でなく日本語の文にする', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    )
+    await expect(request('/api/x')).rejects.toThrow(FETCH_FAILED_TEXT)
   })
 
   it('入力の検証のエラー (422) は欄ごとに 1 行, 既定の 404 はエンドポイントのエラーの文にする', async () => {

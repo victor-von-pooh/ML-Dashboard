@@ -12,6 +12,7 @@ from typing import Any, Literal, Optional
 from omegaconf import OmegaConf
 
 from ml_dashboard.core.jobs import child_env, now_iso, output_tail
+from ml_dashboard.core.libraries import library_revisions
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_shape import SHAPE_CACHE, check_model_shape
 from ml_dashboard.core.models import (
@@ -203,7 +204,8 @@ def found_package(project_dir: Path) -> list[str]:
 
     プロジェクトが ML-Found を submodule で持つ場合は, 固定したバージョンを
     そのまま使うようにそのディレクトリを -e で入れる (ML-Found の README
-    の導入と同じ). 無ければ git の main
+    の導入と同じ). 無ければ, ダッシュボードが動いているのと同じコミット
+    (library_revisions) を git から入れる
 
     Parameters
     ----------
@@ -222,7 +224,10 @@ def found_package(project_dir: Path) -> list[str]:
     import_ml_found()
     from ml_found import environment_packages
 
-    arguments = [str(item) for item in environment_packages([])]
+    arguments = [
+        str(item)
+        for item in environment_packages([], revisions=library_revisions())
+    ]
 
     return arguments
 
@@ -261,6 +266,11 @@ def install_command(
     """
     入れる先の Python に pip で入れるコマンドを返す関数
 
+    uv では --no-sources を付ける. 段階のライブラリが tool.uv.sources に
+    書いた git の main の URL と, コミットを固定した URL がぶつかって止まる
+    ため (求めるライブラリは ML-Found の environment_packages が固定した
+    URL で並べる)
+
     Parameters
     ----------
     python: str
@@ -276,7 +286,10 @@ def install_command(
         引数のリスト
     """
     if uv is not None:
-        command = [uv, "pip", "install", "--python", python, *arguments]
+        command = [
+            uv, "pip", "install", "--no-sources", "--python", python,
+            *arguments
+        ]
         return command
     command = [python, "-m", "pip", "install", *arguments]
 
@@ -346,8 +359,8 @@ def reinstall_arguments(project_dir: Path, uv: Optional[str]) -> list[str]:
     """
     古いバージョンの ML-Found を入れ直す pip の引数を返す関数
 
-    git の main はバージョンの番号が変わらないので, 入っていても入れ直す. 他の
-    パッケージは入れ直さない
+    git から入れたものはバージョンの番号が変わらないので, 入っていても入れ
+    直す. 他のパッケージは入れ直さない
 
     Parameters
     ----------
@@ -572,7 +585,9 @@ def check_readiness(
 
         arguments += [
             str(item)
-            for item in environment_packages(to_install, include_found=False)
+            for item in environment_packages(
+                to_install, include_found=False, revisions=library_revisions()
+            )
         ]
 
     # 作れるのはプロジェクトの .venv だけ. 他の環境が無い場合は入れない

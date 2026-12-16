@@ -398,7 +398,13 @@ class Verdict(BaseModel):
     # なければ text と chance は None で reason に理由). split は使った分割
     # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
     # 指標で列ごとに判定した結果 (列ごとに判定しなければ空). recorded は
-    # 判定に使う評価を記録した実験か (記録が無くて判定できないときだけ False)
+    # 判定に使う評価を記録した実験か (記録が無くて判定できないときだけ False).
+    # measure は何で判定したか (損の差の表 decision か, 指標 metric).
+    # metric_verdict は損の差で判定したときの指標の判定 (他は None).
+    # part_note は段に分けた問題で, 前の段からつないだ入力がある段の実験に
+    # 添える文 (他は None. 判定はこの段だけで数えたもののため).
+    # outcomes は損の差で判定した実験の, 同じ分割の見逃しと空振りの数の文
+    # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -409,6 +415,10 @@ class Verdict(BaseModel):
     p_value: Optional[float] = None
     columns: list[ColumnVerdict] = []
     recorded: bool = True
+    measure: Literal["metric", "decision"] = "metric"
+    metric_verdict: Optional["Verdict"] = None
+    part_note: Optional[str] = None
+    outcomes: Optional[str] = None
 
 
 class RunSummary(BaseModel):

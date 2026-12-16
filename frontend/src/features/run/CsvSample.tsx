@@ -4,6 +4,7 @@ import { Download } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { useApi, type Sample } from '../../api/client'
+import { fetchApi } from '../../components/common-utils'
 import { Card, ErrorBox, Spinner } from '../../components/ui'
 import { alignColumns, parseCsv, type CsvTable } from '../../lib/csv'
 import { formatBytes } from '../../lib/format'
@@ -15,7 +16,7 @@ const MAX_CSV_ROWS = 200
 
 /** 実験のファイルを文字で読み, CSV の表にする */
 async function fetchCsv(url: string): Promise<CsvTable> {
-  const response = await fetch(url)
+  const response = await fetchApi(url)
   if (!response.ok) throw new Error(`読めませんでした (${response.status})`)
   return parseCsv(await response.text())
 }
