@@ -4,6 +4,7 @@ import { Info } from 'lucide-react'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 
 import { useApi, type History, type Sample, type SampleClass } from '../../api/client'
+import { fetchApi } from '../../components/common-utils'
 import { Card, ErrorBox, Spinner } from '../../components/ui'
 import { cssVar } from '../../lib/colors'
 import { isCsvSample } from '../../lib/csv'
@@ -29,7 +30,7 @@ const MAX_CLOUD_BYTES = 20 * 1024 * 1024
 
 /** 実験のファイルを文字で読む */
 async function fetchText(url: string): Promise<string> {
-  const response = await fetch(url)
+  const response = await fetchApi(url)
   if (!response.ok) throw new Error(`読めませんでした (${response.status})`)
   return response.text()
 }
