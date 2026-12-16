@@ -11,11 +11,13 @@ from typing import Any, Optional
 import pytest
 from fastapi.testclient import TestClient
 
+from ml_dashboard.api import environment as environment_api
 from ml_dashboard.core import environment
 from ml_dashboard.core.environment import EnvironmentJobs
 from ml_dashboard.core.jobs import JobManager
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.requirements import REPORT_CACHE, REPORT_MARK
+from ml_dashboard.unexpected import UNEXPECTED_REASON
 
 from conftest import api_app
 
@@ -1283,6 +1285,44 @@ def test_environment_then_refused(
     assert job["then_id"] is None
     assert "まだ足りないもの" in job["then_error"]
     assert client.get("/api/jobs").json() == []
+
+
+def test_then_unexpected(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    環境のジョブの後の学習の起動で起きた想定外の例外が, 英語の名前でなく
+    固定の文で記録に残ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        起動の前の確認を差し替える pytest の fixture
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    readiness = client.get(f"/api/projects/{project_id}/readiness").json()
+
+    def broken(*args: Any, **kwargs: Any) -> Any:
+        raise KeyError("price")
+
+    monkeypatch.setattr(environment_api, "check_readiness", broken)
+    started = client.post(f"/api/projects/{project_id}/environment", json={
+        "commands": readiness["commands"],
+        "then_job": {"script": "train.py", "config_text": "{}\n"},
+    })
+    assert started.status_code == 201, started.text
+    job = wait_then(client, project_id)
+    assert job["then_error"] == (
+        f"学習の起動に失敗しました。{UNEXPECTED_REASON}"
+    )
 
 
 def test_add_git_settings() -> None:

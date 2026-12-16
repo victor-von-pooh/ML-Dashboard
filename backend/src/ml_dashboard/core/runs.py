@@ -55,6 +55,7 @@ from ml_dashboard.core.run_files import (
     read_plain_text,
 )
 from ml_dashboard.core.run_inputs import read_run_inputs
+from ml_dashboard.unexpected import message_of
 
 # 実験のディレクトリの日付と時刻の名前
 DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -1654,7 +1655,10 @@ def summarize_run(output_dir: Path, run_dir: Path) -> RunSummary:
             epochs=0, planned_epochs=None, best=None, duration_sec=None,
             early_stopped_epoch=None, diff={}, final_metrics={},
             progress=None,
-            error=f"読み込めませんでした: {type(error).__name__}: {error}"
+            error=message_of(
+                error, "実験の読み込みに失敗しました",
+                f"読み込めませんでした: {type(error).__name__}: {error}"
+            )
         )
 
     return summary

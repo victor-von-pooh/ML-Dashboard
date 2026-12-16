@@ -30,6 +30,7 @@ from ml_dashboard.core.settings import (
     get_max_jobs,
     get_problems_dir,
 )
+from ml_dashboard.unexpected import install as install_unexpected
 
 # ビルド済みの画面を置く場所 (パッケージの中)
 STATIC_DIR = (Path(__file__).parent / "static").resolve()
@@ -437,6 +438,10 @@ def create_api(
     # 画面が送る段の名前 (段に分けた問題. ヘッダー x-ml-part) を, リクエストの
     # 間の値にする
     app.add_middleware(PartMiddleware)
+
+    # 想定外の例外は, 英語の文を出さずに固定の日本語の文にする (一番外の
+    # ミドルウェアを置くので最後に呼ぶ)
+    install_unexpected(app)
 
     return app
 

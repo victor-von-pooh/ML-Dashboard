@@ -70,6 +70,7 @@ from ml_dashboard.core.runs import (
     make_run_id,
     resolve_run_file,
 )
+from ml_dashboard.unexpected import message_of
 
 LOGGER = logging.getLogger(__name__)
 
@@ -422,10 +423,11 @@ def read_task(
     try:
         data = load_task(run_dir)
     except Exception as error:
-        notices.append(
+        notices.append(message_of(
+            error, "task.yaml の読み込みに失敗しました",
             "task.yaml を読めませんでした: "
             f"{str(error).replace(str(run_dir), '<実験>')}"
-        )
+        ))
         return None
     if data is None:
         notices.append(
@@ -1203,7 +1205,10 @@ def read_samples(run_dir: Path, notices: list[str]) -> list[Sample]:
         read_samples_index(index)
         loaded = load_samples(run_dir)
     except Exception as error:
-        notices.append(f"samples/index.json を読めませんでした: {error}")
+        notices.append(message_of(
+            error, "samples/index.json の読み込みに失敗しました",
+            f"samples/index.json を読めませんでした: {error}"
+        ))
         return samples
     items = [
         item for item in loaded
@@ -1281,8 +1286,11 @@ def read_policy(run_dir: Path) -> Optional[RunPolicy]:
     except Exception as error:
         policy = RunPolicy(
             path=POLICY_DIR,
-            error=f"{POLICY_SPEC} を読めません: {type(error).__name__}: "
-            f"{error}"
+            error=message_of(
+                error, f"{POLICY_SPEC} の読み込みに失敗しました",
+                f"{POLICY_SPEC} を読めません: {type(error).__name__}: "
+                f"{error}"
+            )
         )
         return policy
 
@@ -1537,11 +1545,12 @@ def read_results(
     try:
         import_ml_found()
     except Exception as error:
-        results = RunResults(notices=[
+        results = RunResults(notices=[message_of(
+            error, "ML-Found の読み込みに失敗しました",
             "ML-Found を読み込めないので、task.yaml、evaluations/、samples/、"
             "policy/、trajectories/ を出せません: "
             f"{type(error).__name__}: {error}"
-        ], verdict=model_verdict(unknown(UNREADABLE)))
+        )], verdict=model_verdict(unknown(UNREADABLE)))
         return results
 
     outcomes: list[PolicyOutcome] = []

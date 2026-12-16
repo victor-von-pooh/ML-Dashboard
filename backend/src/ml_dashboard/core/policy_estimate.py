@@ -14,6 +14,7 @@ from ml_dashboard.core.results import (
     read_trajectory_info,
 )
 from ml_dashboard.core.runs import RunNotFoundError
+from ml_dashboard.unexpected import message_of
 
 
 class PolicyEstimateError(Exception):
@@ -206,10 +207,11 @@ def estimate_trajectory(
     try:
         import_ml_found()
     except Exception as error:
-        raise PolicyEstimateError(
+        raise PolicyEstimateError(message_of(
+            error, "ML-Found の読み込みに失敗しました",
             "ML-Found を読み込めないので見積もれません: "
             f"{type(error).__name__}: {error}"
-        ) from error
+        )) from error
     from ml_found.rl import estimate_policy_value
 
     # 確率の列の無い表, Discrete でない行動, 説明の無い表は断る

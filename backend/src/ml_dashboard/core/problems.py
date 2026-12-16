@@ -32,6 +32,7 @@ from ml_dashboard.core.parts import (
     scoped,
 )
 from ml_dashboard.core.projects import is_project_dir
+from ml_dashboard.unexpected import message_of
 
 # 問題の設定のファイルの名前 (problems/<識別子>/problem.yaml)
 PROBLEM_FILE = "problem.yaml"
@@ -533,7 +534,11 @@ def training_of(path: Path) -> ProblemTraining:
     except Exception as error:
         training = ProblemTraining(
             problem=title, problem_path=str(path),
-            reason=f"後続の段階に渡せません: {error}", updated_at=updated_at
+            reason=message_of(
+                error, "後続の段階に渡す処理に失敗しました",
+                f"後続の段階に渡せません: {error}"
+            ),
+            updated_at=updated_at
         )
         return training
 

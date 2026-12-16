@@ -18,6 +18,7 @@ from ml_dashboard.core.models import (
     RequirementReport,
     RequiresStatus,
 )
+from ml_dashboard.unexpected import message_of
 
 # プロジェクトの Python で ML-Found の登録簿を確かめるスクリプト
 # ML-Found の確認の方法は find_spec でモジュールを探すだけなので, Gymnasium
@@ -449,7 +450,10 @@ def read_requires(cfg: Any) -> tuple[list[str], Optional[str]]:
         if isinstance(value, (DictConfig, ListConfig)):
             value = OmegaConf.to_container(value, resolve=True)
     except Exception as exception:
-        error = f"requires を読めません: {exception}"
+        error = message_of(
+            exception, "requires の読み込みに失敗しました",
+            f"requires を読めません: {exception}"
+        )
         return names, error
     if value is None:
         return names, error
