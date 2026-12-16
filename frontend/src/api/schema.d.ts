@@ -3352,6 +3352,15 @@ export interface components {
              * @default true
              */
             recorded: boolean;
+            /**
+             * Measure
+             * @default metric
+             * @enum {string}
+             */
+            measure: "metric" | "decision";
+            metric_verdict?: components["schemas"]["Verdict"] | null;
+            /** Part Note */
+            part_note?: string | null;
         };
     };
     responses: never;

@@ -30,6 +30,7 @@ from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
     named_evaluations,
+    part_note,
     problem_words,
     read_run_problem,
     run_brief,
@@ -1552,7 +1553,7 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=safe_verdict(evaluations, problem),
+        verdict=with_part_note(safe_verdict(evaluations, problem), problem),
         brief=safe_brief(problem, evaluations)
     )
 
@@ -1608,6 +1609,35 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     model = Verdict(**verdict.to_dict(), recorded=recorded)
 
     return model
+
+
+def with_part_note(
+    verdict: Verdict, problem: Optional[dict[str, Any]]
+) -> Verdict:
+    """
+    段に分けた問題の後ろの段の判定に, この段だけで数えたことの文を添える関数
+
+    Parameters
+    ----------
+    verdict: Verdict
+        判定
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+
+    Returns
+    ----------
+    noted: Verdict
+        前の段からつないだ入力を持つ段の, 判定できた判定なら part_note を
+        足したもの. 他はそのまま (判定できないときは添える判定が無いため)
+    """
+    if verdict.level == "unknown":
+        return verdict
+    note = part_note(problem)
+    noted = (
+        verdict.model_copy(update={"part_note": note}) if note else verdict
+    )
+
+    return noted
 
 
 def safe_verdict(

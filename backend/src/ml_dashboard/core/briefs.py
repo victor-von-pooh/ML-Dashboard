@@ -14,6 +14,8 @@ from pathlib import Path
 from typing import Any, Optional
 
 from ml_quest import TERMS_PARTICLES, negate, verb_of
+from ml_quest.handoff import origin_part, problem_origin
+from ml_quest.parts import linked_columns, part_index
 from ml_quest.problem import active_value, load_problem
 from ml_quest.verdict import SPLIT_LABELS
 
@@ -28,6 +30,14 @@ PROBLEM_FILE = "problem.yaml"
 # 読む問題の設定のファイルの大きさの上限. 答えを並べただけで小さいので,
 # 学習中に何度も読み直しても軽いように低くする
 MAX_PROBLEM_BYTES = 256 * 1024
+
+# 段に分けた問題で, 前の段からつないだ入力がある段の判定に添える文.
+# 後ろの段は学習では本当の観測で学ぶので, この段だけの判定は, 前の段の予測を
+# 入れた段をつないだ判定より良く出るため (ML-Studio の docs/DESIGN.md の R33)
+PART_NOTE = (
+    "この段だけで数えた判定です。前の段の予測を入れた判定は、"
+    "推論の段階の結論に出ます。"
+)
 
 # 何期先かの言い方 (データの行の間隔の秒数から)
 LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
@@ -93,7 +103,26 @@ def read_run_problem(run_dir: Path) -> Optional[dict[str, Any]]:
         問題の設定 (無い, リンク, 大きすぎる, 読めない, 新しいバージョン
         なら None. 問題の言葉は補助の情報なので, 画面を止めない)
     """
-    path = run_dir / PROBLEM_FILE
+    problem = read_problem_file(run_dir / PROBLEM_FILE)
+
+    return problem
+
+
+def read_problem_file(path: Path) -> Optional[dict[str, Any]]:
+    """
+    問題の設定のファイルを, 補助の情報として読む関数
+
+    Parameters
+    ----------
+    path: Path
+        問題の設定のファイル
+
+    Returns
+    ----------
+    problem: Optional[dict[str, Any]]
+        問題の設定 (無い, リンク, 大きすぎる, 読めない, 新しいバージョン
+        なら None)
+    """
     try:
         if path.is_symlink() or not path.is_file():
             return None
@@ -101,10 +130,76 @@ def read_run_problem(run_dir: Path) -> Optional[dict[str, Any]]:
             return None
         problem = load_problem(path)
     except Exception:
-        LOGGER.info("実験の問題の設定を読めません: %s", path, exc_info=True)
+        LOGGER.info("問題の設定を読めません: %s", path, exc_info=True)
         return None
 
     return problem if isinstance(problem, dict) else None
+
+
+def linked_part(problem: dict[str, Any]) -> bool:
+    """
+    実験の段が, 段に分けた問題で前の段からつないだ入力を持つかを返す関数
+
+    コピーはつなぎ (from) を除いてあるので, 元の問題の設定 (origin) の
+    同じ名前の段のつなぎを見る. 元を読めなければ, コピーが意思決定を
+    持つか (最後の段だけが持つ. 段に分けた問題の最後の段は必ずつなぎを
+    持つ) で決める
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        実験にコピーした問題の設定
+
+    Returns
+    ----------
+    linked: bool
+        前の段からつないだ入力を持つ段なら True (段に分けた問題でなければ
+        False)
+    """
+    name = origin_part(problem)
+    if name is None:
+        return False
+    place = problem_origin(problem)
+    origin = read_problem_file(Path(place)) if place else None
+    if origin is not None:
+        try:
+            linked = bool(linked_columns(origin, part_index(origin, name)))
+        except (ValueError, TypeError, KeyError, IndexError):
+            linked = False
+        return linked
+    action = problem.get("action")
+    decision = action.get("decision") if isinstance(action, dict) else None
+    kind = decision.get("type") if isinstance(decision, dict) else None
+    linked = isinstance(kind, str) and kind not in ("", "none")
+
+    return linked
+
+
+def part_note(problem: Optional[dict[str, Any]]) -> Optional[str]:
+    """
+    判定のカードに添える, この段だけで数えた判定であることの文を返す関数
+
+    Parameters
+    ----------
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+
+    Returns
+    ----------
+    note: Optional[str]
+        前の段からつないだ入力を持つ段なら PART_NOTE (他は None).
+        予期しないエラーでも None (補助の情報なので画面を止めない)
+    """
+    try:
+        note = (
+            PART_NOTE if problem is not None and linked_part(problem)
+            else None
+        )
+    except Exception:
+        LOGGER.warning("段のつなぎを読めません", exc_info=True)
+        note = None
+
+    return note
 
 
 def part_of(problem: dict[str, Any]) -> dict[str, Any]:

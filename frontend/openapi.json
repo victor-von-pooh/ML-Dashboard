@@ -8325,6 +8325,36 @@
             "type": "boolean",
             "title": "Recorded",
             "default": true
+          },
+          "measure": {
+            "type": "string",
+            "enum": [
+              "metric",
+              "decision"
+            ],
+            "title": "Measure",
+            "default": "metric"
+          },
+          "metric_verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "part_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Part Note"
           }
         },
         "type": "object",

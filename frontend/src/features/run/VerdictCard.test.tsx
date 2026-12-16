@@ -31,6 +31,7 @@ function columnOf(overrides: Partial<ColumnVerdict>): ColumnVerdict {
 const MANY: Verdict = {
   level: 'unclear',
   recorded: true,
+  measure: 'metric',
   title: '比べる相手と差があるとは言えません',
   text: 'テスト用の 547 行で、問題の設定で選んだ MAE を列ごとに比べました。temp_mean は、今のやり方 (3 日後も前の日と同じと答える) と差があるとは言えません。',
   chance: 'temp_mean の差が偶然で起きる見込み: 10 回に 1 回ほど。',
@@ -197,5 +198,67 @@ describe('VerdictCard', () => {
     expect(rows[1]).toHaveTextContent('87.0%')
     expect(rows[1]).toHaveTextContent('75.5%')
     expect(rows[2]).toHaveTextContent('下回る')
+  })
+
+  // 傘の課題の 2 段目. 損の差で判定し, 指標 (cross-entropy loss) の判定を添える
+  const DECISION: Verdict = {
+    level: 'good',
+    recorded: true,
+    measure: 'decision',
+    title: 'いつも傘を持っていく場合を上回りました',
+    text: '問題の設定で決めた損得で数えると、テスト用の 548 日の損は 174 でした。同じ 548 日で、いつも傘を持っていく場合の損は 414 で、それより小さい値です。',
+    chance: 'この差が偶然で起きる見込み: 1000 回に 1 回もない。',
+    reason: null,
+    split: 'test',
+    rows: 548,
+    p_value: 0.0001,
+    columns: [],
+    metric_verdict: {
+      level: 'unclear',
+      recorded: true,
+      measure: 'metric',
+      title: '比べる相手と差があるとは言えません',
+      text: 'テスト用の 548 行で、問題の設定で選んだ cross-entropy loss は 0.55 でした。',
+      chance: 'この差は偶然でもよく起きます。',
+      reason: null,
+      split: 'test',
+      rows: 548,
+      p_value: 0.4,
+      columns: [],
+    },
+  }
+
+  it('損の差で判定した実験は, 損の差の判定を見出しに, 指標の判定を「学習の当たり方」に出す', () => {
+    renderCard(DECISION)
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(DECISION.title)
+    expect(screen.getByText(DECISION.text!)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { level: 3, name: '学習の当たり方' })).toBeInTheDocument()
+    const metric = DECISION.metric_verdict!
+    expect(screen.getByText(metric.title)).toHaveTextContent('▲')
+    expect(screen.getByText(metric.text!)).toBeInTheDocument()
+    // 黄の注意は全体の判定 (緑) にだけ付けるので, 指標の判定が黄でも出さない
+    expect(screen.queryByText(/差がはっきりしないまま進める/)).toBeNull()
+  })
+
+  it('損の差で判定した実験の列ごとの表は, 指標の判定の下に 1 つだけ出す', () => {
+    const columns = MANY.columns
+    renderCard({
+      ...DECISION,
+      columns,
+      metric_verdict: { ...DECISION.metric_verdict!, columns },
+    })
+    expect(screen.getAllByRole('table', { name: '予測する列ごとの判定' })).toHaveLength(1)
+  })
+
+  it('指標で判定した実験には「学習の当たり方」を出さない', () => {
+    renderCard(MANY)
+    expect(screen.queryByText('学習の当たり方')).toBeNull()
+  })
+
+  it('段に分けた問題の後ろの段は, この段だけで数えた判定であることを見出しの下に添える', () => {
+    const note =
+      'この段だけで数えた判定です。前の段の予測を入れた判定は、推論の段階の結論に出ます。'
+    renderCard({ ...DECISION, part_note: note })
+    expect(screen.getByText(note)).toBeInTheDocument()
   })
 })

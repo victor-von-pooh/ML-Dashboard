@@ -139,7 +139,32 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
 }
 
 /**
+ * 損の差で判定したときに添える, 指標での判定 (学習の当たり方). 全体の判定 (損の差) と色が違いうるので,
+ * 見出しの代わりに印と色と文字の判定を小さく出す. 文と列ごとの表は ML-Quest の判定をそのまま出す
+ */
+function MetricVerdict({ verdict }: { verdict: Verdict }) {
+  const mark = COLUMN_MARKS[verdict.level]
+  const columns = verdict.columns ?? []
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <h3 className="text-sm font-semibold text-ink">学習の当たり方</h3>
+      <p className={clsx('mt-1 text-sm', mark.text)}>
+        <span aria-hidden>{mark.mark} </span>
+        {verdict.title}
+      </p>
+      {verdict.text && <p className="mt-1 text-sm text-ink">{verdict.text}</p>}
+      {columns.length > 1 && <ColumnTable columns={columns} />}
+      {verdict.chance && <p className="mt-1 text-xs text-ink-2">{verdict.chance}</p>}
+      {verdict.reason && <p className="mt-1 text-sm text-ink-2">{verdict.reason}</p>}
+    </div>
+  )
+}
+
+/**
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
+ * 損の差で判定した実験 (measure が decision) は, 損の差の判定を全体の判定として出し, 指標の判定
+ * (metric_verdict) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
+ * 数えた判定であることの文 (part_note) を見出しのすぐ下に添える.
  * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く
  */
 export function VerdictCard({
@@ -167,6 +192,7 @@ export function VerdictCard({
   const titleId = useId()
   const tone = TONES[verdict.level]
   const Icon = tone.icon
+  const decision = verdict.measure === 'decision'
   return (
     <section
       aria-labelledby={titleId}
@@ -176,10 +202,12 @@ export function VerdictCard({
         <Icon className="size-5 shrink-0" aria-hidden />
         {verdict.title}
       </h2>
+      {verdict.part_note && <p className="mt-1 text-sm text-ink-2">{verdict.part_note}</p>}
       {verdict.text && <p className="mt-1.5 text-sm text-ink">{verdict.text}</p>}
       {/* 予測する列が 1 つのときは表を出さず, 1 文だけにする (文に値が全て入っているため) */}
       {/* columns の無い応答でも画面を落とさないように, 無ければ空とみなす */}
-      {(verdict.columns ?? []).length > 1 && <ColumnTable columns={verdict.columns} />}
+      {/* 損の差で判定したときの列ごとの表は指標の判定なので, 下の「学習の当たり方」に出す */}
+      {!decision && (verdict.columns ?? []).length > 1 && <ColumnTable columns={verdict.columns} />}
       {verdict.chance && (
         <p className="mt-1 text-xs text-ink-2">
           {verdict.chance}
@@ -192,6 +220,7 @@ export function VerdictCard({
           次の段階へ進めますが、差がはっきりしないまま進めることになります。
         </p>
       )}
+      {decision && verdict.metric_verdict && <MetricVerdict verdict={verdict.metric_verdict} />}
       {verdict.level === 'bad' && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">

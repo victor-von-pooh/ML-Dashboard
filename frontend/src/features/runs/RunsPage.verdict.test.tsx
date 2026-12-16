@@ -40,7 +40,7 @@ const READINESS = {
 
 /** 判定の段階ごとの判定 */
 function verdict(level: Verdict['level'], recorded = true): Verdict {
-  return { level, title: level, columns: [], recorded }
+  return { level, title: level, columns: [], recorded, measure: 'metric' }
 }
 
 /** 実験の概要 (index が大きいほど新しい) */
