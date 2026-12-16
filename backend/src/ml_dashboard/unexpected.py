@@ -8,7 +8,7 @@ tests/unexpected_messages.json に置く. 5 つのアプリが同じ文と形を
 import logging
 import re
 import traceback
-from typing import Optional
+from typing import Optional, TypeVar
 
 from fastapi import FastAPI, Request
 from fastapi.exception_handlers import http_exception_handler
@@ -31,8 +31,10 @@ UNEXPECTED_MESSAGE = "処理に失敗しました。" + UNEXPECTED_REASON
 # を指すので想定どおりとするもの
 ENVIRONMENT_ERRORS = (OSError, ImportError)
 
-# ユーザーのコードを動かす所の HTTPException に付ける目印の名前
+# ユーザーのコードを動かす所の HTTPException に付ける目印の名前と, 目印を
+# 付ける例外の型
 USER_CODE = "user_code"
+HTTPExceptionT = TypeVar("HTTPExceptionT", bound=HTTPException)
 
 # 日本語の理由の目印 (ひらがなとカタカナ)
 KANA = re.compile("[\u3041-\u309f\u30a1-\u30ff]")
@@ -123,7 +125,7 @@ def message_of(
     return message
 
 
-def mark_user_code(exception: HTTPException) -> HTTPException:
+def mark_user_code(exception: HTTPExceptionT) -> HTTPExceptionT:
     """
     ユーザーのコードを動かす所の HTTPException に目印を付ける関数
 
@@ -132,12 +134,12 @@ def mark_user_code(exception: HTTPException) -> HTTPException:
 
     Parameters
     ----------
-    exception: HTTPException
-        応答にする例外
+    exception: HTTPExceptionT
+        応答にする例外 (FastAPI の HTTPException も)
 
     Returns
     ----------
-    exception: HTTPException
+    exception: HTTPExceptionT
         目印を付けた同じ例外
     """
     setattr(exception, USER_CODE, True)
