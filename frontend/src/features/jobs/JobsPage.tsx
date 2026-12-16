@@ -1,10 +1,13 @@
-import { Play, Terminal } from 'lucide-react'
+import clsx from 'clsx'
+import { FlaskConical, Play, Terminal } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 
+import { encodeRunId, type JobInfo } from '../../api/client'
 import { useBatches, useJob, useJobOutput, useJobs } from '../../api/hooks'
 import { EmptyState, ErrorBox, Fold, PageHeader, Spinner, StageCrumbs } from '../../components/ui'
 import { batchLabels } from '../../lib/batches'
+import { useMainVariant } from '../../lib/stage'
 import { BatchCard } from './BatchCard'
 import { FailureCard } from './FailureCard'
 import { JobCard } from './JobCard'
@@ -24,6 +27,9 @@ export function JobsPage() {
     undefined,
   )
   const lastFailed = last?.state === 'failed' ? last : undefined
+  // 最後に終わった学習が完了していれば, その結果へ移るボタンを出す (学習が短いと, 起動して
+  // 待つ間に終わり, 結果をどこで見るかが分からないため)
+  const lastCompleted = last?.state === 'completed' && last.run_id ? last : undefined
 
   return (
     <>
@@ -70,9 +76,12 @@ export function JobsPage() {
         </section>
       )}
       {jobs.data && jobs.data.length > 0 && running.length === 0 && (
-        <p className="mb-8 text-[15px] text-ink-2">
-          実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。
-        </p>
+        <>
+          <p className="mb-4 text-[15px] text-ink-2">
+            実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。
+          </p>
+          {lastCompleted && <LastResult job={lastCompleted} />}
+        </>
       )}
       {/* ③ 詳しく見る欄. 終わったジョブは結果を実験の一覧で読むので, 履歴としてたたんで置く (R32) */}
       {finished.length > 0 && (
@@ -86,6 +95,46 @@ export function JobsPage() {
         </Fold>
       )}
     </>
+  )
+}
+
+/**
+ * 最後に終わった学習の結果へのボタン. 実行中の学習が無いときに, ジョブの画面の上に出す
+ *
+ * 単独で起動したときは緑の主なボタンにする. ML-Studio の下で問題を選んでいる間は, 次にすることの
+ * バーが緑のボタンを持つので, ほかの操作の見た目にする (緑のボタンは 1 画面に 1 つ)
+ */
+function LastResult({ job }: { job: JobInfo }) {
+  const variant = useMainVariant()
+  return (
+    <section
+      aria-labelledby={`last-result-${job.id}`}
+      className="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-4"
+    >
+      <div className="min-w-0">
+        <h2 id={`last-result-${job.id}`} className="text-[15px] font-bold">
+          最後の学習が終わりました
+        </h2>
+        <p className="mt-1 text-sm text-ink">
+          学習の評価と、テスト用のデータで測った指標を確認できます。
+        </p>
+        <p className="mt-0.5 text-xs text-ink-3">
+          {job.project_name ?? job.project_id} / {job.script}
+        </p>
+      </div>
+      <Link
+        to={`/projects/${job.project_id}/runs/${encodeRunId(job.run_id ?? '')}`}
+        className={clsx(
+          'inline-flex h-8 items-center gap-1.5 rounded-lg border px-3 text-[15px]',
+          variant === 'primary'
+            ? 'border-primary-border bg-primary-bg font-bold text-primary-text hover:brightness-90'
+            : 'border-line bg-surface-2 font-medium text-ink hover:bg-line/40',
+        )}
+      >
+        <FlaskConical className="size-4" aria-hidden />
+        結果を見る
+      </Link>
+    </section>
   )
 }
 
