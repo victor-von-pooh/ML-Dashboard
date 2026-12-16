@@ -832,6 +832,100 @@ describe('外したときの下書き', () => {
   })
 })
 
+describe('学習を開始を押せない間の理由', () => {
+  it('学習に使う環境を確認している間は, 押せない理由をボタンの下に出す', async () => {
+    let answer: (() => void) | null = null
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+      // 準備の確認 (サーバーが初めて ML-Found を読む間) を, 答えるまで待たせる
+      if (String(input).startsWith('/api/train/projects/p1/readiness')) {
+        await new Promise<void>((resolve) => (answer = resolve))
+      }
+      return inner(input, init)
+    })
+    renderStage('/train/projects/p1/launch')
+    const start = await screen.findByRole('button', { name: '学習を開始' })
+    expect(await screen.findByText(/^学習に使う環境を確認しています。/)).toBeInTheDocument()
+    expect(start).toBeDisabled()
+    expect(start).toHaveAccessibleDescription(/学習に使う環境を確認しています。/)
+    await waitFor(() => expect(answer).not.toBeNull())
+    act(() => answer!())
+    await waitFor(() => expect(start).toBeEnabled())
+    expect(screen.queryByText(/^学習に使う環境を確認しています。/)).not.toBeInTheDocument()
+  })
+
+  /** 学習のジョブの一覧の 1 件 (プロジェクトと状態だけを変える) */
+  const jobOf = (projectId: string, status: string) => ({
+    id: 'j1',
+    project_id: projectId,
+    project_name: 'sales',
+    script: 'train.py',
+    config: 'configs/experiment/train.yaml',
+    created_at: '2026-12-16T16:33:00+09:00',
+    status,
+    state: status,
+    return_code: status === 'running' ? null : 0,
+    run_id: null,
+    finished_at: status === 'running' ? null : '2026-12-16T16:40:00+09:00',
+    stop_requested: false,
+    force_count: 0,
+    attached: status === 'running',
+    run: null,
+    progress: null,
+    config_text: null,
+  })
+
+  it.each([
+    ['別のプロジェクトの学習が動いている', 'p2', 'running'],
+    ['同じプロジェクトの学習が終わった', 'p1', 'finished'],
+  ])('%s ときは押せる', async (_label, projectId, status) => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/jobs'
+        ? Response.json([jobOf(projectId, status)])
+        : inner(input, init),
+    )
+    renderStage('/train/projects/p1/launch')
+    const start = await screen.findByRole('button', { name: '学習を開始' })
+    await waitFor(() => expect(start).toBeEnabled())
+    expect(screen.queryByText(/^学習が動いています。/)).not.toBeInTheDocument()
+  })
+
+  it('同じプロジェクトの学習が動いている間は押せず, その理由を出す', async () => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/jobs'
+        ? Response.json([
+            {
+              id: 'j1',
+              project_id: 'p1',
+              project_name: 'sales',
+              script: 'train.py',
+              config: 'configs/experiment/train.yaml',
+              created_at: '2026-12-16T16:33:00+09:00',
+              status: 'running',
+              state: 'running',
+              return_code: null,
+              run_id: null,
+              finished_at: null,
+              stop_requested: false,
+              force_count: 0,
+              attached: true,
+              run: null,
+              progress: null,
+              config_text: null,
+            },
+          ])
+        : inner(input, init),
+    )
+    renderStage('/train/projects/p1/launch')
+    expect(await screen.findByText(/^学習が動いています。/)).toBeInTheDocument()
+    const start = screen.getByRole('button', { name: '学習を開始' })
+    expect(start).toBeDisabled()
+    expect(start).toHaveAccessibleDescription(/終わるまで次の学習は始められません。/)
+  })
+})
+
 describe('学習を開始の前に環境を作る', () => {
   /** .venv が無い準備の結果 (ready は作った後に真) */
   const readinessOf = (ready: boolean) => ({
