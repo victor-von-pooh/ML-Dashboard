@@ -46,6 +46,8 @@ describe('EvaluationsTab', () => {
     expect(headers.map((header) => header.textContent)).toEqual(['metric', 'value', 'diff'])
     expect(screen.getByText('見逃し')).toBeInTheDocument()
     expect(screen.getByText('今の処理')).toBeInTheDocument()
+    // 比べる相手の見出しは, 名前の表の trivial の列の名前 (ML-Quest の trivial_name) から引く
+    expect(screen.getByText('今の処理').previousElementSibling).toHaveTextContent('比べる相手')
     expect(screen.getByText('9')).toBeInTheDocument()
     expect(screen.getByText(/3,000 行のうち/)).toBeInTheDocument()
   })
