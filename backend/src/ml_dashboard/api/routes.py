@@ -79,6 +79,7 @@ from ml_dashboard.core.runs import (
     RunNotFoundError,
     collect_params,
     find_run_dirs,
+    forget_missing_stalls,
     is_withheld_weights,
     make_run_id,
     read_source,
@@ -972,9 +973,10 @@ def list_problem_runs(
         for run_dir, run in pairs
     ]
 
-    # 消した実験の評価のキャッシュを破棄する (ML-Studio がこの API だけを
-    # 読むときも残し続けないため)
+    # 消した実験の評価のキャッシュと, 止まっている時間の記録を破棄する
+    # (ML-Studio がこの API だけを読むときも残し続けないため)
     forget_missing_summaries()
+    forget_missing_stalls()
 
     return result
 
@@ -1185,8 +1187,9 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
         for run_dir, run in pairs
     ]
 
-    # 消した実験の評価のキャッシュを破棄する
+    # 消した実験の評価のキャッシュと, 止まっている時間の記録を破棄する
     forget_missing_summaries()
+    forget_missing_stalls()
 
     return runs
 

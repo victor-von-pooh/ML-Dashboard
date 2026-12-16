@@ -23,7 +23,10 @@ from ml_dashboard.core.projects import (
 )
 from ml_dashboard.core.run_files import open_plain, replace_with_plain
 from ml_dashboard.core.runs import (
+    JOB_STALL_GAP_SEC,
     RunNotFoundError,
+    StallSeen,
+    count_stall,
     find_run_dirs,
     load_yaml,
     make_run_id,
@@ -32,6 +35,8 @@ from ml_dashboard.core.runs import (
     process_started,
     read_json,
     resolve_run_dir,
+    run_stamp,
+    started_by,
 )
 
 # 中断の要求として実験のディレクトリに置くファイル (ML-Found と同じ名前)
@@ -68,23 +73,6 @@ STOP_RESEND_SEC = 3.0
 # 割り込まない長さ)
 STOP_RESEND_WINDOW_SEC = 5.0
 
-# ジョブの開始の時刻から, そのジョブのプロセスが始まるまでに許す秒数
-# (開始の時刻はプロセスを作る直前に取るので本物は直後に始まり, 時計の
-# 合わせ直しで ps の時刻がずれても本物を外さない幅)
-JOB_START_SLACK_SEC = 60.0
-
-# pid を使い回したと読んだ学習中のジョブを, 実験の記録が変わらないまま
-# 終わったものにするまでの秒数 (ML-Found はバッチごとに進み具合を書き直す
-# ので, 本物は 1 バッチなどの 1 つの処理がこれを超えない限り書く)
-JOB_STALL_SEC = 3600.0
-
-# 学習の記録が止まったかを数える間に, 読み直しの間が空いたら数え直す秒数
-# (プロセスや VM の一時停止の後, 再開して最初に読んだ 1 回で決めないため)
-JOB_STALL_GAP_SEC = 300.0
-
-# 学習中に ML-Found が書き直す実験の記録 (どれかが変われば学習は生きている)
-LIVE_FILES = ("progress.json", "run.json", "train.log")
-
 # 学習の終了処理の間に ML-Found が書き直す心拍のファイル
 HEARTBEAT_FILE = "heartbeat.json"
 
@@ -99,9 +87,6 @@ HEARTBEAT_MIN_INTERVAL = 1.0
 # 心拍で終了処理を終えたかを決める run.json の状態 (ML-Found が fit を
 # この状態で終えたときに心拍を書き始める)
 POST_STATES = ("completed", "stopped")
-
-# 実験の記録のファイルごとの (i-node, 大きさ, 更新の時刻), 無ければ None
-RunStamp = tuple[Optional[tuple[int, int, int]], ...]
 
 JobStatus = Literal["running", "finished"]
 
@@ -247,27 +232,12 @@ def same_process(job: Job) -> Optional[bool]:
     Returns
     ----------
     same: Optional[bool]
-        プロセスがジョブの開始の時刻から JOB_START_SLACK_SEC より後に
-        始まっていれば, 終わった後に pid を使い回した別のプロセスとして
-        False, それ以外は True (本物の pid は本物が終わった後にしか
-        使い回されないので, 前に始まったと読める場合 (夏時間の重なり, 時計の
-        戻り) も本物を終わったものにしない).
-        確かめられない場合 (別の端末のジョブ, 起動の時刻を読めない環境,
-        居ないプロセス, 開始の時刻を読めない記録) は None
+        started_by の結果 (ジョブの開始の時刻から PROCESS_START_SLACK_SEC
+        より後に始まっていれば False). 別の端末のジョブは None
     """
     if job.pid is None or job.hostname != socket.gethostname():
         return None
-    started = process_started(job.pid)
-    try:
-        created = datetime.fromisoformat(job.created_at)
-    except ValueError:
-        return None
-    if started is None or created.tzinfo is None:
-        return None
-
-    # ジョブの開始の時刻から幅を超えて後に始まったものだけを別のものに判定
-    gap = (started - created).total_seconds()
-    same = gap <= JOB_START_SLACK_SEC
+    same = started_by(process_started(job.pid), job.created_at)
 
     return same
 
@@ -306,38 +276,6 @@ def post_end(run_dir: Path) -> Optional[datetime]:
     return None
 
 
-def run_stamp(run_dir: Path) -> RunStamp:
-    """
-    学習中に ML-Found が書き直す実験の記録の状態を取得する関数
-
-    ML-Found は progress.json と run.json を一時ファイルからの置き換えで
-    書く (書くたびに i-node が変わる). train.log は書き足す (大きさと
-    更新の時刻が変わる). 時刻の値は比べずに変わったかだけを見るのに使う
-
-    Parameters
-    ----------
-    run_dir: Path
-        実験のディレクトリ
-
-    Returns
-    ----------
-    stamp: RunStamp
-        LIVE_FILES の順の (i-node, 大きさ, 更新の時刻), 無いか読めない
-        ファイルは None (リンクは辿らない)
-    """
-    stamps: list[Optional[tuple[int, int, int]]] = []
-    for name in LIVE_FILES:
-        try:
-            info = os.lstat(run_dir / name)
-        except OSError:
-            stamps.append(None)
-            continue
-        stamps.append((info.st_ino, info.st_size, info.st_mtime_ns))
-    stamp = tuple(stamps)
-
-    return stamp
-
-
 class JobManager:
     def __init__(self, data_dir: Path):
         # ジョブの記録と出力を置くディレクトリを保存
@@ -351,7 +289,7 @@ class JobManager:
         # pid を使い回したと読んだ学習中のジョブごとの, 最後に変わったと
         # 見た実験の記録, そのときと前に読んだときの単調な時計 (休止と時計の
         # 合わせ直しで進まない. 起動し直すと比べられないのでメモリだけに保持)
-        self.stalls: dict[str, tuple[RunStamp, float, float]] = {}
+        self.stalls: dict[str, StallSeen] = {}
         self.clock = time.monotonic
 
         # 起動の時刻を読めない学習の終了処理中のジョブごとの, 最後に変わった
@@ -732,17 +670,9 @@ class JobManager:
             ときから変わった場合, 前に読んでから JOB_STALL_GAP_SEC 以上
             空いた場合は, そこから数え直して False
         """
-        stamp = run_stamp(run_dir)
-        now = self.clock()
-        seen = self.stalls.get(job.id)
-        if (
-            seen is None or seen[0] != stamp
-            or now - seen[2] >= JOB_STALL_GAP_SEC
-        ):
-            self.stalls[job.id] = (stamp, now, now)
-            return False
-        self.stalls[job.id] = (stamp, seen[1], now)
-        stalled = now - seen[1] >= JOB_STALL_SEC
+        self.stalls[job.id], stalled = count_stall(
+            self.stalls.get(job.id), run_stamp(run_dir), self.clock()
+        )
 
         return stalled
 
