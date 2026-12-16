@@ -421,6 +421,16 @@ def test_environment_running(
         "back": None, "next": None
     }
 
+    # 成功で記録した後, 預かった学習を起動し終えるまでも同じ (この間に
+    # バーが「学習を開始」に戻ると, 同じ学習が 2 つ動くため)
+    job.status = "succeeded"
+    job.finished_at = now_iso()
+    job.return_code = 0
+    environments.save(job)
+    assert get(client) == body
+    job.status = "running"
+    job.finished_at = job.return_code = None
+
     # 学習を起動しない環境のジョブ (足りないものを入れるだけ) と, 記録を
     # 書く前の確認の間は, 終わった後に始められると伝える
     job.then_kind = None

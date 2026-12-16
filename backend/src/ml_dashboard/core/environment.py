@@ -719,6 +719,12 @@ class EnvironmentJobs:
         """
         プロジェクトの環境のジョブがこのプロセスで動いているかを返す関数
 
+        環境のジョブのスレッドは, 成功した後に学習を起動して記録を書き
+        終えるまで生きている. この間も動いている扱いにし, ユーザーが
+        起動する 2 つ目の学習を断る. そのスレッドの中から呼んだ場合
+        (終わった後に預かった学習を起動する所) だけは, 自分を断らない
+        ように False を返す
+
         Parameters
         ----------
         project_id: str
@@ -732,6 +738,7 @@ class EnvironmentJobs:
         thread = self.threads.get(project_id)
         alive = project_id in self.starting or (
             thread is not None and thread.is_alive()
+            and thread is not threading.current_thread()
         )
 
         return alive
@@ -749,14 +756,19 @@ class EnvironmentJobs:
         Returns
         ----------
         launches: bool
-            記録が実行中で, 終わった後に起動するものがあれば True. 記録を
-            書く前 (始める前の確認の間) か読めなければ False
+            終わった後に起動するものがあり, 記録が実行中か, 成功して起動を
+            まだ済ませていない場合は True. 記録を書く前 (始める前の確認の
+            間) か読めなければ False
         """
         with self.lock:
             data = read_json(self.job_dir(project_id) / "job.json")
+        pending = data.get("status") == "running" or (
+            data.get("status") == "succeeded"
+            and data.get("then_id") is None
+            and data.get("then_error") is None
+        )
         launches = (
-            bool(data) and data.get("status") == "running"
-            and data.get("then_kind") is not None
+            bool(data) and pending and data.get("then_kind") is not None
         )
 
         return launches
@@ -887,9 +899,8 @@ class EnvironmentJobs:
             job.finished_at = now_iso()
             with self.lock:
                 self.save(job)
-                # 起動は環境のジョブが動いている間を断るので, 先に外す
-                if succeeded and then is not None:
-                    self.threads.pop(project.id, None)
+        # 起動を済ませて記録を書くまでスレッドを残し, その間も動いている
+        # 扱いにする (起動はこのスレッドからなので, 自分は断られない)
         if succeeded and then is not None:
             self.start_then(job, then)
 

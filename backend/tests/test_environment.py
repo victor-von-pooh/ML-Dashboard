@@ -1,5 +1,6 @@
 import json
 import sys
+import threading
 import time
 import uuid
 from collections.abc import Iterator
@@ -1112,6 +1113,82 @@ def test_environment_then_launch(
     assert job["then_error"] is None
     jobs = client.get("/api/jobs").json()
     assert [item["id"] for item in jobs] == [job["then_id"]]
+
+
+def test_environment_then_handoff(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    環境のジョブが成功してから預かった学習を起動し終えるまでも, 環境の
+    ジョブが動いている扱いにし, 別に押した「学習を開始」を断ることを
+    確かめる関数. 預かった学習の起動は断らない
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        差し替えに使う
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.api import environment as environment_api
+
+    # 預かった学習の起動の手前で止め, 移る間を作る
+    entered, release = threading.Event(), threading.Event()
+    launch_after = environment_api.launch_after
+
+    def held(*args: Any) -> str:
+        entered.set()
+        assert release.wait(60)
+        launched: str = launch_after(*args)
+
+        return launched
+
+    monkeypatch.setattr(environment, "venv_command", linked_venv)
+    monkeypatch.setattr(environment_api, "launch_after", held)
+    project_id = register(client, project_dir)
+    readiness = client.get(f"/api/projects/{project_id}/readiness").json()
+    url = f"/api/projects/{project_id}/environment"
+    then = {"script": "train.py", "config_text": "{}\n"}
+    started = client.post(url, json={
+        "commands": readiness["commands"], "then_job": then,
+    })
+    assert started.status_code == 201, started.text
+    try:
+        # 環境のジョブは成功で記録したが, 学習はまだ起動していない間
+        assert entered.wait(60)
+        job = client.get(url).json()
+        assert job["status"] == "succeeded", job["output"]
+        assert job["then_id"] is None and job["then_error"] is None
+        environments = api_app(client).state.environments
+        assert environments.running(project_id)
+        assert environments.launches(project_id)
+
+        # 別に押した「学習を開始」と候補のまとまりは断る
+        refused = client.post(f"/api/projects/{project_id}/jobs", json=then)
+        assert refused.status_code == 409, refused.text
+        batch = client.post(
+            f"/api/projects/{project_id}/batches",
+            json={**then, "specs": ["models/a.yaml"]}
+        )
+        assert batch.status_code == 409, batch.text
+        assert client.get("/api/jobs").json() == []
+    finally:
+        release.set()
+
+    # 預かった学習だけが起動し, 終われば動いている扱いを外す
+    job = wait_then(client, project_id)
+    assert job["then_error"] is None, job["then_error"]
+    jobs = client.get("/api/jobs").json()
+    assert [item["id"] for item in jobs] == [job["then_id"]]
+    environments.threads[project_id].join(60)
+    assert not environments.running(project_id)
+    assert not environments.launches(project_id)
 
 
 def test_environment_then_refused(
