@@ -1,0 +1,18 @@
+{
+  "stages": {
+    "problem": "問題の設定",
+    "data": "データの分析",
+    "model": "モデルの作成・選定",
+    "train": "学習・評価",
+    "infer": "推論"
+  },
+  "states": {
+    "skip": "不要",
+    "blocked": "前提が不足",
+    "running": "実行中",
+    "stale": "古い",
+    "partial": "途中",
+    "done": "済み",
+    "none": "未着手"
+  }
+}

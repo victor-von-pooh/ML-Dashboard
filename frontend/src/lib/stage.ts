@@ -1,16 +1,12 @@
 import { createContext, useContext } from 'react'
 
+import names from '../components/stage-names.json' with { type: 'json' }
+
 /** 段階の鍵 (ML-Studio の段階の並びと同じ) */
 export type StageKey = 'problem' | 'data' | 'model' | 'train' | 'infer'
 
-/** 段階の名前 (ML-Studio の言葉の表の名前) */
-export const STAGE_NAMES: Record<StageKey, string> = {
-  problem: '問題の設定',
-  data: 'データの分析',
-  model: 'モデルの作成・選定',
-  train: '学習・評価',
-  infer: '推論',
-}
+/** 段階の名前. 正は ML-Studio の parts/stage-names.json で, components/stage-names.json はそのコピー */
+export const STAGE_NAMES: Record<StageKey, string> = names.stages
 
 /** この段階の名前 (段階の頭の画面の見出しとパンくずの頭に使う) */
 export const STAGE_NAME = STAGE_NAMES.train
