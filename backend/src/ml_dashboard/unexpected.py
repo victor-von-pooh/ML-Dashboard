@@ -31,6 +31,9 @@ UNEXPECTED_MESSAGE = "処理に失敗しました。" + UNEXPECTED_REASON
 # を指すので想定どおりとするもの
 ENVIRONMENT_ERRORS = (OSError, ImportError)
 
+# ユーザーのコードを動かす所の HTTPException に付ける目印の名前
+USER_CODE = "user_code"
+
 # 日本語の理由の目印 (ひらがなとカタカナ)
 KANA = re.compile("[\u3041-\u309f\u30a1-\u30ff]")
 
@@ -120,6 +123,28 @@ def message_of(
     return message
 
 
+def mark_user_code(exception: HTTPException) -> HTTPException:
+    """
+    ユーザーのコードを動かす所の HTTPException に目印を付ける関数
+
+    目印の付いた HTTPException は, 原因が想定外の例外でも文を替えない
+    (ユーザーが自分のコードを直すのに, 種類と文が要るため)
+
+    Parameters
+    ----------
+    exception: HTTPException
+        応答にする例外
+
+    Returns
+    ----------
+    exception: HTTPException
+        目印を付けた同じ例外
+    """
+    setattr(exception, USER_CODE, True)
+
+    return exception
+
+
 def leaks(detail: str, error: BaseException) -> bool:
     """
     応答の文に, 原因の例外の文か種類の名前が入っているかを返す関数
@@ -164,7 +189,8 @@ async def unexpected_http(request: Request, exc: Exception) -> Response:
     assert isinstance(exc, HTTPException)
     cause = exc.__cause__
     if (
-        isinstance(exc.detail, str) and cause is not None
+        not getattr(exc, USER_CODE, False)
+        and isinstance(exc.detail, str) and cause is not None
         and is_unexpected(cause) and leaks(exc.detail, cause)
     ):
         log_unexpected(cause, f"{request.method} {request.url.path}")

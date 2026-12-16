@@ -11,6 +11,7 @@ from ml_dashboard.unexpected import (
     UNEXPECTED_MESSAGE,
     UNEXPECTED_REASON,
     is_unexpected,
+    mark_user_code,
     message_of,
 )
 
@@ -175,6 +176,15 @@ def test_http_detail(tmp_path: Path) -> None:
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
 
+    def user_code() -> None:
+        try:
+            {}["price"]
+        except KeyError as error:
+            raise mark_user_code(
+                HTTPException(400, f"推論できません: {error}")
+            ) from error
+
+    api.add_api_route("/user_code", user_code)
     api.add_api_route("/leaked", leaked)
     api.add_api_route("/named", named)
     api.add_api_route("/refused", refused)
@@ -186,3 +196,6 @@ def test_http_detail(tmp_path: Path) -> None:
         "detail": "問題 x が見つかりません。"
     }
     assert client.get("/refused").json() == {"detail": "列がありません。"}
+    assert client.get("/user_code").json() == {
+        "detail": "推論できません: 'price'"
+    }

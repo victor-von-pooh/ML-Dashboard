@@ -71,7 +71,7 @@ from ml_dashboard.core.runs import (
     resolve_run_dir,
     summarize_run,
 )
-from ml_dashboard.unexpected import message_of
+from ml_dashboard.unexpected import mark_user_code, message_of
 
 router = APIRouter()
 
@@ -1562,11 +1562,10 @@ def create_job(
         raise
     except Exception as error:
         # ユーザーのコードを動かす確認なので, 種類と文をそのまま出す
-        # (ML-Studio の DESIGN の「想定外のエラー」. 原因を付けると想定外
-        # の扱いが固定の文に替えるので付けない)
-        raise HTTPException(
+        # (ML-Studio の DESIGN の「想定外のエラー」)
+        raise mark_user_code(HTTPException(
             400, f"学習の設定にエラーがあります: {describe(error)}"
-        ) from None
+        )) from error
 
     # model.spec が実験に写した定義を指す場合は, コピーが今も記録の中身かを
     # 再確認 (起動の画面を開いた後に書き換わったコピーで学習しないため)
