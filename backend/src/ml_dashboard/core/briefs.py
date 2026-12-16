@@ -423,7 +423,7 @@ def outcome_lines(
         lines.append(
             f"この数は、上限の {budget:,} {counted_unit}を考えずに数えた。"
             f"推論では、渡した行から確率の高い順に {budget:,} {counted_unit}"
-            f"までを{acting}ので、{acting}{counted_unit}が変わることがある。"
+            f"まで{acting}ので、{acting}{counted_unit}が変わることがある。"
         )
     miss_cost, alarm_cost = words["miss_cost"], words["false_alarm_cost"]
     if (
