@@ -48,6 +48,8 @@ import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidateP
 import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
+import { RunningJobs } from './RunningJobs'
+import { useRunningJobsOf } from './useRunningJobsOf'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
 import { useShortPath } from '../../lib/useShortPath'
 
@@ -544,6 +546,8 @@ function LaunchForm({
   const activeBatch = batches.data?.find(
     (batch) => batch.project_id === projectId && !batch.finished,
   )
+  // 動いている学習があれば, 開始のボタンを緑にしない (もう一度押すと別の学習が同時に始まるため)
+  const runningJobs = useRunningJobsOf(projectId)
 
   if (project.isPending) return <LaunchLoading projectId={projectId} />
   if (project.error) {
@@ -574,6 +578,8 @@ function LaunchForm({
           </Link>
         }
       />
+
+      <RunningJobs projectId={projectId} className="mb-4" />
 
       {activeBatch && <ActiveBatchNotice id={activeBatchId} batch={activeBatch} />}
 
@@ -812,7 +818,7 @@ function LaunchForm({
             </p>
           )}
           <Button
-            variant={usingCandidates ? 'secondary' : 'primary'}
+            variant={usingCandidates || runningJobs.length > 0 ? 'secondary' : 'primary'}
             icon={Play}
             className="h-10 w-full"
             disabled={
