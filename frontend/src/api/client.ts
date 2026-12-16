@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 
-import { errorText } from '../components/common-utils'
+import { errorText, fetchApi } from '../components/common-utils'
 import type { components } from './schema'
 
 // API の型 (バックエンドの OpenAPI から生成)
@@ -129,7 +129,7 @@ async function readError(response: Response): Promise<[string, string | null]> {
 
 /** JSON の API を呼ぶ */
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
+  const response = await fetchApi(path, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...init?.headers },
   })

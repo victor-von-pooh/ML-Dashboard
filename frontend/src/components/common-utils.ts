@@ -23,18 +23,48 @@ function validationLine(item: unknown): string {
   return field ? `${field}: ${message}` : message
 }
 
+/** fetch が応答を受け取れないとき (サーバーに接続できない) の画面の文 */
+export const FETCH_FAILED_TEXT =
+  'サーバーに接続できませんでした。サーバーが動いているかを確認してください。'
+
+/** 本文から文を作れない 500 以上の応答 (前に置いたプロキシの応答など) の画面の文 */
+function serverErrorText(status: number): string {
+  return (
+    `サーバーから読めない応答が返りました (ステータスコード ${status})。` +
+    'サーバーを起動した端末に出ているログを確認してください。'
+  )
+}
+
+/**
+ * fetch を呼び, 応答を受け取れないとき (サーバーに接続できない) は英語の文の代わりに
+ * FETCH_FAILED_TEXT の Error を投げる. 呼び元が取りやめたとき (AbortError) はそのまま投げる
+ *
+ * @param input - fetch に渡す URL か Request
+ * @param init - fetch に渡す設定
+ */
+export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
+  try {
+    // init が無ければ fetch にも渡さない (呼び出しの形を fetch を直に呼んだときと同じにする)
+    return await (init === undefined ? fetch(input) : fetch(input, init))
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'AbortError') throw error
+    throw new Error(FETCH_FAILED_TEXT)
+  }
+}
+
 /**
  * API のエラーの応答の本文から画面の文を作る. detail が文ならそのまま (FastAPI の
  * 既定の 404 の Not Found はエンドポイントが無いと言い換える), 画面の文 (message) を持つ
  * 形ならその文, 入力の検証のエラー (422 の配列) なら 1 件ずつ「欄: 理由」を 1 行に
- * して改行でつなぐ. 他は状態の番号と文
+ * して改行でつなぐ. 他は状態の番号と文. ただし 500 以上で文を作れないときは, 英語の状態の
+ * 文の代わりに日本語の文 (ML-Studio の docs/DESIGN.md の「想定外のエラー」)
  *
  * @param status - 応答の状態の番号
  * @param statusText - 応答の状態の文
  * @param body - 応答の本文を JSON として読んだもの (読めなければ undefined)
  */
 export function errorText(status: number, statusText: string, body: unknown): string {
-  const fallback = `${status} ${statusText}`.trim()
+  const fallback = status >= 500 ? serverErrorText(status) : `${status} ${statusText}`.trim()
   if (!body || typeof body !== 'object' || !('detail' in body)) return fallback
   const detail = (body as { detail: unknown }).detail
   if (typeof detail === 'string') {
