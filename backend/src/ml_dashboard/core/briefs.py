@@ -402,8 +402,10 @@ def outcome_lines(
         return []
     unit = words["unit"] or "件"
     split = SPLIT_LABELS.get(evaluation.split or "", "")
-    lines = [count_line(f"{split}の {rows:,} {unit}", (hit, miss, false_alarm),
-                        words)]
+    acting, counted_unit = count_words(words)
+    lines = [count_line(
+        f"{split}の {rows:,} {counted_unit}", (hit, miss, false_alarm), words
+    )]
     verb, negative = words["verb"], words["negative"]
     if verb and negative:
         lines.append(
@@ -414,13 +416,14 @@ def outcome_lines(
     counted, rule = threshold_line(row, words)
     if rule is not None:
         lines.append(rule)
+    # 選ぶ数が上限以下でも, 推論に渡す行が違えば選ぶ行は変わるので,
+    # 言い切らない
     budget = words["budget"]
-    if words["decision_type"] == "select" and budget:
-        acting = acting_verb(words)
+    if words["decision_type"] in ("select", "triage") and budget:
         lines.append(
-            f"この数は、上限の {budget:,} {unit}を考えずに数えた。推論では、"
-            f"確率の高い順に {budget:,} {unit}まで{acting}ので、"
-            f"{acting}数が変わる。"
+            f"この数は、上限の {budget:,} {counted_unit}を考えずに数えた。"
+            f"推論では、渡した行から確率の高い順に {budget:,} {counted_unit}"
+            f"までを{acting}ので、{acting}{counted_unit}が変わることがある。"
         )
     miss_cost, alarm_cost = words["miss_cost"], words["false_alarm_cost"]
     if (
@@ -440,12 +443,13 @@ def outcome_lines(
     return lines
 
 
-def acting_verb(words: dict[str, Any]) -> str:
+def count_words(words: dict[str, Any]) -> tuple[str, str]:
     """
-    数の文に使う行動の言い方を返す関数
+    数の文に使う行動の言い方と数え方を返す関数
 
-    行動の言い方が無ければ, 推論の段階 (ML-Provide の count_words) と同じく
-    意思決定の型から「回す」か「選ぶ」にする
+    推論の段階 (ML-Provide の count_words) と同じく, 行動の言い方と数え方の
+    両方があるときだけ問題の言葉を使う. 片方でも無ければ, 意思決定の型から
+    「回す」か「選ぶ」と, 「件」にする
 
     Parameters
     ----------
@@ -454,14 +458,15 @@ def acting_verb(words: dict[str, Any]) -> str:
 
     Returns
     ----------
-    verb: str
-        行動の言い方 (助詞を除く)
+    words: tuple[str, str]
+        行動の言い方 (助詞を除く) と数え方
     """
-    verb = words["verb"]
-    if verb:
-        return str(verb)
+    verb, unit = words["verb"], words["unit"]
+    if verb and unit:
+        return str(verb), str(unit)
+    default = "回す" if words["decision_type"] == "triage" else "選ぶ"
 
-    return "回す" if words["decision_type"] == "triage" else "選ぶ"
+    return default, "件"
 
 
 def count_line(
@@ -490,7 +495,9 @@ def count_line(
         当たりが 88 日、空振りが 2 日。」
     """
     hit, miss, false_alarm = counts
-    unit, verb = words["unit"] or "件", acting_verb(words)
+    verb, unit = count_words(words)
+    # 問題の言葉が無ければ「「yes」が正解の行は無い」(推論と同じ言い方)
+    things = unit if words["verb"] and words["unit"] else "行"
     positives, acting = hit + miss, hit + false_alarm
     # どちらかが 0 なら「3 件とも選ぶ。」と言い, 「残りの 0 件」を作らない
     every = (
@@ -506,7 +513,7 @@ def count_line(
     first = (
         f"{head}のうち、「{label}」が正解なのは {positives:,} {unit}。{split}"
         if positives > 0
-        else f"{head}のうち、「{label}」が正解の{unit}は無い。"
+        else f"{head}のうち、「{label}」が正解の{things}は無い。"
     )
     second = "" if acting == 0 else (
         f"{verb} {acting:,} {unit}に空振りは無い。" if false_alarm == 0
@@ -563,12 +570,13 @@ def threshold_line(
     # 対象を選ぶ型は, 境目と同じ確率では選ばない
     side = "より大きい" if kind == "select" else "以上の"
     # 行動の言い方が無い問題も, どの確率で数えたかは出す
+    acting, counted_unit = count_words(words)
     line = (
         f"{verb}必要がある確率が {threshold:.1%} {side}{unit}を、"
         f"「{verb}」と答えたとして数えた。"
     ) if verb else (
         f"当たりのクラス「{words['positive']}」の確率が {threshold:.1%} "
-        f"{side}{unit}を、「{acting_verb(words)}」と答えたとして数えた。"
+        f"{side}{counted_unit}を、「{acting}」と答えたとして数えた。"
     )
 
     return True, line

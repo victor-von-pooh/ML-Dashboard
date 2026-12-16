@@ -303,8 +303,51 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
         "当たりのクラス「yes」の確率が 13.9% より大きい件を、"
         "「選ぶ」と答えたとして数えた。",
         "この数は、上限の 20 件を考えずに数えた。推論では、"
-        "確率の高い順に 20 件まで選ぶので、選ぶ数が変わる。",
+        "渡した行から確率の高い順に 20 件までを選ぶので、"
+        "選ぶ件が変わることがある。",
     ]
+
+    # 問題の言葉は, 行動の言い方と数え方の両方があるときだけ使う
+    # (推論の count_words と同じ). 片方だけなら「選ぶ」と「件」
+    for terms in ({"action": "に連絡する"}, {"unit": "人"}):
+        problem = churn_problem()
+        problem["action"]["terms"] = terms
+        write_problem(run_dir, problem)
+        lines = client.get(url).json()["brief"]["lines"]
+        assert lines[0] == (
+            "テスト用の 12 件のうち、「yes」が正解なのは 3 件。3 件とも選ぶ。"
+            "選ぶ 12 件の内訳は、当たりが 3 件、空振りが 9 件。"
+        )
+        assert lines[-1].startswith("この数は、上限の 20 件を考えずに")
+
+    # 両方あれば問題の言葉で書く
+    problem = churn_problem()
+    problem["action"]["terms"] = {"action": "に連絡する", "unit": "人"}
+    write_problem(run_dir, problem)
+    lines = client.get(url).json()["brief"]["lines"]
+    assert lines[0] == (
+        "テスト用の 12 人のうち、「yes」が正解なのは 3 人。3 人とも連絡する。"
+        "連絡する 12 人の内訳は、当たりが 3 人、空振りが 9 人。"
+    )
+    assert lines[-1] == (
+        "この数は、上限の 20 人を考えずに数えた。推論では、"
+        "渡した行から確率の高い順に 20 人までを連絡するので、"
+        "連絡する人が変わることがある。"
+    )
+
+    # 振り分ける型は「回す」と言う
+    problem = churn_problem()
+    problem["action"]["decision"]["type"] = "triage"
+    write_problem(run_dir, problem)
+    lines = client.get(url).json()["brief"]["lines"]
+    assert lines[0].endswith(
+        "回す 12 件の内訳は、当たりが 3 件、空振りが 9 件。"
+    )
+    assert lines[-1] == (
+        "この数は、上限の 20 件を考えずに数えた。推論では、"
+        "渡した行から確率の高い順に 20 件までを回すので、"
+        "回す件が変わることがある。"
+    )
 
     # 上限が無ければ, 上限の文は出さない. 正解が 1 件と 0 件の言い方
     problem = churn_problem()
@@ -315,7 +358,7 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
          "テスト用の 12 件のうち、「yes」が正解なのは 1 件。"
          "その 1 件は見逃す。"),
         ({"rows": 12, "hit": 0, "miss": 0, "false_alarm": 2, "pass": 10},
-         "テスト用の 12 件のうち、「yes」が正解の件は無い。"
+         "テスト用の 12 件のうち、「yes」が正解の行は無い。"
          "選ぶ 2 件の内訳は、当たりが 0 件、空振りが 2 件。"),
     ):
         write_evaluation(
