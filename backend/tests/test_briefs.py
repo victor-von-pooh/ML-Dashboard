@@ -164,8 +164,11 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
           "pass": 412, "positive": "1", "threshold": 1 / 6}], baseline=None
     )
     lines = client.get(url).json()["brief"]["lines"]
+    # 当たりは傘を持っていった中の正しい数だけで, 推論の答え合わせと同じ文
     assert lines[0] == (
-        "テスト用の 548 日のうち、当たり 500 日、見逃し 46 日、空振り 2 日。"
+        "テスト用の 548 日のうち、「1」が正解なのは 134 日。"
+        "そのうち 88 日は傘を持っていく。残りの 46 日は見逃す。"
+        "傘を持っていく 90 日の内訳は、当たりが 88 日、空振りが 2 日。"
     )
     assert "「傘を持っていかない」と答えた数" in lines[1]
     assert lines[2] == (
@@ -221,8 +224,107 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     )
     lines = client.get(url).json()["brief"]["lines"]
     assert lines[0] == (
-        "検証用の 100 日のうち、当たり 92 日、見逃し 5 日、空振り 3 日。"
+        "検証用の 100 日のうち、「1」が正解なのは 25 日。"
+        "そのうち 20 日は傘を持っていく。残りの 5 日は見逃す。"
+        "傘を持っていく 23 日の内訳は、当たりが 20 日、空振りが 3 日。"
     )
+
+
+def churn_problem() -> dict[str, Any]:
+    """
+    解約しそうな会員を選ぶ, 行動の言い方の無い問題の設定を返す関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    problem: dict[str, Any]
+        学習のスクリプトが実験にコピーする形の問題の設定
+    """
+    problem = {
+        "format_version": 3,
+        "name": "会員の解約",
+        "action": {
+            "what": "引き止めの連絡をする会員",
+            "decision": {
+                "type": "select", "value": 12000, "cost": 500,
+                "effect": 0.3, "budget": 20,
+            },
+        },
+        "ml": {
+            "use": True,
+            "parts": [{
+                "role": "predict", "unit": "row", "output": "class",
+                "target": {
+                    "source": "column", "kind": "column",
+                    "column": "churned",
+                },
+                "method": "scratch", "what": "来月に解約するかどうか",
+                "task": "classification", "positive": "yes",
+                "evaluation": {"metric": "accuracy"},
+            }],
+        },
+    }
+
+    return problem
+
+
+def test_select_brief(client: TestClient, project_dir: Path) -> None:
+    """
+    対象を選ぶ型で行動の言い方が無い問題も, 推論と同じ言い方の数と境目を
+    出し, 上限を入れずに数えたことを添えることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, churn_problem())
+    write_evaluation(
+        run_dir, "outcomes_test",
+        [{"rows": 12, "hit": 3, "miss": 0, "false_alarm": 9, "pass": 0,
+          "positive": "yes", "threshold": 500 / 3600}], baseline=None
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert lines == [
+        "テスト用の 12 件のうち、「yes」が正解なのは 3 件。3 件とも選ぶ。"
+        "選ぶ 12 件の内訳は、当たりが 3 件、空振りが 9 件。",
+        "当たりのクラス「yes」の確率が 13.9% より大きい件を、"
+        "選ぶとして数えた。",
+        "この数は上限の 20 件を入れずに数えたので、"
+        "確率の高い順に上限まで選ぶ推論とは数が変わる。",
+    ]
+
+    # 上限が無ければ, 上限の文は出さない. 正解が 1 件と 0 件の言い方
+    problem = churn_problem()
+    del problem["action"]["decision"]["budget"]
+    write_problem(run_dir, problem)
+    for row, first in (
+        ({"rows": 12, "hit": 0, "miss": 1, "false_alarm": 0, "pass": 11},
+         "テスト用の 12 件のうち、「yes」が正解なのは 1 件。"
+         "その 1 件は見逃す。"),
+        ({"rows": 12, "hit": 0, "miss": 0, "false_alarm": 2, "pass": 10},
+         "テスト用の 12 件のうち、「yes」が正解の件は無い。"
+         "選ぶ 2 件の内訳は、当たりが 0 件、空振りが 2 件。"),
+    ):
+        write_evaluation(
+            run_dir, "outcomes_test",
+            [{**row, "positive": "yes", "threshold": 0.5}], baseline=None
+        )
+        lines = client.get(url).json()["brief"]["lines"]
+        assert lines[0] == first
+        assert len(lines) == 2
 
 
 def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
