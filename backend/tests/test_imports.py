@@ -89,8 +89,8 @@ def test_names_do_not_import_torch() -> None:
     関数
 
     画面は起動してすぐに名前の表を読むので, ML-Found と ML-Inference の
-    名前の表 (コピーしなかった理由, 分割, 異常の度合いの決め方) は torch を
-    読まずに受け取る
+    名前の表 (コピーしなかった理由, Optimizer と Scheduler の引数の名前,
+    分割, 異常の度合いの決め方) は torch を読まずに受け取る
 
     Parameters
     ----------
@@ -105,7 +105,8 @@ def test_names_do_not_import_torch() -> None:
         "from ml_dashboard.api.routes import get_names; "
         "names = get_names(); "
         "print('torch' in sys.modules, "
-        "bool(names.skips and names.splits and names.scores))"
+        "bool(names.skips and names.splits and names.scores "
+        "and names.optimizer_params and names.scheduler_params))"
     )
     result = subprocess.run(
         [sys.executable, "-c", code], capture_output=True, text=True,

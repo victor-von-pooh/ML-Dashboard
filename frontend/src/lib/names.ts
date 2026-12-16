@@ -3,7 +3,8 @@
  *
  * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形は ML-Quest, 前処理の手順, 正解の
  * 出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
- * コピーしなかった理由は ML-Found, ジョブと実験の状態はこのアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
+ * コピーしなかった理由と Optimizer, Scheduler の引数の名前は ML-Found, ジョブと実験の状態は
+ * このアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
  * 読み込む前と, 表に無いキーは, キーをそのまま出す
  */
 export interface Names {
@@ -27,6 +28,10 @@ export interface Names {
   skips: Record<string, string>
   /** ジョブと実験の状態の名前 (キーはジョブの state と実験の status) */
   states: Record<string, string>
+  /** Optimizer の引数の名前 (キーは config の optimizer.params の引数) */
+  optimizer_params: Record<string, string>
+  /** Scheduler の引数の名前 (キーは config の scheduler.params の引数) */
+  scheduler_params: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -41,6 +46,8 @@ const EMPTY: Names = {
   scores: {},
   skips: {},
   states: {},
+  optimizer_params: {},
+  scheduler_params: {},
 }
 
 let current: Names = EMPTY

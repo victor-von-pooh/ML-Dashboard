@@ -63,3 +63,31 @@ def skip_reasons() -> dict[str, str]:
         reasons = dict(experiment.SKIP_REASONS)
 
     return reasons
+
+
+def optim_param_names() -> tuple[dict[str, str], dict[str, str]]:
+    """
+    Optimizer と Scheduler の引数の画面の名前 (ML-Found の
+    OPTIMIZER_PARAM_NAMES と SCHEDULER_PARAM_NAMES) を返す関数
+
+    ML-Found の中でこの表を持つモジュールは PyTorch を読まないので, 画面が
+    起動してすぐに読んでも, 起動が遅くならない. 読み込みは他の ML-Found の
+    読み込みと同じ排他の中で行う
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    optimizer: dict[str, str]
+        Optimizer の引数の名前から画面の名前への辞書
+    scheduler: dict[str, str]
+        Scheduler の引数の名前から画面の名前への辞書
+    """
+    with ML_FOUND_IMPORT_LOCK:
+        training = importlib.import_module("ml_found.training")
+        optimizer = dict(training.OPTIMIZER_PARAM_NAMES)
+        scheduler = dict(training.SCHEDULER_PARAM_NAMES)
+
+    return optimizer, scheduler

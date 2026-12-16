@@ -2,13 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 // ML-Found の config の型 (submodule). 名前の表のキーが実在するかを確かめる
 import schema from '../../../ML-Found/src/ml_found/config/schema.py?raw'
-import {
-  CONFIG_NAMES,
-  OPTIMIZER_PARAM_NAMES,
-  SCHEDULER_PARAM_NAMES,
-  configName,
-  configValueText,
-} from './configNames'
+import apiNames from '../test/names.json'
+import { CONFIG_NAMES, configName, configValueText } from './configNames'
+
+// Optimizer と Scheduler の引数の名前は ML-Found の表 (/api/names. テストでは同じ中身の names.json)
+const OPTIMIZER_PARAM_NAMES = apiNames.optimizer_params
+const SCHEDULER_PARAM_NAMES = apiNames.scheduler_params
 
 /**
  * schema.py の dataclass から, ML-Found の項目のキー (trainer.early_stopping.use など) を集める
@@ -52,7 +51,7 @@ describe('configName', () => {
     expect(configName('data.batch_size')).toBe('バッチサイズ')
   })
 
-  it('Optimizer と Scheduler の引数は, ML-Found のレジストリの説明から名前を付ける', () => {
+  it('Optimizer と Scheduler の引数は, ML-Found の名前の表から名前を付ける', () => {
     expect(configName('optimizer.params.lr')).toBe('学習率')
     expect(configName('scheduler.params.min_lr')).toBe('学習率の下限 (ReduceLROnPlateau)')
     // Optimizer の引数の名前を Scheduler の引数に使わない
@@ -63,8 +62,8 @@ describe('configName', () => {
     expect(configName('optimizers.generator.params.lr')).toBe('学習率 (generator)')
     expect(configName('optimizers.generator.name')).toBe('Optimizer の種類 (generator)')
     expect(configName('optimizers.generator.scheduler.name')).toBe('Scheduler の種類 (generator)')
-    expect(configName('optimizers.generator.scheduler.params.factor')).toBe(
-      '学習率に掛ける倍率 (generator)',
+    expect(configName('optimizers.generator.scheduler.params.max_lr')).toBe(
+      '学習率の最大値 (generator)',
     )
     // 種類の名前の括弧があれば, 同じ括弧に Optimizer の名前を足す (括弧を続けない)
     expect(configName('optimizers.generator.params.etas')).toBe(

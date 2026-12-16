@@ -7,6 +7,7 @@ from pathlib import Path
 import ml_eda
 import ml_found.experiment
 import ml_found.experiment.name
+import ml_found.training
 import ml_inference
 import ml_quest
 import pytest
@@ -101,7 +102,8 @@ def test_names_come_from_libraries(client: TestClient) -> None:
     """
     /api/names が, 名前を持ち主のライブラリの表のまま返すことを確かめる
     関数 (指標などは ML-Quest, 前処理の手順などは ML-EDA, 分割と異常の
-    度合いの決め方は ML-Inference, コピーしなかった理由は ML-Found)
+    度合いの決め方は ML-Inference, コピーしなかった理由と引数の名前は
+    ML-Found)
 
     Parameters
     ----------
@@ -125,6 +127,8 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "scores": ml_inference.SCORE_NAMES,
         "skips": ml_found.experiment.SKIP_REASONS,
         "states": job_state_names(),
+        "optimizer_params": ml_found.training.OPTIMIZER_PARAM_NAMES,
+        "scheduler_params": ml_found.training.SCHEDULER_PARAM_NAMES,
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること
