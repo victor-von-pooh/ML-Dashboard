@@ -2,8 +2,15 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { parse } from 'yaml'
 import { describe, expect, it } from 'vitest'
 
-import type { ClassSpec, ParamSpec } from '../../api/client'
-import { ClassSection, IntegerField, ParamField, PrecisionField } from './ConfigForm'
+import type { ClassSpec, ParamSpec, RunSummary } from '../../api/client'
+import {
+  ClassSection,
+  DeviceField,
+  IntegerField,
+  ParamField,
+  PrecisionField,
+  ResumeField,
+} from './ConfigForm'
 
 /** 引数の仕様 (既定の値だけを変える) */
 function param(name: string, value: unknown): ParamSpec {
@@ -168,6 +175,137 @@ describe('IntegerField (勾配の蓄積回数)', () => {
     fireEvent.change(input, { target: { value: '4' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     expect(parse(state.text)).toEqual({ trainer: { accumulate_grad_batches: 4 } })
+  })
+})
+
+describe('DeviceField (デバイス)', () => {
+  it('書いていなければ auto を選び, 選び直した値を experiment.device に書き込む', () => {
+    const state = { text: 'trainer:\n  epochs: 7\n' }
+    render(
+      <DeviceField
+        config={{ experiment: { device: null } }}
+        disabled={false}
+        onEdit={(change) => {
+          state.text = change(state.text)
+        }}
+      />,
+    )
+    const select = screen.getByLabelText('デバイス')
+    expect(select).toHaveValue('auto')
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('value'))).toEqual([
+      'auto',
+      'cuda',
+      'mps',
+      'cpu',
+    ])
+    fireEvent.change(select, { target: { value: 'cpu' } })
+    expect(parse(state.text)).toEqual({ trainer: { epochs: 7 }, experiment: { device: 'cpu' } })
+  })
+
+  it('選択肢に無い値 (cuda:1 など) は書いたままの値を選択肢に足す', () => {
+    render(
+      <DeviceField
+        config={{ experiment: { device: 'cuda:1' } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('デバイス')).toHaveValue('cuda:1')
+  })
+})
+
+/** 実験の一覧の 1 件 (再開の欄が読む項目だけを変える) */
+function runOf(id: string, resume: string | null, status: RunSummary['status']): RunSummary {
+  return {
+    id,
+    name: 'demo',
+    started_at: '2026-11-08T10:00:00',
+    status,
+    epochs: 4,
+    planned_epochs: 10,
+    best: null,
+    duration_sec: null,
+    early_stopped_epoch: null,
+    diff: {},
+    final_metrics: {},
+    progress: null,
+    error: null,
+    resume_from: resume,
+  }
+}
+
+describe('ResumeField (再開)', () => {
+  const completed = runOf('demo/2026-11-08/10-00-00', null, 'completed')
+  const runs = [
+    runOf('demo/2026-11-08/11-00-00', 'outputs/demo/2026-11-08/11-00-00/last.pt', 'stopped'),
+    completed,
+  ]
+
+  it('続きから学習できる実験だけを並べ, 選ぶと last.pt の場所を書き, 最初からに戻すと消す', () => {
+    const state = { text: 'trainer:\n  epochs: 10\n' }
+    const onEdit = (change: (current: string) => string) => {
+      state.text = change(state.text)
+    }
+    const { rerender } = render(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        config={{ trainer: { resume_from: null } }}
+        disabled={false}
+        onEdit={onEdit}
+      />,
+    )
+    const select = screen.getByLabelText('再開')
+    expect(select).toHaveValue('')
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      '最初から学習',
+      'demo/2026-11-08/11-00-00 (中断、4 / 10 エポック)',
+    ])
+    expect(select).toHaveAccessibleDescription(/last\.pt から続きを学習/)
+    fireEvent.change(select, { target: { value: 'outputs/demo/2026-11-08/11-00-00/last.pt' } })
+    expect(parse(state.text)).toEqual({
+      trainer: { epochs: 10, resume_from: 'outputs/demo/2026-11-08/11-00-00/last.pt' },
+    })
+
+    rerender(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        config={{ trainer: { resume_from: 'outputs/demo/2026-11-08/11-00-00/last.pt' } }}
+        disabled={false}
+        onEdit={onEdit}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('再開'), { target: { value: '' } })
+    expect(parse(state.text)).toEqual({ trainer: { epochs: 10 } })
+  })
+
+  it('一覧に無い場所を書いていれば, 書いたままの値を選択肢に足す', () => {
+    render(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        config={{ trainer: { resume_from: 'old/last.pt' } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('再開')).toHaveValue('old/last.pt')
+  })
+
+  it('続きから学習できる実験が無ければ, その旨を欄の下に出す', () => {
+    render(
+      <ResumeField
+        runs={[completed]}
+        loadError={null}
+        config={{ trainer: { resume_from: null } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('再開')).toHaveAccessibleDescription(
+      /続きから学習できる実験はありません/,
+    )
   })
 })
 

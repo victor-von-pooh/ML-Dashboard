@@ -2,7 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Info, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import { useApi, type ClassSpec, type ParamSpec } from '../../api/client'
+import { useApi, type ClassSpec, type ParamSpec, type RunSummary } from '../../api/client'
+import { useRuns } from '../../api/hooks'
 import { describedBy } from '../../components/common-utils'
 import { Card, ErrorBox, FieldError, Spinner } from '../../components/ui'
 import {
@@ -14,6 +15,7 @@ import {
   parseInput,
   setYamlValue,
 } from '../../lib/yamlEdit'
+import { stateName } from '../../lib/names'
 import { MonitorSection } from './MonitorSection'
 import type { AutoFilledMonitor } from './useMonitorAutoFill'
 
@@ -48,7 +50,7 @@ function useDebounced<T>(value: T, delay: number): T {
 }
 
 /**
- * 1 以上の整数を書く trainer の欄 (エポック数, 検証の間隔, 勾配の蓄積回数). 確定 (Enter か欄を離れる)
+ * 1 以上の整数を書く欄 (エポック数, 検証の間隔, 勾配の蓄積回数, バッチサイズ). 確定 (Enter か欄を離れる)
  * したときに YAML へ書き込み, 1 以上の整数でない値は書き込まずに理由を出す
  */
 export function IntegerField({
@@ -127,16 +129,79 @@ export function IntegerField({
   )
 }
 
+/** 選ぶ欄の選択肢 (YAML に書く値と, 画面に出す文) */
+interface Choice {
+  value: string
+  label: string
+}
+
+/**
+ * 決まった値から選ぶ欄. 選び直したときに YAML へ書き込む. 選べる値の外 (環境変数の参照など) は,
+ * 書いたままの値を選択肢に足して出す. 書いていない (null の) 場合は fallback を選んだものとして出す
+ */
+export function ChoiceField({
+  label,
+  path,
+  choices,
+  fallback,
+  config,
+  disabled,
+  onEdit,
+  hint,
+}: {
+  label: string
+  /** 書き換える点区切りの項目 (trainer.precision など) */
+  path: string
+  choices: Choice[]
+  /** 値を書いていないときに選んだものとして出す値 */
+  fallback: string
+  config: Config
+  disabled: boolean
+  onEdit: (change: (current: string) => string) => void
+  /** 欄の下に添える説明 */
+  hint?: string
+}) {
+  const id = useId()
+  const value = getIn(config, path)
+  const current = value === undefined || value === null ? fallback : String(value)
+  const known = choices.some((item) => item.value === current)
+
+  return (
+    <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-2">
+      <label htmlFor={id} className="text-sm font-semibold">
+        {label}
+      </label>
+      <select
+        id={id}
+        value={current}
+        onChange={(event) => onEdit((text) => setYamlValue(text, path, event.target.value))}
+        aria-describedby={hint ? `${id}-hint` : undefined}
+        disabled={disabled}
+        className="h-8 w-56 rounded-md border border-line bg-bg px-2 font-mono text-xs"
+      >
+        {!known && <option value={current}>{current}</option>}
+        {choices.map((item) => (
+          <option key={item.value} value={item.value}>
+            {item.label}
+          </option>
+        ))}
+      </select>
+      {hint && (
+        <p id={`${id}-hint`} className="col-start-2 text-[11px] text-ink-3">
+          {hint}
+        </p>
+      )}
+    </div>
+  )
+}
+
 // 計算の精度 (trainer.precision) の選べる値と説明
 const PRECISIONS = [
   { value: 'fp32', label: 'fp32 (既定)' },
   { value: 'bf16', label: 'bf16 (自動の混合精度)' },
 ]
 
-/**
- * 計算の精度 (trainer.precision) を選ぶ欄. 選び直したときに YAML へ書き込む.
- * 選べる値の外 (環境変数の参照など) は, 書いたままの値を選択肢に足して出す
- */
+/** 計算の精度 (trainer.precision) を選ぶ欄 */
 export function PrecisionField({
   config,
   disabled,
@@ -149,38 +214,122 @@ export function PrecisionField({
   /** 欄の下に添える説明 */
   hint?: string
 }) {
+  return (
+    <ChoiceField
+      label="計算の精度"
+      path="trainer.precision"
+      choices={PRECISIONS}
+      fallback="fp32"
+      config={config}
+      disabled={disabled}
+      onEdit={onEdit}
+      hint={hint}
+    />
+  )
+}
+
+// 学習のデバイス (experiment.device) の選べる値と説明. auto は ML-Found の既定
+const DEVICES = [
+  { value: 'auto', label: 'auto (既定)' },
+  { value: 'cuda', label: 'cuda' },
+  { value: 'mps', label: 'mps' },
+  { value: 'cpu', label: 'cpu' },
+]
+
+/** 学習のデバイス (experiment.device) を選ぶ欄 */
+export function DeviceField({
+  config,
+  disabled,
+  onEdit,
+}: {
+  config: Config
+  disabled: boolean
+  onEdit: (change: (current: string) => string) => void
+}) {
+  return (
+    <ChoiceField
+      label="デバイス"
+      path="experiment.device"
+      choices={DEVICES}
+      fallback="auto"
+      config={config}
+      disabled={disabled}
+      onEdit={onEdit}
+      hint="auto は cuda、mps、cpu の順に使えるものを選びます。使えないデバイスを選ぶと「学習の設定を確認する」でエラーになります。"
+    />
+  )
+}
+
+/** 実験を再開の欄の選択肢に出す文 (ID, 状態, 進んだエポック数) */
+function resumeLabel(run: RunSummary): string {
+  const epochs =
+    run.planned_epochs != null ? `${run.epochs} / ${run.planned_epochs}` : String(run.epochs)
+  return `${run.id} (${stateName(run.status)}、${epochs} エポック)`
+}
+
+/**
+ * 続きから学習する実験を選ぶ欄 (trainer.resume_from). 実験を選ぶとその last.pt の場所を書き,
+ * 「最初から学習」に戻すと項目を消す. 一覧に無い場所を書いていれば, 書いたままの値を選択肢に足す
+ */
+export function ResumeField({
+  runs,
+  loadError,
+  config,
+  disabled,
+  onEdit,
+}: {
+  /** プロジェクトの実験の一覧 (読み込み中は undefined) */
+  runs: RunSummary[] | undefined
+  /** 実験の一覧を読めなかったとき */
+  loadError: Error | null
+  config: Config
+  disabled: boolean
+  onEdit: (change: (current: string) => string) => void
+}) {
   const id = useId()
-  const value = getIn(config, 'trainer.precision')
-  const current = value === undefined || value === null ? 'fp32' : String(value)
-  const known = PRECISIONS.some((item) => item.value === current)
+  const value = getIn(config, 'trainer.resume_from')
+  const current = value === undefined || value === null ? '' : String(value)
+  const resumable = (runs ?? []).filter(
+    (run): run is RunSummary & { resume_from: string } => typeof run.resume_from === 'string',
+  )
+  const known = current === '' || resumable.some((run) => run.resume_from === current)
+  const hint = loadError
+    ? `実験の一覧を読めないので、続きから学習できる実験を出せません: ${loadError.message}`
+    : runs !== undefined && resumable.length === 0
+      ? '続きから学習できる実験はありません (中断か失敗で終わり、last.pt が残っている実験を出します)。'
+      : '選んだ実験の last.pt から続きを学習し、新しい実験として記録します。元の実験と同じモデルの定義と学習の設定で始めてください (実験の画面の「この設定で再実行」から開くと、同じ設定が入ります)。'
 
   return (
     <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-2">
       <label htmlFor={id} className="text-sm font-semibold">
-        計算の精度
+        再開
       </label>
       <select
         id={id}
         value={current}
-        onChange={(event) =>
-          onEdit((text) => setYamlValue(text, 'trainer.precision', event.target.value))
-        }
-        aria-describedby={hint ? `${id}-hint` : undefined}
+        onChange={(event) => {
+          const next = event.target.value
+          onEdit((text) =>
+            next === ''
+              ? deleteYamlValue(text, 'trainer.resume_from')
+              : setYamlValue(text, 'trainer.resume_from', next),
+          )
+        }}
+        aria-describedby={`${id}-hint`}
         disabled={disabled}
-        className="h-8 w-56 rounded-md border border-line bg-bg px-2 font-mono text-xs"
+        className="h-8 w-full min-w-0 rounded-md border border-line bg-bg px-2 font-mono text-xs"
       >
+        <option value="">最初から学習</option>
         {!known && <option value={current}>{current}</option>}
-        {PRECISIONS.map((item) => (
-          <option key={item.value} value={item.value}>
-            {item.label}
+        {resumable.map((run) => (
+          <option key={run.id} value={run.resume_from}>
+            {resumeLabel(run)}
           </option>
         ))}
       </select>
-      {hint && (
-        <p id={`${id}-hint`} className="col-start-2 text-[11px] text-ink-3">
-          {hint}
-        </p>
-      )}
+      <p id={`${id}-hint`} className="col-start-2 text-[11px] text-ink-3">
+        {hint}
+      </p>
     </div>
   )
 }
@@ -434,7 +583,7 @@ export function ClassSection({
 }
 
 /**
- * ML-Found の登録簿をもとに, 学習の回数と Optimizer と Scheduler を選ぶフォーム.
+ * ML-Found の登録簿をもとに, 学習の回数, バッチサイズ, デバイス, 再開, Optimizer, Scheduler を選ぶフォーム.
  * 値を変えると experiment の config (YAML の文字) を書き換える
  */
 export function ConfigForm({
@@ -465,6 +614,8 @@ export function ConfigForm({
   onChange: (text: string) => void
 }) {
   const api = useApi()
+  // 再開の欄に出す, 続きから学習できる実験
+  const runs = useRuns(projectId)
   const registry = useQuery({
     queryKey: ['registry'],
     queryFn: api.getRegistry,
@@ -586,6 +737,29 @@ export function ConfigForm({
                 disabled={stale}
                 onEdit={onEdit}
                 hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ)。小さなバッチで大きなバッチと同じ更新にし、メモリを減らします。closure を使う Optimizer (LBFGS など) や、複数の Optimizer (optimizers) では使えません。"
+              />
+            )}
+            {/* ML-Quest の雛形が書くバッチサイズの名前だけを見る. 無いスクリプトでは出さない */}
+            {getIn(config, 'data.batch_size') !== undefined && (
+              <IntegerField
+                label="バッチサイズ"
+                path="data.batch_size"
+                config={config}
+                disabled={stale}
+                onEdit={onEdit}
+                hint="メモリが足りないときは小さくします。勾配の蓄積回数と組み合わせると、1 回の更新に使うデータの数を保てます。"
+              />
+            )}
+            {getIn(config, 'experiment.device') !== undefined && (
+              <DeviceField config={config} disabled={stale} onEdit={onEdit} />
+            )}
+            {getIn(config, 'trainer.resume_from') !== undefined && (
+              <ResumeField
+                runs={runs.data}
+                loadError={runs.error}
+                config={config}
+                disabled={stale}
+                onEdit={onEdit}
               />
             )}
           </div>

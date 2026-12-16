@@ -3121,6 +3121,10 @@ def test_validate_precision_and_accumulation(
     assert result["ok"] is True, result["error"]
     assert result["config"]["trainer"]["precision"] == "fp32"
     assert result["config"]["trainer"]["accumulate_grad_batches"] == 1
+    # 起動の画面のデバイスと再開の欄は, 書いていない項目も既定の値で届く
+    # ことを前提に出す
+    assert "device" in result["config"]["experiment"]
+    assert result["config"]["trainer"]["resume_from"] is None
     text = (
         "experiment:\n  device: cpu\n"
         "trainer:\n  precision: bf16\n  accumulate_grad_batches: 4\n"
