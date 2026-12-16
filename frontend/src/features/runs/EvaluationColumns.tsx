@@ -238,9 +238,12 @@ export function EvaluationCell({
 export function ColumnLabel({
   column,
   withEvaluation = false,
+  note,
 }: {
   column: EvaluationColumn
   withEvaluation?: boolean
+  /** 名前の下に小さく添える文 (問題の設定で選んだ指標であることなど) */
+  note?: string
 }) {
   const name = metricLabel(column.column, column.evaluation)
   const direction =
@@ -261,6 +264,11 @@ export function ColumnLabel({
       {kind && (
         <span className="max-w-40 text-right text-[10px] font-normal whitespace-normal text-ink-3">
           {kind}
+        </span>
+      )}
+      {note && (
+        <span className="max-w-40 text-right text-[10px] font-normal whitespace-normal text-ink-3">
+          {note}
         </span>
       )}
       {direction && (
