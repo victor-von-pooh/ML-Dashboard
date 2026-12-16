@@ -3,6 +3,7 @@ import {
   CheckCircle2,
   Info,
   Layers,
+  Loader2,
   PackageCheck,
   PackageX,
   Play,
@@ -51,6 +52,7 @@ import { EnvironmentPanel } from './EnvironmentFirst'
 import { RunningJobs } from './RunningJobs'
 import { useRunningJobsOf } from './useRunningJobsOf'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
+import { launchWaitReason } from './launchWait'
 import { useShortPath } from '../../lib/useShortPath'
 
 // 実験の config の中身 (プロジェクトの experiment の config の一覧に無いもの) を
@@ -442,6 +444,7 @@ function LaunchForm({
   const usingCandidates = chosenSpecs.length >= MIN_CANDIDATES
   const activeBatchId = useId()
   const singleNoteId = useId()
+  const waitReasonId = useId()
   const setChosenSpecs = (paths: string[]) => setChosen({ key: candidateKey, paths })
 
   // ② 調整する欄のたたんだ行に出す, 既定から変えた項目の数. スクリプトと config の選び,
@@ -546,8 +549,20 @@ function LaunchForm({
   const activeBatch = batches.data?.find(
     (batch) => batch.project_id === projectId && !batch.finished,
   )
-  // 動いている学習があれば, 開始のボタンを緑にしない (もう一度押すと別の学習が同時に始まるため)
+  // 動いている学習があれば, 開始のボタンを止める (もう一度押すと同じ学習が同時に始まるため)
   const runningJobs = useRunningJobsOf(projectId)
+  // 環境のジョブの進み具合と学習を始めている途中は, 環境のパネルが出す
+  const environmentShown =
+    environment.state.job?.status === 'running' ||
+    environment.state.pending ||
+    environment.state.ours
+  // 開始のボタンを押せない間に, 何を待っているかをボタンのすぐ下に出す
+  const waitReason = launchWaitReason({
+    running: runningJobs.length > 0,
+    checkingEnvironment: environment.loading,
+    recheckingEnvironment: environment.busy && !environmentShown,
+    loadingConfig,
+  })
 
   if (project.isPending) return <LaunchLoading projectId={projectId} />
   if (project.error) {
@@ -826,11 +841,13 @@ function LaunchForm({
               create.isPending ||
               loadingConfig ||
               blockedByRequires ||
-              waitingEnvironment
+              waitingEnvironment ||
+              runningJobs.length > 0
             }
             onClick={launch}
             aria-describedby={
               [
+                waitReason !== null ? waitReasonId : null,
                 blockedByRequires || requiresPending ? requiresNoticeId : null,
                 shapeFindings.length > 0 ? `${shapeNoticeId}-title ${shapeNoticeId}` : null,
                 usingCandidates ? singleNoteId : null,
@@ -841,6 +858,19 @@ function LaunchForm({
           >
             {create.isPending ? '起動しています' : '学習を開始'}
           </Button>
+          {waitReason !== null && (
+            <p id={waitReasonId} className="flex items-start gap-1.5 text-xs text-ink-2">
+              {runningJobs.length > 0 ? (
+                <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              ) : (
+                <Loader2
+                  className="mt-0.5 size-3.5 shrink-0 animate-spin motion-reduce:animate-none"
+                  aria-hidden
+                />
+              )}
+              {waitReason}
+            </p>
+          )}
           <EnvironmentPanel state={environment.state} />
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (

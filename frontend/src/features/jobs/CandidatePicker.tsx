@@ -121,8 +121,8 @@ export function CandidatePicker({
 const ENVIRONMENT_MARK = 'environment'
 
 /**
- * このプロジェクトで進めている途中の候補のまとまりの通知. 普通の起動はできるが,
- * まとまりの次の候補は学習中のジョブを待つことと, 待っているジョブを出す
+ * このプロジェクトで進めている途中の候補のまとまりの通知. まとまりの次の候補は学習中の
+ * ジョブを待つことと, 待っているジョブを出す
  */
 export function ActiveBatchNotice({ id, batch }: { id: string; batch: BatchInfo }) {
   const waiting = batch.waiting_for ?? []
@@ -136,8 +136,8 @@ export function ActiveBatchNotice({ id, batch }: { id: string; batch: BatchInfo 
           <Link to="/jobs" className="underline">
             ジョブ
           </Link>
-          )。終わるまで新しいまとまりは作れません。普通の起動はできますが、
-          まとまりの次の候補は学習中のジョブが終わるのを待ちます。
+          )。終わるまで新しいまとまりは作れません。まとまりの次の候補は、
+          学習中のジョブが終わるのを待ちます。
         </p>
         {waiting.includes(ENVIRONMENT_MARK) && (
           <p className="text-xs">次の候補は学習の準備 (環境のジョブ) を待っています。</p>
