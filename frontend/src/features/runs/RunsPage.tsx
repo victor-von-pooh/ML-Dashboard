@@ -60,6 +60,7 @@ import { formatDateTime, formatDuration, formatMetric, formatRelative } from '..
 import { MAX_COMPARE, metricText, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
 import { levelBadge, stateName } from '../../lib/names'
+import { RunningJobs } from '../jobs/RunningJobs'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
 import { useStage } from '../../lib/stage'
@@ -509,6 +510,7 @@ function RunsPage({ projectId }: { projectId: string }) {
 
       <div className="flex flex-wrap items-start gap-6">
         <div className="flex min-w-0 flex-[999_1_560px] flex-col gap-4">
+          <RunningJobs projectId={projectId} />
           <ReadinessCard projectId={projectId} />
 
           <Card
