@@ -1,0 +1,16 @@
+{
+  "split": [
+    "trivial",
+    "outcomes",
+    "target_errors",
+    "anomaly_scores",
+    "anomaly_top",
+    "anomaly",
+    "qini_curve",
+    "uplift",
+    "price",
+    "demand_levels",
+    "demand"
+  ],
+  "whole": ["group_stability", "group_summary", "current_untested"]
+}

@@ -1,8 +1,8 @@
 /**
  * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
- * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形, 作り方, 評価の種類と列は ML-Quest, 前処理の手順, 正解の
- * 出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
+ * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄は ML-Quest,
+ * 前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
  * コピーしなかった理由と Optimizer, Scheduler の引数の名前は ML-Found, ジョブと実験の状態は
  * このアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
  * 読み込む前と, 表に無いキーは, キーをそのまま出す
@@ -38,6 +38,10 @@ export interface Names {
   evaluation_titles: Record<string, string>
   /** 評価の種類ごとの列の名前 (評価の種類から, 列と名前の表への表) */
   evaluation_columns: Record<string, Record<string, string>>
+  /** 意思決定の欄の名前 (キーは problem.yaml の decision の項目) */
+  decision_fields: Record<string, string>
+  /** 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の表への表) */
+  decision_type_fields: Record<string, Record<string, string>>
 }
 
 /** 読み込む前の空の表 */
@@ -57,6 +61,8 @@ const EMPTY: Names = {
   methods: {},
   evaluation_titles: {},
   evaluation_columns: {},
+  decision_fields: {},
+  decision_type_fields: {},
 }
 
 let current: Names = EMPTY
@@ -128,4 +134,16 @@ export function evaluationColumnName(kind: string, column: string): string | nul
     ? current.evaluation_columns[kind]
     : undefined
   return columns && Object.hasOwn(columns, column) ? columns[column]! : null
+}
+
+/**
+ * 意思決定の欄の名前 (ML-Quest の decision_field_name と同じ引き方. 型で名前の変わる欄は型の
+ * 名前を先に引く). 表に無い欄は null
+ */
+export function decisionFieldName(type: string, field: string): string | null {
+  const typed = Object.hasOwn(current.decision_type_fields, type)
+    ? current.decision_type_fields[type]
+    : undefined
+  if (typed && Object.hasOwn(typed, field)) return typed[field]!
+  return Object.hasOwn(current.decision_fields, field) ? current.decision_fields[field]! : null
 }

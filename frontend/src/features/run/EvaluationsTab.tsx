@@ -16,7 +16,7 @@ import {
   isUpliftEvaluation,
   metricLabel,
 } from '../../lib/metrics'
-import { metricName, scoreName } from '../../lib/names'
+import { decisionFieldName, evaluationColumnName, metricName, scoreName } from '../../lib/names'
 import { curveSeries, formatCell, formatPercent, numericColumns } from '../../lib/results'
 import { EvaluationCell } from '../runs/EvaluationColumns'
 import { CsvSample } from './CsvSample'
@@ -212,6 +212,22 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
   )
 }
 
+/**
+ * 評価の列の名前 (ML-Quest の EVALUATION_COLUMN_NAMES をバックエンドから読んだ表から引く).
+ * 名前の表を読めなかったときは列の名前のまま
+ */
+function columnName(kind: string, column: string): string {
+  return evaluationColumnName(kind, column) ?? column
+}
+
+/**
+ * 意思決定の欄の名前 (ML-Quest の DECISION_FIELD_NAMES などをバックエンドから読んだ表から
+ * 引く). 名前の表を読めなかったときは欄の名前のまま
+ */
+function fieldName(type: string, field: string): string {
+  return decisionFieldName(type, field) ?? field
+}
+
 /** config の anomaly の項目 (ML-Quest の異常の検知の骨組みの score, k, capacity) */
 function anomalySettings(config: Record<string, unknown> | null | undefined): {
   score: string | null
@@ -242,7 +258,7 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
   const { score, k, capacity } = anomalySettings(config)
   const items: [string, string][] = [
     ...(score ? [['異常スコアの決め方', score] as [string, string]] : []),
-    ...(k != null ? [['上位の件数 K', `${k} 件`] as [string, string]] : []),
+    ...(k != null ? [[columnName('anomaly', 'k'), `${k} 件`] as [string, string]] : []),
     ...(capacity != null
       ? [['人が 1 回に確認する件数の上限', `${capacity} 件`] as [string, string]]
       : []),
@@ -319,8 +335,8 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
   // 上位 K 割の効果の差の名前 (ML-Quest の指標の名前. K の値は上の項目に出す)
   const lift = metricName('uplift_at_k')
   const items: [string, string][] = []
-  if (top) items.push(['上位の割合 K', top])
-  if (budget != null) items.push(['配る数の上限', `${budget.toLocaleString()} 件`])
+  if (top) items.push([columnName('uplift', 'k'), top])
+  if (budget != null) items.push([fieldName('treat', 'budget'), `${budget.toLocaleString()} 件`])
   return (
     <section
       aria-label="効果の見積もりの評価の読み方"
@@ -412,7 +428,7 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
     ])
   }
   if (maxChange != null)
-    items.push(['値段を変える幅の上限 (ガードレール指標)', formatPercent(maxChange)])
+    items.push([`${fieldName('price', 'max_change')} (ガードレール指標)`, formatPercent(maxChange)])
   return (
     <section
       aria-label="価格の最適化の評価の読み方"
@@ -525,11 +541,14 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
     // 骨組みと同じ τ = 品切れの損 / (品切れの損 + 売れ残りの損). 2 進の丸めの端数は
     // 出さない
     const tau = Number((shortage / (shortage + holding)).toPrecision(10))
-    items.push(['発注に使う水準 τ', String(tau)])
+    items.push([columnName('demand', 'level'), String(tau)])
   }
-  if (shortage != null) items.push(['品切れの損 (1 つ足りないとき)', String(shortage)])
-  if (holding != null) items.push(['売れ残りの損 (1 つ余ったとき)', String(holding)])
-  if (maxOrder != null) items.push(['発注の数の上限 (ガードレール指標)', String(maxOrder)])
+  if (shortage != null)
+    items.push([`${fieldName('order', 'shortage_cost')} (1 つ足りないとき)`, String(shortage)])
+  if (holding != null)
+    items.push([`${fieldName('order', 'holding_cost')} (1 つ余ったとき)`, String(holding)])
+  if (maxOrder != null)
+    items.push([`${fieldName('order', 'max_order')} (ガードレール指標)`, String(maxOrder)])
   return (
     <section
       aria-label="需要の予測と発注の評価の読み方"

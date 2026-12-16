@@ -342,6 +342,10 @@ class Names(BaseModel):
     evaluation_titles: dict[str, str]
     # 評価の種類ごとの列の名前 (評価の種類から, 列と名前の辞書への辞書)
     evaluation_columns: dict[str, dict[str, str]]
+    # 意思決定の欄の名前 (キーは problem.yaml の decision の項目)
+    decision_fields: dict[str, str]
+    # 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の辞書への辞書)
+    decision_type_fields: dict[str, dict[str, str]]
 
 
 @router.get("/names")
@@ -350,11 +354,11 @@ def get_names() -> Names:
     画面に出す名前の表を返す関数
 
     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,
-    評価の種類と列は ML-Quest, 前処理の手順, 正解の出どころ, 終わり方は
-    ML-EDA, 分割と異常の度合いの決め方は ML-Inference, コピーしなかった理由,
-    Optimizer の引数の名前, Scheduler の引数の名前は ML-Found, ジョブの状態は
-    このアプリの job_state). 画面は名前の表を持たず, ここから読む (段階を
-    またいで同じ名前で読めるように).
+    評価の種類と列, 意思決定の欄は ML-Quest, 前処理の手順, 正解の出どころ,
+    終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference,
+    コピーしなかった理由, Optimizer の引数の名前, Scheduler の引数の名前は
+    ML-Found, ジョブの状態はこのアプリの job_state). 画面は名前の表を持たず,
+    ここから読む (段階をまたいで同じ名前で読めるように).
     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
 
     Parameters
@@ -370,8 +374,10 @@ def get_names() -> Names:
         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
         引数), scheduler_params (Scheduler の引数), methods (作り方),
         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
-        evaluation_columns (評価の種類ごとの列の名前). 学習・評価の画面は
-        タスクの名前を出さないので, タスクの表は返さない
+        evaluation_columns (評価の種類ごとの列の名前), decision_fields
+        (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
+        変わる欄). 学習・評価の画面はタスクの名前を出さないので, タスクの
+        表は返さない
     """
     optimizer_params, scheduler_params = optim_param_names()
     names = Names(
@@ -392,6 +398,11 @@ def get_names() -> Names:
         evaluation_columns={
             kind: dict(columns)
             for kind, columns in ml_quest.EVALUATION_COLUMN_NAMES.items()
+        },
+        decision_fields=dict(ml_quest.DECISION_FIELD_NAMES),
+        decision_type_fields={
+            kind: dict(fields)
+            for kind, fields in ml_quest.DECISION_TYPE_FIELD_NAMES.items()
         },
     )
 
