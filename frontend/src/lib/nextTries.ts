@@ -1,4 +1,5 @@
 import type { History, RunDetail, Verdict } from '../api/client'
+import { STAGE_NAMES } from './stage'
 
 // 実験の詳細の「次に試すこと」(docs/DESIGN.md の「9. 実験の読み込み」の「次に試すこと」) の候補を決める
 
@@ -86,12 +87,12 @@ const SETTINGS: TryItem = {
 // 相手に勝ったと読まれるため
 const INFER: TryItem = {
   kind: 'infer',
-  title: '推論へ進む',
-  reason: 'この実験を推論の段階で使い、新しいデータの答えを出します。',
+  title: `${STAGE_NAMES.infer}へ進む`,
+  reason: `この実験を${STAGE_NAMES.infer}の段階で使い、新しいデータの答えを出します。`,
 }
 
 function modelItem(level: Verdict['level']): TryItem {
-  const how = 'モデルの作成・選定の段階で別の雛形を選んで学び直し、結果を比べます。'
+  const how = `${STAGE_NAMES.model}の段階で別の雛形を選んで学び直し、結果を比べます。`
   const reason =
     level === 'good'
       ? `もっと良いモデルがあるか知りたいときは、${how}`
@@ -104,8 +105,8 @@ function modelItem(level: Verdict['level']): TryItem {
 function dataItem(rows: number | null): TryItem {
   const reason =
     rows != null && rows < FEW_ROWS
-      ? `評価に使った行は ${rows.toLocaleString()} 行しかありません。行が少ないと、比べる相手との差がはっきりしません。データの分析の段階で、行を足せないかを見て、答えの手がかりになる列を学習に使っているかを確認します。`
-      : '答えの手がかりになる列を学習に使っているかを、データの分析の段階で確認します。'
+      ? `評価に使った行は ${rows.toLocaleString()} 行しかありません。行が少ないと、比べる相手との差がはっきりしません。${STAGE_NAMES.data}の段階で、行を足せないかを見て、答えの手がかりになる列を学習に使っているかを確認します。`
+      : `答えの手がかりになる列を学習に使っているかを、${STAGE_NAMES.data}の段階で確認します。`
   return { kind: 'data', title: 'データを見直す', reason }
 }
 

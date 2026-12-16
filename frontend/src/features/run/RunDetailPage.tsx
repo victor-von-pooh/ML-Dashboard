@@ -287,7 +287,7 @@ export function RunDetailPage() {
             <StatusBadge status={data.status} />
           </span>
         }
-        subtitle="学習の結果を確認し、推論の段階で使うかを決める。"
+        subtitle={`学習の結果を確認し、${STAGE_NAMES.infer}の段階で使うかを決める。`}
         actions={
           // 起動できない実験 (source.yaml が無い実験など) は押せなくし, 理由を出す
           // 読めなかった場合は, 起動の画面でエラーを出すのでそのまま開ける
@@ -366,7 +366,7 @@ export function RunDetailPage() {
           <StatusBadge status="finishing" />
           <span>
             学習を終え、スクリプトが学習後の処理 (評価や推論パッケージの書き出しなど) をしています。
-            終わるとこの実験を推論の段階で使う方法が出ます。
+            終わるとこの実験を{STAGE_NAMES.infer}の段階で使う方法が出ます。
           </span>
           <Link to={`/jobs/${ownJob.id}`} className="text-accent-text hover:underline">
             ジョブを開く
@@ -379,8 +379,8 @@ export function RunDetailPage() {
           <span>
             学習のジョブが、学習後の処理 (評価や推論パッケージの書き出しなど) の途中で
             {jobStatus(ownJob) === 'stopped' ? '中断しました' : '失敗しました'}。
-            推論パッケージを書き終えていない場合があるので、推論の段階で使う方法は表示しません。
-            ジョブの出力を確認してください。
+            推論パッケージを書き終えていない場合があるので、{STAGE_NAMES.infer}
+            の段階で使う方法は表示しません。 ジョブの出力を確認してください。
           </span>
           <Link to={`/jobs/${ownJob.id}`} className="text-accent-text hover:underline">
             ジョブを開く
@@ -701,13 +701,13 @@ function NextTriesCard({
   const inferNote = !canProceed
     ? null
     : onStageChange === undefined
-      ? 'ML-Studio から開くと、推論の段階へ進めます。'
+      ? `ML-Studio から開くと、${STAGE_NAMES.infer}の段階へ進めます。`
       : staged && parts.isError
-        ? '段ごとの学習の進捗を読めませんでした。全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。'
+        ? `段ごとの学習の進捗を読めませんでした。全ての段の学習が済んでいるかを確認してから、${STAGE_NAMES.infer}の段階へ進んでください。`
         : partsReady && sentences.length > 0
           ? sentences.join('')
           : partsReady && target !== 'infer'
-            ? '上部の段階の並びから、推論の段階を開いてください。'
+            ? `上部の段階の並びから、${STAGE_NAMES.infer}の段階を開いてください。`
             : null
   return (
     <NextTries
@@ -742,10 +742,10 @@ function NextStageNote({
   // ML-Studio で問題を選んでいるときは, 推論の段階が開いたときに最も新しい実験を自動で登録する
   // (ML-Provide の決まり). 自分で選ぶのは, この実験が最も新しくないときだけ
   const usage = !hasBundle
-    ? '推論の段階の「推論パッケージを足す」→「学習の結果から作る」で、この実験のフォルダを選びます。'
+    ? `${STAGE_NAMES.infer}の段階の「推論パッケージを足す」→「学習の結果から作る」で、この実験のフォルダを選びます。`
     : staged
-      ? '推論の段階を開くと、学習した最も新しい実験 (比べる相手を明らかに下回った実験を除く) の推論パッケージが自動で登録されます。他の実験を使うときは、推論の段階の「推論パッケージを足す」→「実験の一覧から登録」で選びます。'
-      : '推論の段階の「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます。'
+      ? `${STAGE_NAMES.infer}の段階を開くと、学習した最も新しい実験 (比べる相手を明らかに下回った実験を除く) の推論パッケージが自動で登録されます。他の実験を使うときは、${STAGE_NAMES.infer}の段階の「推論パッケージを足す」→「実験の一覧から登録」で選びます。`
+      : `${STAGE_NAMES.infer}の段階の「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます。`
   // 選ぶもの (重みとコピーしたモデルの定義) とプロジェクトの config への影響は, 慣れた人のために畳む
   const detail =
     (hasBundle
@@ -761,11 +761,12 @@ function NextStageNote({
       )}
       {!shownInTries && staged && parts.isError && (
         <p role="status" className="mb-2 text-sm text-ink-2">
-          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
+          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、
+          {STAGE_NAMES.infer}の段階へ進んでください。
         </p>
       )}
       <details className="mb-4 text-xs text-ink-3" open={target !== null}>
-        <summary className="cursor-pointer">この実験を推論の段階で使うには</summary>
+        <summary className="cursor-pointer">この実験を{STAGE_NAMES.infer}の段階で使うには</summary>
         <p className="mt-1">{blocked ? usage : nextStepText(stage, usage)}</p>
         {target !== null && (
           <Button variant={mainVariant} className="mt-2" onClick={() => onStageChange?.(target)}>

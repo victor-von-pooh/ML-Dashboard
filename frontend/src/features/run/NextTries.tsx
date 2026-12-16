@@ -33,7 +33,7 @@ export const NextTries = forwardRef<
   const action = (item: TryItem) => {
     if (item.kind === 'infer')
       return inferTarget !== null && onStageChange ? (
-        <Button onClick={() => onStageChange(inferTarget)}>推論へ進む</Button>
+        <Button onClick={() => onStageChange(inferTarget)}>{STAGE_NAMES.infer}へ進む</Button>
       ) : inferNote ? (
         <p className="text-xs text-ink-3">{inferNote}</p>
       ) : null

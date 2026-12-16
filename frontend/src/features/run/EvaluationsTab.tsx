@@ -18,6 +18,7 @@ import {
 } from '../../lib/metrics'
 import { metricName, scoreName } from '../../lib/names'
 import { curveSeries, formatCell, formatPercent, numericColumns } from '../../lib/results'
+import { STAGE_NAMES } from '../../lib/stage'
 import { EvaluationCell } from '../runs/EvaluationColumns'
 import { CsvSample } from './CsvSample'
 
@@ -284,7 +285,8 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
           を出します。一覧と比較の列にはならないので、ここで見ます。
         </li>
         <li>
-          推論の段階では、異常スコアの高い順に人が 1 回に確認する件数の上限まで人の確認に回します。
+          {STAGE_NAMES.infer}の段階では、異常スコアの高い順に人が 1
+          回に確認する件数の上限まで人の確認に回します。
         </li>
       </ul>
     </section>
@@ -365,7 +367,7 @@ function UpliftNote({ config }: { config: Record<string, unknown> | null | undef
           全体の効果の差 (effect) より大きければ、効果の高い順に選んで配る意味があります。
         </li>
         <li>
-          推論の段階では、効果の高い順に配る数の上限まで配ります。効果は
+          {STAGE_NAMES.infer}の段階では、効果の高い順に配る数の上限まで配ります。効果は
           ランダムに割り当てた記録を前提にした見積もりです。配った後の効果は
           配る相手と配らない相手をランダムに分けて比べると確認できます。
         </li>
@@ -462,7 +464,8 @@ function PriceNote({ config }: { config: Record<string, unknown> | null | undefi
           予測が外れれば見込みも外れるので、販売数の予測の誤差と一緒に読みます。
         </li>
         <li>
-          推論の段階では、新しい行の値段を今の値段として、同じ候補と上限で値段を選びます。
+          {STAGE_NAMES.infer}
+          の段階では、新しい行の値段を今の値段として、同じ候補と上限で値段を選びます。
           見込みは試しに値段を変えた記録を前提にするので、値段を変えた後の利益は
           値段を変える商品と変えない商品をランダムに分けて比べると確認できます。
         </li>
@@ -571,9 +574,7 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
           }
         </li>
         <li>
-          {
-            '商品ごとの発注の数の表 (demand_orders.csv) には、分割ごとに、発注を決める日の行について、在庫の数、τ の分位点、発注の数、前の期間と予測期間の需要の合計が並びます。推論の段階でも、同じ決め方で発注の数を決めます。'
-          }
+          {`商品ごとの発注の数の表 (demand_orders.csv) には、分割ごとに、発注を決める日の行について、在庫の数、τ の分位点、発注の数、前の期間と予測期間の需要の合計が並びます。${STAGE_NAMES.infer}の段階でも、同じ決め方で発注の数を決めます。`}
         </li>
       </ul>
     </section>
