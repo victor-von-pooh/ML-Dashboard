@@ -252,17 +252,17 @@ function anomalySettings(config: Record<string, unknown> | null | undefined): {
 }
 
 /**
- * 異常の検知の評価の読み方と, 度合いの決め方, K, 人が 1 回に確かめる件数の上限 (config
- * の anomaly. 書いていない項目は出さない)
+ * 異常の検知の評価の読み方と, 度合いの決め方, K, 回せる件数の上限 (config の anomaly.
+ * 書いていない項目は出さない). 件数の上限の名前は, 振り分ける型 (triage) の capacity の名前
+ * (ML-Quest の DECISION_FIELD_NAMES) で呼ぶ
  */
 function AnomalyNote({ config }: { config: Record<string, unknown> | null | undefined }) {
   const { score, k, capacity } = anomalySettings(config)
+  const capacityLabel = `${fieldName('triage', 'capacity')} (人が 1 回に確認する件数)`
   const items: [string, string][] = [
     ...(score ? [['異常スコアの決め方', score] as [string, string]] : []),
     ...(k != null ? [[columnName('anomaly', 'k'), `${k} 件`] as [string, string]] : []),
-    ...(capacity != null
-      ? [['人が 1 回に確認する件数の上限', `${capacity} 件`] as [string, string]]
-      : []),
+    ...(capacity != null ? [[capacityLabel, `${capacity} 件`] as [string, string]] : []),
   ]
   return (
     <section
@@ -301,8 +301,8 @@ function AnomalyNote({ config }: { config: Record<string, unknown> | null | unde
           を出します。一覧と比較の列にはならないので、ここで見ます。
         </li>
         <li>
-          {STAGE_NAMES.infer}の段階では、異常スコアの高い順に人が 1
-          回に確認する件数の上限まで人の確認に回します。
+          {STAGE_NAMES.infer}の段階では、異常スコアの高い順に、
+          {fieldName('triage', 'capacity')}まで人の確認に回します。
         </li>
       </ul>
     </section>
