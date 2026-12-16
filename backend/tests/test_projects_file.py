@@ -89,8 +89,8 @@ def test_unknown_fields_are_kept(tmp_path: Path, project_dir: Path) -> None:
     assert [item["id"] for item in listed.json()] == ["a", "b"]
     assert "pinned" not in listed.json()[0]
 
-    # 付け替え, 場所の変更, 登録を外すことで保存し直しても, 残る
-    # プロジェクトの知らない項目は消えない
+    # 付け替え, 場所の変更, 登録を外すことで保存し直しても,
+    # 残ったプロジェクトの知らない項目は消えない
     store = ProjectStore(home)
     assert store.set_python("b", sys.executable) is not None
     assert store.move("a", str(project_dir)) is not None
@@ -185,8 +185,8 @@ def test_broken_file_message(tmp_path: Path, text: str, reason: str) -> None:
         ProjectStore(tmp_path).load()
     message = str(caught.value)
     assert reason in message
-    assert "前のバージョンに戻して" in message
-    assert "理由に挙げた所を直して" in message
+    assert "変える前のバージョンに戻して" in message
+    assert "理由に書かれた行や項目を直して" in message
     assert "消してください" not in message
 
 
