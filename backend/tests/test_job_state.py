@@ -1,11 +1,13 @@
-from typing import Optional
+from typing import Optional, get_args
 
 import pytest
+from ml_found.experiment import RUN_STATUS_NAMES, UNKNOWN_RUN_STATUS_NAME
 
 from ml_dashboard.core.job_state import (
     JobState,
     decide_state,
     estimate_remaining,
+    job_state_names,
     may_stop_early,
     progress_ratio,
     remaining_after,
@@ -254,3 +256,21 @@ def test_decide_state(
     None
     """
     assert decide_state(status, run, code, stop, force) == expected
+
+
+def test_job_state_names_from_ml_found() -> None:
+    """
+    ジョブの状態の名前が, 実験の状態の名前を ML-Found から受け取り, 全ての
+    状態に名前があることを確かめる関数
+
+    Returns
+    ----------
+    None
+    """
+    names = job_state_names()
+    assert list(names) == list(get_args(JobState))
+    # 実験の状態と表に無い値の名前は ML-Found の表と同じ (写しを持たない)
+    for status, name in RUN_STATUS_NAMES.items():
+        assert names[status] == name
+    assert names["unknown"] == UNKNOWN_RUN_STATUS_NAME
+    assert names["finishing"] == "終了処理中"

@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
-from ml_dashboard.core.job_state import JOB_STATE_NAMES
+from ml_dashboard.core.job_state import job_state_names
 from ml_dashboard.core.loader import skip_reasons
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
@@ -369,7 +369,7 @@ def get_names() -> Names:
         splits=dict(ml_inference.SPLIT_NAMES),
         scores=dict(ml_inference.SCORE_NAMES),
         skips=skip_reasons(),
-        states=dict(JOB_STATE_NAMES),
+        states=job_state_names(),
     )
 
     return names

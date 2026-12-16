@@ -5,8 +5,10 @@
 1 か所だけに置く
 """
 
+import importlib
 from typing import Any, Literal, Optional
 
+from ml_dashboard.core.loader import ML_FOUND_IMPORT_LOCK
 from ml_dashboard.core.models import Progress, RunStatus
 
 # ジョブの状態. 実験の状態に, 学習を終えて終了処理をしている間を足したもの
@@ -14,18 +16,46 @@ JobState = Literal[
     "running", "finishing", "completed", "stopped", "failed", "unknown"
 ]
 
-# ジョブの状態の名前. 状態の値を決めるこのモジュールが 1 か所だけで持ち,
-# 学習・評価の画面 (/api/names の states), ML-Studio の画面と ML-Mobile
-# (ML-Studio のスマホ用の API の state_name) はここから受け取る. 実験の
-# 状態 (RunStatus) の名前も同じ語
-JOB_STATE_NAMES: dict[str, str] = {
-    "running": "実行中",
-    "finishing": "終了処理中",
-    "completed": "完了",
-    "stopped": "中断",
-    "failed": "失敗",
-    "unknown": "未完了",
-}
+# 終了処理の間 (finishing) の名前. この状態はこのモジュールが決めるので,
+# 名前もここだけが持つ
+FINISHING_NAME = "終了処理中"
+
+
+def job_state_names() -> dict[str, str]:
+    """
+    ジョブの状態の名前を返す関数
+
+    学習・評価の画面 (/api/names の states), ML-Studio の画面と ML-Mobile
+    (ML-Studio のスマホ用の API の state_name) はここから受け取る. 実験の
+    状態 (RunStatus) と表に無い値 (unknown) の名前は, 値を書く ML-Found の
+    RUN_STATUS_NAMES と UNKNOWN_RUN_STATUS_NAME から引く. ML-Found の中で
+    この表を持つモジュールは PyTorch を読まないので, 画面が起動してすぐに
+    読んでも起動が遅くならない. 読み込みは他の ML-Found の読み込みと同じ
+    排他の中で行う
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    names: dict[str, str]
+        ジョブの状態 (JobState) から画面の名前
+    """
+    with ML_FOUND_IMPORT_LOCK:
+        experiment = importlib.import_module("ml_found.experiment")
+        runs = dict(experiment.RUN_STATUS_NAMES)
+        unknown = str(experiment.UNKNOWN_RUN_STATUS_NAME)
+    names = {
+        "running": runs["running"],
+        "finishing": FINISHING_NAME,
+        "completed": runs["completed"],
+        "stopped": runs["stopped"],
+        "failed": runs["failed"],
+        "unknown": unknown,
+    }
+
+    return names
 
 
 def progress_ratio(progress: Progress) -> float:
