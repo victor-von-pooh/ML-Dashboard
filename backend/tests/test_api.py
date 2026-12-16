@@ -14,7 +14,7 @@ from fastapi.testclient import TestClient
 from ml_found import read_experiment_name, write_experiment_name
 
 from ml_dashboard.api.notes import NAME_FILE
-from ml_dashboard.core.job_state import JOB_STATE_NAMES
+from ml_dashboard.core.job_state import job_state_names
 from ml_dashboard.core.runs import optimizers_from_config
 
 from conftest import write_run
@@ -124,7 +124,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "splits": ml_inference.SPLIT_NAMES,
         "scores": ml_inference.SCORE_NAMES,
         "skips": ml_found.experiment.SKIP_REASONS,
-        "states": JOB_STATE_NAMES,
+        "states": job_state_names(),
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること
