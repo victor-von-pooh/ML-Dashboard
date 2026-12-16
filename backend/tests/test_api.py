@@ -10,6 +10,7 @@ import ml_found.experiment.name
 import ml_found.training
 import ml_inference
 import ml_quest
+import ml_quest.verdict
 import pytest
 from fastapi.testclient import TestClient
 from ml_found import read_experiment_name, write_experiment_name
@@ -103,7 +104,8 @@ def test_names_come_from_libraries(client: TestClient) -> None:
     /api/names が, 名前を持ち主のライブラリの表のまま返すことを確かめる
     関数 (指標などは ML-Quest, 前処理の手順などは ML-EDA, 分割と異常の
     度合いの決め方は ML-Inference, コピーしなかった理由と引数の名前は
-    ML-Found. 作り方, 評価, 意思決定の欄の名前は ML-Quest)
+    ML-Found. 作り方, 評価, 意思決定の欄の名前と判定のバッジの語は
+    ML-Quest)
 
     Parameters
     ----------
@@ -134,6 +136,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "evaluation_columns": ml_quest.EVALUATION_COLUMN_NAMES,
         "decision_fields": ml_quest.DECISION_FIELD_NAMES,
         "decision_type_fields": ml_quest.DECISION_TYPE_FIELD_NAMES,
+        "level_badges": ml_quest.verdict.LEVEL_BADGES,
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること

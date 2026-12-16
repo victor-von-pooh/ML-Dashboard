@@ -47,11 +47,11 @@ export interface paths {
          * @description 画面に出す名前の表を返す関数
          *
          *     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,
-         *     評価の種類と列, 意思決定の欄は ML-Quest, 前処理の手順, 正解の出どころ,
-         *     終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference,
-         *     コピーしなかった理由, Optimizer の引数の名前, Scheduler の引数の名前は
-         *     ML-Found, ジョブの状態はこのアプリの job_state). 画面は名前の表を持たず,
-         *     ここから読む (段階をまたいで同じ名前で読めるように).
+         *     評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest, 前処理の
+         *     手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は
+         *     ML-Inference, コピーしなかった理由, Optimizer の引数の名前, Scheduler
+         *     の引数の名前は ML-Found, ジョブの状態はこのアプリの job_state). 画面は
+         *     名前の表を持たず, ここから読む (段階をまたいで同じ名前で読めるように).
          *     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
          *
          *     Parameters
@@ -69,8 +69,8 @@ export interface paths {
          *         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
          *         evaluation_columns (評価の種類ごとの列の名前), decision_fields
          *         (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
-         *         変わる欄). 学習・評価の画面はタスクの名前を出さないので, タスクの
-         *         表は返さない
+         *         変わる欄), level_badges (判定のバッジの語). 学習・評価の画面は
+         *         タスクの名前を出さないので, タスクの表は返さない
          */
         get: operations["get_names"];
         put?: never;
@@ -2106,6 +2106,10 @@ export interface components {
                 [key: string]: {
                     [key: string]: string;
                 };
+            };
+            /** Level Badges */
+            level_badges: {
+                [key: string]: string;
             };
         };
         /** NextStep */
