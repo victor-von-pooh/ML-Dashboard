@@ -229,29 +229,29 @@ export function DoneMark({ label }: { label: string }) {
 /** 良し悪しの判定. good は良い, caution は注意, bad は失敗, unknown は判定できない */
 export type VerdictLevel = 'good' | 'caution' | 'bad' | 'unknown'
 
-// 判定ごとの語, 印, 色. 良いは緑の地にする (済みの灰と分けるため)
-const VERDICTS: Record<VerdictLevel, { word: string; tone: BadgeTone; className: string }> = {
+// 判定ごとの印と色. 良いは緑の地にする (済みの灰と分けるため)
+const VERDICTS: Record<VerdictLevel, { tone: BadgeTone; className: string }> = {
   good: {
-    word: '良い',
     tone: 'done',
     className: 'border-label-done-border bg-label-done-bg font-semibold text-label-done-text',
   },
-  caution: { word: '注意', tone: 'warn', className: BADGE_TONES.warn },
-  bad: { word: '失敗', tone: 'fail', className: BADGE_TONES.fail },
-  unknown: { word: '判定できない', tone: 'todo', className: BADGE_TONES.todo },
+  caution: { tone: 'warn', className: BADGE_TONES.warn },
+  bad: { tone: 'fail', className: BADGE_TONES.fail },
+  unknown: { tone: 'todo', className: BADGE_TONES.todo },
 }
 
 /**
- * 出た結果が使えるか (良し悪し) を「何の: 良い」の短い形で見せるバッジ. subject は
- * 何の判定か (「この結果」「学習の評価」など). 理由の文はバッジに入れず, バッジの
- * 外に普通の文字で添える (バッジを短く保ち, 色と印が文に埋もれないため)
+ * 出た結果が使えるか (良し悪し) を「何の: 良い」の短い形で見せるバッジ. text は名前の
+ * 持ち主から受け取ったラベル (「この結果: 良い」など), level は色と印を決める.
+ * 理由の文はバッジに入れず, バッジの外に普通の文字で添える (バッジを短く保ち,
+ * 色と印が文に埋もれないため)
  */
-export function VerdictBadge({ subject, level }: { subject: string; level: VerdictLevel }) {
+export function VerdictBadge({ text, level }: { text: string; level: VerdictLevel }) {
   const verdict = VERDICTS[level]
   return (
     <span className={clsx(BADGE_SHAPE, verdict.className)}>
       <BadgeMark tone={verdict.tone} />
-      {`${subject}: ${verdict.word}`}
+      {text}
     </span>
   )
 }

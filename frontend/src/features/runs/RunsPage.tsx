@@ -59,7 +59,7 @@ import {
 import { formatDateTime, formatDuration, formatMetric, formatRelative } from '../../lib/format'
 import { MAX_COMPARE, metricText, summarizeDiff } from '../../lib/metrics'
 import { modelKey, modelLabels } from '../../lib/modelGroups'
-import { stateName } from '../../lib/names'
+import { levelBadge, stateName } from '../../lib/names'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
 import { useStage } from '../../lib/stage'
@@ -87,7 +87,8 @@ const GUARD_FILTERS: GuardCheck['state'][] = ['dropped', 'kept', 'unknown']
 // 絞り込みの欄とチップを出す実験の数 (少ない一覧では表を全て見渡せるので, 欄が表を下へ押し出さないように)
 const FILTER_MIN_RUNS = 6
 
-// 判定 (ML-Quest の good, unclear, bad, unknown) を共通の良し悪しのバッジの判定にする
+// 判定 (ML-Quest の good, unclear, bad, unknown) を共通の良し悪しのバッジの色と印にする.
+// バッジの語は ML-Quest の判定のキーのまま /api/names の level_badges から引く
 const VERDICT_LEVELS: Record<Verdict['level'], VerdictLevel> = {
   good: 'good',
   unclear: 'caution',
@@ -106,7 +107,12 @@ function notRecorded(verdict: Verdict | null | undefined): boolean {
 /** 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null) */
 function RunVerdict({ verdict }: { verdict: Verdict | null | undefined }) {
   if (!verdict) return null
-  return <VerdictBadge subject="学習の評価" level={VERDICT_LEVELS[verdict.level]} />
+  return (
+    <VerdictBadge
+      text={`学習の評価: ${levelBadge(verdict.level)}`}
+      level={VERDICT_LEVELS[verdict.level]}
+    />
+  )
 }
 
 /** 表の学習の評価の欄で, バッジの代わりに出す「-」と読み上げの文 */

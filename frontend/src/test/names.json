@@ -358,5 +358,11 @@
     "treat": {
       "budget": "配る数の上限"
     }
+  },
+  "level_badges": {
+    "good": "良い",
+    "unclear": "注意",
+    "bad": "失敗",
+    "unknown": "判定できない"
   }
 }

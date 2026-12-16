@@ -6,6 +6,7 @@ import {
   decisionFieldName,
   endName,
   getNames,
+  levelBadge,
   metricName,
   setNames,
   stepName,
@@ -74,4 +75,13 @@ test('意思決定の欄の名前は, 型で名前の変わる欄を先に引き
   expect(decisionFieldName('order', 'toString')).toBeNull()
   setNames({})
   expect(decisionFieldName('treat', 'budget')).toBeNull()
+})
+
+test('判定のバッジの語は ML-Quest の表から引き, 表を読む前はキーのまま出す', () => {
+  expect(levelBadge('good')).toBe('良い')
+  expect(levelBadge('unclear')).toBe('注意')
+  expect(levelBadge('bad')).toBe('失敗')
+  expect(levelBadge('unknown')).toBe('判定できない')
+  setNames({})
+  expect(levelBadge('good')).toBe('good')
 })
