@@ -1,4 +1,3 @@
-import logging
 import os
 from pathlib import Path
 from typing import Optional
@@ -15,10 +14,9 @@ from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.notes import NoteStore, RunNote
 from ml_dashboard.core.projects import ProjectError, get_output_dirs
 from ml_dashboard.core.runs import find_run_dirs
+from ml_dashboard.unexpected import log_caught
 
 router = APIRouter()
-
-LOGGER = logging.getLogger(__name__)
 
 # 実験の名前のファイル (ML-Found の NAME_FILE と同じ. 起動時に ML-Found と
 # PyTorch を読み込まずに有る無しを見るため)
@@ -118,9 +116,7 @@ def read_title(run_dir: Path) -> Optional[str]:
 
         title: Optional[str] = read_experiment_name(run_dir)
     except Exception as error:
-        LOGGER.warning(
-            "実験の名前を読めません: %s", run_dir, exc_info=error
-        )
+        log_caught(error, f"実験の名前を読めません: {run_dir}")
         return None
 
     return title
@@ -241,9 +237,8 @@ def save_note(
 
         write_experiment_name(data.run_dir, note.title or None)
     except Exception as error:
-        LOGGER.warning(
-            "実験のディレクトリに名前を書けません: %s", data.run_dir,
-            exc_info=error
+        log_caught(
+            error, f"実験のディレクトリに名前を書けません: {data.run_dir}"
         )
 
     return note

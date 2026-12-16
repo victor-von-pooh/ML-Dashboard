@@ -7,10 +7,12 @@ from fastapi import HTTPException
 from fastapi.testclient import TestClient
 
 from ml_dashboard.app import create_api
+from ml_dashboard.core import results
 from ml_dashboard.unexpected import (
     UNEXPECTED_MESSAGE,
     UNEXPECTED_REASON,
     is_unexpected,
+    log_caught,
     mark_user_code,
     message_of,
 )
@@ -238,3 +240,73 @@ def test_evaluation_summary_unexpected(
     assert summary.notice == (
         f"evaluations/ の読み込みに失敗しました。{UNEXPECTED_REASON}"
     )
+
+
+def test_log_caught(caplog: pytest.LogCaptureFixture) -> None:
+    """
+    広く受けて処理を続ける所のログが, 例外の種類だけを残し, 例外の文
+    (データの値) を残さないことを確かめる関数
+
+    Parameters
+    ----------
+    caplog: pytest.LogCaptureFixture
+        ログを集める pytest の fixture
+
+    Returns
+    ----------
+    None
+    """
+    secret = "目印の値-7319"
+
+    def raised(error: Exception) -> Exception:
+        try:
+            raise error
+        except Exception as caught:
+            return caught
+
+    # 想定外は error, 想定どおりは指定のレベル (既定は warning)
+    cases = [
+        (raised(KeyError(secret)), {}, logging.ERROR),
+        (raised(ValueError(f"列がありません: {secret}")), {}, logging.WARNING),
+        (raised(OSError(secret)), {"level": logging.INFO}, logging.INFO),
+        (raised(RuntimeError(secret)), {"expected": True}, logging.WARNING),
+    ]
+    for error, options, level in cases:
+        caplog.clear()
+        with caplog.at_level(logging.DEBUG):
+            log_caught(error, "要点を作れません", **options)
+        assert [record.levelno for record in caplog.records] == [level]
+        assert "要点を作れません" in caplog.text
+        assert type(error).__name__ in caplog.text
+        assert "test_unexpected.py" in caplog.text
+        assert secret not in caplog.text, repr(error)
+
+
+def test_caught_site_keeps_value_out(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
+) -> None:
+    """
+    補助の情報を作れずに飛ばす所 (実験の要点) で, 例外の文がログに残ら
+    ないことを確かめる関数
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        要点を作る関数を差し替える pytest の fixture
+    caplog: pytest.LogCaptureFixture
+        ログを集める pytest の fixture
+
+    Returns
+    ----------
+    None
+    """
+    secret = "降水量の合計-7319"
+
+    def broken(*args: object) -> None:
+        raise KeyError(secret)
+
+    monkeypatch.setattr(results, "run_brief", broken)
+    with caplog.at_level(logging.DEBUG):
+        assert results.safe_brief(None, []) is None
+    assert [record.levelno for record in caplog.records] == [logging.ERROR]
+    assert "KeyError" in caplog.text and secret not in caplog.text

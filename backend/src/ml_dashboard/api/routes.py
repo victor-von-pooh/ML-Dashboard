@@ -1,4 +1,3 @@
-import logging
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any, Optional
@@ -87,10 +86,9 @@ from ml_dashboard.core.runs import (
     resolve_run_file,
     summarize_run,
 )
+from ml_dashboard.unexpected import log_caught
 
 router = APIRouter()
-
-LOGGER = logging.getLogger(__name__)
 
 # 実験の ID (<name>/<日付>/<時刻>) を 3 つの部分で受け付けるパス
 RUN_PATH = "/projects/{project_id}/runs/{name}/{date}/{time}"
@@ -689,7 +687,8 @@ def read_problem_or_http(
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
     except (OSError, RuntimeError) as error:
-        LOGGER.warning("問題を読めません", exc_info=error)
+        # 読めない場所 (権限, 循環したリンク) は想定どおり
+        log_caught(error, "問題を読めません", expected=True)
         raise HTTPException(
             422, "問題を読めません (権限を確認してください)。"
         ) from error
@@ -759,7 +758,7 @@ def progress_or_http(
     except ProblemBrokenError as error:
         raise HTTPException(422, str(error)) from error
     except (OSError, RuntimeError) as error:
-        LOGGER.warning("学習のプロジェクトを調べられません", exc_info=error)
+        log_caught(error, "学習のプロジェクトを調べられません", expected=True)
         raise HTTPException(
             422, "学習のプロジェクトを調べられません (権限と、循環した"
             "リンクが無いことを確認してください)。"
