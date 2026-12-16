@@ -110,13 +110,13 @@ LIVE_FILES = ("progress.json", "run.json", "train.log")
 # 実験の記録のファイルごとの (i-node, 大きさ, 更新の時刻), 無ければ None
 RunStamp = tuple[Optional[tuple[int, int, int]], ...]
 
-# 学習の記録が止まったかの数え (記録の状態, 変わらなくなった時刻, 最後に
-# 読んだ時刻. 時刻は単調な時計の値)
+# 学習の記録が止まっている時間の記録 (記録の状態, 変わらなくなった時刻,
+# 最後に読んだ時刻. 時刻は単調な時計の値)
 StallSeen = tuple[RunStamp, float, float]
 
-# 起動の時刻で同じプロセスかを確認できない実行中の実験の, 学習の記録が
-# 止まったかの数え (実験のディレクトリのパスごと). 一覧と詳細の読み込みは
-# 別々のスレッドで動くので, 読み書きはロックの中で行う
+# 実験のディレクトリのパスごとに, 学習の記録が止まっている時間を持つ.
+# 起動の時刻で同じプロセスかを確認できない実行中の実験だけが対象.
+# 一覧と詳細の読み込みは別々のスレッドで動くので, 読み書きはロックの中で行う
 RUN_STALLS: dict[str, StallSeen] = {}
 RUN_STALLS_LOCK = threading.Lock()
 
@@ -1250,7 +1250,7 @@ def count_stall(
     Parameters
     ----------
     seen: Optional[StallSeen]
-        前に読んだときの数え, 初めて読む場合は None
+        前に読んだときの記録, 初めて読む場合は None
     stamp: RunStamp
         run_stamp で読んだ今の記録の状態
     now: float
@@ -1259,7 +1259,7 @@ def count_stall(
     Returns
     ----------
     counted: StallSeen
-        次に渡す数え
+        更新した記録. 次の読み込みに渡す
     stalled: bool
         学習中に ML-Found が書き直す記録が, どれも変わらないまま
         JOB_STALL_SEC 以上たったかどうか. 初めて読んだ場合, 前に読んだ
@@ -1294,6 +1294,45 @@ def run_clock() -> float:
     now = time.monotonic()
 
     return now
+
+
+def forget_stall(run_dir: Path) -> None:
+    """
+    実験の学習の記録が止まっている時間の記録を捨てる関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    with RUN_STALLS_LOCK:
+        RUN_STALLS.pop(str(run_dir), None)
+
+
+def forget_missing_stalls() -> None:
+    """
+    学習の記録が止まっている時間の記録から, 実験のディレクトリが無くなった
+    実験の分を捨てる関数
+
+    消した実験の分が残り続けないように, 一覧を読むたびに呼ぶ
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    with RUN_STALLS_LOCK:
+        keys = list(RUN_STALLS)
+    for key in keys:
+        if not Path(key).is_dir():
+            forget_stall(Path(key))
 
 
 def read_progress(run_dir: Path) -> Optional[Progress]:
@@ -1356,7 +1395,10 @@ class RunData:
         status: RunStatus
             run.json があればその状態, 無ければログから判定した状態
         """
+        # 実行中でなくなった実験の, 止まっている時間の記録は不要
         value = self.status.get("status")
+        if value != "running":
+            forget_stall(self.run_dir)
         if value not in ("running", "completed", "stopped", "failed"):
             status = judge_status(self.entries)
             return status
@@ -1387,17 +1429,18 @@ class RunData:
         Returns
         ----------
         alive: bool
-            pid のプロセスが動いていて, 次のどちらかかどうか. 同じ端末で,
-            プロセスが run.json の started_at から PROCESS_START_SLACK_SEC
-            より後に始まっていない. 起動の時刻で確認できず (別の端末,
-            起動の時刻を読めない環境, started_at の無い記録), 学習の記録が
-            JOB_STALL_SEC 以上変わらないままでない
+            学習のプロセスがまだ動いているかどうか. pid のプロセスが
+            居なければ False. 同じ端末で起動の時刻を確認できる場合は,
+            プロセスが started_at から PROCESS_START_SLACK_SEC より後に
+            始まっていなければ True. 起動の時刻を確認できない場合 (別の
+            端末, 起動の時刻を読めない環境, started_at の無い記録) は,
+            学習の記録が JOB_STALL_SEC 以上変わらなければ False, それ以外は
+            True
         """
         key = str(self.run_dir)
         pid = self.status.get("pid")
         if not isinstance(pid, int) or not pid_alive(pid):
-            with RUN_STALLS_LOCK:
-                RUN_STALLS.pop(key, None)
+            forget_stall(self.run_dir)
             return False
 
         # 同じ端末なら, 起動の時刻で使い回した別のプロセスかを確認
@@ -1407,8 +1450,7 @@ class RunData:
                 process_started(pid), self.status.get("started_at")
             )
         if same is not None:
-            with RUN_STALLS_LOCK:
-                RUN_STALLS.pop(key, None)
+            forget_stall(self.run_dir)
             return same
 
         # 確認できない場合は, 学習の記録が止まったかで判定

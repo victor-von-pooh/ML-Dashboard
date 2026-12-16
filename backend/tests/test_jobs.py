@@ -35,7 +35,6 @@ from ml_dashboard.api.jobs import (
 from ml_dashboard.app import cookie_name, create_app
 from ml_dashboard.core import jobs as core_jobs
 from ml_dashboard.core import runs as core_runs
-from ml_dashboard.core.job_state import decide_state
 from ml_dashboard.core.model_spec import find_model_spec_copy, run_of_copy
 from ml_dashboard.core.models import RunModelSpec
 from ml_dashboard.core.settings import get_max_jobs
@@ -794,9 +793,10 @@ def test_run_status_with_reused_pid(
     """
     学習のプロセスが落ちて pid を別のプロセスが使い回した実験を, 起動の
     時刻で分かった時点で実行中でなくし, 確認できない場合は学習の記録が
-    JOB_STALL_SEC 変わらないときだけ実行中でなくすことを確かめる関数
+    JOB_STALL_SEC 変わらないときだけ実行中でなくすことを確認する関数
 
-    ジョブの状態は実験の状態に従うので, ジョブも実行中に見えなくなる
+    画面に返すジョブの状態も実験の状態に従い, 実験が実行中でなければ,
+    残った進み具合と残り時間を返さない
 
     Parameters
     ----------
@@ -811,6 +811,21 @@ def test_run_status_with_reused_pid(
     """
     output_dir = tmp_path / "outputs"
     run_dir = write_run(tmp_path, "00-00-00")
+    (run_dir / "progress.json").write_text(json.dumps({
+        "phase": "train", "epoch": 2, "total_epochs": 10, "batch": 5,
+        "total_batches": 10, "elapsed_sec": 60.0,
+        "updated_at": "2026-11-08T00:01:00+09:00"
+    }))
+    project = core_jobs.Project(
+        id="p", name="p", path=str(tmp_path), python=sys.executable,
+        created_at=core_jobs.now_iso()
+    )
+    manager = core_jobs.JobManager(tmp_path / "data")
+    # 出力先はプロジェクトの設定を読まずに決める
+    monkeypatch.setattr(
+        core_jobs.JobManager, "output_dirs",
+        lambda self, job, project: [output_dir]
+    )
 
     def write_status(started_at: Optional[str], **fields: Any) -> None:
         # ML-Found と同じく一時ファイルに書いてから置き換え
@@ -828,6 +843,26 @@ def test_run_status_with_reused_pid(
         status = core_runs.summarize_run(output_dir, run_dir).status
         return status
 
+    def job_now() -> tuple[str, bool, Optional[float]]:
+        # 起動し直した後のジョブを画面に返すときの状態, 進み具合の有無,
+        # 残り時間 (job.json は実行中のまま)
+        job = core_jobs.Job(
+            id="0123456789ab", project_id="p", script="train.py",
+            config=str(tmp_path / "c.yaml"), created_at=started_at,
+            pid=process.pid, status="running", return_code=None,
+            run_id="demo/2026-11-08/00-00-00", finished_at=None,
+            stop_requested=False
+        )
+        info = jobs.to_job_info(manager, job, project)
+        return info.state, info.progress is not None, info.remaining_sec
+
+    def later(seconds: float) -> str:
+        # 実験の開始の時刻から seconds 秒後の時刻
+        moment = datetime.fromisoformat(started_at) + timedelta(
+            seconds=seconds
+        )
+        return moment.isoformat(timespec="seconds")
+
     # 学習のプロセスが落ちた後に pid を使い回したプロセス
     started_at = core_jobs.now_iso()
     process = subprocess.Popen(
@@ -841,38 +876,34 @@ def test_run_status_with_reused_pid(
         # 実験より前に始まったプロセスは, 学習のプロセスのまま実行中
         write_status(started_at)
         assert status_now() == "running"
-        assert decide_state("running", status_now(), None, False, 0) == (
-            "running"
-        )
+        state, has_progress, remaining = job_now()
+        assert state == "running" and has_progress and remaining is not None
 
-        # 実験の開始の 1 時間後に始まったプロセスは使い回した別のもの.
-        # すぐに実験もジョブも実行中でなくなる
-        earlier = datetime.fromisoformat(started_at) - timedelta(hours=1)
-        write_status(earlier.isoformat(timespec="seconds"))
+        # 実験の開始の 1 時間後に始まったプロセスは, 使い回した別のもの.
+        # 実験もジョブもすぐ実行中でない状態
+        write_status(later(-3600))
         assert status_now() == "unknown"
-        assert decide_state("running", status_now(), None, False, 0) != (
-            "running"
-        )
+        assert job_now() == ("unknown", False, None)
         detail = core_runs.RunData(output_dir, run_dir).summary()
         assert detail.status == "unknown" and detail.progress is None
 
-        # 開始の時刻を読めない記録と, 別の端末の記録は, 起動の時刻で確認
-        # できないので, 学習の記録が止まるまでは実行中のまま
+        # 幅の境目 (実験の開始の時刻から 30 秒後に始まったプロセスは同じ,
+        # 90 秒後は別)
+        start = datetime.fromisoformat(started_at)
+        for gap, expected in ((30, "running"), (90, "unknown")):
+            with monkeypatch.context() as patch:
+                patch.setattr(
+                    core_runs, "process_started",
+                    lambda pid, gap=gap: start + timedelta(seconds=gap)
+                )
+                write_status(started_at)
+                assert status_now() == expected
+
+        # 起動の時刻で確認できない記録 (開始の時刻が無い, 壊れた, タイム
+        # ゾーンが無い, 別の端末) と, 起動の時刻を読めない環境は, 学習の
+        # 記録が変わらないまま JOB_STALL_SEC たったときだけ実行中でない状態
         now = [1000.0]
         monkeypatch.setattr(core_runs, "run_clock", lambda: now[0])
-        for started, host in (
-            (None, socket.gethostname()), ("壊れた時刻", socket.gethostname()),
-            ("2026-11-01T00:00:00", socket.gethostname()),
-            (earlier.isoformat(timespec="seconds"), "other")
-        ):
-            write_status(started, hostname=host)
-            assert status_now() == "running"
-        core_runs.RUN_STALLS.clear()
-
-        # 起動の時刻を読めない環境では, 学習の記録が変わらないまま
-        # JOB_STALL_SEC たてば実行中でなくなる
-        monkeypatch.setattr(core_runs, "process_started", lambda pid: None)
-        write_status(earlier.isoformat(timespec="seconds"))
         stall = core_runs.JOB_STALL_SEC
         gap = core_runs.JOB_STALL_GAP_SEC
 
@@ -884,24 +915,60 @@ def test_run_status_with_reused_pid(
                 results.append(status_now())
             return results
 
+        cases: list[tuple[Optional[str], str, bool]] = [
+            (None, socket.gethostname(), False),
+            ("壊れた時刻", socket.gethostname(), False),
+            ("2026-11-01T00:00:00", socket.gethostname(), False),
+            (later(-3600), "other", False),
+            (later(-3600), socket.gethostname(), True)
+        ]
+        for started, host, no_ps in cases:
+            with monkeypatch.context() as patch:
+                if no_ps:
+                    patch.setattr(
+                        core_runs, "process_started", lambda pid: None
+                    )
+                write_status(started, hostname=host)
+                assert status_now() == "running"
+                assert set(keep_reading(stall - 60)) == {"running"}
+                assert keep_reading(60) == ["unknown"]
+            core_runs.RUN_STALLS.clear()
+
+        # 記録が変わる間は実行中のまま. 止まった後に記録が変わった場合は,
+        # 実行中に戻る
+        write_status(None)
         assert status_now() == "running"
         assert set(keep_reading(stall - 60)) == {"running"}
-        # 記録を書き直せば, そこから数え直す
-        write_status(earlier.isoformat(timespec="seconds"), epoch=2)
+        # 記録を書き直した後は, そこから数え直し
+        write_status(None, epoch=2)
         assert status_now() == "running"
         assert set(keep_reading(stall - 60)) == {"running"}
         assert keep_reading(60) == ["unknown"]
-        # 止まったと分かった後に記録が変われば, 実行中に戻る
-        write_status(earlier.isoformat(timespec="seconds"), epoch=3)
+        write_status(None, epoch=3)
         assert status_now() == "running"
-        # 読み直しの間が空いた場合は, 再開した最初の 1 回で決めない
+        # 読み直しの間が空いた場合は, 再開後の最初の 1 回で決めない
         assert set(keep_reading(stall - 60)) == {"running"}
         now[0] += gap
         assert status_now() == "running"
         assert set(keep_reading(stall - 60)) == {"running"}
         assert keep_reading(60) == ["unknown"]
 
-        # プロセスが居なくなれば, 数えを消して強制終了の扱い
+        # 完了になった実験と, 消した実験の記録は捨てる
+        write_status(None, epoch=4)
+        assert status_now() == "running"
+        assert str(run_dir) in core_runs.RUN_STALLS
+        write_status(None, status="completed")
+        assert status_now() == "completed"
+        assert str(run_dir) not in core_runs.RUN_STALLS
+        core_runs.RUN_STALLS[str(tmp_path / "消した実験")] = (
+            core_runs.run_stamp(run_dir), now[0], now[0]
+        )
+        core_runs.forget_missing_stalls()
+        assert str(tmp_path / "消した実験") not in core_runs.RUN_STALLS
+
+        # プロセスが居なくなれば, 記録を捨てて強制終了の扱い
+        write_status(None)
+        assert status_now() == "running"
         process.kill()
         process.wait()
         assert status_now() == "unknown"
