@@ -1,4 +1,10 @@
-import type { Evaluation, EvaluationValue, GuardCheck, RunEvaluations } from '../api/client'
+import type {
+  Evaluation,
+  EvaluationValue,
+  GuardCheck,
+  RunEvaluations,
+  RunSummary,
+} from '../api/client'
 import { metricLabel } from './metrics'
 
 // 一覧と比較に並べる評価の列の上限 (表の幅を保つため. docs/DESIGN.md の「一覧と比較の評価」)
@@ -76,15 +82,28 @@ export function collectColumns(list: (RunEvaluations | null | undefined)[]): Eva
 }
 
 /**
+ * 問題の設定で選んだ指標の名前. 実験の判定 (単純な答えと比べた表) が比べた指標を, 全ての実験から
+ * 集める (判定は問題の設定で選んだ指標で比べるため)
+ */
+export function problemMetrics(runs: Pick<RunSummary, 'verdict'>[]): Set<string> {
+  const metrics = new Set<string>()
+  for (const run of runs) {
+    for (const column of run.verdict?.columns ?? []) metrics.add(column.metric)
+  }
+  return metrics
+}
+
+/**
  * 並べる列. 選んだ列 (今ある列だけ) か, 選んでいないか選んだ列が全て無くなった
- * 場合は先頭の列. 先頭の列は, 守る指標の表を先にした並びのまま向きの分かる列を先にする
- * (行の数や K のような向きの無い列で幅を埋めないため). 列を並べない目印 (NO_COLUMNS)
- * だけなら並べない
+ * 場合は先頭の列. 先頭の列は, 問題の設定で選んだ指標 (preferred) の列, 守る指標の表,
+ * 向きの分かる列の順にする (使う人が先に見たいのは問題で選んだ指標で, 行の数や K の
+ * ような向きの無い列で幅を埋めないため). 列を並べない目印 (NO_COLUMNS) だけなら並べない
  */
 export function chooseColumns(
   columns: EvaluationColumn[],
   requested: string[],
   limit: number,
+  preferred: Set<string> = new Set(),
 ): EvaluationColumn[] {
   if (requested.length > 0 && requested.every((key) => key === NO_COLUMNS)) return []
   const chosen = requested
@@ -94,7 +113,9 @@ export function chooseColumns(
   if (unique.length > 0) return unique.slice(0, limit)
   const leading = [...columns].sort(
     (a, b) =>
-      Number(b.guard) - Number(a.guard) || Number(b.better != null) - Number(a.better != null),
+      Number(preferred.has(b.column)) - Number(preferred.has(a.column)) ||
+      Number(b.guard) - Number(a.guard) ||
+      Number(b.better != null) - Number(a.better != null),
   )
   return leading.slice(0, limit)
 }

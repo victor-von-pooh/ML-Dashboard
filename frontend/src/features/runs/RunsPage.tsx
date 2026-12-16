@@ -53,6 +53,7 @@ import {
   initialDesc,
   matchesValueFilters,
   parseValueFilters,
+  problemMetrics,
   sameLabelKeys,
   type EvaluationColumn,
 } from '../../lib/evaluations'
@@ -299,7 +300,12 @@ function RunsPage({ projectId }: { projectId: string }) {
   // テスト用の評価の列と, 並べる列 (URL の ev. 選んでいなければ先頭の列)
   const evaluationColumns = useMemo(() => collectColumns(all.map((run) => run.evaluations)), [all])
   const requestedColumns = params.getAll('ev')
-  const shownColumns = chooseColumns(evaluationColumns, requestedColumns, MAX_LIST_COLUMNS)
+  // 問題の設定で選んだ指標 (判定が比べた指標). その列は表の左の方 (実験の名前のすぐ右) に置く.
+  // 表は横に長く, 右の端の列は流さないと見えないため
+  const metrics = useMemo(() => problemMetrics(all), [all])
+  const shownColumns = chooseColumns(evaluationColumns, requestedColumns, MAX_LIST_COLUMNS, metrics)
+  const leadColumns = shownColumns.filter((column) => metrics.has(column.column))
+  const restColumns = shownColumns.filter((column) => !metrics.has(column.column))
   // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
   const sameLabel = sameLabelKeys(shownColumns)
   const setShownColumns = (keys: string[]) => {
@@ -600,6 +606,22 @@ function RunsPage({ projectId }: { projectId: string }) {
                       </th>
                       <th className="px-3 py-2 font-medium">状態</th>
                       <SortHeader label="実験" id="started" sort={sort} onSort={onSort} />
+                      {leadColumns.map((column) => (
+                        <SortHeader
+                          key={column.key}
+                          label={
+                            <ColumnLabel
+                              column={column}
+                              withEvaluation={sameLabel.has(column.key)}
+                              note="問題の指標 (テスト用)"
+                            />
+                          }
+                          id={`${EVALUATION_SORT_PREFIX}${column.key}`}
+                          sort={sort}
+                          onSort={onSort}
+                          className="text-right"
+                        />
+                      ))}
                       {hasModel && <th className="px-3 py-2 font-medium">モデルの定義</th>}
                       <th className="px-3 py-2 font-medium">既定との違い</th>
                       <SortHeader
@@ -624,7 +646,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                         className="text-right"
                       />
                       {hasGuard && <th className="px-3 py-2 font-medium">ガードレール指標</th>}
-                      {shownColumns.map((column) => (
+                      {restColumns.map((column) => (
                         <SortHeader
                           key={column.key}
                           label={
@@ -668,7 +690,8 @@ function RunsPage({ projectId }: { projectId: string }) {
                               : ''
                             : null
                         }
-                        columns={shownColumns}
+                        leadColumns={leadColumns}
+                        columns={restColumns}
                       />
                     ))}
                   </tbody>
@@ -979,6 +1002,7 @@ function RunRow({
   onToggle,
   hasGuard,
   modelLabel,
+  leadColumns,
   columns,
 }: {
   run: RunSummary
@@ -997,7 +1021,9 @@ function RunRow({
   hasGuard: boolean
   /** モデルの定義の名前. 列を出さない場合は null, 記録の無い実験は空 */
   modelLabel: string | null
-  /** 並べる評価の列 */
+  /** 実験の名前のすぐ右に並べる評価の列 (問題の設定で選んだ指標) */
+  leadColumns: EvaluationColumn[]
+  /** 右の端に並べる評価の列 */
   columns: EvaluationColumn[]
 }) {
   const diff = summarizeDiff(run.diff)
@@ -1095,6 +1121,11 @@ function RunRow({
           </div>
         )}
       </td>
+      {leadColumns.map((column) => (
+        <td key={column.key} className="tabular-nums px-3 py-2.5 text-right whitespace-nowrap">
+          <EvaluationCell value={findValue(run.evaluations, column.key)} />
+        </td>
+      ))}
       {modelLabel !== null && (
         <td className="max-w-48 px-3 py-2.5">
           {modelLabel ? (

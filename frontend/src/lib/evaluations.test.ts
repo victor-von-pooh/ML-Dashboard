@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { EvaluationValue, RunEvaluations } from '../api/client'
+import type { EvaluationValue, RunEvaluations, RunSummary } from '../api/client'
 import {
   NO_COLUMNS,
   chooseColumns,
@@ -9,6 +9,7 @@ import {
   initialDesc,
   matchesValueFilters,
   parseValueFilters,
+  problemMetrics,
   readEvaluationSort,
   writeEvaluationSort,
 } from './evaluations'
@@ -95,6 +96,26 @@ describe('chooseColumns', () => {
       'anomaly_test:k',
     ])
   })
+  it('選んでいなければ, 問題の設定で選んだ指標の列を一番先に', () => {
+    // 2 クラス分類の当たりと見逃しの表と, 単純な答えと比べた表 (accuracy は後ろの評価)
+    const churn = collectColumns([
+      {
+        values: [
+          value({ evaluation: 'outcomes_test', column: 'hit', better: 'higher' }),
+          value({ evaluation: 'outcomes_test', column: 'miss', better: 'lower' }),
+          value({ evaluation: 'trivial_test', column: 'accuracy', better: 'higher' }),
+        ],
+      },
+    ])
+    expect(chooseColumns(churn, [], 2, new Set(['accuracy'])).map((column) => column.key)).toEqual([
+      'trivial_test:accuracy',
+      'outcomes_test:hit',
+    ])
+    expect(chooseColumns(churn, [], 2).map((column) => column.key)).toEqual([
+      'outcomes_test:hit',
+      'outcomes_test:miss',
+    ])
+  })
   it('選んだ列のうち今ある列だけを, 重複を除いて選んだ順に', () => {
     const chosen = chooseColumns(columns, ['other:score', 'gone:x', 'other:score'], 3)
     expect(chosen.map((column) => column.key)).toEqual(['other:score'])
@@ -104,6 +125,17 @@ describe('chooseColumns', () => {
     expect(chooseColumns(columns, ['gone:x'], 1).map((column) => column.key)).toEqual([
       'guard_test:acc',
     ])
+  })
+})
+
+describe('problemMetrics', () => {
+  it('判定が比べた指標を全ての実験から集める (判定の無い実験は飛ばす)', () => {
+    const runs = [
+      { verdict: { columns: [{ metric: 'accuracy' }] } },
+      { verdict: null },
+      { verdict: { columns: [{ metric: 'f1' }, { metric: 'accuracy' }] } },
+    ] as unknown as Pick<RunSummary, 'verdict'>[]
+    expect([...problemMetrics(runs)]).toEqual(['accuracy', 'f1'])
   })
 })
 
