@@ -57,7 +57,7 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
  * 既定の 404 の Not Found はエンドポイントが無いと言い換える), 画面の文 (message) を持つ
  * 形ならその文, 入力の検証のエラー (422 の配列) なら 1 件ずつ「欄: 理由」を 1 行に
  * して改行でつなぐ. 他は状態の番号と文. ただし 500 以上で文を作れないときは, 英語の状態の
- * 文の代わりに日本語の文 (ML-Studio の docs/DESIGN.md の「想定外のエラー」)
+ * 文ではなく, 日本語の文 (ML-Studio の docs/DESIGN.md の「想定外のエラー」) を返す
  *
  * @param status - 応答の状態の番号
  * @param statusText - 応答の状態の文
