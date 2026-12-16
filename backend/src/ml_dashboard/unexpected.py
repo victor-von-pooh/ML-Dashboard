@@ -106,6 +106,42 @@ def log_unexpected(
         )
 
 
+def log_caught(
+    error: BaseException, where: str, level: int = logging.WARNING,
+    expected: bool = False
+) -> None:
+    """
+    広く受けて処理を続ける所で, 例外を種類と traceback の場所だけでログに
+    残す関数
+
+    補助の情報を読めずに飛ばす所 (要点, 判定, 実験の名前など) で使う.
+    例外の文はユーザーのデータの値 (列の名前, パスなど) を含みうるので
+    残さない
+
+    Parameters
+    ----------
+    error: BaseException
+        起きた例外
+    where: str
+        できなかったことの説明 (「実験の判定を読めません」など)
+    level: int = logging.WARNING
+        想定どおりの例外のときのログの重さ
+    expected: bool = False
+        受けた所で想定した例外 (読めない場所の OSError など) なら True.
+        False なら is_unexpected で分け, 想定外は error で残す
+
+    Returns
+    ----------
+    None
+    """
+    frames = "".join(traceback.format_tb(error.__traceback__))
+    if not expected and is_unexpected(error):
+        level = logging.ERROR
+    LOGGER.log(
+        level, "%s (%s)\n%s", where, type(error).__name__, frames.rstrip()
+    )
+
+
 def message_of(
     error: BaseException, failed: str, text: Optional[str] = None
 ) -> str:

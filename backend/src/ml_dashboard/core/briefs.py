@@ -20,8 +20,7 @@ from ml_quest.problem import active_value, load_problem
 from ml_quest.verdict import SPLIT_LABELS
 
 from ml_dashboard.core.models import Evaluation, RunBrief
-
-LOGGER = logging.getLogger(__name__)
+from ml_dashboard.unexpected import log_caught
 
 # 実験のディレクトリの問題の設定のコピー (ML-Quest の make_project が
 # プロジェクトに置き, 学習のスクリプトが実験にコピーする)
@@ -130,8 +129,8 @@ def read_problem_file(path: Path) -> Optional[dict[str, Any]]:
         if path.stat().st_size > MAX_PROBLEM_BYTES:
             return None
         problem = load_problem(path)
-    except Exception:
-        LOGGER.info("問題の設定を読めません: %s", path, exc_info=True)
+    except Exception as error:
+        log_caught(error, f"問題の設定を読めません: {path}", logging.INFO)
         return None
 
     return problem if isinstance(problem, dict) else None
@@ -197,8 +196,8 @@ def part_note(problem: Optional[dict[str, Any]]) -> Optional[str]:
             PART_NOTE if problem is not None and linked_part(problem)
             else None
         )
-    except Exception:
-        LOGGER.warning("段のつなぎを読めません", exc_info=True)
+    except Exception as error:
+        log_caught(error, "段のつなぎを読めません")
         note = None
 
     return note
@@ -237,8 +236,8 @@ def decision_outcomes(
         table = pick(evaluations, OUTCOMES_PREFIX, (split,))
         lines = outcome_lines(table, words) if table is not None else []
         line = lines[0] if lines else None
-    except Exception:
-        LOGGER.warning("見逃しと空振りの数を読めません", exc_info=True)
+    except Exception as error:
+        log_caught(error, "見逃しと空振りの数を読めません")
         line = None
 
     return line

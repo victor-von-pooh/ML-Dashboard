@@ -1,5 +1,4 @@
 import json
-import logging
 import math
 import os
 import stat
@@ -70,9 +69,7 @@ from ml_dashboard.core.runs import (
     make_run_id,
     resolve_run_file,
 )
-from ml_dashboard.unexpected import message_of
-
-LOGGER = logging.getLogger(__name__)
+from ml_dashboard.unexpected import log_caught, message_of
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終わり方の並びと,
 # 守りの結果ごとの数の列 (ML-Found の docs/DESIGN.md の「守り付きの評価」)
@@ -1592,8 +1589,8 @@ def safe_brief(
     """
     try:
         brief = run_brief(problem, evaluations)
-    except Exception:
-        LOGGER.warning("実験の要点を作れません", exc_info=True)
+    except Exception as error:
+        log_caught(error, "実験の要点を作れません")
         brief = None
 
     return brief
@@ -1689,8 +1686,8 @@ def safe_verdict(
         verdict = model_verdict(
             verdict_of(named_evaluations(evaluations, words))
         )
-    except Exception:
-        LOGGER.warning("実験の判定を求められません", exc_info=True)
+    except Exception as error:
+        log_caught(error, "実験の判定を求められません")
         verdict = model_verdict(unknown(UNREADABLE))
 
     return verdict
@@ -1904,8 +1901,8 @@ def read_verdict(run_dir: Path) -> Verdict:
     """
     try:
         verdict = model_verdict(read_quest_verdict(run_dir))
-    except Exception:
-        LOGGER.warning("実験の判定を求められません", exc_info=True)
+    except Exception as error:
+        log_caught(error, "実験の判定を求められません")
         verdict = model_verdict(unknown(UNREADABLE))
 
     return verdict

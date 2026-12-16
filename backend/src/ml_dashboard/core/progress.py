@@ -6,7 +6,6 @@ ML-Studio の段階の並びに出す, 学習・評価の段階の進みを問�
 役割から組み立てない
 """
 
-import logging
 import re
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -51,9 +50,7 @@ from ml_dashboard.core.runs import (
     read_json,
     read_source,
 )
-
-# 判定を読めない場合の警告の出し先
-LOGGER = logging.getLogger(__name__)
+from ml_dashboard.unexpected import log_caught
 
 # ML-Pathfinder の問題の識別子 (12 桁の 16 進)
 ID_PATTERN = re.compile(r"[0-9a-f]{12}")
@@ -774,8 +771,8 @@ def red_step(
         return None
     try:
         level = read_verdict(found[1]).level
-    except Exception:
-        LOGGER.warning("実験の判定を読めません: %s", found[1], exc_info=True)
+    except Exception as error:
+        log_caught(error, f"実験の判定を読めません: {found[1]}")
         return None
     if level != "bad":
         return None
