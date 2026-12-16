@@ -336,6 +336,12 @@ class Names(BaseModel):
     optimizer_params: dict[str, str]
     # Scheduler の引数の名前 (キーは config の scheduler.params の引数)
     scheduler_params: dict[str, str]
+    # 作り方の名前 (キーは task.yaml の method)
+    methods: dict[str, str]
+    # 評価の種類の名前 (キーは ML-Quest の evaluation_kind が返す評価の種類)
+    evaluation_titles: dict[str, str]
+    # 評価の種類ごとの列の名前 (評価の種類から, 列と名前の辞書への辞書)
+    evaluation_columns: dict[str, dict[str, str]]
 
 
 @router.get("/names")
@@ -343,12 +349,12 @@ def get_names() -> Names:
     """
     画面に出す名前の表を返す関数
 
-    名前は値を決めているライブラリが持つ (指標, 役割, 出力の形は ML-Quest,
-    前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの
-    決め方は ML-Inference, コピーしなかった理由, Optimizer の引数の名前,
-    Scheduler の引数の名前は ML-Found, ジョブの状態はこのアプリの
-    job_state). 画面は名前の表を持たず, ここから読む (段階をまたいで同じ
-    名前で読めるように).
+    名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,
+    評価の種類と列は ML-Quest, 前処理の手順, 正解の出どころ, 終わり方は
+    ML-EDA, 分割と異常の度合いの決め方は ML-Inference, コピーしなかった理由,
+    Optimizer の引数の名前, Scheduler の引数の名前は ML-Found, ジョブの状態は
+    このアプリの job_state). 画面は名前の表を持たず, ここから読む (段階を
+    またいで同じ名前で読めるように).
     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
 
     Parameters
@@ -362,9 +368,10 @@ def get_names() -> Names:
         形), origins (正解の出どころ), ends (終わり方), splits (分割),
         scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
-        引数), scheduler_params (Scheduler の引数) ごとの, キーから名前への
-        辞書.
-        学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
+        引数), scheduler_params (Scheduler の引数), methods (作り方),
+        evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
+        evaluation_columns (評価の種類ごとの列の名前). 学習・評価の画面は
+        タスクの名前を出さないので, タスクの表は返さない
     """
     optimizer_params, scheduler_params = optim_param_names()
     names = Names(
@@ -380,6 +387,12 @@ def get_names() -> Names:
         states=job_state_names(),
         optimizer_params=optimizer_params,
         scheduler_params=scheduler_params,
+        methods=dict(ml_quest.METHOD_NAMES),
+        evaluation_titles=dict(ml_quest.EVALUATION_TITLES),
+        evaluation_columns={
+            kind: dict(columns)
+            for kind, columns in ml_quest.EVALUATION_COLUMN_NAMES.items()
+        },
     )
 
     return names

@@ -11,6 +11,7 @@ import {
   flattenConfig,
   groupMetrics,
   guessDirection,
+  evaluationKind,
   evaluationTitle,
   isAnomalyEvaluation,
   isDemandEvaluation,
@@ -567,5 +568,47 @@ describe('metricText', () => {
     // 名前がキーと同じ指標 (loss) も, 名前の分かる指標として扱う
     expect(knownMetricText('loss')).toBe('loss')
     expect(knownMetricText('valid/f1')).toBeNull()
+  })
+})
+
+describe('評価の種類と名前', () => {
+  afterEach(() => {
+    setNames(names)
+  })
+
+  it('評価の名前から, ML-Quest の evaluation_kind と同じく評価の種類を引く', () => {
+    expect(evaluationKind('group_summary')).toBe('group_summary')
+    expect(evaluationKind('current_untested')).toBe('current_untested')
+    expect(evaluationKind('anomaly_scores_test')).toBe('anomaly_scores')
+    expect(evaluationKind('anomaly_test')).toBe('anomaly')
+    expect(evaluationKind('demand_levels_valid')).toBe('demand_levels')
+    expect(evaluationKind('trivial_test')).toBe('trivial')
+    expect(evaluationKind('anomaly_')).toBeNull()
+    expect(evaluationKind('group_summary_test')).toBeNull()
+    expect(evaluationKind('my_eval')).toBeNull()
+  })
+
+  it('見出しと列の名前は ML-Quest の表から引き, 説明は画面の文を添える', () => {
+    expect(evaluationTitle('anomaly_test')).toBe('Precision@K と PR-AUC')
+    expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の数の損')
+    expect(evaluationTitle('group_summary')).toBeNull()
+    expect(metricLabel('max_change', 'price_test')).toEqual({
+      label: '値段を変える幅の上限',
+      note: '値段を変える割合の絶対値の上限 (ガードレール指標)。超える候補は選びません。',
+    })
+    expect(metricLabel('k', 'anomaly_test')).toEqual({
+      label: '上位の件数 K',
+      note: 'Precision@K の K',
+    })
+  })
+
+  it('名前の表を読めなかったときは, 見出しを出さず, 列はキーのまま説明を添える', () => {
+    setNames({})
+    expect(evaluationTitle('anomaly_test')).toBeNull()
+    expect(metricLabel('rows', 'demand_test')).toEqual({
+      label: 'rows',
+      note: '発注を決める日の行 (商品と日) の数',
+    })
+    expect(metricLabel('products', 'demand_test')).toEqual({ label: 'products', note: null })
   })
 })

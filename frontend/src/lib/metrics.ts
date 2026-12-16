@@ -1,6 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
-import { getNames, metricName, splitName } from './names'
+import { evaluationColumnName, evaluationKindTitle, getNames, metricName, splitName } from './names'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
 export const MAX_COMPARE = 8
@@ -296,387 +296,231 @@ const COMPARE_SUFFIXES: [string, string][] = [
   ['_baseline', '比べる相手の値'],
   ['_diff', '比べる相手との差'],
 ]
-// 評価ごとの列の日本語の名前 (群の数や行の数のように, 同じ名前が評価で別の意味になる列)
-const EVALUATION_LABELS: Record<string, Record<string, MetricLabel>> = {
+// 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類 (ML-Quest の
+// SPLIT_EVALUATIONS と同じ値. anomaly_scores_test を anomaly_<分割> と取り違えないように, 終わりの
+// _ の前の全てを種類として引く)
+const SPLIT_EVALUATIONS = new Set([
+  'trivial',
+  'outcomes',
+  'target_errors',
+  'anomaly_scores',
+  'anomaly_top',
+  'anomaly',
+  'qini_curve',
+  'uplift',
+  'price',
+  'demand_levels',
+  'demand',
+])
+
+// 名前のままの評価の種類 (群の安定性と要約, 今のやり方と比べなかった理由)
+const WHOLE_EVALUATIONS = new Set(['group_stability', 'group_summary', 'current_untested'])
+
+/**
+ * 評価の名前から評価の種類を返す (ML-Quest の evaluation_kind と同じ引き方). 分割の付く評価は
+ * 終わりの分割を除いた名前. 知らない評価は null
+ */
+export function evaluationKind(name: string): string | null {
+  if (WHOLE_EVALUATIONS.has(name)) return name
+  const cut = name.lastIndexOf('_')
+  if (cut <= 0 || cut === name.length - 1) return null
+  const head = name.slice(0, cut)
+  return SPLIT_EVALUATIONS.has(head) ? head : null
+}
+
+// 異常スコアの列の説明 (分布と上位の行の要約で同じ)
+const ANOMALY_SCORE_NOTE = '大きいほど学習用の正常の行から外れています'
+
+// 評価の種類ごとの, 列に添える説明 (null は説明なし). 列の名前は ML-Quest の EVALUATION_COLUMN_NAMES
+// をバックエンドから読んだ表から引く (names.ts). 説明は画面の文なので, ここに置く.
+// 言い方は実験の詳細の要点と, 推論の段階の答え合わせ (当たり, 見逃し, 空振り) とそろえる
+const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => string)>> = {
   group_stability: {
-    k: { label: 'グループの数', note: null },
-    method: { label: '作り直し方', note: 'seed は種を変え、sample は標本を変えます' },
-    repeats: { label: '作り直した回数', note: null },
+    k: null,
+    method: 'seed は種を変え、sample は標本を変えます',
+    repeats: null,
   },
   group_summary: {
-    group: { label: 'グループ', note: 'グループの番号。「全体」は全ての行。' },
-    rows: { label: '行の数', note: null },
-    share: { label: '割合', note: '全ての行に対する行の割合' },
-    stability: {
-      label: '安定性',
-      note: '作り直したグループのうち、最も重なるグループとの Jaccard 係数の平均',
-    },
+    group: 'グループの番号。「全体」は全ての行。',
+    rows: null,
+    share: '全ての行に対する行の割合',
+    stability: '作り直したグループのうち、最も重なるグループとの Jaccard 係数の平均',
+  },
+  // 異常の検知 (ML-Quest の異常の検知の骨組み)
+  anomaly_scores: {
+    quantile: '0 から 1。0.95 は異常スコアの低い方から 95 % の位置。',
+    score: ANOMALY_SCORE_NOTE,
+  },
+  anomaly_top: {
+    rank: '異常スコアの高い順',
+    score: ANOMALY_SCORE_NOTE,
+    column: '異常スコアのうち最も大きい分の列',
+    column_share: '異常スコアのうち最も外れた列が占める割合。0 から 1。',
+  },
+  anomaly: {
+    rows: null,
+    anomalies: '正解で異常の行',
+    k: () => `${metricName('precision_at_k')} の K`,
+    precision_at_k: '異常スコアの高い K 行のうち異常の行の割合。異常の割合が小さいと低く出ます。',
+    average_precision:
+      '異常スコアの順に並べた precision と recall の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合。',
+  },
+  // 効果を見積もる (ML-Quest の効果の見積もりの骨組み)
+  qini_curve: {
+    rows: '効果の見積もりが高い順に並べたときの、上位の行の数',
+    fraction: '0 から 1。0.3 は上位 30 %。',
+    qini: '上位の行で処置によって増えた結果 (対照群の行の数を処置群に合わせたうえでの、結果の和の差)',
+    random: '効果の見積もりを使わず、ランダムに割り当てた場合の直線',
+  },
+  uplift: {
+    rows: null,
+    treated: '処置した (クーポンを配った) 行',
+    control: '処置しなかった行',
+    k: '0 から 1。0.3 は上位 30 %。',
+    qini: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。負はランダムより悪いことを表します。',
+    uplift_at_k:
+      '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。上位に処置群か対照群の行が無ければ「-」。',
+    effect: '分割の全ての行での、処置群と対照群の結果の平均の差 (ランダムに割り当てた場合の効果)',
+    estimated: '分割の全ての行での、効果の見積もりの平均',
+  },
+  // 価格の最適化 (ML-Quest の価格の最適化の骨組み)
+  price: {
+    rows: null,
+    products: '値段を選ぶ商品の数。商品の id の列が無ければ行の数。',
+    mae: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
+    rmse: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます。',
+    elasticity:
+      '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均。-2 は 2 % 減ります。良し悪しの向きはありません。',
+    elasticity_counted: '今の値段での予測した数が 0 の商品は数えません',
+    profit: '商品ごとの 1 行あたりの見込みの利益 ((値段 − 原価) × 予測した数) の和',
+    current_profit: '今の値段での、商品ごとの 1 行あたりの見込みの利益の和',
+    profit_gain: '選んだ値段での見込みの利益から、今の値段での見込みの利益を引いた値。0 以上。',
+    profit_ratio:
+      '選んだ値段での見込みの利益を、今の値段での見込みの利益で割った値。100 % は変化なし。今の利益が 0 以下なら「-」。',
+    changed: '選んだ変える割合が 0 % でない商品の数',
+    max_change: '値段を変える割合の絶対値の上限 (ガードレール指標)。超える候補は選びません。',
+  },
+  // 需要の予測と発注 (ML-Quest の需要の予測と発注の骨組み)
+  demand_levels: {
+    level: '学んだ分位点の水準。0.9 は需要がこの数を超えない見込みが 90 %。',
+    loss: 'この水準の分位点の予測と予測期間の需要から求めた pinball loss の、行の平均',
+  },
+  demand: {
+    rows: '発注を決める日の行 (商品と日) の数',
+    products: null,
+    mae: '0.5 の分位点の予測と、予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
+    pinball_loss: '学んだ全ての水準の pinball loss の平均。水準ごとの値は demand_levels の表。',
+    order_cost:
+      '水準 τ の分位点から在庫を引いた発注の数での、実際の需要での損の和 (品切れの損 × 足りない数 + 売れ残りの損 × 余った数)',
+    baseline_cost: '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの、実際の需要での損の和',
+    order_cost_saving:
+      '前の期間と同じ数の発注での損から、選んだ発注の数での損を引いた値。0 より大きければ損が減ります。',
+    order_cost_ratio:
+      '選んだ発注の数での損を、前の期間と同じ数を発注した場合の損で割った値。100 % は変化なし。前の期間の損が 0 なら「-」。',
+    capped: '発注の数の上限 (ガードレール指標) を超えたため、上限で切った行の数',
+    level: '品切れの損 / (品切れの損 + 売れ残りの損)',
+    max_order: '1 回の発注の数の上限 (ガードレール指標)',
+  },
+  // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価)
+  trivial: {
+    rows: null,
+    correct: null,
+    accuracy: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
+    trivial_correct: '比べる相手 (いつも同じ答えを返す) が当てた数',
+    trivial_answer: null,
+    trivial_name: null,
+    trivial_rate: '問題の設定に書いた、今のやり方の accuracy',
+    better_rows: null,
+    worse_rows: null,
+    error: null,
+    trivial_error: '問題の設定に書いた、今のやり方のずれ',
+    error_name: null,
+    // 問題の設定で選んだ指標で, 予測する列ごとに比べた行の列 (判定には使わない).
+    // 指標の名前は ML-Quest が書いた英字のまま出す (MAE, RMSE, cross-entropy loss, accuracy)
+    metric: '問題の設定で選んだ指標で、予測する列ごとに比べた行です。判定には使いません。',
+    metric_name: null,
+    column: null,
+    value: '比べた指標でのモデルの値',
+    trivial_value: '比べた指標での比べる相手の値',
+    diff_mean:
+      'モデル − 相手の差です。良いのは、accuracy では大きいほう、MAE、RMSE、cross-entropy loss では小さいほうです。RMSE の行は、二乗誤差の差の平均です。',
+    diff_sd: '行ごとの差 (モデル − 相手) の標準偏差。1 行なら「-」。',
+  },
+  outcomes: {
+    rows: null,
+    hit: '行動が要る行に、行動すると答えた数',
+    miss: '行動が要る行に、行動しないと答えた数',
+    false_alarm: '行動が要らない行に、行動すると答えた数',
+    pass: '行動が要らない行に、行動しないと答えた数',
+    positive: null,
+  },
+  target_errors: {
+    column: null,
+    mae: 'データの列の値と同じ単位',
+    trivial_mae: '学習用の行の平均をいつも答えたときのずれ',
+    rows: null,
+  },
+  // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
+  current_untested: {
+    name: null,
+    question: 'この問いに答えて学習し直すと、問題の設定で答えた比べる相手とも比べます。',
+    reason: null,
   },
 }
-
-// 異常の検知 (ML-Quest の異常の検知の骨組み) の評価の列の日本語の名前. 名前の後ろの
-// 分割は _ を含まない名前 (anomaly_scores_test を anomaly_<分割> と取り違えないため)
-const ANOMALY_SCORE: MetricLabel = {
-  label: '異常スコア',
-  note: '大きいほど学習用の正常の行から外れています',
-}
-const ANOMALY_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
-  [
-    /^anomaly_scores_[^_]+$/,
-    '異常スコアの分布',
-    {
-      quantile: { label: '分位', note: '0 から 1。0.95 は異常スコアの低い方から 95 % の位置。' },
-      score: ANOMALY_SCORE,
-    },
-  ],
-  [
-    /^anomaly_top_[^_]+$/,
-    '上位の行の要約',
-    {
-      rank: { label: '順位', note: '異常スコアの高い順' },
-      score: ANOMALY_SCORE,
-      column: { label: '最も外れた列', note: '異常スコアのうち最も大きい分の列' },
-      column_share: {
-        label: 'その列が占める割合',
-        note: '異常スコアのうち最も外れた列が占める割合。0 から 1。',
-      },
-    },
-  ],
-  [
-    /^anomaly_[^_]+$/,
-    () => `${metricName('precision_at_k')} と ${metricName('average_precision')}`,
-    {
-      rows: { label: '行の数', note: null },
-      anomalies: { label: '異常の行の数', note: '正解で異常の行' },
-      k: {
-        label: '上位の件数 K',
-        get note() {
-          return `${metricName('precision_at_k')} の K`
-        },
-      },
-      precision_at_k: {
-        get label() {
-          return metricName('precision_at_k')
-        },
-        note: '異常スコアの高い K 行のうち異常の行の割合。異常の割合が小さいと低く出ます。',
-      },
-      average_precision: {
-        get label() {
-          return metricName('average_precision')
-        },
-        note: '異常スコアの順に並べた precision と recall の曲線の下の面積。異常の行を上位に並べられているほど 1 に近く、ランダムな順では異常の割合。',
-      },
-    },
-  ],
-]
-
-// 効果を見積もる (ML-Quest の効果の見積もりの骨組み) の評価の列の日本語の名前. 名前の
-// 後ろの分割は異常の検知と同じく _ を含まない名前
-const UPLIFT_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
-  [
-    /^qini_curve_[^_]+$/,
-    'Qini の曲線',
-    {
-      rows: { label: '上位の行の数', note: '効果の見積もりが高い順に並べたときの、上位の行の数' },
-      fraction: { label: '上位の行の割合', note: '0 から 1。0.3 は上位 30 %。' },
-      qini: {
-        label: 'Qini の値',
-        note: '上位の行で処置によって増えた結果 (対照群の行の数を処置群に合わせたうえでの、結果の和の差)',
-      },
-      random: {
-        label: 'ランダムに割り当てた場合の線',
-        note: '効果の見積もりを使わず、ランダムに割り当てた場合の直線',
-      },
-    },
-  ],
-  [
-    /^uplift_[^_]+$/,
-    () => `${metricName('qini')}と${metricName('uplift_at_k')}`,
-    {
-      rows: { label: '行の数', note: null },
-      treated: { label: '処置群の行の数', note: '処置した (クーポンを配った) 行' },
-      control: { label: '対照群の行の数', note: '処置しなかった行' },
-      k: { label: '上位の割合 K', note: '0 から 1。0.3 は上位 30 %。' },
-      qini: {
-        get label() {
-          return metricName('qini')
-        },
-        note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。負はランダムより悪いことを表します。',
-      },
-      uplift_at_k: {
-        get label() {
-          return metricName('uplift_at_k')
-        },
-        note: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。上位に処置群か対照群の行が無ければ「-」。',
-      },
-      effect: {
-        label: '全体の効果の差',
-        note: '分割の全ての行での、処置群と対照群の結果の平均の差 (ランダムに割り当てた場合の効果)',
-      },
-      estimated: {
-        label: '効果の見積もりの平均',
-        note: '分割の全ての行での、効果の見積もりの平均',
-      },
-    },
-  ],
-]
-
-// 価格の最適化 (ML-Quest の価格の最適化の骨組み) の評価の列の日本語の名前. 名前の
-// 後ろの分割は異常の検知と同じく _ を含まない名前
-const PRICE_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
-  [
-    /^price_[^_]+$/,
-    '販売数の予測の誤差と見込みの利益',
-    {
-      rows: { label: '行の数', note: null },
-      products: { label: '商品の数', note: '値段を選ぶ商品の数。商品の id の列が無ければ行の数。' },
-      mae: {
-        get label() {
-          return `販売数の ${metricName('mae')}`
-        },
-        note: '記録の値段で予測した販売数と、記録の販売数の差の絶対値の平均 (単位は販売数)',
-      },
-      rmse: {
-        get label() {
-          return `販売数の ${metricName('rmse')}`
-        },
-        note: '記録の値段で予測した販売数と、記録の販売数の差の二乗平均の平方根。大きく外れた予測を重く数えます。',
-      },
-      elasticity: {
-        label: '値段の弾力性の平均',
-        note: '今の値段を 1 % 上げたときに予測した数が何 % 変わるかの商品の平均。-2 は 2 % 減ります。良し悪しの向きはありません。',
-      },
-      elasticity_counted: {
-        label: '弾力性を数えた商品の数',
-        note: '今の値段での予測した数が 0 の商品は数えません',
-      },
-      profit: {
-        label: '選んだ値段での見込みの利益',
-        note: '商品ごとの 1 行あたりの見込みの利益 ((値段 − 原価) × 予測した数) の和',
-      },
-      current_profit: {
-        label: '今の値段での見込みの利益',
-        note: '今の値段での、商品ごとの 1 行あたりの見込みの利益の和',
-      },
-      profit_gain: {
-        label: '見込みの利益の差',
-        note: '選んだ値段での見込みの利益から、今の値段での見込みの利益を引いた値。0 以上。',
-      },
-      profit_ratio: {
-        label: '見込みの利益の比',
-        note: '選んだ値段での見込みの利益を、今の値段での見込みの利益で割った値。100 % は変化なし。今の利益が 0 以下なら「-」。',
-      },
-      changed: { label: '値段を変える商品の数', note: '選んだ変える割合が 0 % でない商品の数' },
-      max_change: {
-        label: '値段を変える幅の上限',
-        note: '値段を変える割合の絶対値の上限 (ガードレール指標)。超える候補は選びません。',
-      },
-    },
-  ],
-]
-
-// 需要の予測と発注 (ML-Quest の需要の予測と発注の骨組み) の評価の列の日本語の名前.
-// 名前の後ろの分割は _ を含まない名前 (demand_levels_<分割> は demand_<分割> の形に当たらない)
-const DEMAND_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
-  [
-    /^demand_levels_[^_]+$/,
-    '水準ごとの pinball loss',
-    {
-      level: {
-        label: '水準',
-        note: '学んだ分位点の水準。0.9 は需要がこの数を超えない見込みが 90 %。',
-      },
-      loss: {
-        label: 'pinball loss',
-        note: 'この水準の分位点の予測と予測期間の需要から求めた pinball loss の、行の平均',
-      },
-    },
-  ],
-  [
-    /^demand_[^_]+$/,
-    '需要の予測の誤差と発注の数の損',
-    {
-      rows: { label: '行の数', note: '発注を決める日の行 (商品と日) の数' },
-      products: { label: '商品の数', note: null },
-      mae: {
-        get label() {
-          return `需要の ${metricName('mae')}`
-        },
-        note: '0.5 の分位点の予測と、予測期間の需要の差の絶対値の平均 (単位は需要の単位)',
-      },
-      pinball_loss: {
-        label: 'pinball loss の平均',
-        note: '学んだ全ての水準の pinball loss の平均。水準ごとの値は demand_levels の表。',
-      },
-      order_cost: {
-        label: '選んだ発注の数での損',
-        note: '水準 τ の分位点から在庫を引いた発注の数での、実際の需要での損の和 (品切れの損 × 足りない数 + 売れ残りの損 × 余った数)',
-      },
-      baseline_cost: {
-        label: '前の期間と同じ数の発注での損',
-        note: '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの、実際の需要での損の和',
-      },
-      order_cost_saving: {
-        label: '発注の数の損の差',
-        note: '前の期間と同じ数の発注での損から、選んだ発注の数での損を引いた値。0 より大きければ損が減ります。',
-      },
-      order_cost_ratio: {
-        label: '発注の数の損の比',
-        note: '選んだ発注の数での損を、前の期間と同じ数を発注した場合の損で割った値。100 % は変化なし。前の期間の損が 0 なら「-」。',
-      },
-      capped: {
-        label: '上限に当たった行の数',
-        note: '発注の数の上限 (ガードレール指標) を超えたため、上限で切った行の数',
-      },
-      level: {
-        label: '発注に使う水準 τ',
-        note: '品切れの損 / (品切れの損 + 売れ残りの損)',
-      },
-      max_order: { label: '発注の数の上限', note: '1 回の発注の数の上限 (ガードレール指標)' },
-    },
-  ],
-]
 
 /** 需要の予測と発注の評価の名前か (demand_<分割>, demand_levels_<分割>) */
 export function isDemandEvaluation(evaluation: string): boolean {
-  return DEMAND_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
+  const kind = evaluationKind(evaluation)
+  return kind === 'demand' || kind === 'demand_levels'
 }
 
 /** 価格の最適化の評価の名前か (price_<分割>) */
 export function isPriceEvaluation(evaluation: string): boolean {
-  return PRICE_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
+  return evaluationKind(evaluation) === 'price'
 }
 
 /** 効果の見積もりの評価の名前か (uplift_<分割>, qini_curve_<分割>) */
 export function isUpliftEvaluation(evaluation: string): boolean {
-  return UPLIFT_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
+  const kind = evaluationKind(evaluation)
+  return kind === 'uplift' || kind === 'qini_curve'
 }
 
 /** 曲線に描く列 (名前の分かる評価で, 横軸と目盛りの違う列を除くもの). 知らない評価は null */
 export function curveColumns(evaluation: string): string[] | null {
-  return /^qini_curve_[^_]+$/.test(evaluation) ? ['qini', 'random'] : null
+  return evaluationKind(evaluation) === 'qini_curve' ? ['qini', 'random'] : null
 }
 
 /** 異常の検知の評価の名前か (anomaly_<分割>, anomaly_scores_<分割>, anomaly_top_<分割>) */
 export function isAnomalyEvaluation(evaluation: string): boolean {
-  return ANOMALY_EVALUATIONS.some(([pattern]) => pattern.test(evaluation))
+  const kind = evaluationKind(evaluation)
+  return kind === 'anomaly' || kind === 'anomaly_scores' || kind === 'anomaly_top'
 }
-
-// 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価) の列の日本語の名前.
-// 言い方は実験の詳細の要点と, 推論の段階の答え合わせ (当たり, 見逃し, 空振り) とそろえる
-const VERDICT_EVALUATIONS: [RegExp, Title, Record<string, MetricLabel>][] = [
-  [
-    /^trivial_[^_]+$/,
-    '比べる相手との比較',
-    {
-      rows: { label: '比べた行の数', note: null },
-      correct: { label: 'モデルが当てた数', note: null },
-      accuracy: {
-        // 他の評価の accuracy と同じ名前にする (一部の実験にだけ accuracy を持つ別の評価があると
-        // 2 列並ぶので, 見出しでは評価の種類を添えて見分ける)
-        get label() {
-          return metricName('accuracy')
-        },
-        note: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
-      },
-      trivial_correct: {
-        label: '比べる相手が当てた数',
-        note: '比べる相手 (いつも同じ答えを返す) が当てた数',
-      },
-      trivial_answer: { label: '相手がいつも返す答え', note: null },
-      trivial_name: { label: '比べる相手', note: null },
-      trivial_rate: { label: '相手の accuracy', note: '問題の設定に書いた、今のやり方の accuracy' },
-      better_rows: { label: 'モデルのずれが小さい行の数', note: null },
-      worse_rows: { label: 'モデルのずれが大きい行の数', note: null },
-      error: { label: 'モデルのずれ', note: null },
-      trivial_error: { label: '相手のずれ', note: '問題の設定に書いた、今のやり方のずれ' },
-      error_name: { label: 'ずれの数え方', note: null },
-      // 問題の設定で選んだ指標で, 予測する列ごとに比べた行の列 (判定には使わない).
-      // 指標の名前は ML-Quest が書いた英字のまま出す (MAE, RMSE, cross-entropy loss, accuracy)
-      metric: {
-        label: '比べた指標',
-        note: '問題の設定で選んだ指標で、予測する列ごとに比べた行です。判定には使いません。',
-      },
-      metric_name: { label: '指標の名前', note: null },
-      column: { label: '予測する列', note: null },
-      value: { label: 'モデルの値', note: '比べた指標でのモデルの値' },
-      trivial_value: { label: '相手の値', note: '比べた指標での比べる相手の値' },
-      diff_mean: {
-        label: '差の平均',
-        note: 'モデル − 相手の差です。良いのは、accuracy では大きいほう、MAE、RMSE、cross-entropy loss では小さいほうです。RMSE の行は、二乗誤差の差の平均です。',
-      },
-      diff_sd: {
-        label: '差の標準偏差',
-        note: '行ごとの差 (モデル − 相手) の標準偏差。1 行なら「-」。',
-      },
-    },
-  ],
-  [
-    /^outcomes_[^_]+$/,
-    '当たり、見逃し、空振りの数',
-    {
-      rows: { label: '行の数', note: null },
-      hit: { label: '当たり (要る)', note: '行動が要る行に、行動すると答えた数' },
-      miss: { label: '見逃し', note: '行動が要る行に、行動しないと答えた数' },
-      false_alarm: { label: '空振り', note: '行動が要らない行に、行動すると答えた数' },
-      pass: { label: '当たり (要らない)', note: '行動が要らない行に、行動しないと答えた数' },
-      positive: { label: '行動が要るクラス', note: null },
-    },
-  ],
-  [
-    /^target_errors_[^_]+$/,
-    '予測する列ごとのずれ',
-    {
-      column: { label: '予測する列', note: null },
-      mae: { label: '平均のずれ', note: 'データの列の値と同じ単位' },
-      trivial_mae: {
-        label: '平均を答えた場合のずれ',
-        note: '学習用の行の平均をいつも答えたときのずれ',
-      },
-      rows: { label: '行の数', note: null },
-    },
-  ],
-  [
-    // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
-    /^current_untested$/,
-    '問題の設定で答えた比べる相手と比べなかった理由',
-    {
-      name: { label: '問題の設定で答えた比べる相手', note: null },
-      question: {
-        label: '答えると比べられる問い',
-        note: 'この問いに答えて学習し直すと、問題の設定で答えた比べる相手とも比べます。',
-      },
-      reason: { label: '比べなかった理由', note: null },
-    },
-  ],
-]
-
-// 評価の日本語の名前 (指標の名前を含むものは, 名前の表を読んだ後に作る関数)
-type Title = string | (() => string)
-
-// 名前の形で引く評価 (判定と要点, 異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注)
-const PATTERN_EVALUATIONS = [
-  ...VERDICT_EVALUATIONS,
-  ...ANOMALY_EVALUATIONS,
-  ...UPLIFT_EVALUATIONS,
-  ...PRICE_EVALUATIONS,
-  ...DEMAND_EVALUATIONS,
-]
 
 /**
- * 名前の分かる評価の日本語の名前 (異常の検知, 効果を見積もる, 価格の最適化, 需要の
- * 予測と発注の評価). 知らない評価は null
+ * 名前の分かる評価の日本語の名前 (ML-Quest の EVALUATION_TITLES をバックエンドから読んだ表から
+ * 引く). 知らない評価と, 名前の表に無い評価は null
  */
 export function evaluationTitle(evaluation: string): string | null {
-  const title = PATTERN_EVALUATIONS.find(([pattern]) => pattern.test(evaluation))?.[1]
-  if (title === undefined) return null
-  return typeof title === 'function' ? title() : title
+  const kind = evaluationKind(evaluation)
+  return kind === null ? null : evaluationKindTitle(kind)
 }
 
-/** 評価に固有の列の日本語の名前 (名前で引く評価の次に, 名前の形で引く評価) */
-function evaluationLabels(evaluation: string): Record<string, MetricLabel> | undefined {
-  if (Object.hasOwn(EVALUATION_LABELS, evaluation)) return EVALUATION_LABELS[evaluation]
-  return PATTERN_EVALUATIONS.find(([pattern]) => pattern.test(evaluation))?.[2]
+/**
+ * 評価に固有の列の日本語の名前と説明. 名前は ML-Quest の表から引き, 名前の表を読めなかった
+ * ときは列の名前のまま出す. 評価に固有でない列は undefined
+ */
+function evaluationLabel(evaluation: string, column: string): MetricLabel | undefined {
+  const kind = evaluationKind(evaluation)
+  if (kind === null) return undefined
+  const name = evaluationColumnName(kind, column)
+  const notes = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
+  const noted = notes !== undefined && Object.hasOwn(notes, column)
+  if (name === null && !noted) return undefined
+  const note = noted ? notes[column] : null
+  return {
+    label: name ?? column,
+    note: typeof note === 'function' ? note() : (note ?? null),
+  }
 }
 
 /** 指標か評価の列の日本語の名前と, 添える説明 (無ければ null) */
@@ -692,8 +536,8 @@ export interface MetricLabel {
  */
 export function metricLabel(name: string, evaluation?: string): MetricLabel | null {
   const metric = name.slice(name.lastIndexOf('/') + 1)
-  const own = evaluation ? evaluationLabels(evaluation) : undefined
-  if (own && Object.hasOwn(own, metric)) return own[metric] ?? null
+  const own = evaluation ? evaluationLabel(evaluation, metric) : undefined
+  if (own) return own
   if (Object.hasOwn(METRIC_NOTES, metric)) {
     return { label: metricName(metric), note: METRIC_NOTES[metric] ?? null }
   }
