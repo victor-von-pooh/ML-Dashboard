@@ -142,8 +142,9 @@ def linked_part(problem: dict[str, Any]) -> bool:
 
     コピーはつなぎ (from) を除いてあるので, 元の問題の設定 (origin) の
     同じ名前の段のつなぎを見る. 元を読めなければ, コピーが意思決定を
-    持つか (最後の段だけが持つ. 段に分けた問題の最後の段は必ずつなぎを
-    持つ) で決める
+    持つかで決める (意思決定を持つのは最後の段だけで, 最後の段は普通
+    つなぎを持つ). 分からない段 (3 段以上の問題の真ん中の段と, 意思決定を
+    しない問題の最後の段) は False にし, 文を出さない側に倒す
 
     Parameters
     ----------
@@ -200,6 +201,46 @@ def part_note(problem: Optional[dict[str, Any]]) -> Optional[str]:
         note = None
 
     return note
+
+
+def decision_outcomes(
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation],
+    split: Optional[str]
+) -> Optional[str]:
+    """
+    損の差で判定した実験の判定のカードに添える, 見逃しと空振りの数の文を
+    返す関数
+
+    Parameters
+    ----------
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
+    split: Optional[str]
+        判定に使った分割 (test か valid)
+
+    Returns
+    ----------
+    line: Optional[str]
+        判定と同じ分割の outcomes_<分割> の表から, 要点と同じ数の文
+        (count_line). 陽性のクラスが分かる分類の問題でないか, 表が無いか
+        読み違える表なら None. 予期しないエラーでも None
+    """
+    try:
+        if problem is None or split is None:
+            return None
+        words = problem_words(problem)
+        if words["task"] != "classification" or words["positive"] is None:
+            return None
+        table = pick(evaluations, OUTCOMES_PREFIX, (split,))
+        lines = outcome_lines(table, words) if table is not None else []
+        line = lines[0] if lines else None
+    except Exception:
+        LOGGER.warning("見逃しと空振りの数を読めません", exc_info=True)
+        line = None
+
+    return line
 
 
 def part_of(problem: dict[str, Any]) -> dict[str, Any]:

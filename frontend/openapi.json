@@ -8355,6 +8355,17 @@
               }
             ],
             "title": "Part Note"
+          },
+          "outcomes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcomes"
           }
         },
         "type": "object",

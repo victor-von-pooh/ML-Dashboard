@@ -5,6 +5,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
+from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import results
@@ -309,3 +310,97 @@ def test_linked_part_without_origin(tmp_path: Path) -> None:
     # 段に分けた問題のコピーでなければ, 文は付かない
     assert part_note({"format_version": 3}) is None
     assert part_note(None) is None
+
+
+def test_results_verdict_decision_outcomes(
+    client: TestClient, project_dir: Path, tmp_path: Path
+) -> None:
+    """
+    損の差で判定した実験の判定に, 同じ分割の見逃しと空振りの数の文が付く
+    ことと, 判定できないときは添える文を付けないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        元の問題の設定を置くディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, umbrella_problem())
+    write_evaluation(run_dir, "decision_test", DECISION_ROWS, baseline=None)
+    write_evaluation(
+        run_dir, "outcomes_test",
+        [{"rows": 548, "hit": 88, "miss": 46, "false_alarm": 2,
+          "pass": 412, "positive": "1", "threshold": 1 / 6}], baseline=None
+    )
+    response = client.get(url).json()
+    verdict = response["verdict"]
+    assert verdict["measure"] == "decision"
+    # 要点の 1 行目と同じ文 (要点にも残す)
+    assert verdict["outcomes"] == response["brief"]["lines"][0]
+    assert "残りの 46 日は見逃す" in verdict["outcomes"]
+
+    # 違う分割の表しか無ければ付けない
+    (run_dir / "evaluations" / "outcomes_test.json").unlink()
+    write_evaluation(
+        run_dir, "outcomes_valid",
+        [{"rows": 100, "hit": 20, "miss": 5, "false_alarm": 1,
+          "pass": 74, "positive": "1", "threshold": 1 / 6}],
+        split="valid", baseline=None
+    )
+    assert client.get(url).json()["verdict"]["outcomes"] is None
+
+    # 判定できない (灰) ときは, 段の添え書きも数の文も付けない
+    write_chained(run_dir, tmp_path, "傘")
+    write_evaluation(
+        run_dir, "decision_test", [{**DECISION_ROWS[0], "better": "up"}],
+        baseline=None
+    )
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "unknown"
+    assert verdict["part_note"] is None
+    assert verdict["outcomes"] is None
+
+
+def test_results_verdict_decision_over_metric(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    損の差が緑で指標が赤のときは, 全体の判定を緑にし, 指標の赤は
+    metric_verdict に残すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    # accuracy は常に「0」を返すモデルより明らかに悪い
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 548, "correct": 380, "trivial_correct": 414,
+          "trivial_answer": "0"}], baseline=None
+    )
+    write_evaluation(run_dir, "decision_test", DECISION_ROWS, baseline=None)
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "good"
+    assert verdict["metric_verdict"]["level"] == "bad"
+    # 進捗が読む判定も全体 (損の差) の緑
+    assert read_verdict(run_dir).level == "good"

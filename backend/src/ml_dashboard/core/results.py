@@ -29,6 +29,7 @@ from ml_quest.verdict_files import (
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
+    decision_outcomes,
     named_evaluations,
     part_note,
     problem_words,
@@ -1553,7 +1554,9 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=with_part_note(safe_verdict(evaluations, problem), problem),
+        verdict=with_card_notes(
+            safe_verdict(evaluations, problem), problem, evaluations
+        ),
         brief=safe_brief(problem, evaluations)
     )
 
@@ -1611,11 +1614,12 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     return model
 
 
-def with_part_note(
-    verdict: Verdict, problem: Optional[dict[str, Any]]
+def with_card_notes(
+    verdict: Verdict, problem: Optional[dict[str, Any]],
+    evaluations: list[Evaluation]
 ) -> Verdict:
     """
-    段に分けた問題の後ろの段の判定に, この段だけで数えたことの文を添える関数
+    判定のカードに添える文 (段の添え書きと, 見逃しと空振りの数) を足す関数
 
     Parameters
     ----------
@@ -1623,19 +1627,27 @@ def with_part_note(
         判定
     problem: Optional[dict[str, Any]]
         実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
 
     Returns
     ----------
     noted: Verdict
-        前の段からつないだ入力を持つ段の, 判定できた判定なら part_note を
-        足したもの. 他はそのまま (判定できないときは添える判定が無いため)
+        判定できた判定なら, 前の段からつないだ入力を持つ段に part_note を,
+        損の差で判定した実験に outcomes (同じ分割の見逃しと空振りの数) を
+        足したもの. 判定できないときはそのまま (添える判定が無いため)
     """
     if verdict.level == "unknown":
         return verdict
+    update: dict[str, Any] = {}
     note = part_note(problem)
-    noted = (
-        verdict.model_copy(update={"part_note": note}) if note else verdict
-    )
+    if note:
+        update["part_note"] = note
+    if verdict.measure == "decision":
+        line = decision_outcomes(problem, evaluations, verdict.split)
+        if line:
+            update["outcomes"] = line
+    noted = verdict.model_copy(update=update) if update else verdict
 
     return noted
 

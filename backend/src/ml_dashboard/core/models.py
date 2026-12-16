@@ -402,7 +402,9 @@ class Verdict(BaseModel):
     # measure は何で判定したか (損の差の表 decision か, 指標 metric).
     # metric_verdict は損の差で判定したときの指標の判定 (他は None).
     # part_note は段に分けた問題で, 前の段からつないだ入力がある段の実験に
-    # 添える文 (他は None. 判定はこの段だけで数えたもののため)
+    # 添える文 (他は None. 判定はこの段だけで数えたもののため).
+    # outcomes は損の差で判定した実験の, 同じ分割の見逃しと空振りの数の文
+    # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -416,6 +418,7 @@ class Verdict(BaseModel):
     measure: Literal["metric", "decision"] = "metric"
     metric_verdict: Optional["Verdict"] = None
     part_note: Optional[str] = None
+    outcomes: Optional[str] = None
 
 
 class RunSummary(BaseModel):

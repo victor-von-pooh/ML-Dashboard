@@ -139,23 +139,29 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
 }
 
 /**
- * 損の差で判定したときに添える, 指標での判定 (学習の当たり方). 全体の判定 (損の差) と色が違いうるので,
- * 見出しの代わりに印と色と文字の判定を小さく出す. 文と列ごとの表は ML-Quest の判定をそのまま出す
+ * 損の差で判定したときに添える「学習の当たり方」. 指標での判定 (metric_verdict) と, 見逃しと空振りの数
+ * (outcomes) を並べる. 全体の判定 (損の差) と色が違いうるので, 指標の判定は見出しの代わりに印と色と文字で
+ * 小さく出す. 文と列ごとの表は ML-Quest の判定を, 数の文はバックエンドの文をそのまま出す
  */
-function MetricVerdict({ verdict }: { verdict: Verdict }) {
-  const mark = COLUMN_MARKS[verdict.level]
-  const columns = verdict.columns ?? []
+function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?: string | null }) {
+  const mark = metric ? COLUMN_MARKS[metric.level] : null
+  const columns = metric?.columns ?? []
   return (
     <div className="mt-3 border-t border-line pt-3">
       <h3 className="text-sm font-semibold text-ink">学習の当たり方</h3>
-      <p className={clsx('mt-1 text-sm', mark.text)}>
-        <span aria-hidden>{mark.mark} </span>
-        {verdict.title}
-      </p>
-      {verdict.text && <p className="mt-1 text-sm text-ink">{verdict.text}</p>}
-      {columns.length > 1 && <ColumnTable columns={columns} />}
-      {verdict.chance && <p className="mt-1 text-xs text-ink-2">{verdict.chance}</p>}
-      {verdict.reason && <p className="mt-1 text-sm text-ink-2">{verdict.reason}</p>}
+      {metric && mark && (
+        <>
+          <p className={clsx('mt-1 text-sm', mark.text)}>
+            <span aria-hidden>{mark.mark} </span>
+            {metric.title}
+          </p>
+          {metric.text && <p className="mt-1 text-sm text-ink">{metric.text}</p>}
+          {columns.length > 1 && <ColumnTable columns={columns} />}
+          {metric.chance && <p className="mt-1 text-xs text-ink-2">{metric.chance}</p>}
+          {metric.reason && <p className="mt-1 text-sm text-ink-2">{metric.reason}</p>}
+        </>
+      )}
+      {outcomes && <p className="mt-1 text-sm text-ink">{outcomes}</p>}
     </div>
   )
 }
@@ -163,7 +169,7 @@ function MetricVerdict({ verdict }: { verdict: Verdict }) {
 /**
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
  * 損の差で判定した実験 (measure が decision) は, 損の差の判定を全体の判定として出し, 指標の判定
- * (metric_verdict) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
+ * (metric_verdict) と見逃しと空振りの数 (outcomes) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
  * 数えた判定であることの文 (part_note) を見出しのすぐ下に添える.
  * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く
  */
@@ -220,7 +226,9 @@ export function VerdictCard({
           次の段階へ進めますが、差がはっきりしないまま進めることになります。
         </p>
       )}
-      {decision && verdict.metric_verdict && <MetricVerdict verdict={verdict.metric_verdict} />}
+      {decision && (verdict.metric_verdict || verdict.outcomes) && (
+        <LearningFit metric={verdict.metric_verdict} outcomes={verdict.outcomes} />
+      )}
       {verdict.level === 'bad' && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">

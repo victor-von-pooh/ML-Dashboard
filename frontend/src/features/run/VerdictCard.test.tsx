@@ -261,4 +261,34 @@ describe('VerdictCard', () => {
     renderCard({ ...DECISION, part_note: note })
     expect(screen.getByText(note)).toBeInTheDocument()
   })
+
+  it('見逃しと空振りの数は「学習の当たり方」に出す', () => {
+    const outcomes =
+      'テスト用の 548 日のうち、「1」が正解なのは 134 日。そのうち 88 日は傘を持っていく。残りの 46 日は見逃す。'
+    renderCard({ ...DECISION, outcomes })
+    const line = screen.getByText(outcomes)
+    // 指標の判定と同じ欄 (見出し「学習の当たり方」の後ろ) に並ぶ
+    const heading = screen.getByRole('heading', { level: 3, name: '学習の当たり方' })
+    expect(heading.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
+  it('指標の判定が無くても, 数があれば「学習の当たり方」を出す', () => {
+    renderCard({ ...DECISION, metric_verdict: null, outcomes: '数の文。' })
+    expect(screen.getByRole('heading', { level: 3, name: '学習の当たり方' })).toBeInTheDocument()
+    expect(screen.getByText('数の文。')).toBeInTheDocument()
+  })
+
+  it('全体が緑で指標が赤のときは, 赤のボタンを出さず, 指標の赤を印で出す', () => {
+    renderCard({
+      ...DECISION,
+      metric_verdict: {
+        ...DECISION.metric_verdict!,
+        level: 'bad',
+        title: '比べる相手を明らかに下回りました',
+      },
+    })
+    expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+    expect(screen.queryByRole('button', { name: '承知の上で進む' })).toBeNull()
+    expect(screen.getByText('比べる相手を明らかに下回りました')).toHaveTextContent('✕')
+  })
 })

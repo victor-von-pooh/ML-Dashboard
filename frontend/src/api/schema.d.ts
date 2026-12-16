@@ -3361,6 +3361,8 @@ export interface components {
             metric_verdict?: components["schemas"]["Verdict"] | null;
             /** Part Note */
             part_note?: string | null;
+            /** Outcomes */
+            outcomes?: string | null;
         };
     };
     responses: never;
