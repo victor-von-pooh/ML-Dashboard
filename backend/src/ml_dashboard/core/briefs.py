@@ -418,8 +418,9 @@ def outcome_lines(
     if words["decision_type"] == "select" and budget:
         acting = acting_verb(words)
         lines.append(
-            f"この数は上限の {budget:,} {unit}を入れずに数えたので、"
-            f"確率の高い順に上限まで{acting}推論とは数が変わる。"
+            f"この数は、上限の {budget:,} {unit}を考えずに数えた。推論では、"
+            f"確率の高い順に {budget:,} {unit}まで{acting}ので、"
+            f"{acting}数が変わる。"
         )
     miss_cost, alarm_cost = words["miss_cost"], words["false_alarm_cost"]
     if (
@@ -567,7 +568,7 @@ def threshold_line(
         f"「{verb}」と答えたとして数えた。"
     ) if verb else (
         f"当たりのクラス「{words['positive']}」の確率が {threshold:.1%} "
-        f"{side}{unit}を、{acting_verb(words)}として数えた。"
+        f"{side}{unit}を、「{acting_verb(words)}」と答えたとして数えた。"
     )
 
     return True, line
