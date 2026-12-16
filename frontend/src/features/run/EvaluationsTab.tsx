@@ -199,7 +199,8 @@ function Captions({ evaluation }: { evaluation: Evaluation }) {
       </div>
       {evaluation.baseline && (
         <div className="flex gap-1">
-          <dt className="text-ink-3">比べる相手</dt>
+          {/* 見出しは比べる相手との比較の評価 (trivial) の列の名前 */}
+          <dt className="text-ink-3">{columnName('trivial', 'trivial_name')}</dt>
           <dd>{evaluation.baseline}</dd>
         </div>
       )}
