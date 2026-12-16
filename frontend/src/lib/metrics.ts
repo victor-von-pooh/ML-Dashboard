@@ -1,5 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
+import evaluationKinds from './evaluation-kinds.json'
 import { evaluationColumnName, evaluationKindTitle, getNames, metricName, splitName } from './names'
 
 /** 比べられる実験の数の上限 (グラフの系列の色の数) */
@@ -296,25 +297,13 @@ const COMPARE_SUFFIXES: [string, string][] = [
   ['_baseline', '比べる相手の値'],
   ['_diff', '比べる相手との差'],
 ]
-// 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類 (ML-Quest の
-// SPLIT_EVALUATIONS と同じ値. anomaly_scores_test を anomaly_<分割> と取り違えないように, 終わりの
-// _ の前の全てを種類として引く)
-const SPLIT_EVALUATIONS = new Set([
-  'trivial',
-  'outcomes',
-  'target_errors',
-  'anomaly_scores',
-  'anomaly_top',
-  'anomaly',
-  'qini_curve',
-  'uplift',
-  'price',
-  'demand_levels',
-  'demand',
-])
-
-// 名前のままの評価の種類 (群の安定性と要約, 今のやり方と比べなかった理由)
-const WHOLE_EVALUATIONS = new Set(['group_stability', 'group_summary', 'current_untested'])
+// 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類と, 名前のままの評価の
+// 種類 (群の安定性と要約, 今のやり方と比べなかった理由). ML-Quest の SPLIT_EVALUATIONS などの写しで,
+// 同じかはバックエンドのテストが確かめる. 名前の表を読めなくても評価のカードを選べるように,
+// /api/names から読まずに持つ. anomaly_scores_test を anomaly_<分割> と取り違えないように, 終わりの
+// _ の前の全てを種類として引く
+const SPLIT_EVALUATIONS = new Set(evaluationKinds.split)
+const WHOLE_EVALUATIONS = new Set(evaluationKinds.whole)
 
 /**
  * 評価の名前から評価の種類を返す (ML-Quest の evaluation_kind と同じ引き方). 分割の付く評価は

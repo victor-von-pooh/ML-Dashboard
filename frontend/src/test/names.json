@@ -329,5 +329,34 @@
       "level": "発注に使う水準 τ",
       "max_order": "発注の数の上限"
     }
+  },
+  "decision_fields": {
+    "under_cost": "1 単位足りないときの損",
+    "over_cost": "1 単位余ったときの損",
+    "stock": "今ある量",
+    "step": "量の刻み",
+    "value": "当たり 1 件の価値",
+    "cost": "行動 1 件の費用",
+    "effect_kind": "効果の渡し方",
+    "effect": "行動の効果",
+    "effect_goal": "効果の向き",
+    "budget": "行動する件数の上限",
+    "budget_cost": "費用の上限",
+    "miss_cost": "当たりを見逃す損",
+    "false_alarm_cost": "外れを回す損",
+    "capacity": "回せる件数の上限",
+    "positive": "当たりのクラス",
+    "candidates": "値段の候補",
+    "max_change": "値段を変える幅の上限",
+    "shortage_cost": "品切れの損",
+    "holding_cost": "売れ残りの損",
+    "max_order": "発注の数の上限",
+    "k": "返す件数",
+    "max_latency_ms": "待ち時間の上限"
+  },
+  "decision_type_fields": {
+    "treat": {
+      "budget": "配る数の上限"
+    }
   }
 }

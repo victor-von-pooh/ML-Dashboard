@@ -103,7 +103,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
     /api/names が, 名前を持ち主のライブラリの表のまま返すことを確かめる
     関数 (指標などは ML-Quest, 前処理の手順などは ML-EDA, 分割と異常の
     度合いの決め方は ML-Inference, コピーしなかった理由と引数の名前は
-    ML-Found. 作り方と評価の名前は ML-Quest)
+    ML-Found. 作り方, 評価, 意思決定の欄の名前は ML-Quest)
 
     Parameters
     ----------
@@ -132,6 +132,8 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "methods": ml_quest.METHOD_NAMES,
         "evaluation_titles": ml_quest.EVALUATION_TITLES,
         "evaluation_columns": ml_quest.EVALUATION_COLUMN_NAMES,
+        "decision_fields": ml_quest.DECISION_FIELD_NAMES,
+        "decision_type_fields": ml_quest.DECISION_TYPE_FIELD_NAMES,
     }
     # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
     # あること

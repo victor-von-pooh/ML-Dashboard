@@ -27,7 +27,7 @@
     "/api/names": {
       "get": {
         "summary": "Get Names",
-        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,\n評価の種類と列は ML-Quest, 前処理の手順, 正解の出どころ, 終わり方は\nML-EDA, 分割と異常の度合いの決め方は ML-Inference, コピーしなかった理由,\nOptimizer の引数の名前, Scheduler の引数の名前は ML-Found, ジョブの状態は\nこのアプリの job_state). 画面は名前の表を持たず, ここから読む (段階を\nまたいで同じ名前で読めるように).\nML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方), splits (分割),\n    scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった\n    理由), states (ジョブと実験の状態), optimizer_params (Optimizer の\n    引数), scheduler_params (Scheduler の引数), methods (作り方),\n    evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,\n    evaluation_columns (評価の種類ごとの列の名前). 学習・評価の画面は\n    タスクの名前を出さないので, タスクの表は返さない",
+        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,\n評価の種類と列, 意思決定の欄は ML-Quest, 前処理の手順, 正解の出どころ,\n終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference,\nコピーしなかった理由, Optimizer の引数の名前, Scheduler の引数の名前は\nML-Found, ジョブの状態はこのアプリの job_state). 画面は名前の表を持たず,\nここから読む (段階をまたいで同じ名前で読めるように).\nML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方), splits (分割),\n    scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった\n    理由), states (ジョブと実験の状態), optimizer_params (Optimizer の\n    引数), scheduler_params (Scheduler の引数), methods (作り方),\n    evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,\n    evaluation_columns (評価の種類ごとの列の名前), decision_fields\n    (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の\n    変わる欄). 学習・評価の画面はタスクの名前を出さないので, タスクの\n    表は返さない",
         "operationId": "get_names",
         "responses": {
           "200": {
@@ -3932,6 +3932,23 @@
             },
             "type": "object",
             "title": "Evaluation Columns"
+          },
+          "decision_fields": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Decision Fields"
+          },
+          "decision_type_fields": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            "type": "object",
+            "title": "Decision Type Fields"
           }
         },
         "type": "object",
@@ -3950,7 +3967,9 @@
           "scheduler_params",
           "methods",
           "evaluation_titles",
-          "evaluation_columns"
+          "evaluation_columns",
+          "decision_fields",
+          "decision_type_fields"
         ],
         "title": "Names"
       },

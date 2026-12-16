@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { Verdict } from '../../api/client'
 import { Button } from '../../components/common'
 import { formatMetric } from '../../lib/format'
+import { evaluationColumnName } from '../../lib/names'
 
 type Level = Verdict['level']
 type ColumnVerdict = Verdict['columns'][number]
@@ -95,8 +96,13 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
               <th className="py-1.5 pr-3 font-medium">判定</th>
               <th className="py-1.5 pr-3 font-medium">指標</th>
               <th className="py-1.5 pr-3 text-right font-medium">値</th>
-              <th className="py-1.5 pr-3 font-medium">比べる相手</th>
-              <th className="py-1.5 text-right font-medium">相手の値</th>
+              {/* 相手の名前と値の見出しは, 比べる相手との比較の評価 (trivial) の列の名前 */}
+              <th className="py-1.5 pr-3 font-medium">
+                {evaluationColumnName('trivial', 'trivial_name') ?? 'trivial_name'}
+              </th>
+              <th className="py-1.5 text-right font-medium">
+                {evaluationColumnName('trivial', 'trivial_value') ?? 'trivial_value'}
+              </th>
             </tr>
           </thead>
           <tbody>

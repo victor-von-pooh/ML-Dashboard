@@ -2,7 +2,15 @@ import { afterEach, expect, test } from 'vitest'
 
 import names from '../test/names.json'
 import { metricLabel } from './metrics'
-import { endName, getNames, metricName, setNames, stepName, subscribeNames } from './names'
+import {
+  decisionFieldName,
+  endName,
+  getNames,
+  metricName,
+  setNames,
+  stepName,
+  subscribeNames,
+} from './names'
 import { labelOf } from './results'
 
 afterEach(() => {
@@ -56,4 +64,14 @@ test('名前の表が空なら、役割, 出力の形, 正解の出どころ, �
   expect(labelOf(getNames().outputs, 'effect')).toBe('effect')
   expect(labelOf(getNames().origins, 'none')).toBe('none')
   expect(endName('handover')).toBe('handover')
+})
+
+test('意思決定の欄の名前は, 型で名前の変わる欄を先に引き, 表に無い欄と表が空なら null', () => {
+  expect(decisionFieldName('treat', 'budget')).toBe('配る数の上限')
+  expect(decisionFieldName('select', 'budget')).toBe('行動する件数の上限')
+  expect(decisionFieldName('order', 'shortage_cost')).toBe('品切れの損')
+  expect(decisionFieldName('order', 'my_field')).toBeNull()
+  expect(decisionFieldName('order', 'toString')).toBeNull()
+  setNames({})
+  expect(decisionFieldName('treat', 'budget')).toBeNull()
 })
