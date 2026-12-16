@@ -29,7 +29,7 @@ test.beforeAll(async ({ request }) => {
   projectId = ((await created.json()) as { id: string }).id
 })
 
-test('評価のタブで, K と人が確かめる件数の上限と, 度合いの分布と上位の行の要約を出す', async ({
+test('評価のタブで, K と回せる件数の上限と, 度合いの分布と上位の行の要約を出す', async ({
   page,
 }) => {
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)
@@ -44,7 +44,9 @@ test('評価のタブで, K と人が確かめる件数の上限と, 度合い�
   await expect(note.getByText('学習用の正常の行の中心からの距離')).toBeVisible()
   await expect(note.getByText('上位の件数 K', { exact: true })).toBeVisible()
   await expect(note.getByText('10 件')).toBeVisible()
-  await expect(note.getByText('人が 1 回に確認する件数の上限', { exact: true })).toBeVisible()
+  await expect(
+    note.getByText('回せる件数の上限 (人が 1 回に確認する件数)', { exact: true }),
+  ).toBeVisible()
   await expect(note.getByText('20 件')).toBeVisible()
 
   // 異常の行のある分割: Precision@K と PR-AUC (大きいほど良い)

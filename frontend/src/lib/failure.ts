@@ -268,7 +268,7 @@ export function failureCause({
     return {
       kind: 'based',
       title: 'モデルに既製の重みを読む部品がありません。',
-      fix: `問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、${STAGE_NAMES.model}で既製の重みを読む部品を置く方法もあります。`,
+      fix: `${STAGE_NAMES.problem}で、作り方を「一から学習」に変えてください。文以外の入力なら、${STAGE_NAMES.model}で既製の重みを読む部品を置く方法もあります。`,
       stage: 'problem',
       rerun: false,
     }
@@ -334,7 +334,7 @@ export function failureCause({
     return {
       kind: 'targettype',
       title: '正解の列の値が、分類の正解に使える整数になっていません。',
-      fix: `正解の列が 0.0 や 1.0 のような小数で保存されているなら、${STAGE_NAMES.data}の段階で整数に変えて、データセットを書き出し直してください。回帰の値を分類として学んでいるなら、問題の設定でタスクを確認してください。`,
+      fix: `正解の列が 0.0 や 1.0 のような小数で保存されているなら、${STAGE_NAMES.data}の段階で整数に変えて、データセットを書き出し直してください。回帰の値を分類として学んでいるなら、${STAGE_NAMES.problem}でタスクを確認してください。`,
       stage: 'data',
       rerun: false,
     }

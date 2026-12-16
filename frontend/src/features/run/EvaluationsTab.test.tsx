@@ -318,7 +318,7 @@ describe('EvaluationsTab', () => {
     expect(cellAt(table, 0, /^比べた指標/).textContent).toBe('-')
   })
 
-  it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 人が確かめる件数の上限を出し, 評価の日本語の名前を添える', () => {
+  it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 回せる件数の上限を出し, 評価の日本語の名前を添える', () => {
     // ML-Quest の異常の検知の骨組みが書く evaluations/anomaly_test.json の形
     const anomaly: Evaluation = {
       ...table,
@@ -342,6 +342,13 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText('学習用の正常の行の中心からの距離')).toBeInTheDocument()
     expect(within(note).getByText('10 件')).toBeInTheDocument()
     expect(within(note).getByText('20 件')).toBeInTheDocument()
+    // 件数の上限は ML-Quest の振り分ける型の capacity の名前で呼ぶ
+    expect(
+      within(note).getByText('回せる件数の上限 (人が 1 回に確認する件数)', { exact: true }),
+    ).toBeInTheDocument()
+    expect(note.textContent).toContain(
+      '異常スコアの高い順に、回せる件数の上限まで人の確認に回します。',
+    )
     expect(screen.getByText('Precision@K と PR-AUC')).toBeInTheDocument()
     const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
     expect(headers).toEqual([
