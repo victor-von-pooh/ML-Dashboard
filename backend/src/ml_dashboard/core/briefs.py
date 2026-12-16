@@ -100,8 +100,9 @@ def read_run_problem(run_dir: Path) -> Optional[dict[str, Any]]:
     Returns
     ----------
     problem: Optional[dict[str, Any]]
-        問題の設定 (無い, リンク, 大きすぎる, 読めない, 新しいバージョン
-        なら None. 問題の言葉は補助の情報なので, 画面を止めない)
+        問題の設定 (ファイルが無い, リンクである, 大きすぎる, 読めない,
+        新しいバージョンのときは None. 問題の言葉は補助の情報なので,
+        画面を止めない)
     """
     problem = read_problem_file(run_dir / PROBLEM_FILE)
 
@@ -120,8 +121,8 @@ def read_problem_file(path: Path) -> Optional[dict[str, Any]]:
     Returns
     ----------
     problem: Optional[dict[str, Any]]
-        問題の設定 (無い, リンク, 大きすぎる, 読めない, 新しいバージョン
-        なら None)
+        問題の設定 (ファイルが無い, リンクである, 大きすぎる, 読めない,
+        新しいバージョンのときは None)
     """
     try:
         if path.is_symlink() or not path.is_file():
@@ -224,8 +225,8 @@ def decision_outcomes(
     ----------
     line: Optional[str]
         判定と同じ分割の outcomes_<分割> の表から, 要点と同じ数の文
-        (count_line). 陽性のクラスが分かる分類の問題でないか, 表が無いか
-        読み違える表なら None. 予期しないエラーでも None
+        (count_line). 分類の問題でない, 陽性のクラスが分からない,
+        表が無い, 表を読めないときは None. 予期しないエラーでも None
     """
     try:
         if problem is None or split is None:
