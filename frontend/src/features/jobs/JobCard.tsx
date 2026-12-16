@@ -166,7 +166,8 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
       )}
       {!held && staged && parts.isError && (
         <p role="status" className="text-sm text-ink-2">
-          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、推論の段階へ進んでください。
+          段ごとの学習の進捗を読めませんでした。上部のバーの「段」の欄で段を切り替え、全ての段の学習が済んでいるかを確認してから、
+          {STAGE_NAMES.infer}の段階へ進んでください。
         </p>
       )}
       {!held && showNext && next && (

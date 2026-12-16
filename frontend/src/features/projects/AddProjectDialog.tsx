@@ -6,7 +6,7 @@ import { useApi, type ProjectCandidate, type RecordedProject } from '../../api/c
 import { keys, useProblemProject, useRecordedProjects, useScanProjects } from '../../api/hooks'
 import { describedBy } from '../../components/common-utils'
 import { Button, Dialog, ErrorBox, Spinner } from '../../components/ui'
-import { problemIdOf, useStage } from '../../lib/stage'
+import { problemIdOf, STAGE_NAMES, useStage } from '../../lib/stage'
 
 /**
  * ML-Pathfinder の問題の設定に記録された, 登録していないプロジェクトの一覧.
@@ -59,7 +59,7 @@ function RecordedProjects({
   return (
     <section aria-labelledby={titleId} className="space-y-2">
       <h3 id={titleId} className="text-sm font-semibold">
-        問題の設定の段階で書き出したプロジェクト
+        {STAGE_NAMES.problem}の段階で書き出したプロジェクト
       </h3>
       {recorded.isPending && <Spinner />}
       {recorded.error && <ErrorBox error={recorded.error} live={false} />}

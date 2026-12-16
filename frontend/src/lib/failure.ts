@@ -1,5 +1,5 @@
 import { isNonfiniteLoss } from './nonfiniteLoss'
-import type { StageKey } from './stage'
+import { STAGE_NAMES, type StageKey } from './stage'
 
 /** 失敗の原因の種類 (分からなければ unknown) */
 export type FailureKind =
@@ -129,8 +129,7 @@ const MEMORY_FIX =
   '学習を起動する画面の「調整する」でバッチサイズ (batch_size) を小さくして、「学習を開始」を押してください。モデルを小さくするか、ほかのアプリを閉じてメモリを空けるのも効きます。'
 
 // モデルの入力と出力の形をデータセットに合わせ直す直し方 (準備の確認の reshapeHint と同じボタンの名前)
-const RESHAPE_FIX =
-  'モデルの作成・選定の段階で「入力と出力を作る」を押し、定義を保存し直してください。入力と出力の形を、データセットに合わせて作り直します。'
+const RESHAPE_FIX = `${STAGE_NAMES.model}の段階で「入力と出力を作る」を押し、定義を保存し直してください。入力と出力の形を、データセットに合わせて作り直します。`
 
 // OS に止められた終了コード (macOS と Linux は, メモリが足りないとき SIGKILL で止める)
 const KILLED = new Set([-9, 137])
@@ -219,7 +218,7 @@ export function failureCause({
     return {
       kind: 'nonfinite',
       title: '学習の途中で loss が nan か無限大になって止まりました。',
-      fix: '学習に使う列に欠損か無限大が残っていないかを、データの分析の段階で確認してください。残っていれば、埋める手順を足して書き出し直してください。',
+      fix: `学習に使う列に欠損か無限大が残っていないかを、${STAGE_NAMES.data}の段階で確認してください。残っていれば、埋める手順を足して書き出し直してください。`,
       stage: 'data',
       rerun: true,
     }
@@ -230,7 +229,7 @@ export function failureCause({
       return {
         kind: 'column',
         title: `データに${quoteColumns(match[1] ?? '')}の列がありません。`,
-        fix: 'データの分析の段階で、この列を作る手順が消えていないかを確認し、データセットを書き出し直してください。',
+        fix: `${STAGE_NAMES.data}の段階で、この列を作る手順が消えていないかを確認し、データセットを書き出し直してください。`,
         stage: 'data',
         rerun: true,
       }
@@ -240,7 +239,7 @@ export function failureCause({
     return {
       kind: 'nonfinite',
       title: '学習に使うデータに欠損か無限大が残っています。',
-      fix: 'データの分析の段階で、欠損を埋めるか行を消す手順を足し、データセットを書き出し直してください。',
+      fix: `${STAGE_NAMES.data}の段階で、欠損を埋めるか行を消す手順を足し、データセットを書き出し直してください。`,
       stage: 'data',
       rerun: true,
     }
@@ -249,7 +248,7 @@ export function failureCause({
     return {
       kind: 'dataset',
       title: '学習に使うデータセットがまだありません。',
-      fix: 'データの分析の段階で、データセットを書き出してください。',
+      fix: `${STAGE_NAMES.data}の段階で、データセットを書き出してください。`,
       stage: 'data',
       rerun: true,
     }
@@ -258,7 +257,7 @@ export function failureCause({
     return {
       kind: 'split',
       title: 'データセットに検証用の分割がありません。',
-      fix: 'データの分析の段階で、検証用の割合を 0 より大きくして、データセットを書き出し直してください。',
+      fix: `${STAGE_NAMES.data}の段階で、検証用の割合を 0 より大きくして、データセットを書き出し直してください。`,
       stage: 'data',
       rerun: true,
     }
@@ -269,7 +268,7 @@ export function failureCause({
     return {
       kind: 'based',
       title: 'モデルに既製の重みを読む部品がありません。',
-      fix: '問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、モデルの作成・選定で既製の重みを読む部品を置く方法もあります。',
+      fix: `問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、${STAGE_NAMES.model}で既製の重みを読む部品を置く方法もあります。`,
       stage: 'problem',
       rerun: false,
     }
@@ -278,7 +277,7 @@ export function failureCause({
     return {
       kind: 'model',
       title: 'モデルに、学習する部品がありません。',
-      fix: 'モデルの作成・選定の段階で、既製の重みを読むノードの後ろに頭 (全結合の層など) を置き、定義を保存し直してください。',
+      fix: `${STAGE_NAMES.model}の段階で、既製の重みを読むノードの後ろに頭 (全結合の層など) を置き、定義を保存し直してください。`,
       stage: 'model',
       rerun: true,
     }
@@ -296,7 +295,7 @@ export function failureCause({
     return {
       kind: 'model',
       title: 'モデルの定義が無いか、定義にエラーがあります。',
-      fix: 'モデルの作成・選定の段階で、モデルを組んで保存してください。',
+      fix: `${STAGE_NAMES.model}の段階で、モデルを組んで保存してください。`,
       stage: 'model',
       rerun: true,
     }
@@ -335,7 +334,7 @@ export function failureCause({
     return {
       kind: 'targettype',
       title: '正解の列の値が、分類の正解に使える整数になっていません。',
-      fix: '正解の列が 0.0 や 1.0 のような小数で保存されているなら、データの分析の段階で整数に変えて、データセットを書き出し直してください。回帰の値を分類として学んでいるなら、問題の設定でタスクを確認してください。',
+      fix: `正解の列が 0.0 や 1.0 のような小数で保存されているなら、${STAGE_NAMES.data}の段階で整数に変えて、データセットを書き出し直してください。回帰の値を分類として学んでいるなら、問題の設定でタスクを確認してください。`,
       stage: 'data',
       rerun: false,
     }
@@ -345,7 +344,7 @@ export function failureCause({
     return {
       kind: 'target',
       title: '正解のクラスの番号に、負の数があります。',
-      fix: 'データの分析の段階で、正解の列の欠損 (-1 などで埋めた値) を埋め直すか、その行を消して、データセットを書き出し直してください。',
+      fix: `${STAGE_NAMES.data}の段階で、正解の列の欠損 (-1 などで埋めた値) を埋め直すか、その行を消して、データセットを書き出し直してください。`,
       stage: 'data',
       rerun: true,
     }
@@ -356,7 +355,7 @@ export function failureCause({
     return {
       kind: 'target',
       title: '正解のクラスの番号が、モデルの出力の数の範囲に入っていません。',
-      fix: 'クラスの番号が 0 から始まっているか (1 から始まっていないか) を、データの分析の段階で先に確認してください。0 から始まっていれば、モデルの作成・選定の段階で、出力の数をクラスの数に合わせてください。',
+      fix: `クラスの番号が 0 から始まっているか (1 から始まっていないか) を、${STAGE_NAMES.data}の段階で先に確認してください。0 から始まっていれば、${STAGE_NAMES.model}の段階で、出力の数をクラスの数に合わせてください。`,
       stage: 'data',
       rerun: true,
     }
@@ -365,7 +364,7 @@ export function failureCause({
     return {
       kind: 'pretrained',
       title: '読み込んだ重みと形が合わない部品が、モデルにあります。',
-      fix: 'モデルの作成・選定の段階で、既製の重みを読むノードの設定と、その後ろに置いた頭の大きさを確認してください。学習の設定で「再開するチェックポイント」を指定しているなら、モデルを直す前のチェックポイントでないかも確認してください。',
+      fix: `${STAGE_NAMES.model}の段階で、既製の重みを読むノードの設定と、その後ろに置いた頭の大きさを確認してください。学習の設定で「再開するチェックポイント」を指定しているなら、モデルを直す前のチェックポイントでないかも確認してください。`,
       stage: 'model',
       rerun: false,
     }

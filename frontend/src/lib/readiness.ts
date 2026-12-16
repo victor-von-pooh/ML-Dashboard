@@ -1,6 +1,6 @@
 import type { ConfigPath, EnvironmentJob, ProjectReadiness } from '../api/client'
 import { stateName } from './names'
-import type { StageKey } from './stage'
+import { STAGE_NAMES, type StageKey } from './stage'
 
 /**
  * 準備の 1 項目の状態. ok = そろっている, missing = 足りない, unknown = 分からない,
@@ -32,7 +32,7 @@ export type ReadinessItem = {
  */
 export function reshapeHint(inStudio: boolean): string {
   const place = inStudio ? '' : 'ML-CreateArchitecture の'
-  return `${place}モデルの作成・選定の段階で「入力と出力を作る」を押し、定義を保存し直してください。`
+  return `${place}${STAGE_NAMES.model}の段階で「入力と出力を作る」を押し、定義を保存し直してください。`
 }
 
 /**
@@ -165,13 +165,13 @@ export function readinessItems(readiness: ProjectReadiness, inStudio = false): R
       ...pathItem(
         'データセット',
         readiness.dataset,
-        'データの分析の段階でデータセットをこの場所に書き出します',
+        `${STAGE_NAMES.data}の段階でデータセットをこの場所に書き出します`,
       ),
       stage: 'data',
     },
   ]
   if (readiness.model_spec) {
-    const hint = 'モデルの作成・選定の段階で定義をこの場所に置きます'
+    const hint = `${STAGE_NAMES.model}の段階で定義をこの場所に置きます`
     const item: ReadinessItem = withModelShape(
       { ...pathItem('モデルの定義', readiness.model_spec, hint), stage: 'model' },
       readiness,

@@ -1,4 +1,5 @@
 import type { PartsProgress } from '../api/client'
+import { STAGE_NAMES } from './stage'
 
 type Part = NonNullable<PartsProgress['parts']>[number]
 type PartState = Part['state']
@@ -106,7 +107,7 @@ export function remainingSentences(remaining: RemainingParts): string[] {
   if (remaining.running.length > 0) sentences.push(`${joinParts(remaining.running)}は学習中です。`)
   if (remaining.unnamed.length > 0)
     sentences.push(
-      `${joinParts(remaining.unnamed)}には名前が無いので選べません。問題の設定の段階で名前を付けてください。`,
+      `${joinParts(remaining.unnamed)}には名前が無いので選べません。${STAGE_NAMES.problem}の段階で名前を付けてください。`,
     )
   if (sentences.length === 0) return []
   const first = remaining.first
@@ -128,6 +129,6 @@ export function remainingSentences(remaining: RemainingParts): string[] {
   } else if (remaining.running.length > 0) {
     sentences.push('学習が終わるのを待ってください。')
   }
-  sentences.push('全ての段の学習が済むと、推論の段階へ進めます。')
+  sentences.push(`全ての段の学習が済むと、${STAGE_NAMES.infer}の段階へ進めます。`)
   return sentences
 }
