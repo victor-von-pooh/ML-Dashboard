@@ -15,6 +15,7 @@ from ml_dashboard.api.jobs import (
 from ml_dashboard.api.routes import NOT_FOUND, get_project
 from ml_dashboard.core.environment import EnvironmentJobs, check_readiness
 from ml_dashboard.core.models import EnvironmentJob, ProjectReadiness
+from ml_dashboard.unexpected import message_of
 
 router = APIRouter()
 
@@ -275,6 +276,8 @@ def launch_after(
     except RuntimeError:
         raise
     except Exception as error:
-        raise RuntimeError(describe(error)) from error
+        raise RuntimeError(
+            message_of(error, "学習の起動に失敗しました", describe(error))
+        ) from error
 
     return launched_id

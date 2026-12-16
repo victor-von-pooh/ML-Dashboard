@@ -71,6 +71,7 @@ from ml_dashboard.core.runs import (
     resolve_run_dir,
     summarize_run,
 )
+from ml_dashboard.unexpected import message_of
 
 router = APIRouter()
 
@@ -1560,9 +1561,12 @@ def create_job(
     except HTTPException:
         raise
     except Exception as error:
+        # ユーザーのコードを動かす確認なので, 種類と文をそのまま出す
+        # (ML-Studio の DESIGN の「想定外のエラー」. 原因を付けると想定外
+        # の扱いが固定の文に替えるので付けない)
         raise HTTPException(
             400, f"学習の設定にエラーがあります: {describe(error)}"
-        ) from error
+        ) from None
 
     # model.spec が実験に写した定義を指す場合は, コピーが今も記録の中身かを
     # 再確認 (起動の画面を開いた後に書き換わったコピーで学習しないため)
@@ -1954,7 +1958,10 @@ def plan_model_spec(
     except Exception as error:
         return ModelSpecPlan(
             text=text,
-            fallback=f"モデルの定義のコピーを使えません: {describe(error)}"
+            fallback=message_of(
+                error, "モデルの定義のコピーの確認に失敗しました",
+                f"モデルの定義のコピーを使えません: {describe(error)}"
+            )
         )
     stale = run_of_copy(project_dir, written) is not None
     original = (
@@ -1971,7 +1978,10 @@ def plan_model_spec(
         try:
             changed = set_model_spec(text, path)
         except Exception as error:
-            reason = describe(error)
+            reason = message_of(
+                error, "モデルの定義のコピーの確認に失敗しました",
+                describe(error)
+            )
         else:
             return ModelSpecPlan(
                 path=path, text=changed, original=original,
@@ -2070,7 +2080,9 @@ def plan_relaunch(
                 OmegaConf.create(text) if text.strip() else {}
             )
     except Exception as error:
-        return RelaunchPlan(script=source.script, reason=describe(error))
+        return RelaunchPlan(script=source.script, reason=message_of(
+            error, "やり直しの準備に失敗しました", describe(error)
+        ))
     if newer_than(path, reference):
         notes.append(
             f"実験用の学習の設定 ({source.experiment}) はこの実験の後に"

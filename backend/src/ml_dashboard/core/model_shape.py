@@ -9,6 +9,8 @@ ML-ModelControl が無いので, 入れる先の Python (学習のスクリプ�
 比べ方と文は ML-CreateArchitecture の保存の確認とそろえる
 """
 
+import json
+import logging
 import subprocess
 import threading
 import time
@@ -28,6 +30,10 @@ from ml_dashboard.core.requirements import (
     parse_output,
     stop_group,
 )
+from ml_dashboard.unexpected import KANA, UNEXPECTED_REASON
+
+# 形の確認のプロセスの失敗のログ
+LOGGER = logging.getLogger(__name__)
 
 # プロジェクトに書き出した問題の設定のコピー
 PROBLEM_FILE = "problem.yaml"
@@ -50,13 +56,32 @@ CACHE_LIMIT = 64
 SHAPE_MARK = "ML_DASHBOARD_MODEL_SHAPE "
 SHAPE_SCRIPT = f"""\
 import json
+import re
 import sys
+import traceback
 
 COLUMN_TASKS = {tuple(COLUMN_TASKS)!r}
+
+# 想定外の例外の理由と, 日本語の理由の目印 (ml_dashboard.unexpected と同じ)
+REASON = {UNEXPECTED_REASON!r}
+KANA = re.compile({KANA.pattern!r})
 
 
 def describe(error):
     return f"{{type(error).__name__}}: {{error}}"
+
+
+def explain(error, failed, prefix):
+    # 想定外の例外は固定の文にし, 種類と場所だけを標準エラー出力に残す
+    japanese = (not isinstance(error, KeyError)
+                and KANA.search(str(error)) is not None)
+    if (type(error).__module__ == "builtins"
+            and not isinstance(error, (OSError, ImportError))
+            and not japanese):
+        print(type(error).__name__, file=sys.stderr)
+        traceback.print_tb(error.__traceback__, file=sys.stderr)
+        return failed + "。" + REASON
+    return prefix + describe(error)
 
 
 def collect(spec_path, dataset_path):
@@ -71,12 +96,18 @@ def collect(spec_path, dataset_path):
     try:
         info = model_inputs(dataset_path)
     except Exception as error:
-        return {{"error": "データセットを読めません: " + describe(error)}}
+        return {{"error": explain(
+            error, "データセットの読み込みに失敗しました",
+            "データセットを読めません: "
+        )}}
     try:
         with open(spec_path, encoding="utf-8") as file:
             spec = yaml.safe_load(file)
     except Exception as error:
-        return {{"error": "モデルの定義を読めません: " + describe(error)}}
+        return {{"error": explain(
+            error, "モデルの定義の読み込みに失敗しました",
+            "モデルの定義を読めません: "
+        )}}
     if not isinstance(spec, dict):
         return {{"error": "モデルの定義が辞書の形ではありません"}}
     listed = spec.get("inputs")
@@ -109,7 +140,9 @@ def collect(spec_path, dataset_path):
     try:
         result = infer(spec)
     except Exception as error:
-        payload["inferred"] = {{"reason": describe(error)}}
+        payload["inferred"] = {{
+            "reason": explain(error, "形の推定に失敗しました", "")
+        }}
         return payload
     result = result if isinstance(result, dict) else {{}}
     found = result.get("outputs") or {{}}
@@ -459,6 +492,9 @@ def output_findings(
         reason = value["error"]
     shape = value.get("shape") if isinstance(value, dict) else None
     kind = value.get("kind") if isinstance(value, dict) else None
+    if isinstance(reason, str) and reason.endswith(UNEXPECTED_REASON):
+        note = f"出力 {name} の大きさは確認していません。{reason}"
+        return [], note
     if reason is not None or not isinstance(value, dict):
         note = (f"出力 {name} の形を推定できないので、大きさは確認して"
                 f"いません: {reason or '形を推定できません'}。")
@@ -513,9 +549,12 @@ def compare_shapes(payload: Mapping[str, Any]) -> ModelShapeCheck:
     if error is not None or not isinstance(dataset, dict) or not isinstance(
         spec_inputs, dict
     ) or not isinstance(spec_outputs, list):
+        unexpected = (isinstance(error, str)
+                      and error.endswith(UNEXPECTED_REASON))
         check = ModelShapeCheck(
             checked=False,
-            note=f"形は確認していません ({error or '結果の形が違います'})。"
+            note=(f"形は確認していません。{error}" if unexpected else
+                  f"形は確認していません ({error or '結果の形が違います'})。")
         )
         return check
     inputs = dataset.get("inputs")
@@ -585,18 +624,24 @@ def run_shape_check(
         return check
 
     # 目印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
+    # (出力の末尾はログに残し, 画面には固定の文を出す)
     payload = parse_output(stdout, SHAPE_MARK)
     if payload is None:
         tail = stderr.strip()[-STDERR_CHARS:]
+        LOGGER.error(
+            "プロジェクトの Python で形を確認できません (終了コード %s)\n%s",
+            process.returncode, tail
+        )
         check = ModelShapeCheck(
             checked=False,
             note=(
-                "プロジェクトの Python で形を確認できませんでした "
-                f"(終了コード {process.returncode}"
-                + (f": {tail}" if tail else "") + ")."
+                "プロジェクトの Python での形の確認に失敗しました (終了コード "
+                f"{process.returncode})。{UNEXPECTED_REASON}"
             )
         )
         return check
+    if UNEXPECTED_REASON in json.dumps(payload, ensure_ascii=False):
+        LOGGER.error("形の確認で想定外のエラー\n%s", stderr.strip())
     check = compare_shapes(payload)
 
     return check

@@ -29,6 +29,7 @@ from ml_dashboard.core.requirements import (
     read_requires,
 )
 from ml_dashboard.core.runs import read_json
+from ml_dashboard.unexpected import message_of
 
 # プロジェクトの中に作る仮想環境
 VENV_DIR = ".venv"
@@ -146,7 +147,10 @@ def read_config_path(cfg: Any, key: str, project_dir: Path) -> ConfigPath:
             cfg, key, throw_on_resolution_failure=True
         )
     except Exception as error:
-        status = ConfigPath(key=key, error=f"{key} を読めません: {error}")
+        status = ConfigPath(key=key, error=message_of(
+            error, f"{key} の読み込みに失敗しました",
+            f"{key} を読めません: {error}"
+        ))
         return status
     if value is None:
         status = ConfigPath(key=key)
@@ -504,7 +508,10 @@ def check_readiness(
         cfg = OmegaConf.load(project_dir / DEFAULT_CONFIG)
     except Exception as error:
         dataset = ConfigPath(
-            key=DATASET_KEY, error=f"既定の学習の設定を読めません: {error}"
+            key=DATASET_KEY, error=message_of(
+                error, "既定の学習の設定の読み込みに失敗しました",
+                f"既定の学習の設定を読めません: {error}"
+            )
         )
     else:
         dataset = read_config_path(cfg, DATASET_KEY, project_dir)
@@ -889,7 +896,10 @@ class EnvironmentJobs:
         except Exception as error:
             succeeded = False
             with path.open("ab") as output:
-                output.write(f"{type(error).__name__}: {error}\n".encode())
+                output.write((message_of(
+                    error, "環境の準備に失敗しました",
+                    f"{type(error).__name__}: {error}"
+                ) + "\n").encode())
         finally:
             # 途中の確認の結果を捨て, 終わりを記録
             REPORT_CACHE.forget(python)
@@ -926,7 +936,10 @@ class EnvironmentJobs:
         try:
             job.then_id = then()
         except Exception as error:
-            job.then_error = str(error) or type(error).__name__
+            job.then_error = message_of(
+                error, "学習の起動に失敗しました",
+                str(error) or type(error).__name__
+            )
         with self.lock:
             self.save(job)
 

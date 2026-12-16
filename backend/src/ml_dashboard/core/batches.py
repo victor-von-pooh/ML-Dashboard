@@ -21,6 +21,12 @@ from ml_dashboard.core.models import (
     CandidateState,
 )
 from ml_dashboard.core.runs import pid_alive, process_started
+from ml_dashboard.unexpected import (
+    UNEXPECTED_REASON,
+    is_unexpected,
+    log_unexpected,
+    message_of,
+)
 
 # まとまりの ID の形 (ジョブの ID と同じく, 保存場所の外を指さないため)
 BATCH_ID = re.compile(r"[0-9a-f]{12}")
@@ -641,17 +647,31 @@ class BatchManager:
         # できなかったことの記録 (保存もできない場合は close_remaining に任せる
         # 処理)
         message = f"進め方のエラー: {type(error).__name__}: {error}"
+        unexpected = is_unexpected(error)
+        if unexpected:
+            log_unexpected(error, "まとめた学習の進め方")
         try:
             batch = self.load(batch_id)
             running = (
                 batch is not None
                 and batch.candidates[index].state == "running"
             )
-            if running:
+            if running and unexpected:
+                self.finish_candidate(
+                    batch_id, index, "finished",
+                    f"学習の終わりの確認に失敗しました。{UNEXPECTED_REASON}"
+                    "ジョブの状態はジョブの画面で確認してください。"
+                )
+            elif running:
                 self.finish_candidate(
                     batch_id, index, "finished",
                     f"終わりを待てなかったため ({message})。ジョブの状態は"
                     "ジョブの画面で確認してください。"
+                )
+            elif unexpected:
+                self.finish_candidate(
+                    batch_id, index, "failed",
+                    f"学習の起動に失敗しました。{UNEXPECTED_REASON}"
                 )
             else:
                 self.finish_candidate(batch_id, index, "failed", message)
@@ -808,7 +828,8 @@ class BatchManager:
                     job_id = hooks.launch(candidate, text)
                 except Exception as error:
                     batch.candidates[index].state = "failed"
-                    batch.candidates[index].reason = (
+                    batch.candidates[index].reason = message_of(
+                        error, "学習の起動に失敗しました",
                         f"起動失敗: {error}"
                     )
                     self.save(batch)
