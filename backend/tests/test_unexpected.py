@@ -264,7 +264,7 @@ def test_log_caught(caplog: pytest.LogCaptureFixture) -> None:
         except Exception as caught:
             return caught
 
-    # 想定外は error, 想定どおりは指定の重さ (既定は warning)
+    # 想定外は error, 想定どおりは指定のレベル (既定は warning)
     cases = [
         (raised(KeyError(secret)), {}, logging.ERROR),
         (raised(ValueError(f"列がありません: {secret}")), {}, logging.WARNING),

@@ -125,7 +125,7 @@ def log_caught(
     where: str
         できなかったことの説明 (「実験の判定を読めません」など)
     level: int = logging.WARNING
-        想定どおりの例外のときのログの重さ
+        想定どおりの例外のときのログのレベル
     expected: bool = False
         受けた所で想定した例外 (読めない場所の OSError など) なら True.
         False なら is_unexpected で分け, 想定外は error で残す
