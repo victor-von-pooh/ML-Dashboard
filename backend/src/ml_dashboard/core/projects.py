@@ -5,10 +5,10 @@ import sys
 import tempfile
 import threading
 from collections import deque
-from dataclasses import asdict, dataclass, replace
+from dataclasses import MISSING, asdict, dataclass, field, fields, replace
 from datetime import datetime
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 from omegaconf import OmegaConf
 
@@ -29,6 +29,15 @@ class ProjectError(Exception):
     pass
 
 
+# 登録したプロジェクトの一覧のファイルを読めないときの直し方 (画面の文)
+BROKEN_HINT = (
+    "ML-Studio を更新した直後か、前のバージョンに戻した直後なら、その前の"
+    "バージョンに戻してください。それ以外なら、このファイルをテキスト"
+    "エディタで開き、理由に挙げた所を直してください。ファイルを消すと、"
+    "登録した全てのプロジェクトが消えます。"
+)
+
+
 @dataclass
 class Project:
     id: str
@@ -36,6 +45,94 @@ class Project:
     path: str
     python: str
     created_at: str
+    # ここから下に足す項目には, 必ず既定値を持たせる (足す前のバージョンで
+    # 保存した projects.json を, 既定値で読むため)
+
+    # このバージョンが知らない項目 (新しいバージョンが足したもの). 使わずに
+    # 持っておき, 保存し直すときに書き戻す (前のバージョンで保存し直しても,
+    # 新しいバージョンの値が消えないようにするため)
+    extra: dict[str, Any] = field(
+        default_factory=dict, repr=False, compare=False
+    )
+
+    def known_fields(self) -> dict[str, Any]:
+        """
+        このバージョンが知っている項目だけを取り出す関数 (画面に返すもの)
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        values: dict[str, Any]
+            知っている項目の辞書 (extra は含まない)
+        """
+        values = asdict(self)
+        del values["extra"]
+
+        return values
+
+    def to_item(self) -> dict[str, Any]:
+        """
+        projects.json に書く形に変える関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        item: dict[str, Any]
+            知っている項目と, 持っておいた知らない項目を合わせた辞書
+        """
+        item = {**self.extra, **self.known_fields()}
+
+        return item
+
+
+def read_project(item: object, number: int) -> Project:
+    """
+    projects.json の 1 件からプロジェクトを作る関数
+
+    ML-Found の docs/FORMAT.md の読む側の決まりと同じく, 知らない項目は
+    使わずに extra に持ち, 読むのを止めない. 無い項目は既定値で読む
+
+    Parameters
+    ----------
+    item: object
+        JSON から読んだ 1 件
+    number: int
+        何件目か (1 から. エラーの文に使う)
+
+    Returns
+    ----------
+    project: Project
+        読んだプロジェクト
+    """
+    if not isinstance(item, dict):
+        raise ValueError(f"{number} 件目がプロジェクトの形ではありません")
+    known = {item_field.name: item_field for item_field in fields(Project)}
+    del known["extra"]
+
+    # 既定値の無い項目が欠けている場合だけ読めないものとし, 名前を挙げる
+    lacking = [
+        name for name, item_field in known.items()
+        if name not in item and item_field.default is MISSING
+        and item_field.default_factory is MISSING
+    ]
+    if lacking:
+        raise ValueError(
+            f"{number} 件目に {', '.join(lacking)} の項目がありません"
+        )
+    project = Project(
+        **{key: value for key, value in item.items() if key in known},
+        extra={
+            key: value for key, value in item.items() if key not in known
+        }
+    )
+
+    return project
 
 
 def is_project_dir(path: Path) -> bool:
@@ -271,12 +368,20 @@ class ProjectStore:
         if not self.path.is_file():
             return []
 
+        # 知らない項目は無視し, 1 件でも食い違うと全体が開けなくなる止まり方を
+        # 避ける (ML-Found の docs/FORMAT.md の読む側の決まり)
         try:
             data = json.loads(self.path.read_text(encoding="utf-8"))
-            projects = [Project(**item) for item in data]
+            if not isinstance(data, list):
+                raise ValueError("プロジェクトの一覧の形ではありません")
+            projects = [
+                read_project(item, number)
+                for number, item in enumerate(data, start=1)
+            ]
         except (ValueError, TypeError) as error:
             raise ProjectError(
-                f"{self.path} が壊れています。直すか消してください: {error}"
+                f"登録したプロジェクトの一覧 {self.path} を読めません"
+                f" (理由: {error})。{BROKEN_HINT}"
             ) from error
 
         return projects
@@ -297,7 +402,7 @@ class ProjectStore:
         # 途中で止まっても壊れないように, 一時ファイルに書いてから置き換え
         self.data_dir.mkdir(parents=True, exist_ok=True)
         text = json.dumps(
-            [asdict(project) for project in projects], ensure_ascii=False,
+            [project.to_item() for project in projects], ensure_ascii=False,
             indent=2
         )
         with tempfile.NamedTemporaryFile(
@@ -451,10 +556,7 @@ class ProjectStore:
             ):
                 python = find_python(project_dir)
             check_python(python)
-            moved = Project(
-                id=current.id, name=current.name, path=str(project_dir),
-                python=python, created_at=current.created_at
-            )
+            moved = replace(current, path=str(project_dir), python=python)
             self.save([
                 moved if item.id == project_id else item for item in projects
             ])
