@@ -1369,8 +1369,8 @@ def to_job_info(
             output_dirs = jobs.output_dirs(job, project)
             run_dir = resolve_run_dir(output_dirs, job.run_id)
             run = summarize_run(run_dir.parent.parent.parent, run_dir)
-            # 実験が実行中でなければ (pid を使い回したと分かった落ちた学習
-            # など), 残った progress.json の進み具合と残り時間は返さない
+            # 実験が実行中でない場合 (pid の使い回しなど) は, 残った
+            # progress.json の進み具合と残り時間を返さない
             if job.status == "running" and (
                 run is None or run.status == "running"
             ):
