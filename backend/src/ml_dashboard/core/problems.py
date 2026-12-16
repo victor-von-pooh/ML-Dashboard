@@ -535,7 +535,7 @@ def training_of(path: Path) -> ProblemTraining:
         training = ProblemTraining(
             problem=title, problem_path=str(path),
             reason=message_of(
-                error, "後続の段階への受け渡しに失敗しました",
+                error, "後続の段階に渡す処理に失敗しました",
                 f"後続の段階に渡せません: {error}"
             ),
             updated_at=updated_at

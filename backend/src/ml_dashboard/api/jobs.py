@@ -1958,7 +1958,7 @@ def plan_model_spec(
         return ModelSpecPlan(
             text=text,
             fallback=message_of(
-                error, "モデルの定義のコピーの確認に失敗しました",
+                error, "モデルの定義のコピーを使えるかの確認に失敗しました",
                 f"モデルの定義のコピーを使えません: {describe(error)}"
             )
         )
@@ -1978,7 +1978,7 @@ def plan_model_spec(
             changed = set_model_spec(text, path)
         except Exception as error:
             reason = message_of(
-                error, "モデルの定義のコピーの確認に失敗しました",
+                error, "モデルの定義のコピーを使えるかの確認に失敗しました",
                 describe(error)
             )
         else:
