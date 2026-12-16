@@ -76,7 +76,7 @@ def explain(error, failed, prefix):
     japanese = (not isinstance(error, KeyError)
                 and KANA.search(str(error)) is not None)
     if (type(error).__module__ == "builtins"
-            and not isinstance(error, (OSError, ImportError))
+            and not isinstance(error, (OSError, ImportError, UnicodeError))
             and not japanese):
         print(type(error).__name__, file=sys.stderr)
         traceback.print_tb(error.__traceback__, file=sys.stderr)
@@ -140,9 +140,9 @@ def collect(spec_path, dataset_path):
     try:
         result = infer(spec)
     except Exception as error:
-        payload["inferred"] = {{
-            "reason": explain(error, "形の推定に失敗しました", "")
-        }}
+        # 形の推定は定義と自作の部品 (ユーザーのコード) を動かすので,
+        # 種類と文をそのまま出す
+        payload["inferred"] = {{"reason": describe(error)}}
         return payload
     result = result if isinstance(result, dict) else {{}}
     found = result.get("outputs") or {{}}
@@ -623,20 +623,18 @@ def run_shape_check(
         )
         return check
 
-    # 目印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加
-    # (出力の末尾はログに残し, 画面には固定の文を出す)
+    # 目印の付いた行が無い場合は, 標準エラー出力の末尾を理由に追加 (古い
+    # Python で読めない, 定義の読み込みで落ちたなど, プロジェクトの環境と
+    # ユーザーのコードを指すので, そのまま出す)
     payload = parse_output(stdout, SHAPE_MARK)
     if payload is None:
         tail = stderr.strip()[-STDERR_CHARS:]
-        LOGGER.error(
-            "プロジェクトの Python で形を確認できません (終了コード %s)\n%s",
-            process.returncode, tail
-        )
         check = ModelShapeCheck(
             checked=False,
             note=(
-                "プロジェクトの Python での形の確認に失敗しました (終了コード "
-                f"{process.returncode})。{UNEXPECTED_REASON}"
+                "プロジェクトの Python で形を確認できませんでした "
+                f"(終了コード {process.returncode}"
+                + (f": {tail}" if tail else "") + ")."
             )
         )
         return check

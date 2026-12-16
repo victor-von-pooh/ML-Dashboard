@@ -24,6 +24,7 @@ from ml_dashboard.core.results import (
     skipped_notice,
     to_evaluation,
 )
+from ml_dashboard.unexpected import message_of
 
 # 一覧と比較に出す評価の分割 (検証用はモデルの選びに使ったので, テスト用.
 # 群分けのようにテスト用に分けない課題は, 全ての行で数えた評価 all)
@@ -608,12 +609,10 @@ def summarize_evaluations(
     try:
         summary = build_summary(run_dir, files, monitor, mode)
     except Exception as error:
-        summary = RunEvaluations(
-            notice=(
-                "evaluations/ を読めませんでした: "
-                f"{type(error).__name__}: {error}"
-            )
-        )
+        summary = RunEvaluations(notice=message_of(
+            error, "evaluations/ の読み込みに失敗しました",
+            f"evaluations/ を読めませんでした: {type(error).__name__}: {error}"
+        ))
     EVALUATION_SUMMARY_CACHE[str(run_dir)] = (key, summary)
 
     return summary

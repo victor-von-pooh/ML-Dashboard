@@ -27,9 +27,9 @@ UNEXPECTED_REASON = (
 )
 UNEXPECTED_MESSAGE = "処理に失敗しました。" + UNEXPECTED_REASON
 
-# 組み込みの例外のうち, ユーザーの環境 (ファイル, 権限, 足りないライブラリ)
-# を指すので想定どおりとするもの
-ENVIRONMENT_ERRORS = (OSError, ImportError)
+# 組み込みの例外のうち, ユーザーの環境 (ファイル, 権限, 文字コード, 足りない
+# ライブラリ) を指すので想定どおりとするもの
+ENVIRONMENT_ERRORS = (OSError, ImportError, UnicodeError)
 
 # ユーザーのコードを動かす所の HTTPException に付ける目印の名前と, 目印を
 # 付ける例外の型
@@ -52,9 +52,10 @@ def is_unexpected(error: BaseException) -> bool:
     Returns
     ----------
     unexpected: bool
-        組み込みのクラスそのものの例外で, OSError と ImportError (子の
-        クラスを含む) でなく, 文が日本語の理由 (仮名を含む) でなければ
-        True. KeyError の文はキーそのものなので, 仮名を含んでも True.
+        組み込みのクラスそのものの例外で, OSError, ImportError,
+        UnicodeError (子のクラスを含む) でなく, 文が日本語の理由 (仮名を
+        含む) でなければ True. KeyError の文はキーそのものなので, 仮名を
+        含んでも True.
         ライブラリが作ったクラスの例外は False
     """
     japanese = (
@@ -70,11 +71,14 @@ def is_unexpected(error: BaseException) -> bool:
     return unexpected
 
 
-def log_unexpected(error: BaseException, where: str) -> None:
+def log_unexpected(
+    error: BaseException, where: str, expected: bool = False
+) -> None:
     """
-    想定外の例外を, 種類と traceback の場所だけでログに残す関数
+    例外を, 種類と traceback の場所だけでログに残す関数
 
-    例外の文はユーザーのデータの値 (列の名前など) を含みうるので残さない
+    例外の文はユーザーのデータの値 (列の名前など) を含みうるので残さない.
+    想定外の例外は error, 受けずに上がってきた想定どおりの例外は warning
 
     Parameters
     ----------
@@ -82,16 +86,24 @@ def log_unexpected(error: BaseException, where: str) -> None:
         起きた例外
     where: str
         起きた所の説明
+    expected: bool = False
+        想定どおりの例外が受けずに上がってきたときは True
 
     Returns
     ----------
     None
     """
     frames = "".join(traceback.format_tb(error.__traceback__))
-    LOGGER.error(
-        "%s で想定外のエラー (%s)\n%s", where, type(error).__name__,
-        frames.rstrip()
-    )
+    if expected:
+        LOGGER.warning(
+            "%s で受けていないエラー (%s)\n%s", where, type(error).__name__,
+            frames.rstrip()
+        )
+    else:
+        LOGGER.error(
+            "%s で想定外のエラー (%s)\n%s", where, type(error).__name__,
+            frames.rstrip()
+        )
 
 
 def message_of(
@@ -227,8 +239,9 @@ class UnexpectedErrors:
     どこでも受けずに上がってきた例外を, 500 と文の JSON にするミドルウェア
 
     create_api の一番外に置く (CORS のミドルウェアを置くなら, その内側).
-    想定外の例外は固定の文にしてログに残し, 想定どおりの例外は例外の文を
-    返す. 応答を送り始めた後の例外は, ログに残してから外へ投げる
+    想定外の例外は固定の文にして error でログに残し, 想定どおりの例外は
+    warning でログに残して例外の文を返す. 応答を送り始めた後の例外は,
+    ログに残してから外へ投げる
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -280,14 +293,11 @@ class UnexpectedErrors:
             await self.app(scope, receive, sending)
         except Exception as error:
             where = f"{scope.get('method')} {scope.get('path')}"
-            if started:
-                log_unexpected(error, where)
-                raise
             # 想定どおりでも文が空なら, 理由を言えないので固定の文
-            if is_unexpected(error) or not str(error).strip():
-                log_unexpected(error, where)
-                detail = UNEXPECTED_MESSAGE
-            else:
-                detail = str(error)
+            unexpected = is_unexpected(error) or not str(error).strip()
+            log_unexpected(error, where, expected=not unexpected)
+            if started:
+                raise
+            detail = UNEXPECTED_MESSAGE if unexpected else str(error)
             response = JSONResponse({"detail": detail}, status_code=500)
             await response(scope, receive, send)

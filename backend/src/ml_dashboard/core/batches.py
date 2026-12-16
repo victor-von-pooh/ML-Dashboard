@@ -660,7 +660,7 @@ class BatchManager:
                 self.finish_candidate(
                     batch_id, index, "finished",
                     f"学習の終わりの確認に失敗しました。{UNEXPECTED_REASON}"
-                    "ジョブの状態はジョブの画面で確認してください。"
+                    "ジョブの状態はジョブの画面で見られます。"
                 )
             elif running:
                 self.finish_candidate(
@@ -671,7 +671,7 @@ class BatchManager:
             elif unexpected:
                 self.finish_candidate(
                     batch_id, index, "failed",
-                    f"学習の起動に失敗しました。{UNEXPECTED_REASON}"
+                    f"まとめた学習の進め方に失敗しました。{UNEXPECTED_REASON}"
                 )
             else:
                 self.finish_candidate(batch_id, index, "failed", message)
