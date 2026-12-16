@@ -34,6 +34,8 @@ from ml_dashboard.api.jobs import (
 )
 from ml_dashboard.app import cookie_name, create_app
 from ml_dashboard.core import jobs as core_jobs
+from ml_dashboard.core import runs as core_runs
+from ml_dashboard.core.job_state import decide_state
 from ml_dashboard.core.model_spec import find_model_spec_copy, run_of_copy
 from ml_dashboard.core.models import RunModelSpec
 from ml_dashboard.core.settings import get_max_jobs
@@ -670,8 +672,8 @@ def test_stalled_run_with_reused_pid(
         manager = core_jobs.JobManager(tmp_path)
         now = [1000.0]
         manager.clock = lambda: now[0]
-        stall = core_jobs.JOB_STALL_SEC
-        gap = core_jobs.JOB_STALL_GAP_SEC
+        stall = core_runs.JOB_STALL_SEC
+        gap = core_runs.JOB_STALL_GAP_SEC
 
         def keep_reading(job: core_jobs.Job, seconds: float) -> list[bool]:
             # 画面が読み直し続ける間 (1 分ごと) の, 終わったと読んだか
@@ -786,6 +788,131 @@ def test_stalled_run_with_reused_pid(
         process.wait()
 
 
+def test_run_status_with_reused_pid(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    学習のプロセスが落ちて pid を別のプロセスが使い回した実験を, 起動の
+    時刻で分かった時点で実行中でなくし, 確認できない場合は学習の記録が
+    JOB_STALL_SEC 変わらないときだけ実行中でなくすことを確かめる関数
+
+    ジョブの状態は実験の状態に従うので, ジョブも実行中に見えなくなる
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        pytest の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    output_dir = tmp_path / "outputs"
+    run_dir = write_run(tmp_path, "00-00-00")
+
+    def write_status(started_at: Optional[str], **fields: Any) -> None:
+        # ML-Found と同じく一時ファイルに書いてから置き換え
+        data = {
+            "status": "running", "pid": process.pid,
+            "hostname": socket.gethostname(), "started_at": started_at,
+            **fields
+        }
+        temp = run_dir / ".run.json.tmp"
+        temp.write_text(json.dumps(data))
+        os.replace(temp, run_dir / "run.json")
+
+    def status_now() -> str:
+        # 一覧と同じく実験を読み直したときの状態
+        status = core_runs.summarize_run(output_dir, run_dir).status
+        return status
+
+    # 学習のプロセスが落ちた後に pid を使い回したプロセス
+    started_at = core_jobs.now_iso()
+    process = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(60)"],
+        start_new_session=True
+    )
+    try:
+        if core_runs.process_started(process.pid) is None:
+            pytest.skip("ps でプロセスの起動の時刻を読めない環境")
+
+        # 実験より前に始まったプロセスは, 学習のプロセスのまま実行中
+        write_status(started_at)
+        assert status_now() == "running"
+        assert decide_state("running", status_now(), None, False, 0) == (
+            "running"
+        )
+
+        # 実験の開始の 1 時間後に始まったプロセスは使い回した別のもの.
+        # すぐに実験もジョブも実行中でなくなる
+        earlier = datetime.fromisoformat(started_at) - timedelta(hours=1)
+        write_status(earlier.isoformat(timespec="seconds"))
+        assert status_now() == "unknown"
+        assert decide_state("running", status_now(), None, False, 0) != (
+            "running"
+        )
+        detail = core_runs.RunData(output_dir, run_dir).summary()
+        assert detail.status == "unknown" and detail.progress is None
+
+        # 開始の時刻を読めない記録と, 別の端末の記録は, 起動の時刻で確認
+        # できないので, 学習の記録が止まるまでは実行中のまま
+        now = [1000.0]
+        monkeypatch.setattr(core_runs, "run_clock", lambda: now[0])
+        for started, host in (
+            (None, socket.gethostname()), ("壊れた時刻", socket.gethostname()),
+            ("2026-11-01T00:00:00", socket.gethostname()),
+            (earlier.isoformat(timespec="seconds"), "other")
+        ):
+            write_status(started, hostname=host)
+            assert status_now() == "running"
+        core_runs.RUN_STALLS.clear()
+
+        # 起動の時刻を読めない環境では, 学習の記録が変わらないまま
+        # JOB_STALL_SEC たてば実行中でなくなる
+        monkeypatch.setattr(core_runs, "process_started", lambda pid: None)
+        write_status(earlier.isoformat(timespec="seconds"))
+        stall = core_runs.JOB_STALL_SEC
+        gap = core_runs.JOB_STALL_GAP_SEC
+
+        def keep_reading(seconds: float) -> list[str]:
+            # 画面が読み直し続ける間 (1 分ごと) の実験の状態
+            results = []
+            for _ in range(int(seconds // 60)):
+                now[0] += 60
+                results.append(status_now())
+            return results
+
+        assert status_now() == "running"
+        assert set(keep_reading(stall - 60)) == {"running"}
+        # 記録を書き直せば, そこから数え直す
+        write_status(earlier.isoformat(timespec="seconds"), epoch=2)
+        assert status_now() == "running"
+        assert set(keep_reading(stall - 60)) == {"running"}
+        assert keep_reading(60) == ["unknown"]
+        # 止まったと分かった後に記録が変われば, 実行中に戻る
+        write_status(earlier.isoformat(timespec="seconds"), epoch=3)
+        assert status_now() == "running"
+        # 読み直しの間が空いた場合は, 再開した最初の 1 回で決めない
+        assert set(keep_reading(stall - 60)) == {"running"}
+        now[0] += gap
+        assert status_now() == "running"
+        assert set(keep_reading(stall - 60)) == {"running"}
+        assert keep_reading(60) == ["unknown"]
+
+        # プロセスが居なくなれば, 数えを消して強制終了の扱い
+        process.kill()
+        process.wait()
+        assert status_now() == "unknown"
+        assert str(run_dir) not in core_runs.RUN_STALLS
+    finally:
+        core_runs.RUN_STALLS.clear()
+        if process.poll() is None:
+            process.kill()
+            process.wait()
+
+
 # ML-Found の本物の心拍 (PostHeartbeat) を書く学習の終了処理の代わりの
 # スクリプト. 引数は実験のディレクトリ, 書き直す間隔, 心拍の扱い (none は
 # 書かない, end は書いてすぐ終える, それ以外は書き続ける)
@@ -878,7 +1005,7 @@ def test_post_heartbeat_without_start_time(
     manager = core_jobs.JobManager(tmp_path)
     now = [1000.0]
     manager.clock = lambda: now[0]
-    gap = core_jobs.JOB_STALL_GAP_SEC
+    gap = core_runs.JOB_STALL_GAP_SEC
 
     # 実験は 1 つの出力先に, 作った順に新しい時刻の名前で置く
     outputs = tmp_path / "outputs"
