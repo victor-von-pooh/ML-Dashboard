@@ -265,7 +265,7 @@ def install(app: FastAPI) -> None:
     ----------
     None
     """
-    # HTTPException の文の確かめと, 一番外のミドルウェア (最後に足す)
+    # HTTPException の文の確認と, 一番外のミドルウェア (最後に足す)
     app.add_exception_handler(HTTPException, unexpected_http)
     app.add_middleware(UnexpectedErrors)
 

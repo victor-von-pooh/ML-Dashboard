@@ -297,7 +297,7 @@ const METRIC_NOTES: Record<string, string | null> = {
 // 同じかはバックエンドのテストが確認
 const COMPARE_SUFFIXES: [string, string][] = Object.entries(compareWords)
 // 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類と, 名前のままの評価の
-// 種類 (群の安定性と要約, 今のやり方と比べなかった理由). ML-Quest の SPLIT_EVALUATIONS などの写しで,
+// 種類 (群の安定性と要約, 今のやり方と比べなかった理由). ML-Quest の SPLIT_EVALUATIONS などのコピーで,
 // 同じかはバックエンドのテストが確かめる. 名前の表を読めなくても評価のカードを選べるように,
 // /api/names から読まずに持つ. anomaly_scores_test を anomaly_<分割> と取り違えないように, 終わりの
 // _ の前の全てを種類として引く

@@ -201,7 +201,7 @@ export function environmentAction(readiness: ProjectReadiness): string | null {
 
 /**
  * 環境のジョブの状態の文. 語は学習のジョブと同じ /api/names の states (バックエンドの
- * JOB_STATE_NAMES) から作り, 写しを持たない (同じ終わり方が別の語で出ないようにするため)
+ * JOB_STATE_NAMES) から作り, コピーを持たない (同じ終わり方が別の語で出ないようにするため)
  */
 export function environmentJobState(status: EnvironmentJob['status']): string {
   if (status === 'running') return stateName('running')

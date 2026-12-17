@@ -269,7 +269,7 @@ def test_job_state_names_from_ml_found() -> None:
     """
     names = job_state_names()
     assert list(names) == list(get_args(JobState))
-    # 実験の状態と表に無い値の名前は ML-Found の表と同じ (写しを持たない)
+    # 実験の状態と表に無い値の名前は ML-Found の表と同じ (コピーを持たない)
     for status, name in RUN_STATUS_NAMES.items():
         assert names[status] == name
     assert names["unknown"] == UNKNOWN_RUN_STATUS_NAME
