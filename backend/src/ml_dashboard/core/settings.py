@@ -7,6 +7,9 @@ HOME_ENV = "ML_DASHBOARD_HOME"
 # ML-Pathfinder の保存場所を変える環境変数 (ML-Pathfinder と同じ名前)
 PATHFINDER_HOME_ENV = "ML_PATHFINDER_HOME"
 
+# ML-Provide の保存場所を変える環境変数 (ML-Provide と同じ名前)
+PROVIDE_HOME_ENV = "ML_PROVIDE_HOME"
+
 
 # 同時に動かせる学習の数の上限を変える環境変数
 MAX_JOBS_ENV = "ML_DASHBOARD_MAX_JOBS"
@@ -94,3 +97,27 @@ def get_problems_dir() -> Path:
     problems_dir = home / "problems"
 
     return problems_dir
+
+
+def get_provide_results_dir() -> Path:
+    """
+    ML-Provide が推論の結果を保存するディレクトリを取得する関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    results_dir: Path
+        ML-Provide の保存場所の results (無いこともある)
+    """
+    # ML-Provide と同じ決め方 (環境変数か, ホームの下)
+    value = os.environ.get(PROVIDE_HOME_ENV)
+    if value:
+        home = Path(value).expanduser().resolve()
+    else:
+        home = Path.home() / ".ml-provide"
+    results_dir = home / "results"
+
+    return results_dir

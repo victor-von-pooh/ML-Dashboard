@@ -1645,6 +1645,19 @@ export interface components {
             /** Value */
             value: number;
         };
+        /** ChainVerdict */
+        ChainVerdict: {
+            /** Level */
+            level?: ("good" | "unclear" | "bad" | "unknown") | null;
+            /** Label */
+            label?: string | null;
+            /** Heading */
+            heading?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Note */
+            note?: string | null;
+        };
         /** ClassSpec */
         ClassSpec: {
             /** Name */
@@ -3363,6 +3376,7 @@ export interface components {
             part_note?: string | null;
             /** Outcomes */
             outcomes?: string | null;
+            chain?: components["schemas"]["ChainVerdict"] | null;
         };
     };
     responses: never;
