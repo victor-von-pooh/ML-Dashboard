@@ -15,6 +15,10 @@ from ml_dashboard.api.routes import (
     get_project,
     get_run_data,
 )
+from ml_dashboard.core.device_check import (
+    check_device,
+    is_dashboard_python,
+)
 from ml_dashboard.core.env_refs import (
     config_without_env,
     diff_without_env,
@@ -890,8 +894,97 @@ def class_names(cfg: DictConfig) -> list[str]:
     return names
 
 
+def select_device(
+    name: Any, project_dir: Path, python: Optional[str]
+) -> tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
+    """
+    config の experiment.device が学習で使えるかを, 学習の環境の Python で
+    確かめる関数
+
+    ダッシュボードとプロジェクトで Python が違う場合, 入っている PyTorch
+    も違うことがある (CUDA 付きの PyTorch は学習の環境にだけ入れるなど)
+    ので, cpu 以外はプロジェクトの Python の別のプロセスで確認
+
+    Parameters
+    ----------
+    name: Any
+        config の experiment.device
+    project_dir: Path
+        プロジェクトのディレクトリ
+    python: Optional[str]
+        プロジェクトの Python, None の場合はダッシュボードの Python で確認
+
+    Returns
+    ----------
+    device: Optional[str]
+        選ばれたデバイスの種類 (cuda, mps, cpu), 使えないか確認できない
+        場合は None
+    value_error: Optional[str]
+        使えないデバイスのエラー, 無ければ None
+    warning: Optional[str]
+        確認できなかった理由の注意, 無ければ None
+    note: Optional[str]
+        確認を後に回した通知 (学習の環境がまだ無い場合), 無ければ None
+    """
+    import torch
+    from ml_found.utils import get_device
+
+    # ダッシュボードの Python で確かめる場合と, 名前の書き方の確認と
+    # cpu (どの環境でも使える) は, このプロセスで確認
+    local = is_dashboard_python(python) or not isinstance(name, str)
+    if not local and name != "auto":
+        try:
+            local = torch.device(name).type == "cpu"
+        except RuntimeError:
+            local = True
+    device: Optional[str] = None
+    value_error: Optional[str] = None
+    warning: Optional[str] = None
+    note: Optional[str] = None
+    if local or python is None:
+        try:
+            device = get_device(name).type
+        except ValueError as error:
+            value_error = f"experiment.device のエラー: {error}"
+        return device, value_error, warning, note
+
+    # 学習の環境がまだ無い場合は, 環境を作った後の起動の確認に回す
+    # (auto はどの環境でも選べるので通知しない)
+    if not Path(python).is_file():
+        if name != "auto":
+            note = (
+                "プロジェクトの Python がまだ無いので、デバイス "
+                f"{name} が使えるかは、学習の環境を作った後、学習を始める前に"
+                "確認します。"
+            )
+        return device, value_error, warning, note
+    check = check_device(python, project_dir, name)
+    if check.value_error is not None:
+        value_error = (
+            f"experiment.device のエラー: {check.value_error.rstrip('。')} "
+            f"(プロジェクトの Python: {python})。デバイスを auto か cpu に"
+            "替えると学習を始められます。"
+        )
+    elif check.failure is not None:
+        # 時間切れは PC の負荷が多く, 他は環境の中身が多い
+        step = (
+            "PC の負荷が高いときは、少し待ってからもう一度確認してください。"
+            if check.timed_out else
+            "プロジェクトの Python に PyTorch と ML-Found が入っているかを"
+            "確認してください。"
+        )
+        warning = (
+            f"プロジェクトの Python で、デバイス {name} が使えるかを確認"
+            f"できませんでした ({check.failure})。学習を始めると、学習の中で"
+            f"もう一度確認します。{step}"
+        )
+    device = check.device
+
+    return device, value_error, warning, note
+
+
 def check_loaded(
-    cfg: DictConfig, project_dir: Path
+    cfg: DictConfig, project_dir: Path, python: Optional[str] = None
 ) -> tuple[list[str], list[str], Optional[str]]:
     """
     読み込んだ config で, 学習を始める前の確認をする関数
@@ -902,6 +995,9 @@ def check_loaded(
         学習に使う config
     project_dir: Path
         プロジェクトのディレクトリ
+    python: Optional[str] = None
+        プロジェクトの Python (デバイスの確認に使用), None の場合は
+        ダッシュボードの Python で確認
 
     Returns
     ----------
@@ -925,7 +1021,6 @@ def check_loaded(
         missing_data_size_params,
         try_build_optim,
     )
-    from ml_found.utils import get_device
 
     # start_experiment が出力先を作る前に行う確認と同じものを実行
     check_experiment_name(cfg.experiment.name)
@@ -948,22 +1043,21 @@ def check_loaded(
             value_error = f"trainer.resume_from のエラー: {error}"
     check_init_weights(cfg, project_dir)
 
-    # デバイスは start_experiment と同じく必ず確認
+    # デバイスは start_experiment と同じく必ず確認 (学習の環境の Python)
     # bf16 をデバイスで使えるかは, サーバーが GPU の文脈を持ち続けない
     # ように cpu の場合だけ確認 (cuda と mps は学習のプロセスで確認).
     # フォームで fp32 に戻せるように値のエラー
+    device, device_error, device_warning, device_note = select_device(
+        cfg.experiment.device, project_dir, python
+    )
+    if device_error is not None and value_error is None:
+        value_error = device_error
     try:
-        device = get_device(cfg.experiment.device)
+        if device == "cpu":
+            check_precision(cfg, torch.device("cpu"))
     except ValueError as error:
         if value_error is None:
-            value_error = f"experiment.device のエラー: {error}"
-    else:
-        try:
-            if device.type == "cpu":
-                check_precision(cfg, device)
-        except ValueError as error:
-            if value_error is None:
-                value_error = str(error)
+            value_error = str(error)
 
     # 範囲を持たない引数のエラーも, 仮のパラメータで作ってみて確認
     # ダッシュボードのサーバーが GPU のメモリを持ち続けないように cpu で
@@ -991,6 +1085,11 @@ def check_loaded(
         if note is not None:
             warnings.append(f"{prefix}{note}")
 
+    # デバイスを確認できなかった理由も, 起動を止めずに注意
+    if device_warning is not None:
+        warnings.append(device_warning)
+    if device_note is not None:
+        notes.append(device_note)
     # データなどのパスの書きエラーは, 起動を止めずに注意
     warnings += find_missing_paths(cfg, project_dir)
 
@@ -1037,10 +1136,12 @@ def run_checks(
     cfg, diff = load_config(str(default_path), str(path))
     if uses_custom_classes(cfg):
         warnings, notes, value_error = run_check_process(
-            project_dir, default_path, path
+            project_dir, default_path, path, project.python
         )
     else:
-        warnings, notes, value_error = check_loaded(cfg, project_dir)
+        warnings, notes, value_error = check_loaded(
+            cfg, project_dir, project.python
+        )
 
     # config の requires に書いた機能をプロジェクトの Python で確かめ,
     # 足りなければ次の一手を添えたエラー (起動ではキャッシュした結果を
