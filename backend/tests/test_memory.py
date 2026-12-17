@@ -163,6 +163,5 @@ def test_memory_detail_unknown(tmp_path: Path) -> None:
     None
     """
     assert memory_detail("memory", tmp_path) == (
-        "前の学習はメモリが足りなくなって止まりました。"
-        "バッチサイズを小さくして、学習し直します。"
+        "メモリ不足で止まりました。バッチサイズを小さくしてください。"
     )

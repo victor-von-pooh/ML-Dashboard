@@ -920,21 +920,22 @@ def test_next_failed_memory(
     (run_dir / "config.yaml").write_text("data:\n  batch_size: 32\n")
     add("2026-11-08T10:00:00+09:00", 1)
     assert detail() == (
-        "前の学習はメモリが足りなくなって止まりました。"
-        "バッチサイズを 32 から 16 に下げて、学習し直します。"
+        "メモリ不足で止まりました。"
+        "バッチサイズを 32 から 16 に下げてください。"
     )
 
     # 値が 1 なら下げられないので, モデルを小さくする
     (run_dir / "config.yaml").write_text("data:\n  batch_size: 1\n")
-    assert detail().endswith(
-        "バッチサイズは 1 なので、モデルを小さくしてから学習し直します。"
+    assert detail() == (
+        "メモリ不足で止まりました。バッチサイズは 1 なので、"
+        "モデルを小さくしてください。"
     )
 
     # data.batch_size の無いスクリプトは, 学習の設定の中身で書く
     (run_dir / "config.yaml").write_text("trainer:\n  epochs: 3\n")
-    assert detail().endswith(
-        "学習の設定の中身でバッチサイズにあたる値を小さくして、"
-        "学習し直します。"
+    assert detail() == (
+        "メモリ不足で止まりました。学習の設定の中身で、"
+        "バッチサイズにあたる値を下げてください。"
     )
 
     # 実験のエラーが無く OS に止められた (終了コード -9) なら, 強制終了
@@ -942,8 +943,7 @@ def test_next_failed_memory(
     finish(run_dir, "running")
     add("2026-11-08T11:00:00+09:00", -9, output="epoch 3\n")
     assert detail() == (
-        "前の学習は OS に強制終了されました (メモリ不足かもしれません)。"
-        "バッチサイズを 7 から 3 に下げて、学習し直します。"
+        "OS に強制終了されました。バッチサイズを 7 から 3 に下げてください。"
     )
 
     # 出力の末尾のメモリ不足の文 (MPS) でも見分ける
@@ -951,9 +951,7 @@ def test_next_failed_memory(
         "2026-11-08T12:00:00+09:00", 1,
         output="RuntimeError: MPS backend out of memory (MPS allocated)\n"
     )
-    assert detail().startswith(
-        "前の学習はメモリが足りなくなって止まりました。"
-    )
+    assert detail().startswith("メモリ不足で止まりました。")
 
     # ほかの原因なら, 今まで通りの文
     add(

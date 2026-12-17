@@ -32,7 +32,8 @@ MEMORY_PATTERNS = (
     re.compile(r"CUDNN_STATUS_NOT_ENOUGH_MEMORY"),
 )
 
-# データを読む子のプロセスが OS に止められたときの PyTorch の文
+# データを読み込むワーカー (DataLoader の worker) が OS に止められたときの
+# PyTorch の文
 KILLED_PATTERNS = (
     re.compile(r"DataLoader worker \(pid \d+\) is killed by signal: Killed"),
 )
@@ -138,7 +139,9 @@ def memory_detail(cause: MemoryCause, run_dir: Path) -> str:
     ML-Studio の上部のバーに出す, 理由と下げるバッチサイズの文を作る関数
 
     下げる値は今の値の半分 (切り捨て). 要るメモリはバッチサイズにおおよそ
-    比例するが, どこまで下げれば収まるかは測らないと分からないため
+    比例するが, どこまで下げれば収まるかは測らないと分からないため. バーの
+    文は 1 行で 40 字ほどに収め, 2 文目はユーザーがすることを「〜して
+    ください」で書く
 
     Parameters
     ----------
@@ -153,26 +156,20 @@ def memory_detail(cause: MemoryCause, run_dir: Path) -> str:
         「。」で閉じた 2 文
     """
     lead = (
-        "前の学習はメモリが足りなくなって止まりました。"
-        if cause == "memory" else
-        "前の学習は OS に強制終了されました (メモリ不足かもしれません)。"
+        "メモリ不足で止まりました。"
+        if cause == "memory" else "OS に強制終了されました。"
     )
     read, batch_size = run_batch_size(run_dir)
     if not read:
-        advice = "バッチサイズを小さくして、学習し直します。"
+        advice = "バッチサイズを小さくしてください。"
     elif batch_size is None:
-        advice = (
-            "学習の設定の中身でバッチサイズにあたる値を小さくして、"
-            "学習し直します。"
-        )
+        advice = "学習の設定の中身で、バッチサイズにあたる値を下げてください。"
     elif batch_size == 1:
-        advice = (
-            "バッチサイズは 1 なので、モデルを小さくしてから学習し直します。"
-        )
+        advice = "バッチサイズは 1 なので、モデルを小さくしてください。"
     else:
         advice = (
-            f"バッチサイズを {batch_size} から {batch_size // 2} に下げて、"
-            "学習し直します。"
+            f"バッチサイズを {batch_size} から {batch_size // 2} に"
+            "下げてください。"
         )
     detail = lead + advice
 

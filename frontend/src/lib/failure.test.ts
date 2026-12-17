@@ -34,12 +34,12 @@ describe('failureCause', () => {
     expect(fromOutput('RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED').kind).toBe('memory')
   })
 
-  it('データを読む子のプロセスが OS に止められた文は, 強制終了の原因にする', () => {
+  it('データを読み込むワーカーが OS に止められた文は, 強制終了の原因にする', () => {
     const cause = fromOutput(
       'RuntimeError: DataLoader worker (pid 4242) is killed by signal: Killed.',
     )
     expect(cause.kind).toBe('killed')
-    expect(cause.title).toMatch(/^データを読む子のプロセスが OS に強制終了されました。/)
+    expect(cause.title).toMatch(/^データを読み込むワーカーが OS に強制終了されました。/)
     expect(cause.rerun).toBe(false)
   })
 
@@ -61,6 +61,18 @@ describe('failureCause', () => {
     })
     expect(killed.fix).toMatch(
       /それでも止まるなら、学習を起動する画面の「調整する」で「バッチサイズ」を 5 から 2 に下げて/,
+    )
+  })
+
+  it('強制終了で今の値が 1 なら, メモリを空ける案内を重ねずにモデルを小さくする', () => {
+    const cause = failureCause({
+      error: null,
+      output: 'epoch 3',
+      returnCode: -9,
+      config: { data: { batch_size: 1 } },
+    })
+    expect(cause.fix).toBe(
+      'ほかのアプリを閉じてメモリを空けてから、もう一度試してください。それでも止まるなら、バッチサイズは 1 で下げられないので、モデルを小さくしてください。',
     )
   })
 

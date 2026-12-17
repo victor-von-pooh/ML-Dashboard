@@ -45,7 +45,7 @@ const TAIL_LINES = memoryErrors.tail_lines
 // メモリが足りないときの文 (Python, PyTorch の CUDA と MPS, NumPy). 進捗の応答の文を作る
 // サーバー (core/memory.py) と同じ並びを memory-errors.json に置く
 const MEMORY = memoryErrors.memory.map(({ pattern, flags }) => new RegExp(pattern, flags))
-// データを読む子のプロセスが OS に止められたときの PyTorch の文
+// データを読み込むワーカー (DataLoader の worker) が OS に止められたときの PyTorch の文
 const KILLED_TEXT = memoryErrors.killed.map(({ pattern, flags }) => new RegExp(pattern, flags))
 
 // 表に列が無いときの pandas の文 (「"['a', 'b'] not in index"」など)
@@ -275,7 +275,15 @@ export function failureCause({
   place?: FailurePlace
 }): FailureCause {
   const text = `${error ?? ''}\n${tailOf(output, TAIL_LINES)}`
-  const fixMemory = memoryFix(batchAdvice(config), place)
+  const advice = batchAdvice(config)
+  const fixMemory = memoryFix(advice, place)
+  // 強制終了は, メモリを空けて試した後にバッチサイズを下げる (値が 1 なら下げられないので,
+  // メモリを空ける案内を重ねずにモデルを小さくする)
+  const fixKilled =
+    'ほかのアプリを閉じてメモリを空けてから、もう一度試してください。' +
+    (advice.kind === 'minimum'
+      ? 'それでも止まるなら、バッチサイズは 1 で下げられないので、モデルを小さくしてください。'
+      : `それでも止まるなら、${fixMemory}`)
   if (MEMORY.some((pattern) => pattern.test(text))) {
     return {
       kind: 'memory',
@@ -289,8 +297,8 @@ export function failureCause({
     return {
       kind: 'killed',
       title:
-        'データを読む子のプロセスが OS に強制終了されました。メモリが足りなかったのかもしれません。',
-      fix: `ほかのアプリを閉じてメモリを空けてから、もう一度試してください。それでも止まるなら、${fixMemory}`,
+        'データを読み込むワーカーが OS に強制終了されました。メモリが足りなかったのかもしれません。',
+      fix: fixKilled,
       stage: null,
       rerun: false,
     }
@@ -472,7 +480,7 @@ export function failureCause({
     return {
       kind: 'killed',
       title: '学習のプロセスが OS に強制終了されました。メモリが足りなかったのかもしれません。',
-      fix: `ほかのアプリを閉じてメモリを空けてから、もう一度試してください。それでも止まるなら、${fixMemory}`,
+      fix: fixKilled,
       stage: null,
       rerun: false,
     }
