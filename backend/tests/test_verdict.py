@@ -9,7 +9,11 @@ from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import results
-from ml_dashboard.core.briefs import PART_NOTE, linked_part, part_note
+from ml_dashboard.core.briefs import (
+    CHAIN_PART_NOTE,
+    linked_part,
+    part_note,
+)
 from ml_dashboard.core.models import ColumnVerdict
 from ml_dashboard.core.results import read_verdict
 
@@ -279,7 +283,8 @@ def test_results_verdict_decision(
     # 2 段目 (つなぎのある段) には文が付き, 1 段目には付かない
     write_chained(run_dir, tmp_path, "傘")
     verdict = client.get(url).json()["verdict"]
-    assert verdict["part_note"] == PART_NOTE
+    # (最後の段なので, 下の段をつないだ判定の欄にも出ることを伝える)
+    assert verdict["part_note"] == CHAIN_PART_NOTE
     write_chained(run_dir, tmp_path, "天気")
     assert client.get(url).json()["verdict"]["part_note"] is None
 

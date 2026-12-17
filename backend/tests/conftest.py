@@ -132,6 +132,30 @@ def project_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def provide_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """
+    ML-Provide の保存場所を一時ディレクトリにする関数 (段をつないだ判定で,
+    手元の保存場所の結果を読まないため)
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        環境変数の差し替え
+
+    Returns
+    ----------
+    home: Path
+        一時ディレクトリの下の provide (無いこともある)
+    """
+    home = tmp_path / "provide"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(home))
+
+    return home
+
+
+@pytest.fixture(autouse=True)
 def pathfinder_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
     ML-Pathfinder の保存場所を一時ディレクトリにする関数

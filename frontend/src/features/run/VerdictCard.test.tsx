@@ -262,6 +262,42 @@ describe('VerdictCard', () => {
     expect(screen.getByText(note)).toBeInTheDocument()
   })
 
+  it('最後の段では, 推論の段階が数えた段をつないだ判定をコピーの文のまま並べる', () => {
+    const reason =
+      '確認できない。問題の設定で決めた損得で数えると、答え合わせできた 11 日の損は 10 でした。いつも傘を持っていく場合の損は 8 で、差があるとは言えません。'
+    renderCard({
+      ...DECISION,
+      chain: {
+        level: 'unclear',
+        label: '確認できない',
+        heading: '差がはっきりしない理由',
+        reason,
+        note: null,
+      },
+    })
+    const block = screen.getByRole('region', { name: '段をつないだ判定' })
+    // 色だけで伝えないため, 印と文字も出す
+    expect(within(block).getByText('確認できない')).toHaveClass('text-warning-text')
+    expect(within(block).getByText('▲')).toBeInTheDocument()
+    expect(within(block).getByText('差がはっきりしない理由')).toBeInTheDocument()
+    expect(within(block).getByText(reason)).toBeInTheDocument()
+  })
+
+  it('段をつないだ判定がまだ無ければ, 推論の段階で出ることを伝える', () => {
+    const note = '段をつないだ判定は、推論の段階で段を順に推論すると出ます。'
+    renderCard({
+      ...DECISION,
+      chain: { level: null, label: null, heading: null, reason: null, note },
+    })
+    const block = screen.getByRole('region', { name: '段をつないだ判定' })
+    expect(within(block).getByText(note)).toBeInTheDocument()
+  })
+
+  it('段をつないだ判定の無い実験には欄を出さない', () => {
+    renderCard(DECISION)
+    expect(screen.queryByRole('region', { name: '段をつないだ判定' })).toBeNull()
+  })
+
   it('見逃しと空振りの数は「学習の当たり方」に出す', () => {
     const outcomes =
       'テスト用の 548 日のうち、「1」が正解なのは 134 日。そのうち 88 日は傘を持っていく。残りの 46 日は見逃す。'
