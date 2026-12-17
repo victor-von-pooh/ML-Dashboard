@@ -930,7 +930,7 @@ def select_device(
     import torch
     from ml_found.utils import get_device
 
-    # 手前のプロセスでの確認 (Mac の auto と mps, CUDA が見える環境の
+    # ダッシュボードのプロセスでの確認 (Mac の auto と mps, CUDA が見える環境の
     # cuda はここで済み, 子のプロセスを起こさない)
     device: Optional[str] = None
     value_error: Optional[str] = None
@@ -961,7 +961,7 @@ def select_device(
         return device, value_error, warning, note
 
     # 学習の環境がまだ無い場合は, 環境を作った後の起動の確認に回す
-    # (auto は手前で選んだ cpu のまま)
+    # (auto はダッシュボードのプロセスで選んだ cpu のまま)
     if not Path(python).is_file():
         if value_error is not None:
             value_error = None
