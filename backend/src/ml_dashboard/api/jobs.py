@@ -898,12 +898,13 @@ def select_device(
     name: Any, project_dir: Path, python: Optional[str]
 ) -> tuple[Optional[str], Optional[str], Optional[str], Optional[str]]:
     """
-    config の experiment.device が学習で使えるかを, 学習の環境の Python で
-    確かめる関数
+    config の experiment.device が学習で使えるかを確かめる関数
 
-    ダッシュボードとプロジェクトで Python が違う場合, 入っている PyTorch
-    も違うことがある (CUDA 付きの PyTorch は学習の環境にだけ入れるなど)
-    ので, cpu 以外はプロジェクトの Python の別のプロセスで確認
+    まずダッシュボードのプロセスで確かめる. ダッシュボードとプロジェクトで
+    Python が違う場合, 入っている PyTorch も違うことがある (CUDA 付きの
+    PyTorch は学習の環境にだけ入れるなど) ので, 使えないと出た場合と,
+    auto で cpu が選ばれた場合だけ, プロジェクトの Python の別のプロセスで
+    確かめ直す
 
     Parameters
     ----------
@@ -929,35 +930,48 @@ def select_device(
     import torch
     from ml_found.utils import get_device
 
-    # ダッシュボードの Python で確かめる場合と, 名前の書き方の確認と
-    # cpu (どの環境でも使える) は, このプロセスで確認
-    local = is_dashboard_python(python) or not isinstance(name, str)
-    if not local and name != "auto":
-        try:
-            local = torch.device(name).type == "cpu"
-        except RuntimeError:
-            local = True
+    # 手前のプロセスでの確認 (Mac の auto と mps, CUDA が見える環境の
+    # cuda はここで済み, 子のプロセスを起こさない)
     device: Optional[str] = None
     value_error: Optional[str] = None
     warning: Optional[str] = None
     note: Optional[str] = None
-    if local or python is None:
-        try:
-            device = get_device(name).type
-        except ValueError as error:
-            value_error = f"experiment.device のエラー: {error}"
+    try:
+        device = get_device(name).type
+    except ValueError as error:
+        value_error = f"experiment.device のエラー: {error}"
+
+    # 確かめ直すのは, 名前の書き方が正しく, 使えないと出た場合と, auto で
+    # cpu が選ばれた場合 (学習の環境では cuda が選ばれることがあり, bf16 を
+    # cpu で確かめて誤って止めないため) だけ
+    recheck = False
+    if (
+        python is not None and not is_dashboard_python(python)
+        and isinstance(name, str)
+    ):
+        if value_error is not None:
+            try:
+                torch.device(name)
+                recheck = True
+            except RuntimeError:
+                recheck = False
+        else:
+            recheck = name == "auto" and device == "cpu"
+    if python is None or not recheck:
         return device, value_error, warning, note
 
     # 学習の環境がまだ無い場合は, 環境を作った後の起動の確認に回す
-    # (auto はどの環境でも選べるので通知しない)
+    # (auto は手前で選んだ cpu のまま)
     if not Path(python).is_file():
-        if name != "auto":
+        if value_error is not None:
+            value_error = None
             note = (
                 "プロジェクトの Python がまだ無いので、デバイス "
-                f"{name} が使えるかは、学習の環境を作った後、学習を始める前に"
-                "確認します。"
+                f"{name} が使えるかは今は確認できません。学習の環境を"
+                "作った後、学習を始める前に確認します。"
             )
         return device, value_error, warning, note
+    device, value_error = None, None
     check = check_device(python, project_dir, name)
     if check.value_error is not None:
         value_error = (
@@ -966,7 +980,8 @@ def select_device(
             "替えると学習を始められます。"
         )
     elif check.failure is not None:
-        # 時間切れは PC の負荷が多く, 他は環境の中身が多い
+        # 時間切れは PC の負荷が原因のことが多く, 他は環境の中身が原因の
+        # ことが多い
         step = (
             "PC の負荷が高いときは、少し待ってからもう一度確認してください。"
             if check.timed_out else

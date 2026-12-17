@@ -7,7 +7,7 @@ macOS の手元では CUDA を試せないので, cuda の経路はプロジェ�
 """
 
 import sys
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 
 import pytest
@@ -19,6 +19,7 @@ from ml_dashboard.core.device_check import (
     DEVICE_MARK,
     check_device,
     is_dashboard_python,
+    run_device_check,
 )
 
 
@@ -38,6 +39,57 @@ def clear_cache() -> Iterator[None]:
     DEVICE_CACHE.clear()
     yield
     DEVICE_CACHE.clear()
+
+
+def local_get_device(mps: bool = False) -> Callable[[str], torch.device]:
+    """
+    ダッシュボードのプロセスの get_device の代わりを作る関数 (CUDA の無い
+    PyTorch が入った Linux のダッシュボードか, MPS の使える Mac)
+
+    Parameters
+    ----------
+    mps: bool = False
+        MPS を使える場合は True
+
+    Returns
+    ----------
+    get_device: Callable[[str], torch.device]
+        ML-Found の get_device と同じ文のエラーを出す関数
+    """
+    def get_device(name: str) -> torch.device:
+        if name == "auto":
+            return torch.device("mps" if mps else "cpu")
+        try:
+            device = torch.device(name)
+        except RuntimeError as error:
+            raise ValueError(
+                f"デバイス名が正しくありません: {name}"
+            ) from error
+        if device.type == "cuda":
+            raise ValueError("CUDA が使えません。")
+        if device.type == "mps" and not mps:
+            raise ValueError("MPS が使えません。")
+        return device
+
+    return get_device
+
+
+@pytest.fixture(autouse=True)
+def no_local_gpu(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    ダッシュボードのプロセスでは cuda と mps を使えなくする関数 (Mac でも
+    Linux のダッシュボードと同じ経路を通すため)
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        ML-Found の get_device を差し替えるのに使用
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr("ml_found.utils.get_device", local_get_device())
 
 
 def write_fake_python(directory: Path, output: str, code: int = 0) -> str:
@@ -164,8 +216,8 @@ def test_validate_cuda_in_project_python(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     monkeypatch: pytest.MonkeyPatch
-        ダッシュボードの側の CUDA を使えなくし, bf16 の確認を記録するのに
-        使用
+        bf16 の確認を記録するのに使用 (ダッシュボードの側の CUDA は
+        no_local_gpu で使えない)
 
     Returns
     ----------
@@ -173,7 +225,6 @@ def test_validate_cuda_in_project_python(
     """
     import ml_found.experiment
 
-    monkeypatch.setattr(torch.cuda, "is_available", lambda: False)
     devices: list[torch.device] = []
 
     def record(cfg: object, device: torch.device) -> None:
@@ -414,8 +465,8 @@ def test_validate_without_environment(
     assert result["ok"] is True, result["error"]
     assert result["warnings"] == []
     assert result["notes"] == [
-        "プロジェクトの Python がまだ無いので、デバイス cuda が使えるかは、"
-        "学習の環境を作った後、学習を始める前に確認します。"
+        "プロジェクトの Python がまだ無いので、デバイス cuda が使えるかは今は"
+        "確認できません。学習の環境を作った後、学習を始める前に確認します。"
     ]
     result = client.post(
         url, json={"text": "experiment:\n  device: auto\n"}
@@ -490,3 +541,65 @@ def test_device_check_timeout(
     check = check_device(str(python), tmp_path, "cuda")
     assert check.timed_out
     assert check.failure == "1 秒で終わりませんでした"
+
+
+def test_validate_local_device_skips_project_python(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ダッシュボードのプロセスで使えると出たデバイスは, プロジェクトの
+    Python を動かさずに済ませることを確認する関数 (Mac の auto と mps)
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ダッシュボードの側の MPS を使えるようにするのに使用
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(
+        "ml_found.utils.get_device", local_get_device(mps=True)
+    )
+    python = write_fake_python(
+        tmp_path / "env", DEVICE_MARK + '{"device": "cpu"}'
+    )
+    project_id = register_with(client, project_dir, python)
+    url = f"/api/projects/{project_id}/validate"
+    for name in ["auto", "mps"]:
+        result = client.post(
+            url, json={"text": f"experiment:\n  device: {name}\n"}
+        ).json()
+        assert result["ok"] is True, result["error"]
+        assert result["warnings"] == [] and result["notes"] == []
+    assert calls_of(python) == []
+
+
+def test_device_script_in_real_python(tmp_path: Path) -> None:
+    """
+    確認のスクリプトを本物の Python で動かし, 選ばれたデバイスと使えない
+    理由を読めることを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    check = run_device_check(sys.executable, tmp_path, "cpu")
+    assert check.device == "cpu", check.failure
+    check = run_device_check(sys.executable, tmp_path, "gpu")
+    assert check.device is None and check.failure is None
+    assert check.value_error is not None
+    assert "デバイス名が正しくありません" in check.value_error
