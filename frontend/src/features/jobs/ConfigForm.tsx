@@ -274,6 +274,7 @@ function resumeLabel(run: RunSummary): string {
 export function ResumeField({
   runs,
   loadError,
+  script,
   config,
   disabled,
   onEdit,
@@ -282,6 +283,8 @@ export function ResumeField({
   runs: RunSummary[] | undefined
   /** 実験の一覧を読めなかったとき */
   loadError: Error | null
+  /** 選んでいる学習のスクリプト (別のスクリプトの実験は並べない) */
+  script: string
   config: Config
   disabled: boolean
   onEdit: (change: (current: string) => string) => void
@@ -289,15 +292,19 @@ export function ResumeField({
   const id = useId()
   const value = getIn(config, 'trainer.resume_from')
   const current = value === undefined || value === null ? '' : String(value)
+  // 別のスクリプトの実験は, モデルや config の形が違い, 起動した後に失敗しやすいので並べない
+  // (起動のしかたを記録していない実験は, スクリプトが分からないので並べる)
   const resumable = (runs ?? []).filter(
-    (run): run is RunSummary & { resume_from: string } => typeof run.resume_from === 'string',
+    (run): run is RunSummary & { resume_from: string } =>
+      typeof run.resume_from === 'string' &&
+      (run.source?.script == null || run.source.script === script),
   )
   const known = current === '' || resumable.some((run) => run.resume_from === current)
   const hint = loadError
     ? `実験の一覧を読めないので、続きから学習できる実験を出せません: ${loadError.message}`
     : runs !== undefined && resumable.length === 0
-      ? '続きから学習できる実験はありません (中断か失敗で終わり、last.pt が残っている実験を出します)。'
-      : '選んだ実験の last.pt から続きを学習し、新しい実験として記録します。元の実験と同じモデルの定義と学習の設定で始めてください (実験の画面の「この設定で再実行」から開くと、同じ設定が入ります)。'
+      ? '続きから学習できる実験はありません (このスクリプトの実験のうち、中断、失敗、不明で終わり、last.pt が残っている実験を出します)。'
+      : '選んだ実験の last.pt から続きを学習し、新しい実験として記録します。モデルの定義や監視する指標が元の実験と違うと、学習はエラーで止まります。元の実験と同じ設定にするには、実験の画面の「この設定で再実行」から学習を始める画面を開いてください。'
 
   return (
     <div className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] items-center gap-2">
@@ -747,7 +754,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="メモリが足りないときは小さくします。勾配の蓄積回数と組み合わせると、1 回の更新に使うデータの数を保てます。"
+                hint="メモリが足りないときは小さくします。小さくした分だけ勾配の蓄積回数を増やすと、1 回の更新に使うデータの数は変わりません。"
               />
             )}
             {getIn(config, 'experiment.device') !== undefined && (
@@ -757,6 +764,7 @@ export function ConfigForm({
               <ResumeField
                 runs={runs.data}
                 loadError={runs.error}
+                script={script}
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}

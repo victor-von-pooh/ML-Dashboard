@@ -3429,7 +3429,9 @@ def test_validate_missing_paths(
         url, json={"text": "trainer:\n  resume_from: missing/last.pt\n"}
     ).json()
     assert resume["ok"] is False
-    assert "resume_from" in resume["error"]
+    assert "trainer.resume_from のエラー" in resume["error"]
+    # 値のエラーなので config も返り, フォームの再開の欄で戻せる
+    assert resume["config"]["trainer"]["resume_from"] == "missing/last.pt"
 
     # 再開元はファイルが無くても, パスの確認では注意にしない
     assert describe_missing_path(

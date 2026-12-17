@@ -1949,8 +1949,8 @@ def resume_path(
     path: Optional[str]
         last.pt の場所. プロジェクトのディレクトリの中ならそこからの
         相対パス (ML-Found と同じ基準), 外なら絶対パス. 状態が中断,
-        失敗, 不明でないか, last.pt が無いかシンボリックリンクの場合は
-        None
+        失敗, 不明のどれでもない場合と, last.pt が無いかシンボリック
+        リンクの場合は None
     """
     # 実行中と完了の実験は, 続きから学習する対象外
     if status not in RESUMABLE_STATUSES:

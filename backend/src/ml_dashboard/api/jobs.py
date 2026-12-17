@@ -935,7 +935,13 @@ def check_loaded(
             raise
         warnings, value_error = [], str(error)
     check_trainer_config(cfg)
-    check_resume_path(cfg, project_dir)
+    # 再開するチェックポイントのエラー (消えた last.pt など) は, フォームの
+    # 再開の欄で「最初から学習」に戻せるように値のエラー
+    try:
+        check_resume_path(cfg, project_dir)
+    except Exception as error:
+        if value_error is None:
+            value_error = f"trainer.resume_from のエラー: {error}"
     check_init_weights(cfg, project_dir)
 
     # デバイスは start_experiment と同じく必ず確認
