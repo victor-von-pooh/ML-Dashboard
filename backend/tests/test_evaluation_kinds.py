@@ -18,7 +18,7 @@ from ml_quest.evaluation_names import COMPARE_WORDS, SPLIT_EVALUATIONS
 KINDS_COPY = (
     Path(__file__).parents[2] / "frontend/src/lib/evaluation-kinds.json"
 )
-# 画面が差の表の列の名前に添える言葉の写し
+# 画面にある compare-words.json
 WORDS_COPY = Path(__file__).parents[2] / "frontend/src/lib/compare-words.json"
 
 

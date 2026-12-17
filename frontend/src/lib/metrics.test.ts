@@ -390,6 +390,11 @@ describe('指標の良い向き', () => {
       label: 'accuracy',
       note: '予測が正解と合った行の割合',
     })
+    expect(metricLabel('loss', 'baseline_test')).toEqual({
+      label: 'loss',
+      note: '予測と正解のずれ',
+    })
+    expect(metricLabel('ari_diff', 'group_stability')?.note).toBeNull()
     expect(metricLabel('rows', 'baseline_valid')?.label).toBe('今のやり方と比べた行の数')
     expect(metricLabel('mae_diff', 'baseline_test')).toEqual({
       label: 'MAE (比べる相手との差)',

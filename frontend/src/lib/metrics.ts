@@ -293,8 +293,8 @@ const METRIC_NOTES: Record<string, string | null> = {
   qini: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
   uplift_at_k: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
 }
-// 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉
-// (バックエンドのテストで確かめる. 名前の表にある評価は ML-Quest が同じ言葉で名前を作る)
+// 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉で,
+// 同じかはバックエンドのテストが確認
 const COMPARE_SUFFIXES: [string, string][] = Object.entries(compareWords)
 // 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類と, 名前のままの評価の
 // 種類 (群の安定性と要約, 今のやり方と比べなかった理由). ML-Quest の SPLIT_EVALUATIONS などの写しで,
@@ -411,6 +411,10 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     level: '品切れの損 / (品切れの損 + 売れ残りの損)',
     max_order: '1 回の発注の数の上限 (ガードレール指標)',
   },
+  // 今のやり方との比べ (ML-Quest の雛形が書く評価). 他の指標の列は指標の説明 (METRIC_NOTES)
+  baseline: {
+    loss: '予測と正解のずれ',
+  },
   // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価)
   trivial: {
     rows: null,
@@ -506,7 +510,7 @@ function evaluationLabel(evaluation: string, column: string): MetricLabel | unde
   const notes = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
   const noted = notes !== undefined && Object.hasOwn(notes, column)
   if (name === null && !noted) return undefined
-  // 評価の説明が無い指標の列は, 指標の説明 (METRIC_NOTES) を添える
+  // 評価の説明が無い指標の列に添える, 指標の説明 (METRIC_NOTES)
   const note = noted
     ? notes[column]
     : Object.hasOwn(METRIC_NOTES, column)
