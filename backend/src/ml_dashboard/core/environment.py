@@ -11,6 +11,7 @@ from typing import Any, Literal, Optional
 
 from omegaconf import OmegaConf
 
+from ml_dashboard.core.device_check import DEVICE_CACHE
 from ml_dashboard.core.jobs import child_env, now_iso, output_tail
 from ml_dashboard.core.libraries import library_revisions
 from ml_dashboard.core.loader import import_ml_found
@@ -919,6 +920,7 @@ class EnvironmentJobs:
             # 途中の確認の結果を捨て, 終わりを記録
             REPORT_CACHE.forget(python)
             SHAPE_CACHE.forget(python)
+            DEVICE_CACHE.forget(python)
             job.status = "succeeded" if succeeded else "failed"
             job.return_code = return_code
             job.finished_at = now_iso()

@@ -742,7 +742,8 @@ function LaunchForm({
               onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
               disabled={validate.isPending || loadingConfig}
             >
-              学習の設定を確認する
+              {/* プロジェクトの Python でのデバイスの確認 (数秒) を待つ間の表示 */}
+              {validate.isPending ? '確認しています' : '学習の設定を確認する'}
             </Button>
             {validate.data?.ok === false && (
               <div className="space-y-1">

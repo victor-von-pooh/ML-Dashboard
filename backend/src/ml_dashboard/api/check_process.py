@@ -97,7 +97,8 @@ def rebuild_exception(info: dict[str, Any]) -> Exception:
 
 
 def run_check_process(
-    project_dir: Path, default_path: Path, path: Path
+    project_dir: Path, default_path: Path, path: Path,
+    python: Optional[str] = None
 ) -> tuple[list[str], list[str], Optional[str]]:
     """
     自作のクラスを読む確認を, プロジェクトのディレクトリで別のプロセスと
@@ -114,6 +115,9 @@ def run_check_process(
         元にする default の config
     path: Path
         experiment の config のパス
+    python: Optional[str] = None
+        プロジェクトの Python (デバイスの確認に使用), None の場合は
+        ダッシュボードの Python で確認
 
     Returns
     ----------
@@ -133,7 +137,7 @@ def run_check_process(
         command = [
             sys.executable, "-m", "ml_dashboard.api.check_process",
             str(default_path), str(path), str(result_path), str(project_dir)
-        ]
+        ] + ([] if python is None else [python])
         with stderr_path.open("w", encoding="utf-8") as stderr_file:
             try:
                 process = subprocess.Popen(
@@ -184,8 +188,8 @@ def run_check_process(
 
 def main() -> None:
     """
-    確認のプロセスの本体の関数 (引数は default, experiment, 結果のパスと
-    プロジェクトのディレクトリ)
+    確認のプロセスの本体の関数 (引数は default, experiment, 結果のパス,
+    プロジェクトのディレクトリと, 省略できるプロジェクトの Python)
 
     Parameters
     ----------
@@ -200,13 +204,16 @@ def main() -> None:
     from ml_dashboard.core.loader import import_ml_found
 
     default_path, path, result_path, project_dir = sys.argv[1:5]
+    python = sys.argv[5] if len(sys.argv) > 5 else None
     result: dict[str, Any]
     try:
         import_ml_found()
         from ml_found.config import load_config
 
         cfg, _ = load_config(default_path, path)
-        warnings, notes, value_error = check_loaded(cfg, Path(project_dir))
+        warnings, notes, value_error = check_loaded(
+            cfg, Path(project_dir), python
+        )
         result = {
             "warnings": warnings, "notes": notes, "value_error": value_error
         }
