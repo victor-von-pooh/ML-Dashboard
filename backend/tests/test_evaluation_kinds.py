@@ -1,6 +1,7 @@
 """
-画面が評価の種類を引く表 (frontend/src/lib/evaluation-kinds.json) が,
-ML-Quest の評価の名前の表と同じかを確かめるテスト
+画面が評価の種類を引く表 (frontend/src/lib/evaluation-kinds.json) と, 差の表の
+列の名前に添える言葉 (frontend/src/lib/compare-words.json) が, ML-Quest の
+評価の名前の表と同じかを確かめるテスト
 
 評価の種類は, 名前の表を読めなかったときも評価のカードを選ぶのに使うので,
 画面は /api/names から読まずに写しを持つ. 写しが ML-Quest とずれないことを
@@ -11,12 +12,14 @@ import json
 from pathlib import Path
 
 import ml_quest
-from ml_quest.evaluation_names import SPLIT_EVALUATIONS
+from ml_quest.evaluation_names import COMPARE_WORDS, SPLIT_EVALUATIONS
 
 # 画面が持つ評価の種類の写し
 KINDS_COPY = (
     Path(__file__).parents[2] / "frontend/src/lib/evaluation-kinds.json"
 )
+# 画面にある compare-words.json
+WORDS_COPY = Path(__file__).parents[2] / "frontend/src/lib/compare-words.json"
 
 
 def test_evaluation_kinds_match_ml_quest() -> None:
@@ -47,3 +50,24 @@ def test_evaluation_kinds_match_ml_quest() -> None:
         assert ml_quest.evaluation_kind(name) == name
     for kind in kinds["split"]:
         assert ml_quest.evaluation_kind(f"{kind}_test") == kind
+
+
+def test_compare_words_match_ml_quest() -> None:
+    """
+    画面が差の表の列の名前に添える言葉 (frontend/src/lib/compare-words.json)
+    が, ML-Quest の COMPARE_WORDS と同じかを確かめる関数
+
+    名前の表にある評価は ML-Quest が, 無い評価は画面がこの言葉で名前を
+    作るので, 言葉がずれると評価によって列の名前が揺れる
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    words = json.loads(WORDS_COPY.read_text(encoding="utf-8"))
+
+    assert words == COMPARE_WORDS
