@@ -33,6 +33,7 @@ from ml_dashboard.core.job_state import (
     valid_every,
 )
 from ml_dashboard.core.jobs import Job, JobManager, JobSignalError
+from ml_dashboard.core.keep_awake import AwakeState
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import (
     CopyRefusedError,
@@ -274,6 +275,9 @@ class JobInfo(BaseModel):
     # 記録が段に分けた問題の段のものなら, その段の名前 (段が 1 つの問題と
     # 問題の無いジョブは None. 前からの項目より後に足したので既定値を持つ)
     part: Optional[str] = None
+    # 学習の間の計算機のスリープを止めているか (動いている学習のジョブ
+    # だけ. 終わったジョブと記録の無いジョブは None. core/keep_awake.py)
+    keep_awake: Optional[AwakeState] = None
 
 
 class JobOutput(BaseModel):
@@ -1412,7 +1416,8 @@ def to_job_info(
         ),
         may_stop_early=stops_early,
         remaining_after=remaining_after(progress, every) if progress else None,
-        problem_id=problem_id, part=part
+        problem_id=problem_id, part=part,
+        keep_awake=jobs.keep_awake_state(job)
     )
 
     return info

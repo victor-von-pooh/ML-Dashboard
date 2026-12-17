@@ -132,6 +132,25 @@ def project_dir(tmp_path: Path) -> Path:
 
 
 @pytest.fixture(autouse=True)
+def no_keep_awake(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    学習の間のスリープを止めないようにする関数 (テストで本物のスリープを
+    止めないため. 止める流れを確かめるテストは, 起動するコマンドを
+    差し替える)
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        環境変数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setenv("ML_DASHBOARD_KEEP_AWAKE", "0")
+
+
+@pytest.fixture(autouse=True)
 def provide_home(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     """
     ML-Provide の保存場所を一時ディレクトリにする関数 (段をつないだ判定で,

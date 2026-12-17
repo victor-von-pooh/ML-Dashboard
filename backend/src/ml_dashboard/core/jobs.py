@@ -15,6 +15,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal, Optional
 
+from ml_dashboard.core import keep_awake
+from ml_dashboard.core.keep_awake import AwakeStart, AwakeState
 from ml_dashboard.core.projects import (
     Project,
     ProjectError,
@@ -147,6 +149,10 @@ class Job:
     # 時刻を読めないときにシグナルを送らない. 起動し直しても残すので記録に
     # 置き, 消さない)
     pid_reused: bool = False
+    # 学習の間のスリープを止めるプロセスを起動できたかと, その pid (この
+    # 欄より前のジョブは None. core/keep_awake.py)
+    awake: Optional[AwakeStart] = None
+    awake_pid: Optional[int] = None
 
 
 def now_iso() -> str:
@@ -307,6 +313,10 @@ class JobManager:
         # 同じくメモリだけに保持)
         self.launched: dict[str, float] = {}
 
+        # 自分で起動したジョブごとの, 学習の間のスリープを止めるプロセス
+        # (学習の終わりで自分で終わる. 起動し直した後は awake_pid で確認)
+        self.awake: dict[str, subprocess.Popen[bytes]] = {}
+
     def job_dir(self, job_id: str) -> Path:
         """
         ジョブのディレクトリを取得する関数
@@ -449,19 +459,86 @@ class JobManager:
                 stdin=subprocess.DEVNULL, env=env, start_new_session=True
             )
 
+        # 学習のプロセスが終わるまで, 計算機のスリープを止める
+        awake, awake_process = keep_awake.start_keep_awake(process.pid)
+
         job = Job(
             id=job_id, project_id=project.id, script=script,
             config=str(config_path), created_at=created_at, pid=process.pid,
             status="running", return_code=None, run_id=None,
             finished_at=None, stop_requested=False,
-            default_config=default_config
+            default_config=default_config, awake=awake,
+            awake_pid=awake_process.pid if awake_process else None
         )
         with self.lock:
             self.processes[job_id] = process
             self.launched[job_id] = self.clock()
+            if awake_process is not None:
+                self.awake[job_id] = awake_process
             self.save(job)
 
         return job
+
+    def reap_awake(self) -> None:
+        """
+        終わったスリープを止めるプロセスを片付ける関数
+
+        止めるプロセスは学習の終わりで自分で終わるので, 終わったものは
+        終了コードを受け取って記録から外す (終わったプロセスを残さない
+        ため). 学習が終わった直後でまだ動いているもの (tail が学習の
+        終わりに気付く前) は残し, 次の読み直しで受け取る. 学習が動いて
+        いる間に先に終わったものは, 状態を off と返すために残す
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        for job_id, process in list(self.awake.items()):
+            if job_id not in self.processes and process.poll() is not None:
+                self.awake.pop(job_id, None)
+
+    def keep_awake_state(self, job: Job) -> Optional[AwakeState]:
+        """
+        動いている学習のジョブが, 計算機のスリープを止めているかを返す関数
+
+        Parameters
+        ----------
+        job: Job
+            ジョブ
+
+        Returns
+        ----------
+        state: Optional[AwakeState]
+            止めるプロセスが動いていれば on, 起動できなかったか先に
+            終わっていれば off, 仕組みが無ければ unsupported. 終わった
+            ジョブと, 記録の無いジョブは None
+        """
+        if job.status != "running" or job.awake is None:
+            return None
+        if job.awake == "unsupported":
+            return "unsupported"
+        if job.awake == "failed" or job.awake_pid is None:
+            return "off"
+
+        # このプロセスで起動した場合は終了コードで判定
+        process = self.awake.get(job.id)
+        if process is not None:
+            return "on" if process.poll() is None else "off"
+
+        # 起動し直した後は, 別の端末のジョブは分からず, pid の使い回しを
+        # 開始の時刻で外す
+        if job.hostname != socket.gethostname():
+            return None
+        if not pid_alive(job.awake_pid):
+            return "off"
+        same = started_by(process_started(job.awake_pid), job.created_at)
+        state: AwakeState = "off" if same is False else "on"
+
+        return state
 
     def output_dirs(self, job: Job, project: Project) -> list[Path]:
         """
@@ -857,6 +934,7 @@ class JobManager:
         job: Job
             更新したジョブ
         """
+        self.reap_awake()
         if job.status != "running":
             return job
 

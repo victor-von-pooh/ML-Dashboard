@@ -8,7 +8,7 @@
     "/api/info": {
       "get": {
         "summary": "Get Info",
-        "description": "画面が場所を ~ から書くための, このアプリを動かしているユーザーのホームを\n返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\ninfo: AppInfo\n    home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,\n    リンクを通るホームでも合うように解決する)",
+        "description": "画面が場所を ~ から書くための, このアプリを動かしているユーザーのホームを\n返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\ninfo: AppInfo\n    home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,\n    リンクを通るホームでも合うように解決する) と keep_awake (学習の\n    間のスリープを止められるか)",
         "operationId": "get_info",
         "responses": {
           "200": {
@@ -2331,6 +2331,11 @@
           "home": {
             "type": "string",
             "title": "Home"
+          },
+          "keep_awake": {
+            "type": "boolean",
+            "title": "Keep Awake",
+            "default": false
           }
         },
         "type": "object",
@@ -3621,6 +3626,22 @@
               }
             ],
             "title": "Part"
+          },
+          "keep_awake": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "on",
+                  "off",
+                  "unsupported"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keep Awake"
           }
         },
         "type": "object",

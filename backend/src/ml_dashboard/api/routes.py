@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
 from ml_dashboard.core.job_state import job_state_names
+from ml_dashboard.core.keep_awake import keep_awake_available
 from ml_dashboard.core.loader import optim_param_names, skip_reasons
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
@@ -288,6 +289,8 @@ def to_info(
 class AppInfo(BaseModel):
     # このアプリを動かしているユーザーのホームの実パス
     home: str
+    # この計算機で学習の間のスリープを止められるか (core/keep_awake.py)
+    keep_awake: bool = False
 
 
 @router.get("/info")
@@ -304,9 +307,12 @@ def get_info() -> AppInfo:
     ----------
     info: AppInfo
         home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,
-        リンクを通るホームでも合うように解決する)
+        リンクを通るホームでも合うように解決する) と keep_awake (学習の
+        間のスリープを止められるか)
     """
-    info = AppInfo(home=str(Path.home().resolve()))
+    info = AppInfo(
+        home=str(Path.home().resolve()), keep_awake=keep_awake_available()
+    )
 
     return info
 
