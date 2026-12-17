@@ -936,7 +936,7 @@ def check_loaded(
         warnings, value_error = [], str(error)
     check_trainer_config(cfg)
     # 再開するチェックポイントのエラー (消えた last.pt など) は, フォームの
-    # 再開の欄で「最初から学習」に戻せるように値のエラー
+    # 再開の欄で「最初から学習」に戻せるように値のエラーへの置き換え
     try:
         check_resume_path(cfg, project_dir)
     except Exception as error:
