@@ -36,8 +36,8 @@ for config in train.yaml examples/sgd.yaml examples/small.yaml examples/eval_tra
 done
 
 # データの保存場所も作業用のディレクトリにして起動する. uv run を挟むと止めても
-# 中の Python が残りうるので, 環境の ml-dashboard を直に起動する. 写真の
-# ための学習で PC のスリープを止めない
+# 中の Python が残りうるので, 環境の ml-dashboard を直に起動する. 画面の
+# 写真を撮る間の学習では PC のスリープを止めない
 ML_DASHBOARD_HOME="$WORK/home" ML_DASHBOARD_TOKEN=shots-token \
   ML_DASHBOARD_KEEP_AWAKE=0 \
   .venv/bin/ml-dashboard --port "$PORT" > "$WORK/server.log" 2>&1 &
