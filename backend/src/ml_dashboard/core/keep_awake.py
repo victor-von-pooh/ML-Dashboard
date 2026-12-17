@@ -1,9 +1,9 @@
 """
 学習のプロセスが動いている間だけ, 計算機のスリープを止める
 
-OS の設定は変えず, 学習のプロセスの終わりを待つ別のプロセスで止める.
-止めるプロセスは学習のプロセスが終われば自分で終わるので, ダッシュボードが
-先に落ちても止めは残らない
+OS の設定は変えず, 学習のプロセスの終わりを待つ別のプロセスでスリープを
+抑止する. 抑止するプロセスは学習のプロセスが終われば自分で終わるので,
+ダッシュボードが先に落ちてもスリープの抑止は残らない
 """
 
 import os
@@ -14,6 +14,17 @@ from typing import Literal, Optional
 
 # 学習の間のスリープを止めないための環境変数 (0 で止めない)
 KEEP_AWAKE_ENV = "ML_DASHBOARD_KEEP_AWAKE"
+
+# Linux で学習のプロセスの終わりを待つシェルのスクリプト (pid は引数の $1).
+# 終わったプロセスは親が終了コードを受け取るまでゾンビで残り, kill(pid, 0)
+# では動いていると読めるので, /proc の状態でゾンビ (Z) と終了中 (X) を
+# 終わったものとして扱う. ダッシュボードがジョブを読み直さなくても, 学習が
+# 終われば 2 秒ほどで抑止を外すため
+WAIT_EXIT = (
+    'while [ -e "/proc/$1" ] && '
+    '! grep -q "^State:[[:space:]]*[ZX]" "/proc/$1/status" 2>/dev/null; '
+    "do sleep 2; done"
+)
 
 # 止めるプロセスを起動できたか (ジョブの記録の awake)
 AwakeStart = Literal["started", "unsupported", "failed"]
@@ -34,8 +45,8 @@ def awake_command(pid: int) -> Optional[list[str]]:
     Returns
     ----------
     command: Optional[list[str]]
-        macOS は caffeinate, Linux は systemd-inhibit で tail の終わりを
-        待つコマンド. 止める仕組みが無い計算機と, 環境変数で止めないと
+        macOS は caffeinate, Linux は systemd-inhibit で WAIT_EXIT の
+        終わりを待つコマンド. 止める仕組みが無い計算機と, 環境変数で止めないと
         決めた場合は None
     """
     if os.environ.get(KEEP_AWAKE_ENV) == "0":
@@ -45,15 +56,15 @@ def awake_command(pid: int) -> Optional[list[str]]:
     if sys.platform == "darwin" and shutil.which("caffeinate"):
         return ["caffeinate", "-i", "-w", str(pid)]
 
-    # tail が学習のプロセスの終わりを待ち, 終わると止めを外す
+    # シェルが学習のプロセスの終わりを待ち, 終わると抑止を外す
     if (
         sys.platform.startswith("linux") and shutil.which("systemd-inhibit")
-        and shutil.which("tail")
+        and shutil.which("sh") and shutil.which("grep")
     ):
         return [
             "systemd-inhibit", "--what=idle:sleep", "--who=ML-Dashboard",
             "--why=学習が動いているため", "--mode=block",
-            "tail", f"--pid={pid}", "-f", "/dev/null"
+            "sh", "-c", WAIT_EXIT, "sh", str(pid)
         ]
 
     return None

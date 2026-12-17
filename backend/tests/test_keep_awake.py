@@ -1,3 +1,4 @@
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -92,12 +93,12 @@ def start_waiting_job(client: TestClient, project_dir: Path) -> str:
     [
         ("darwin", {"caffeinate"}, ["caffeinate", "-i", "-w", "123"]),
         (
-            "linux", {"systemd-inhibit", "tail"},
+            "linux", {"systemd-inhibit", "sh", "grep"},
             ["systemd-inhibit", "--what=idle:sleep"]
         ),
-        ("linux", {"tail"}, None),
+        ("linux", {"sh", "grep"}, None),
         ("darwin", set(), None),
-        ("win32", {"caffeinate", "systemd-inhibit", "tail"}, None),
+        ("win32", {"caffeinate", "systemd-inhibit", "sh", "grep"}, None),
     ]
 )
 def test_awake_command(
@@ -105,7 +106,7 @@ def test_awake_command(
     head: Optional[list[str]]
 ) -> None:
     """
-    OS と見つかるコマンドごとに, スリープを止めるコマンドを確かめる関数
+    OS と見つかるコマンドごとに, スリープを止めるコマンドを確認する関数
 
     Parameters
     ----------
@@ -136,9 +137,11 @@ def test_awake_command(
         return
     assert command is not None
     assert command[:len(head)] == head
-    # Linux は学習の pid の終わりを tail で待つ
+    # Linux は学習の pid を引数で渡し, シェルのループで終わりを待つ
     if platform == "linux":
-        assert command[-4:] == ["tail", "--pid=123", "-f", "/dev/null"]
+        assert command[-5:] == [
+            "sh", "-c", keep_awake.WAIT_EXIT, "sh", "123"
+        ]
     assert keep_awake.keep_awake_available() is True
 
     # 環境変数で止めないと決めた場合は作らない
@@ -151,7 +154,7 @@ def test_keep_awake_while_running(
 ) -> None:
     """
     学習が動いている間だけ止めるプロセスが動き, 学習が終わると止めるプロセス
-    も終わることを確かめる関数
+    も終わることを確認する関数
 
     Parameters
     ----------
@@ -217,7 +220,7 @@ def test_keep_awake_not_held(
     command: Optional[list[str]], state: str
 ) -> None:
     """
-    スリープを止められないときの状態を確かめる関数
+    スリープを止められないときの状態を確認する関数
 
     Parameters
     ----------
@@ -252,7 +255,7 @@ def test_keep_awake_not_held(
 
 def test_old_job_without_keep_awake(tmp_path: Path) -> None:
     """
-    この欄より前のジョブは, 動いていても状態を返さないことを確かめる関数
+    この欄より前のジョブは, 動いていても状態を返さないことを確認する関数
 
     Parameters
     ----------
@@ -270,3 +273,69 @@ def test_old_job_without_keep_awake(tmp_path: Path) -> None:
         return_code=None, run_id=None, finished_at=None, stop_requested=False
     )
     assert manager.keep_awake_state(job) is None
+
+
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="/proc を読む Linux だけ"
+)
+def test_wait_exit_ends_on_zombie() -> None:
+    """
+    Linux の待つループが, 終了コードを受け取っていない (ゾンビの) 学習の
+    プロセスを終わったものとして, 数秒で抜けることを確認する関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    # すぐ終わる子を, 終了コードを受け取らずにゾンビのまま置く
+    child = subprocess.Popen([sys.executable, "-c", "pass"])
+    try:
+        status = Path(f"/proc/{child.pid}/status")
+        for _ in range(200):
+            if "Z" in status.read_text().split("State:")[1].split()[0]:
+                break
+            time.sleep(0.05)
+        assert pid_alive(child.pid)
+
+        # systemd-inhibit を挟まずに, 待つループだけを動かす
+        started = time.monotonic()
+        subprocess.run(
+            ["sh", "-c", keep_awake.WAIT_EXIT, "sh", str(child.pid)],
+            check=True, timeout=10
+        )
+        assert time.monotonic() - started < 10
+    finally:
+        child.wait()
+
+
+@pytest.mark.skipif(
+    not sys.platform.startswith("linux"), reason="/proc を読む Linux だけ"
+)
+def test_wait_exit_waits_for_running() -> None:
+    """
+    待つループが, 動いているプロセスの間は抜けないことを確認する関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"]
+    )
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            subprocess.run(
+                ["sh", "-c", keep_awake.WAIT_EXIT, "sh", str(child.pid)],
+                timeout=3
+            )
+    finally:
+        child.kill()
+        child.wait()

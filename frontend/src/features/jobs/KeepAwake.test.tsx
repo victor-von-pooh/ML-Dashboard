@@ -19,40 +19,42 @@ function showNotice(keepAwake: boolean) {
 }
 
 describe('SleepNotice', () => {
-  it('止められる計算機では、スリープを止めることと蓋と通知の遅れを伝える', async () => {
+  it('止められるPC では、スリープを止めることと蓋と通知の遅れを伝える', async () => {
     showNotice(true)
     expect(
-      await screen.findByText(/学習の間は、この計算機が自動でスリープしないようにします。/),
+      await screen.findByText(/学習の間は、このアプリが PC のスリープを止めます。/),
     ).toBeInTheDocument()
-    expect(screen.getByText(/蓋は開けたままにしてください。/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/ノート PC の蓋を閉じると学習が止まるので、開けたままにしてください。/),
+    ).toBeInTheDocument()
     expect(screen.getByText(/数分から十数分遅れることがあります。/)).toBeInTheDocument()
   })
 
-  it('止められない計算機では、OS の設定ですることを伝える', async () => {
+  it('止められないPC では、OS の設定ですることを伝える', async () => {
     showNotice(false)
     expect(
-      await screen.findByText(/この計算機では、学習の間にスリープを止められません。/),
+      await screen.findByText(/この PCでは、学習の間にスリープを止められません。/),
     ).toBeInTheDocument()
     expect(screen.getByText(/OS の設定でスリープしないようにしてください。/)).toBeInTheDocument()
-    expect(screen.queryByText(/自動でスリープしないようにします/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/このアプリが PC のスリープを止めます/)).not.toBeInTheDocument()
   })
 })
 
 describe('KeepAwakeNote', () => {
   it('止めている間は、スリープしないことと蓋を伝える', () => {
     render(<KeepAwakeNote state="on" />)
-    expect(screen.getByText(/学習が終わるまで、この計算機はスリープしません。/)).toBeInTheDocument()
+    expect(screen.getByText(/学習が終わるまで、この PCはスリープしません。/)).toBeInTheDocument()
   })
 
   it('止められなかったときは、OS の設定ですることを伝える', () => {
     render(<KeepAwakeNote state="off" />)
-    expect(screen.getByText(/この計算機のスリープを止められませんでした。/)).toBeInTheDocument()
+    expect(screen.getByText(/この PCのスリープを止められませんでした。/)).toBeInTheDocument()
   })
 
-  it('仕組みの無い計算機では、そのことを伝える', () => {
+  it('仕組みの無いPC では、そのことを伝える', () => {
     render(<KeepAwakeNote state="unsupported" />)
     expect(
-      screen.getByText(/この計算機では、学習の間にスリープを止められません。/),
+      screen.getByText(/この PCでは、学習の間にスリープを止められません。/),
     ).toBeInTheDocument()
   })
 
