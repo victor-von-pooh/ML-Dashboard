@@ -1,3 +1,4 @@
+import shutil
 from pathlib import Path
 from typing import Any, Optional
 
@@ -6,6 +7,8 @@ import yaml
 from fastapi.testclient import TestClient
 from test_evaluation_summary import write_evaluation
 
+from ml_dashboard.core import chain_verdicts
+from ml_dashboard.core.briefs import CHAIN_PART_NOTE, PART_NOTE
 from ml_dashboard.core.chain_verdicts import CHAIN_MISSING, run_label
 
 from test_api import register
@@ -16,7 +19,7 @@ RUN = "demo/2026-11-08/10-00-00"
 # 傘の課題の問題の識別子
 PROBLEM_ID = "abcdef012345"
 
-# 傘の課題の結論の判定の写し (答え合わせできた 11 日で黄)
+# 傘の課題の結論の判定のコピー (答え合わせできた 11 日で黄)
 UNCLEAR_COPY = {
     "level": "unclear", "verdict": "unknown", "label": "確認できない",
     "heading": "差がはっきりしない理由",
@@ -87,7 +90,7 @@ def write_result(
     created_at: str
         推論した時刻
     copy: Optional[dict[str, Any]]
-        結論の判定の写し (None なら写しの無い前の形の結果)
+        結論の判定のコピー (None ならコピーの無い前の形の結果)
     experiment: str = RUN
         最後の段の元の実験の場所
     problem_id: str = PROBLEM_ID
@@ -153,7 +156,7 @@ def test_results_chain_verdict(
     # 段に分けた問題でなければ出さない
     assert client.get(url).json()["verdict"]["chain"] is None
 
-    # 2 段目で, 推論の段階で段をつないでいなければ, 出ることの文
+    # 2 段目で, 推論の段階で段をつないでいなければ, 案内する文
     write_umbrella(run_dir, tmp_path / "problems", "傘")
     verdict = client.get(url).json()["verdict"]
     assert verdict["level"] == "good"
@@ -170,7 +173,7 @@ def test_results_chain_verdict(
                  experiment="demo/2026-11-08/11-00-00")
     assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
 
-    # 一番新しい結果の写しを, そのまま並べる (結論と同じ判定と文)
+    # 一番新しい結果のコピーを, そのまま並べる (結論と同じ判定と文)
     write_result(results_dir, "c-old", "2026-12-09T10:00:00+09:00", {
         **UNCLEAR_COPY, "level": "good", "verdict": "reliable",
         "label": "当てになる", "heading": "当てにできる理由",
@@ -179,19 +182,35 @@ def test_results_chain_verdict(
                  UNCLEAR_COPY)
     verdict = client.get(url).json()["verdict"]
     assert verdict["level"] == "good"
+    # 見出しの下の文は, 下の欄にも出ることを伝える
+    assert verdict["part_note"] == CHAIN_PART_NOTE
     assert verdict["chain"] == {
         "level": "unclear", "label": "確認できない",
         "heading": "差がはっきりしない理由",
         "reason": UNCLEAR_COPY["reason"], "note": None,
     }
 
-    # 一番新しい結果に写しが無ければ (前の形の結果), 出ることの文
+    # 一番新しい結果にコピーが無ければ (前の形の結果), 案内する文
     write_result(results_dir, "e-plain", "2026-12-12T10:00:00+09:00", None)
     assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
 
-    # 1 段目の実験には出さない
+    # 時刻は時刻帯をそろえて比べる (文字の順では 2026-12-12T20:00:00+09:00
+    # が後だが, 協定世界時では 2026-12-12T11:00:00Z の方が後)
+    write_result(results_dir, "f-tokyo", "2026-12-12T20:00:00+09:00",
+                 {**UNCLEAR_COPY, "level": "bad", "label": "当てにならない"})
+    write_result(results_dir, "g-utc", "2026-12-12T11:00:00+00:00",
+                 UNCLEAR_COPY)
+    assert client.get(url).json()["verdict"]["chain"]["level"] == "unclear"
+    # 読めない時刻は一番古いものとみなす
+    write_result(results_dir, "h-broken-time", "きのう",
+                 {**UNCLEAR_COPY, "level": "bad", "label": "当てにならない"})
+    assert client.get(url).json()["verdict"]["chain"]["level"] == "unclear"
+
+    # 1 段目の実験には出さない (文も今のまま)
     write_umbrella(run_dir, tmp_path / "problems", "天気")
-    assert client.get(url).json()["verdict"]["chain"] is None
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["chain"] is None
+    assert verdict["part_note"] is None
 
 
 def test_broken_results_are_skipped(
@@ -199,7 +218,7 @@ def test_broken_results_are_skipped(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    読めない結果の記録と形の違う写しは飛ばし, 画面を止めないことを確かめる
+    読めない結果の記録と形の違うコピーは飛ばし, 画面を止めないことを確かめる
     関数
 
     Parameters
@@ -238,7 +257,7 @@ def test_broken_results_are_skipped(
     assert response.status_code == 200, response.text
     assert response.json()["verdict"]["chain"]["label"] == "確認できない"
 
-    # 形の違う写し (文が無い) は, 写しが無いのと同じ
+    # 形の違うコピー (文が無い) は, コピーが無いのと同じ
     write_result(results_dir, "c-wrong", "2026-12-10T10:00:00+09:00",
                  {**UNCLEAR_COPY, "reason": None})
     assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
@@ -252,9 +271,89 @@ def test_run_label() -> None:
     ----------
     None
     """
+    # ML-Provide の result_names.run_label のテストと同じ入力と答え
+    assert run_label(Path("/p/outputs/exp/2026-01-01/09-00-00")) == (
+        "exp/2026-01-01/09-00-00"
+    )
+    assert run_label(Path("/somewhere/run")) == "run"
     assert run_label(Path("/p/outputs/demo/2026-11-08/10-00-00")) == RUN
     # 最も深い outputs の下
     assert run_label(
         Path("/outputs/x/outputs/demo/2026-11-08/10-00-00")
     ) == RUN
     assert run_label(Path("/p/runs/10-00-00")) == "10-00-00"
+
+
+def test_skipped_results(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    リンクの記録, 大きすぎる記録, リンクの results を読まず, 問題の識別子を
+    含まない記録は YAML を解かずに飛ばすことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数と, YAML を解く関数を替える
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "provide"
+    results_dir = home / "results"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(home))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 90, "correct": 80, "trivial_correct": 60,
+          "trivial_answer": "0"}], baseline=None
+    )
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+    assert PART_NOTE != CHAIN_PART_NOTE
+
+    # 外に置いた記録へのリンクは読まない
+    outside = tmp_path / "outside"
+    write_result(outside, "a-link", "2026-12-11T10:00:00+09:00", UNCLEAR_COPY)
+    (results_dir / "a-link").mkdir(parents=True)
+    (results_dir / "a-link" / "result.yaml").symlink_to(
+        outside / "a-link" / "result.yaml"
+    )
+    assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
+
+    # 4 MiB を超える記録は読まない
+    write_result(results_dir, "b-large", "2026-12-11T10:00:00+09:00",
+                 {**UNCLEAR_COPY, "reason": "あ" * (2 * 1024 * 1024)})
+    assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
+
+    # 問題の識別子を含まない記録は, YAML を解かない
+    write_result(results_dir, "c-other", "2026-12-11T10:00:00+09:00",
+                 UNCLEAR_COPY, problem_id="fedcba987654")
+    parsed: list[str] = []
+    original = chain_verdicts.yaml.safe_load
+
+    def counted(stream: object) -> object:
+        # (他の所がファイルから読む YAML は数えない)
+        if isinstance(stream, str):
+            parsed.append(stream)
+        return original(stream)
+
+    monkeypatch.setattr(chain_verdicts.yaml, "safe_load", counted)
+    assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
+    assert not any("fedcba987654" in text for text in parsed)
+    monkeypatch.setattr(chain_verdicts.yaml, "safe_load", original)
+
+    # results がリンクなら読まない
+    shutil.rmtree(results_dir)
+    write_result(outside, "d-good", "2026-12-11T10:00:00+09:00", UNCLEAR_COPY)
+    results_dir.symlink_to(outside, target_is_directory=True)
+    assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING

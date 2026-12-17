@@ -1,14 +1,15 @@
 """
 段に分けた問題の最後の段の実験に, 推論の段階が数えた段をつないだ判定を添える
 
-推論の段階 (ML-Provide) は, 段をつないだ結果の結論の判定の写しを, 自分の
+推論の段階 (ML-Provide) は, 段をつないだ結果の結論の判定のコピーを, 自分の
 保存場所の results/<id>/result.yaml の chain_verdict に残す. ここでは, 実験の
-問題と段を元の問題の設定から確かめ, その実験を最後の段に使った結果のうち
-一番新しいものの写しを読む. 判定の言葉と文は写しのまま出し, ここでは作らない
-(ML-Studio の docs/DESIGN.md の R33)
+問題と段を元の問題の設定から確認し, その実験を最後の段に使った結果のうち
+一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
+作らない (ML-Studio の docs/DESIGN.md の R33)
 """
 
 import logging
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -21,16 +22,16 @@ from ml_dashboard.core.models import ChainVerdict
 from ml_dashboard.core.settings import get_provide_results_dir
 from ml_dashboard.unexpected import log_caught
 
-# 写しが無いときの文 (ML-Provide の docs/DESIGN.md の「15. 段に分けた問題の
-# 推論」と同じ文)
+# コピーが無いときの文 (ML-Provide の docs/DESIGN.md の「15. 段に分けた
+# 問題の推論」と同じ文)
 CHAIN_MISSING = "段をつないだ判定は、推論の段階で段を順に推論すると出ます。"
 
-# 実験の場所のうち, 結果に残す場所の起点のディレクトリの名前 (ML-Provide の
-# result_names.run_label と同じ決め方)
+# 実験の場所のうち, 結果に残す部分の起点になるディレクトリの名前
+# (ML-Provide の result_names.run_label と同じ決め方)
 OUTPUTS = "outputs"
 
-# 読む結果の記録の大きさの上限. 結果の記録は列の型や文を持つが, 予測の表は
-# 別のファイルなので, これを超えるものは結果の記録でないとみなす
+# 読む結果の記録の大きさの上限 (予測の表は別のファイルなので, 超えるものは
+# 結果の記録とみなさない)
 MAX_RESULT_BYTES = 4 * 1024 * 1024
 
 # 判定の色
@@ -99,27 +100,37 @@ def last_part_problem(problem: dict[str, Any]) -> Optional[str]:
     return problem_id
 
 
-def read_result_meta(path: Path) -> Optional[dict[str, Any]]:
+def read_result_meta(
+    path: Path, problem_id: str
+) -> Optional[dict[str, Any]]:
     """
     推論の段階の結果の記録 (result.yaml) を読む関数
+
+    YAML を解く前に, 本文に問題の識別子があるかを見る (実験を開くたびに
+    全ての結果を読むので, 他の問題の結果を解かずに飛ばすため)
 
     Parameters
     ----------
     path: Path
         result.yaml
+    problem_id: str
+        問題の識別子
 
     Returns
     ----------
     meta: Optional[dict[str, Any]]
-        中身 (リンク, 普通のファイルでないもの, 大きすぎるもの, 読めない
-        ものは None)
+        中身 (リンク, 普通のファイルでないもの, 大きすぎるもの, 問題の
+        識別子を含まないもの, 読めないものは None)
     """
     try:
         if path.is_symlink() or not path.is_file():
             return None
         if path.stat().st_size > MAX_RESULT_BYTES:
             return None
-        meta = yaml.safe_load(path.read_text(encoding="utf-8"))
+        text = path.read_text(encoding="utf-8")
+        if problem_id not in text:
+            return None
+        meta = yaml.safe_load(text)
     except (OSError, UnicodeDecodeError, yaml.YAMLError) as error:
         log_caught(error, f"推論の結果を読めません: {path}", logging.INFO)
         return None
@@ -131,8 +142,8 @@ def matched_chain(
     meta: dict[str, Any], problem_id: str, label: str
 ) -> bool:
     """
-    結果が, 問題の段をつないだ結果で, 最後の段にその実験を使ったかを返す
-    関数
+    結果が, この問題を段をつないで推論したもので, 最後の段にこの実験を
+    使ったかを返す関数
 
     Parameters
     ----------
@@ -163,7 +174,7 @@ def matched_chain(
 
 def stored_verdict(meta: dict[str, Any]) -> Optional[ChainVerdict]:
     """
-    結果に残した結論の判定の写しを, 応答の形にする関数
+    結果に残した結論の判定のコピーを, 応答の形にする関数
 
     Parameters
     ----------
@@ -173,8 +184,8 @@ def stored_verdict(meta: dict[str, Any]) -> Optional[ChainVerdict]:
     Returns
     ----------
     verdict: Optional[ChainVerdict]
-        写しの色, ラベル, 理由の見出し, 理由の文 (写しが無いか形が
-        違えば None)
+        コピーした判定の色, ラベル, 理由の見出し, 理由の文 (コピーが
+        無いか形が違えば None)
     """
     found = meta.get("chain_verdict")
     if not isinstance(found, dict) or found.get("level") not in LEVELS:
@@ -190,11 +201,38 @@ def stored_verdict(meta: dict[str, Any]) -> Optional[ChainVerdict]:
     return verdict
 
 
+def created_time(value: Any) -> datetime:
+    """
+    結果の推論した時刻を, 比べられる時刻にする関数
+
+    Parameters
+    ----------
+    value: Any
+        result.yaml の created_at
+
+    Returns
+    ----------
+    created: datetime
+        時刻帯の付いた時刻 (時刻帯の無い値は協定世界時とみなす). 読めない
+        値は一番古い時刻
+    """
+    oldest = datetime.min.replace(tzinfo=UTC)
+    try:
+        created = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return oldest
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+
+    return created
+
+
 def newest_chain_verdict(
     problem_id: str, label: str, results_dir: Path
 ) -> ChainVerdict:
     """
-    実験を最後の段に使った, 一番新しい段をつないだ結果の判定を返す関数
+    実験を最後の段に使った結果のうち, 一番新しい結果の段をつないだ判定を
+    返す関数
 
     Parameters
     ----------
@@ -208,19 +246,20 @@ def newest_chain_verdict(
     Returns
     ----------
     verdict: ChainVerdict
-        一番新しい結果 (created_at の大きい順) の写し. 結果が無いか, 一番
-        新しい結果に写しが無ければ, 推論の段階で出ることの文 (note)
+        一番新しい結果 (created_at の新しい順) のコピー. 結果が無いか,
+        一番新しい結果にコピーが無ければ, 推論の段階で出ると案内する文
+        (note)
     """
-    newest: Optional[tuple[str, dict[str, Any]]] = None
+    newest: Optional[tuple[datetime, dict[str, Any]]] = None
     places = (
         sorted(results_dir.iterdir()) if results_dir.is_dir()
         and not results_dir.is_symlink() else []
     )
     for place in places:
-        meta = read_result_meta(place / "result.yaml")
+        meta = read_result_meta(place / "result.yaml", problem_id)
         if meta is None or not matched_chain(meta, problem_id, label):
             continue
-        created = str(meta.get("created_at") or "")
+        created = created_time(meta.get("created_at"))
         if newest is None or created >= newest[0]:
             newest = (created, meta)
     found = stored_verdict(newest[1]) if newest is not None else None
@@ -248,9 +287,9 @@ def chain_verdict(
     Returns
     ----------
     verdict: Optional[ChainVerdict]
-        段に分けた問題の最後の段の実験なら, 写しの判定か, 推論の段階で
-        出ることの文. 他の実験と, 予期しないエラーでは None (補助の情報
-        なので画面を止めない)
+        段に分けた問題の最後の段の実験なら, コピーした判定か, 推論の
+        段階で出ると案内する文. 他の実験と, 予期しないエラーでは None
+        (補助の情報なので画面を止めない)
     """
     try:
         problem_id = (

@@ -168,8 +168,8 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
 
 /**
  * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定. ラベル, 理由の見出し,
- * 理由の文は推論の段階が結果に残した写しをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えないため,
- * 列ごとの判定と同じ印と文字も付ける. 写しが無ければ, 推論の段階で出ることの文 (note) だけを出す
+ * 理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えない
+ * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す
  */
 function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) {
   const headingId = useId()

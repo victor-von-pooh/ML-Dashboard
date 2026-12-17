@@ -28,6 +28,7 @@ from ml_quest.verdict_files import (
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
+    CHAIN_PART_NOTE,
     decision_outcomes,
     named_evaluations,
     part_note,
@@ -1679,12 +1680,17 @@ def with_chain(
     Returns
     ----------
     found: Verdict
-        段に分けた問題の最後の段の実験なら, chain を足した判定. 他は
-        そのまま (この段の判定が灰でも足す. 段をつないだ判定は別に数えた
-        もののため)
+        段に分けた問題の最後の段の実験なら, chain を足し, part_note を
+        下の欄にも出ることの文にした判定. 他はそのまま (この段の判定が
+        灰でも足す. 段をつないだ判定は別に数えたもののため)
     """
     chain = chain_verdict(run_dir, problem)
-    found = verdict.model_copy(update={"chain": chain}) if chain else verdict
+    if chain is None:
+        return verdict
+    update: dict[str, Any] = {"chain": chain}
+    if verdict.part_note:
+        update["part_note"] = CHAIN_PART_NOTE
+    found = verdict.model_copy(update=update)
 
     return found
 

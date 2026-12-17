@@ -394,10 +394,10 @@ class ColumnVerdict(BaseModel):
 
 class ChainVerdict(BaseModel):
     # 段に分けた問題の最後の段の実験に並べる, 推論の段階が数えた段を
-    # つないだ判定 (ML-Provide の result.yaml の chain_verdict の写し).
+    # つないだ判定 (ML-Provide の result.yaml の chain_verdict のコピー).
     # level は判定の色, label はラベル (「確認できない」など), heading は
-    # 理由の見出し, reason は理由の文. 写しが無ければ, それらは None で
-    # note に推論の段階で出ることの文
+    # 理由の見出し, reason は理由の文. コピーが無ければ, それらは None で
+    # note に推論の段階で出ると案内する文
     level: Optional[VerdictLevel] = None
     label: Optional[str] = None
     heading: Optional[str] = None
