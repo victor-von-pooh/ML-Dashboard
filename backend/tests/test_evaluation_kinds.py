@@ -4,7 +4,7 @@
 評価の名前の表と同じかを確かめるテスト
 
 評価の種類は, 名前の表を読めなかったときも評価のカードを選ぶのに使うので,
-画面は /api/names から読まずに写しを持つ. 写しが ML-Quest とずれないことを
+画面は /api/names から読まずにコピーを持つ. コピーが ML-Quest とずれないことを
 ここで確かめる
 """
 
@@ -14,7 +14,7 @@ from pathlib import Path
 import ml_quest
 from ml_quest.evaluation_names import COMPARE_WORDS, SPLIT_EVALUATIONS
 
-# 画面が持つ評価の種類の写し
+# 画面が持つ評価の種類のコピー
 KINDS_COPY = (
     Path(__file__).parents[2] / "frontend/src/lib/evaluation-kinds.json"
 )

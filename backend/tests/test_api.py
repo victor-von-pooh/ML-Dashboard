@@ -141,7 +141,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "decision_type_fields": ml_quest.DECISION_TYPE_FIELD_NAMES,
         "level_badges": ml_quest.verdict.LEVEL_BADGES,
     }
-    # 画面のテストが使う写し (frontend/src/test/names.json) も, 同じ中身で
+    # 画面のテストが使うコピー (frontend/src/test/names.json) も, 同じ中身で
     # あること
     copy = Path(__file__).parents[2] / "frontend/src/test/names.json"
     assert json.loads(copy.read_text(encoding="utf-8")) == names
@@ -862,7 +862,7 @@ def test_notes_title_in_run_dir(
     assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
 
     # 保存場所に名前があれば, name.yaml より保存場所の名前を出す
-    # (name.yaml は推論の段階に渡す写しのため)
+    # (name.yaml は推論の段階に渡すコピーのため)
     write_experiment_name(outputs / run, "別の名前")
     assert client.get(notes_url).json()[run]["title"] == "rain の列を足した"
 

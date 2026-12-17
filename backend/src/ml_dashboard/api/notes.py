@@ -64,7 +64,7 @@ def list_notes(request: Request, project_id: str) -> dict[str, RunNote]:
 
     # 名前は保存場所の名前を先に使い, 無ければ実験のディレクトリの
     # name.yaml (ダッシュボードで付けた名前は保存場所が正で, name.yaml は
-    # 推論の段階に渡す写しのため. 書き込みに失敗した古い name.yaml を出さ
+    # 推論の段階に渡すコピーのため. 書き込みに失敗した古い name.yaml を出さ
     # ない. 保存場所に名前の無い実験だけ name.yaml の名前を出す)
     try:
         output_dirs = get_output_dirs(Path(project.path))
