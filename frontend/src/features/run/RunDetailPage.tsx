@@ -36,6 +36,7 @@ import { nextStepText, STAGE_NAMES, useMainVariant, useStage } from '../../lib/s
 import type { RunFile } from '../../api/client'
 import { EvaluationsTab } from './EvaluationsTab'
 import { LossGuide } from './LossGuide'
+import { MemoryGuide } from './MemoryGuide'
 import { PolicyTab } from './PolicyTab'
 import { ImageTimeline } from './ImageTimeline'
 import { MetricCharts } from './MetricCharts'
@@ -106,6 +107,10 @@ export function RunDetailPage() {
     : jobs.data
       ? jobPhaseOf(jobs.data, projectId, runId)
       : { phase: null, job: null }
+
+  // 学習したジョブの終了コード (止めたジョブは強制終了の見分けに使わない. 止める操作でも
+  // SIGKILL を送るため)
+  const killedCode = ownJob && !ownJob.stop_requested ? ownJob.return_code : null
 
   // 学習が終わったら, 最後のエポックの記録と学習の後の評価と見本を読み直す
   const wasRunning = useRef(false)
@@ -387,10 +392,14 @@ export function RunDetailPage() {
           </Link>
         </p>
       )}
-      {data.error && (
+      {data.error ? (
         <ErrorBox error={data.error} live={false}>
           <LossGuide error={data.error} />
+          <MemoryGuide error={data.error} returnCode={killedCode} config={data.config} inline />
         </ErrorBox>
+      ) : (
+        // 強制終了は実験のエラーが残らないので, 学習したジョブの終了コードで見分ける
+        <MemoryGuide error={null} returnCode={killedCode} config={data.config} />
       )}
       {data.notices.map((notice) => (
         <p key={notice} className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">

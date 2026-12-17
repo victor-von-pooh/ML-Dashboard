@@ -82,11 +82,12 @@ export function useRuns(projectId: string) {
   })
 }
 
-export function useRun(projectId: string, runId: string) {
+export function useRun(projectId: string, runId: string, enabled = true) {
   const api = useApi()
   return useQuery({
     queryKey: keys.run(projectId, runId),
     queryFn: () => api.getRun(projectId, runId),
+    enabled,
     refetchInterval: (query) => (query.state.data?.status === 'running' ? LIVE_INTERVAL : false),
   })
 }

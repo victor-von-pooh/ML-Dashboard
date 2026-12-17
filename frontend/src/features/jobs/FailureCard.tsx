@@ -2,7 +2,7 @@ import { OctagonX, RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { isCopyRefused, type JobInfo } from '../../api/client'
-import { useRerunJob } from '../../api/hooks'
+import { useRerunJob, useRun } from '../../api/hooks'
 import { Button, Card, ErrorBox } from '../../components/ui'
 import { failureCause } from '../../lib/failure'
 import { lastLines } from '../../lib/output'
@@ -36,7 +36,21 @@ export function FailureCard({
   const rerun = useRerunJob()
   const navigate = useNavigate()
   const error = job.run?.error ?? null
-  const cause = failureCause({ error, output, returnCode: job.return_code })
+  const found = failureCause({ error, output, returnCode: job.return_code })
+  // メモリが足りないときは, 実験の config のバッチサイズから下げる値を出す (実験の詳細を読む)
+  const needsConfig =
+    !loading && (found.kind === 'memory' || found.kind === 'killed') && !!job.run_id
+  const run = useRun(job.project_id, job.run_id ?? '', needsConfig)
+  // 読み終えるまでは原因を調べている途中とする (直し方の値が後から変わらないため)
+  const reading = needsConfig && run.isPending
+  const cause = needsConfig
+    ? failureCause({
+        error,
+        output,
+        returnCode: job.return_code,
+        config: run.data?.config,
+      })
+    : found
   const unknown = cause.kind === 'unknown'
   const stage = cause.stage
   const tail = lastLines(output, FAILURE_LINES)
@@ -52,7 +66,7 @@ export function FailureCard({
     >
       <div className="space-y-3 text-sm">
         <div role="status" className="space-y-1">
-          {loading ? (
+          {loading || reading ? (
             <p className="text-ink-3">原因を調べています。</p>
           ) : (
             <>

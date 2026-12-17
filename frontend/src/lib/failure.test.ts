@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { environmentFailureCause, failureCause } from './failure'
+import { batchAdvice, environmentFailureCause, failureCause, memoryFix } from './failure'
 
 /** 学習のジョブの出力だけで原因を決める */
 const fromOutput = (output: string, returnCode: number | null = 1) =>
@@ -21,6 +21,46 @@ describe('failureCause', () => {
     expect(fromOutput('MemoryError').kind).toBe('memory')
     expect(fromOutput('numpy.core._exceptions._ArrayMemoryError: Unable to allocate').kind).toBe(
       'memory',
+    )
+  })
+
+  it('PyTorch の CUDA と MPS のメモリ不足の文もメモリの原因にする', () => {
+    expect(
+      fromOutput('torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB').kind,
+    ).toBe('memory')
+    expect(fromOutput('RuntimeError: MPS backend out of memory (MPS allocated: 9 GB)').kind).toBe(
+      'memory',
+    )
+    expect(fromOutput('RuntimeError: CUDA error: CUBLAS_STATUS_ALLOC_FAILED').kind).toBe('memory')
+  })
+
+  it('データを読む子のプロセスが OS に止められた文は, 強制終了の原因にする', () => {
+    const cause = fromOutput(
+      'RuntimeError: DataLoader worker (pid 4242) is killed by signal: Killed.',
+    )
+    expect(cause.kind).toBe('killed')
+    expect(cause.title).toMatch(/^データを読む子のプロセスが OS に強制終了されました。/)
+    expect(cause.rerun).toBe(false)
+  })
+
+  it('メモリの原因の直し方に, 実験の config のバッチサイズの半分を書く', () => {
+    const cause = failureCause({
+      error: 'OutOfMemoryError: CUDA out of memory.',
+      output: '',
+      returnCode: 1,
+      config: { data: { batch_size: 32 } },
+    })
+    expect(cause.fix).toBe(
+      '学習を起動する画面の「調整する」で「バッチサイズ」を 32 から 16 に下げて、「学習を開始」を押してください。ほかのアプリを閉じてメモリを空けるのも効きます。',
+    )
+    const killed = failureCause({
+      error: null,
+      output: 'epoch 3',
+      returnCode: -9,
+      config: { data: { batch_size: 5 } },
+    })
+    expect(killed.fix).toMatch(
+      /それでも止まるなら、学習を起動する画面の「調整する」で「バッチサイズ」を 5 から 2 に下げて/,
     )
   })
 
@@ -255,5 +295,28 @@ describe('failureCause', () => {
     expect(cause.kind).toBe('unknown')
     expect(cause.title).toBe('原因が分かりませんでした。')
     expect(cause.stage).toBeNull()
+  })
+})
+
+describe('batchAdvice と memoryFix', () => {
+  it('data.batch_size の値で, 半分に下げるか, 下げられないか, 欄が無いかを決める', () => {
+    expect(batchAdvice({ data: { batch_size: 64 } })).toEqual({ kind: 'lower', from: 64, to: 32 })
+    expect(batchAdvice({ data: { batch_size: 3 } })).toEqual({ kind: 'lower', from: 3, to: 1 })
+    expect(batchAdvice({ data: { batch_size: 1 } })).toEqual({ kind: 'minimum' })
+    expect(batchAdvice({ data: { batch_size: '${oc.env:B}' } })).toEqual({ kind: 'absent' })
+    expect(batchAdvice({ data: { batch_size: 0 } })).toEqual({ kind: 'absent' })
+    expect(batchAdvice({ trainer: { epochs: 3 } })).toEqual({ kind: 'absent' })
+    expect(batchAdvice(undefined)).toEqual({ kind: 'unknown' })
+  })
+
+  it('実験の詳細では「この設定で再実行」から値を下げる手順にする', () => {
+    expect(memoryFix({ kind: 'lower', from: 8, to: 4 }, 'run')).toMatch(
+      /^「この設定で再実行」を押し、「調整する」で「バッチサイズ」を 8 から 4 に下げて/,
+    )
+    expect(memoryFix({ kind: 'minimum' })).toMatch(
+      /^バッチサイズは 1 なので、これ以上は下げられません。/,
+    )
+    expect(memoryFix({ kind: 'absent' })).toMatch(/「学習の設定の中身」を開き、/)
+    expect(memoryFix({ kind: 'unknown' })).toMatch(/「バッチサイズ」を小さく \(半分が目安\) して/)
   })
 })

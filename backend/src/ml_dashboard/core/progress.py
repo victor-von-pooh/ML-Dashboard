@@ -29,6 +29,7 @@ from ml_dashboard.core.environment import (
     target_python,
 )
 from ml_dashboard.core.jobs import Job
+from ml_dashboard.core.memory import run_memory_detail
 from ml_dashboard.core.model_spec import matches_current
 from ml_dashboard.core.models import NextStep, RunSource, StageProgress
 from ml_dashboard.core.parts import CURRENT_PART, PartError, scoped
@@ -485,12 +486,15 @@ class PlaceJobs:
     # 走査で求める). 実行中か終了処理中のジョブがあるか, 最も新しく起動
     # したジョブ, その実験のディレクトリ (無いか辿れなければ None).
     # environment は環境のジョブが動いているか, then はそのジョブが終わった
-    # 後に学習を起動するか (起動の画面の「学習を開始」から始めたもの)
+    # 後に学習を起動するか (起動の画面の「学習を開始」から始めたもの).
+    # output は最も新しいジョブが失敗したときの標準出力の末尾 (メモリ不足の
+    # 見分けに使う. 失敗していなければ空)
     running: bool = False
     environment: bool = False
     then: bool = False
     latest: Optional[Job] = None
     run_dir: Optional[Path] = None
+    output: str = ""
 
 
 def iso_seconds(text: Optional[str]) -> Optional[float]:
@@ -643,8 +647,9 @@ def failure_step(
     ----------
     step: Optional[NextStep]
         実験があれば実験の画面, 実験の前に止まっていればジョブの画面への
-        次の 1 手. 失敗していないか, 失敗の後にデータセットかモデルの
-        定義が変わった (直した) なら None
+        次の 1 手. 実験がメモリ不足か強制終了で止まっていれば, 理由と
+        下げるバッチサイズを detail に書く. 失敗していないか, 失敗の後に
+        データセットかモデルの定義が変わった (直した) なら None
     """
     latest = jobs.latest
     if latest is None or not job_failed(latest):
@@ -656,9 +661,15 @@ def failure_step(
         same = compare_marks(read_source(jobs.run_dir), place, cfg, needs)
         if False in same.values():
             return None
+        # メモリ不足なら, 理由と下げる値 (実験の画面も同じ値を出す)
+        memory = run_memory_detail(
+            jobs.run_dir, jobs.output, latest.return_code
+        )
         return NextStep(
             label="失敗した学習を確認する",
-            detail=lead + "実験の記録でエラーを確認してから、学習し直します。",
+            detail=memory or (
+                lead + "実験の記録でエラーを確認してから、学習し直します。"
+            ),
             path=f"/projects/{latest.project_id}/runs/"
             f"{quote(latest.run_id, safe='/')}"
         )
