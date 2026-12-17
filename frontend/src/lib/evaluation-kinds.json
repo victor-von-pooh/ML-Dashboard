@@ -11,7 +11,10 @@
     "uplift",
     "price",
     "demand_levels",
-    "demand"
+    "demand",
+    "baseline",
+    "ranking",
+    "search"
   ],
   "whole": ["group_stability", "group_summary", "current_untested"]
 }

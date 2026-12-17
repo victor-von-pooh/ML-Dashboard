@@ -1,5 +1,6 @@
 import type { BestValue, History } from '../api/client'
 import { configLabel, configValueText } from './configNames'
+import compareWords from './compare-words.json'
 import evaluationKinds from './evaluation-kinds.json'
 import { evaluationColumnName, evaluationKindTitle, getNames, metricName, splitName } from './names'
 
@@ -292,11 +293,9 @@ const METRIC_NOTES: Record<string, string | null> = {
   qini: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
   uplift_at_k: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
 }
-// 比べる相手の列の終わりと, 日本語の名前に添える言葉
-const COMPARE_SUFFIXES: [string, string][] = [
-  ['_baseline', '比べる相手の値'],
-  ['_diff', '比べる相手との差'],
-]
+// 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉
+// (バックエンドのテストで確かめる. 名前の表にある評価は ML-Quest が同じ言葉で名前を作る)
+const COMPARE_SUFFIXES: [string, string][] = Object.entries(compareWords)
 // 名前の終わりに分割 (_test など. 分割の名前は _ を含まない) の付く評価の種類と, 名前のままの評価の
 // 種類 (群の安定性と要約, 今のやり方と比べなかった理由). ML-Quest の SPLIT_EVALUATIONS などの写しで,
 // 同じかはバックエンドのテストが確かめる. 名前の表を読めなくても評価のカードを選べるように,
@@ -406,6 +405,8 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
       '前の期間と同じ数の発注での損から、選んだ発注の数での損を引いた値。0 より大きければ損が減ります。',
     order_cost_ratio:
       '選んだ発注の数での損を、前の期間と同じ数を発注した場合の損で割った値。100 % は変化なし。前の期間の損が 0 なら「-」。',
+    order_cost_diff:
+      '選んだ発注の数での損から、前の期間と同じ数を発注した場合の損を引いた値。負なら比べる相手より損が小さくなります。',
     capped: '発注の数の上限 (ガードレール指標) を超えたため、上限で切った行の数',
     level: '品切れの損 / (品切れの損 + 売れ残りの損)',
     max_order: '1 回の発注の数の上限 (ガードレール指標)',
@@ -505,7 +506,12 @@ function evaluationLabel(evaluation: string, column: string): MetricLabel | unde
   const notes = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
   const noted = notes !== undefined && Object.hasOwn(notes, column)
   if (name === null && !noted) return undefined
-  const note = noted ? notes[column] : null
+  // 評価の説明が無い指標の列は, 指標の説明 (METRIC_NOTES) を添える
+  const note = noted
+    ? notes[column]
+    : Object.hasOwn(METRIC_NOTES, column)
+      ? METRIC_NOTES[column]
+      : null
   return {
     label: name ?? column,
     note: typeof note === 'function' ? note() : (note ?? null),
