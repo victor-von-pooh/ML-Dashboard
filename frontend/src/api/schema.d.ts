@@ -503,7 +503,8 @@ export interface paths {
          *     Returns
          *     ----------
          *     runs: list[RunSummary]
-         *         実験の概要, 新しい順 (判定 verdict は完了した実験だけ)
+         *         実験の概要, 新しい順 (判定 verdict は完了した実験だけ, 再開に使う
+         *         last.pt の場所 resume_from は続きから学習できる実験だけ)
          */
         get: operations["list_runs"];
         put?: never;
@@ -2352,6 +2353,8 @@ export interface components {
             progress: components["schemas"]["Progress"] | null;
             /** Error */
             error: string | null;
+            /** Resume From */
+            resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
@@ -2799,6 +2802,8 @@ export interface components {
             progress: components["schemas"]["Progress"] | null;
             /** Error */
             error: string | null;
+            /** Resume From */
+            resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;
@@ -3096,6 +3101,8 @@ export interface components {
             progress: components["schemas"]["Progress"] | null;
             /** Error */
             error: string | null;
+            /** Resume From */
+            resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             model?: components["schemas"]["RunModel"] | null;

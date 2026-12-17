@@ -17,7 +17,7 @@ from ml_found import read_experiment_name, write_experiment_name
 
 from ml_dashboard.api.notes import NAME_FILE
 from ml_dashboard.core.job_state import job_state_names
-from ml_dashboard.core.runs import optimizers_from_config
+from ml_dashboard.core.runs import optimizers_from_config, resume_path
 
 from conftest import write_run
 
@@ -330,6 +330,82 @@ def test_runs(client: TestClient, project_dir: Path) -> None:
     assert runs[0]["early_stop"] is None
     assert run["final_metrics"]["lr"] is None
     assert run["diff"]["trainer.epochs"]["experiment"] == 10
+
+
+def test_runs_resume_from(client: TestClient, project_dir: Path) -> None:
+    """
+    続きから学習できる実験にだけ, 再開に使う last.pt の場所を添えることを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project_dir: Path
+        実験を置いたプロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    outputs = project_dir / "outputs" / "demo" / "2026-11-08"
+    project_id = register(client, project_dir)
+
+    # last.pt が無ければ, 状態が不明でも添えない
+    runs = client.get(f"/api/projects/{project_id}/runs").json()
+    assert [run["resume_from"] for run in runs] == [None, None]
+
+    # 状態が不明 (記録が残っていない) の実験は, last.pt の場所を相対パスで
+    # 添え, 完了した実験は last.pt があっても添えない
+    (outputs / "11-00-00" / "last.pt").write_bytes(b"0")
+    (outputs / "10-00-00" / "last.pt").write_bytes(b"0")
+    runs = client.get(f"/api/projects/{project_id}/runs").json()
+    assert [run["resume_from"] for run in runs] == [
+        "outputs/demo/2026-11-08/11-00-00/last.pt", None
+    ]
+
+    # 中断した実験と失敗した実験にも添える
+    for status in ("stopped", "failed"):
+        (outputs / "11-00-00" / "run.json").write_text(json.dumps({
+            "format_version": 1, "status": status,
+        }))
+        run = client.get(f"/api/projects/{project_id}/runs").json()[0]
+        assert run["resume_from"] == "outputs/demo/2026-11-08/11-00-00/last.pt"
+
+
+def test_resume_path(tmp_path: Path) -> None:
+    """
+    last.pt の場所の決め方 (プロジェクトの外, シンボリックリンク, 実行中) を
+    確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project = tmp_path / "project"
+    project.mkdir()
+    run_dir = tmp_path / "outputs" / "run"
+    run_dir.mkdir(parents=True)
+
+    # プロジェクトの外の実験は絶対パス
+    (run_dir / "last.pt").write_bytes(b"0")
+    expected = str((run_dir / "last.pt").resolve())
+    assert resume_path(project, run_dir, "stopped") == expected
+
+    # 実行中と完了の実験は対象外
+    assert resume_path(project, run_dir, "running") is None
+    assert resume_path(project, run_dir, "completed") is None
+
+    # シンボリックリンクの last.pt は辿らない
+    link_dir = project / "outputs" / "link"
+    link_dir.mkdir(parents=True)
+    (link_dir / "last.pt").symlink_to(run_dir / "last.pt")
+    assert resume_path(project, link_dir, "failed") is None
 
 
 def test_runs_early_stop(client: TestClient, project_dir: Path) -> None:

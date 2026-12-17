@@ -437,6 +437,9 @@ class RunSummary(BaseModel):
     final_metrics: dict[str, Optional[float]]
     progress: Optional[Progress]
     error: Optional[str]
+    # 続きから学習するときに trainer.resume_from に書く last.pt の場所
+    # (プロジェクトの実験の一覧だけ. 続きから学習できない実験は None)
+    resume_from: Optional[str] = None
     # 起動のしかた (source.yaml), 書いていない実験は None
     source: Optional[RunSource] = None
     # テスト用の評価の値と守る指標の判定, evaluations/ の無い実験は None

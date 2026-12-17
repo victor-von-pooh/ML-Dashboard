@@ -1924,6 +1924,51 @@ def summarize_run(output_dir: Path, run_dir: Path) -> RunSummary:
     return summary
 
 
+# 続きから学習できる実験の状態 (中断, 失敗, 記録が残っていない強制終了)
+RESUMABLE_STATUSES = ("stopped", "failed", "unknown")
+
+
+def resume_path(
+    project_dir: Path, run_dir: Path, status: RunStatus
+) -> Optional[str]:
+    """
+    続きから学習するときに trainer.resume_from に書く last.pt の場所を
+    求める関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    run_dir: Path
+        実験のディレクトリ
+    status: RunStatus
+        実験の状態
+
+    Returns
+    ----------
+    path: Optional[str]
+        last.pt の場所. プロジェクトのディレクトリの中ならそこからの
+        相対パス (ML-Found と同じ基準), 外なら絶対パス. 状態が中断,
+        失敗, 不明のどれでもない場合と, last.pt が無いかシンボリック
+        リンクの場合は None
+    """
+    # 実行中と完了の実験は, 続きから学習する対象外
+    if status not in RESUMABLE_STATUSES:
+        return None
+
+    # 一覧のファイルと同じく, シンボリックリンクは辿らない
+    checkpoint = run_dir / "last.pt"
+    if checkpoint.is_symlink() or not checkpoint.is_file():
+        return None
+
+    try:
+        path = checkpoint.resolve().relative_to(project_dir.resolve())
+    except ValueError:
+        return str(checkpoint.resolve())
+
+    return path.as_posix()
+
+
 def classify_file(path: Path) -> FileKind:
     """
     ファイルの種類を判定する関数
