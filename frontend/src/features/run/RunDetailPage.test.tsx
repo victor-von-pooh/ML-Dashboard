@@ -278,6 +278,27 @@ describe('実験の詳細の次の段階への案内', () => {
     },
   )
 
+  it('OS に強制終了されたジョブの実験には強制終了の注意を出し, 止めたジョブには出さない', async () => {
+    stubApi('/api', { jobs: [jobOf('finished', -9)], bundle: false, runGate: null })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByText(/途中で失敗しました/, {}, SLOW)).toBeInTheDocument()
+    expect(screen.getByRole('note')).toHaveTextContent('学習のプロセスが OS に強制終了されました。')
+    cleanup()
+    vi.unstubAllGlobals()
+
+    // 止める操作も SIGKILL を送るので, ユーザーが止めたジョブは強制終了とみなさない
+    const stopped = {
+      ...jobOf('finished', -9),
+      state: 'stopped' as const,
+      stop_requested: true,
+      force_count: 1,
+    }
+    stubApi('/api', { jobs: [stopped], bundle: false, runGate: null })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByText(/途中で中断しました/, {}, SLOW)).toBeInTheDocument()
+    expect(screen.queryByText(/OS に強制終了されました/)).not.toBeInTheDocument()
+  })
+
   it('ジョブの一覧を読めなければ, 案内を出し続ける', async () => {
     stubApi('/api', { jobs: 'error', bundle: false, runGate: null })
     renderAt(`/projects/p1/runs/${RUN_ID}`)

@@ -1,0 +1,17 @@
+{
+  "memory": [
+    { "pattern": "\\bMemoryError\\b", "flags": "" },
+    { "pattern": "out of memory", "flags": "i" },
+    { "pattern": "Unable to allocate", "flags": "" },
+    { "pattern": "Cannot allocate memory", "flags": "" },
+    { "pattern": "can't allocate memory", "flags": "" },
+    { "pattern": "std::bad_alloc", "flags": "" },
+    { "pattern": "CUBLAS_STATUS_ALLOC_FAILED", "flags": "" },
+    { "pattern": "CUDNN_STATUS_NOT_ENOUGH_MEMORY", "flags": "" }
+  ],
+  "killed": [
+    { "pattern": "DataLoader worker \\(pid \\d+\\) is killed by signal: Killed", "flags": "" }
+  ],
+  "killed_codes": [-9, 137],
+  "tail_lines": 15
+}

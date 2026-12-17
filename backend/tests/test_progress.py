@@ -859,6 +859,112 @@ def test_next_failed_job(
     assert (step["label"], step["path"]) == ("学習を開始", launch)
 
 
+def test_next_failed_memory(
+    client: TestClient, project: Path, pathfinder_home: Path
+) -> None:
+    """
+    最も新しいジョブの実験がメモリ不足か強制終了で止まっていれば, 次の
+    1 手の文に理由と下げるバッチサイズを書くことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+
+    Returns
+    ----------
+    None
+    """
+    from ml_dashboard.core.jobs import Job
+
+    from conftest import api_app
+
+    put_problem(pathfinder_home, project)
+    project_id = register(client, project)
+    python = project / ".venv" / "bin" / "python"
+    python.parent.mkdir(parents=True)
+    python.write_text("")
+    manager = api_app(client).state.jobs
+    run_dir = project / "outputs" / "demo" / "2026-11-08" / "11-00-00"
+    finish(run_dir, "failed")
+
+    def add(created_at: str, return_code: int, output: str = "") -> None:
+        job = Job(
+            id=manager.create(), project_id=project_id, script="train.py",
+            config="c.yaml", created_at=created_at, pid=None,
+            status="finished", return_code=return_code,
+            run_id="demo/2026-11-08/11-00-00",
+            finished_at="2200-01-01T00:00:00+09:00", stop_requested=False
+        )
+        manager.save(job)
+        (manager.job_dir(job.id) / "output.log").write_text(output)
+
+    def detail() -> str:
+        step = get(client)["next"]
+        assert step["label"] == "失敗した学習を確認する"
+        assert step["path"] == (
+            f"/projects/{project_id}/runs/demo/2026-11-08/11-00-00"
+        )
+        text: str = step["detail"]
+        return text
+
+    # 実験のエラーが CUDA のメモリ不足なら, 今の値の半分
+    (run_dir / "run.json").write_text(
+        '{"format_version": 1, "status": "failed", "error": '
+        '"OutOfMemoryError: CUDA out of memory. Tried to allocate 2.00 GiB"}'
+    )
+    (run_dir / "config.yaml").write_text("data:\n  batch_size: 32\n")
+    add("2026-11-08T10:00:00+09:00", 1)
+    assert detail() == (
+        "メモリ不足で止まりました。"
+        "バッチサイズを 32 から 16 に下げてください。"
+    )
+
+    # 値が 1 なら下げられないので, モデルを小さくする
+    (run_dir / "config.yaml").write_text("data:\n  batch_size: 1\n")
+    assert detail() == (
+        "メモリ不足で止まりました。バッチサイズは 1 なので、"
+        "モデルを小さくしてください。"
+    )
+
+    # data.batch_size の無いスクリプトは, 学習の設定の中身で書く
+    (run_dir / "config.yaml").write_text("trainer:\n  epochs: 3\n")
+    assert detail() == (
+        "メモリ不足で止まりました。学習の設定の中身で、"
+        "バッチサイズにあたる値を下げてください。"
+    )
+
+    # 実験のエラーが無く OS に止められた (終了コード -9) なら, 強制終了
+    (run_dir / "config.yaml").write_text("data:\n  batch_size: 7\n")
+    finish(run_dir, "running")
+    add("2026-11-08T11:00:00+09:00", -9, output="epoch 3\n")
+    assert detail() == (
+        "メモリ不足で OS に強制終了されたかもしれません。"
+        "バッチサイズを 3 に下げてください。"
+    )
+
+    # 出力の末尾のメモリ不足の文 (MPS) でも見分ける
+    add(
+        "2026-11-08T12:00:00+09:00", 1,
+        output="RuntimeError: MPS backend out of memory (MPS allocated)\n"
+    )
+    assert detail().startswith("メモリ不足で止まりました。")
+
+    # ほかの原因なら, 今まで通りの文
+    add(
+        "2026-11-08T13:00:00+09:00", 1,
+        output='KeyError: "[\'rain\'] not in index"\n'
+    )
+    assert detail() == (
+        "前の学習が失敗しました。"
+        "実験の記録でエラーを確認してから、学習し直します。"
+    )
+
+
 def test_next_other_environment(
     client: TestClient, project: Path, pathfinder_home: Path,
     tmp_path: Path

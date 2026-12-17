@@ -50,7 +50,7 @@ import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { RunningJobs } from './RunningJobs'
-import { useRunningJobsOf } from './useRunningJobsOf'
+import { useOtherRunningJobs, useRunningJobsOf } from './useRunningJobsOf'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
 import { launchWaitReason } from './launchWait'
 import { useShortPath } from '../../lib/useShortPath'
@@ -445,6 +445,7 @@ function LaunchForm({
   const activeBatchId = useId()
   const singleNoteId = useId()
   const waitReasonId = useId()
+  const sharingId = useId()
   const setChosenSpecs = (paths: string[]) => setChosen({ key: candidateKey, paths })
 
   // ② 調整する欄のたたんだ行に出す, 既定から変えた項目の数. スクリプトと config の選び,
@@ -551,6 +552,10 @@ function LaunchForm({
   )
   // 動いている学習があれば, 開始のボタンを止める (もう一度押すと同じ学習が同時に始まるため)
   const runningJobs = useRunningJobsOf(projectId)
+  // ほかのプロジェクトの学習が動いていれば, GPU とメモリを取り合うことを開始のボタンの下で伝える
+  // (同じプロジェクトの学習が動いている間は開始のボタンを止めるので出さない)
+  const otherJobs = useOtherRunningJobs(projectId)
+  const sharing = runningJobs.length === 0 ? otherJobs.length : 0
   // 環境のジョブの進み具合と学習を始めている途中は, 環境のパネルが出す
   const environmentShown =
     environment.state.job?.status === 'running' ||
@@ -848,6 +853,7 @@ function LaunchForm({
             aria-describedby={
               [
                 waitReason !== null ? waitReasonId : null,
+                sharing > 0 ? sharingId : null,
                 blockedByRequires || requiresPending ? requiresNoticeId : null,
                 shapeFindings.length > 0 ? `${shapeNoticeId}-title ${shapeNoticeId}` : null,
                 usingCandidates ? singleNoteId : null,
@@ -869,6 +875,15 @@ function LaunchForm({
                 />
               )}
               {waitReason}
+            </p>
+          )}
+          {sharing > 0 && (
+            <p id={sharingId} className="flex items-start gap-1.5 text-xs text-warning-text">
+              <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span>
+                ほかのプロジェクトの学習が動いています ({sharing} 本)。同時に動かすと GPU
+                とメモリを取り合うので、メモリが足りなくなって止まるか、遅くなることがあります。
+              </span>
             </p>
           )}
           <EnvironmentPanel state={environment.state} />

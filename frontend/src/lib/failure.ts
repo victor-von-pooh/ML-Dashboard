@@ -1,3 +1,4 @@
+import memoryErrors from './memory-errors.json'
 import { isNonfiniteLoss } from './nonfiniteLoss'
 import { STAGE_NAMES, type StageKey } from './stage'
 
@@ -38,18 +39,14 @@ export interface FailureCause {
 }
 
 // 原因を探す出力の末尾の行の数. 学習の途中の警告 (再試行した接続など) を, 最後のエラーの
-// 原因と取り違えないため, 終わりに近い行だけを見る
-const TAIL_LINES = 15
+// 原因と取り違えないため, 終わりに近い行だけを見る. メモリの見分けはサーバーも同じ数で行う
+const TAIL_LINES = memoryErrors.tail_lines
 
-// メモリが足りないときの文 (Python, PyTorch, NumPy)
-const MEMORY = [
-  /\bMemoryError\b/,
-  /out of memory/i,
-  /Unable to allocate/,
-  /Cannot allocate memory/,
-  /can't allocate memory/,
-  /std::bad_alloc/,
-]
+// メモリが足りないときの文 (Python, PyTorch の CUDA と MPS, NumPy). 進捗の応答の文を作る
+// サーバー (core/memory.py) と同じ並びを memory-errors.json に置く
+const MEMORY = memoryErrors.memory.map(({ pattern, flags }) => new RegExp(pattern, flags))
+// データを読み込むワーカー (DataLoader の worker) が OS に止められたときの PyTorch の文
+const KILLED_TEXT = memoryErrors.killed.map(({ pattern, flags }) => new RegExp(pattern, flags))
 
 // 表に列が無いときの pandas の文 (「"['a', 'b'] not in index"」など)
 const COLUMN = [
@@ -124,15 +121,83 @@ const NETWORK = [
   /URLError/,
 ]
 
-// メモリが足りないときの直し方 (設定を変えるので, 同じ設定でやり直すボタンは案内しない)
-const MEMORY_FIX =
-  '学習を起動する画面の「調整する」でバッチサイズ (batch_size) を小さくして、「学習を開始」を押してください。モデルを小さくするか、ほかのアプリを閉じてメモリを空けるのも効きます。'
+/**
+ * メモリが足りないときに下げるバッチサイズの様子
+ *
+ * - lower: 今の値 from を to (半分) に下げる
+ * - minimum: 今の値が 1 で, これ以上は下げられない
+ * - absent: 実験の config に `data.batch_size` が無い (起動の画面に欄が出ないスクリプト)
+ * - unknown: 実験の config が分からない (実験が無いか, まだ読んでいない)
+ */
+export type BatchAdvice =
+  | { kind: 'lower'; from: number; to: number }
+  | { kind: 'minimum' }
+  | { kind: 'absent' }
+  | { kind: 'unknown' }
+
+/**
+ * 落ちた実験の config から, メモリが足りないときに下げるバッチサイズを決める
+ *
+ * 見るのは起動の画面の「バッチサイズ」の欄と同じ `data.batch_size` だけ. 要るメモリは
+ * バッチサイズにおおよそ比例するが, どこまで下げれば収まるかは測らないと分からないので,
+ * 半分 (切り捨て) ずつ下げて試す
+ *
+ * @param config - 実験の config (default と合わせたもの. 分からなければ undefined)
+ * @returns 下げる値の様子
+ */
+export function batchAdvice(config: unknown): BatchAdvice {
+  if (config === undefined || config === null || typeof config !== 'object') {
+    return { kind: 'unknown' }
+  }
+  const data = (config as Record<string, unknown>).data
+  const value =
+    data !== null && typeof data === 'object'
+      ? (data as Record<string, unknown>).batch_size
+      : undefined
+  if (typeof value !== 'number' || !Number.isInteger(value) || value < 1) {
+    return { kind: 'absent' }
+  }
+  if (value === 1) return { kind: 'minimum' }
+  return { kind: 'lower', from: value, to: Math.floor(value / 2) }
+}
+
+/** 直し方を出す画面 (ジョブの詳細か実験の詳細. 学習し直す操作の場所が違う) */
+export type FailurePlace = 'job' | 'run'
+
+// メモリを空ける案内 (どの直し方にも添える)
+const FREE_MEMORY = 'ほかのアプリを閉じてメモリを空けるのも効きます。'
+
+/**
+ * メモリが足りないときの直し方 (設定を変えるので, 同じ設定でやり直すボタンは案内しない)
+ *
+ * @param advice - 下げるバッチサイズの様子
+ * @param place - 直し方を出す画面
+ * @returns 「。」で閉じた直し方
+ */
+export function memoryFix(advice: BatchAdvice, place: FailurePlace = 'job'): string {
+  // 実験の詳細からは, 実験の設定のまま値だけを変えて学習し直せる
+  const lead =
+    place === 'run'
+      ? '「この設定で再実行」を押し、「調整する」で'
+      : '学習を起動する画面の「調整する」で'
+  switch (advice.kind) {
+    case 'lower':
+      return `${lead}「バッチサイズ」を ${advice.from} から ${advice.to} に下げて、「学習を開始」を押してください。${FREE_MEMORY}`
+    case 'minimum':
+      return 'バッチサイズは 1 なので、これ以上は下げられません。モデルを小さくするか、ほかのアプリを閉じてメモリを空けてから、もう一度学習してください。'
+    case 'absent':
+      return `${lead}「学習の設定の中身」を開き、学習のスクリプトのバッチサイズにあたる値を小さくして、「学習を開始」を押してください。${FREE_MEMORY}`
+    case 'unknown':
+      return `${lead}「バッチサイズ」を小さく (半分が目安) して、「学習を開始」を押してください。モデルを小さくするか、${FREE_MEMORY}`
+  }
+}
 
 // モデルの入力と出力の形をデータセットに合わせ直す直し方 (準備の確認の reshapeHint と同じボタンの名前)
 const RESHAPE_FIX = `${STAGE_NAMES.model}の段階で「入力と出力を作る」を押し、定義を保存し直してください。入力と出力の形を、データセットに合わせて作り直します。`
 
-// OS に止められた終了コード (macOS と Linux は, メモリが足りないとき SIGKILL で止める)
-const KILLED = new Set([-9, 137])
+// OS に止められた終了コード (macOS と Linux は, メモリが足りないとき SIGKILL で止める.
+// シェルを挟むと 137)
+const KILLED = new Set(memoryErrors.killed_codes)
 
 /** 列の名前の並び ('a', 'b' か 0, 1) を, 画面に出す形にする */
 function quoteColumns(text: string): string {
@@ -192,24 +257,48 @@ export function environmentFailureCause(output: string): FailureCause {
  * @param error - 実験に残ったエラーの文 (無ければ null)
  * @param output - 標準出力
  * @param returnCode - 終了コード (無ければ null)
+ * @param config - 実験の config (メモリが足りないときの下げる値に使う. 分からなければ undefined)
+ * @param place - 直し方を出す画面 (既定はジョブの詳細)
  * @returns 原因と直し方
  */
 export function failureCause({
   error,
   output,
   returnCode,
+  config,
+  place = 'job',
 }: {
   error: string | null | undefined
   output: string
   returnCode: number | null | undefined
+  config?: unknown
+  place?: FailurePlace
 }): FailureCause {
   const text = `${error ?? ''}\n${tailOf(output, TAIL_LINES)}`
-
+  const advice = batchAdvice(config)
+  const fixMemory = memoryFix(advice, place)
+  // 強制終了は, メモリを空けて試した後にバッチサイズを下げる (値が 1 なら下げられないので,
+  // メモリを空ける案内を重ねずにモデルを小さくする)
+  const fixKilled =
+    'ほかのアプリを閉じてメモリを空けてから、もう一度試してください。' +
+    (advice.kind === 'minimum'
+      ? 'それでも止まるなら、バッチサイズは 1 で下げられないので、モデルを小さくしてください。'
+      : `それでも止まるなら、${fixMemory}`)
   if (MEMORY.some((pattern) => pattern.test(text))) {
     return {
       kind: 'memory',
       title: 'メモリが足りなくなって止まりました。',
-      fix: MEMORY_FIX,
+      fix: fixMemory,
+      stage: null,
+      rerun: false,
+    }
+  }
+  if (KILLED_TEXT.some((pattern) => pattern.test(text))) {
+    return {
+      kind: 'killed',
+      title:
+        'データを読み込むワーカーが OS に強制終了されました。メモリが足りなかったのかもしれません。',
+      fix: fixKilled,
       stage: null,
       rerun: false,
     }
@@ -391,7 +480,7 @@ export function failureCause({
     return {
       kind: 'killed',
       title: '学習のプロセスが OS に強制終了されました。メモリが足りなかったのかもしれません。',
-      fix: `ほかのアプリを閉じてメモリを空けてから、もう一度試してください。それでも止まるなら、${MEMORY_FIX}`,
+      fix: fixKilled,
       stage: null,
       rerun: false,
     }
