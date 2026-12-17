@@ -53,6 +53,7 @@ from ml_dashboard.core.progress import (
     PlaceJobs,
     ProblemBrokenError,
     ProblemMissingError,
+    job_failed,
     job_order,
     progress_of,
     read_progress_problem,
@@ -578,7 +579,11 @@ def place_jobs(request: Request, place: Path) -> PlaceJobs:
             found.latest = job
 
     # 最も新しいジョブの実験 (失敗の案内の行き先と, 直したかの比べに使う)
+    # と, 失敗したときの出力の末尾 (メモリ不足の見分けに使う)
     latest = found.latest
+    if job_failed(latest):
+        assert latest is not None
+        found.output = manager.output_tail(latest)
     if latest is not None and latest.run_id is not None:
         try:
             found.run_dir = resolve_run_dir(

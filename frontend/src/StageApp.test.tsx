@@ -891,6 +891,34 @@ describe('学習を開始を押せない間の理由', () => {
     expect(screen.queryByText(/^学習が動いています。/)).not.toBeInTheDocument()
   })
 
+  it.each([
+    ['別のプロジェクトの学習が動いている', 'p2', 'running', true],
+    ['別のプロジェクトの学習が終わった', 'p2', 'finished', false],
+    ['同じプロジェクトの学習が動いている', 'p1', 'running', false],
+  ])('%s ときに, GPU とメモリを取り合う注意を出すか', async (_label, projectId, status, shown) => {
+    const inner = stubApi()
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
+      String(input) === '/api/train/jobs'
+        ? Response.json([jobOf(projectId, status)])
+        : inner(input, init),
+    )
+    renderStage('/train/projects/p1/launch')
+    const start = await screen.findByRole('button', { name: '学習を開始' })
+    // ジョブの一覧を読み終えるまで待つ (同じプロジェクトでは開始を止める文が出る)
+    if (projectId === 'p1') {
+      expect(await screen.findByText(/^学習が動いています。/)).toBeInTheDocument()
+    } else {
+      await waitFor(() => expect(start).toBeEnabled())
+    }
+    const notice = /^ほかのプロジェクトの学習が動いています \(1 本\)。/
+    if (shown) {
+      expect(await screen.findByText(notice)).toBeInTheDocument()
+      expect(start).toHaveAccessibleDescription(/GPU とメモリを取り合うので/)
+    } else {
+      expect(screen.queryByText(notice)).not.toBeInTheDocument()
+    }
+  })
+
   it('同じプロジェクトの学習が動いている間は押せず, その理由を出す', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) =>
