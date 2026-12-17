@@ -24,7 +24,8 @@ export interface paths {
          *     ----------
          *     info: AppInfo
          *         home (ホームの実パス. 記録や表示の場所は expanduser().resolve() なので,
-         *         リンクを通るホームでも合うように解決する)
+         *         リンクを通るホームでも合うように解決する) と keep_awake (学習の
+         *         間のスリープを止められるか)
          */
         get: operations["get_info"];
         put?: never;
@@ -1558,6 +1559,11 @@ export interface components {
         AppInfo: {
             /** Home */
             home: string;
+            /**
+             * Keep Awake
+             * @default false
+             */
+            keep_awake: boolean;
         };
         /** BatchCandidate */
         BatchCandidate: {
@@ -1966,6 +1972,8 @@ export interface components {
             problem_id: string | null;
             /** Part */
             part?: string | null;
+            /** Keep Awake */
+            keep_awake?: ("on" | "off" | "unsupported") | null;
         };
         /** JobOutput */
         JobOutput: {

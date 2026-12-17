@@ -30,6 +30,7 @@ import {
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
+import { KeepAwakeNote } from './KeepAwake'
 import { earlyStopText } from '../../lib/earlyStop'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
@@ -397,8 +398,9 @@ export function JobCard({
         </div>
       )}
       {detail && running && (
-        <div className="mt-3">
+        <div className="mt-3 space-y-2">
           <WaitSteps current={jobWaitStep(job)} />
+          <KeepAwakeNote state={job.keep_awake} />
         </div>
       )}
       {finishing && (

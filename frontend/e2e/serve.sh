@@ -123,6 +123,7 @@ done
 rsync -a --exclude outputs --exclude .venv "$WORK/demo/" "$WORK/bare/"
 
 # データの保存場所と ML-Pathfinder の保存場所も作業用のディレクトリにし,
-# 決まったトークンで起動
+# 決まったトークンで起動. 確認の学習で計算機のスリープを止めない
 ML_DASHBOARD_HOME="$WORK/home" ML_DASHBOARD_TOKEN=e2e-token \
+  ML_DASHBOARD_KEEP_AWAKE=0 \
   ML_PATHFINDER_HOME="$WORK/pathfinder" exec uv run ml-dashboard --port "$PORT"

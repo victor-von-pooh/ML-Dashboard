@@ -96,7 +96,10 @@ def test_info_home_is_the_real_server_home(
     link = tmp_path / "link"
     link.symlink_to(real)
     monkeypatch.setenv("HOME", str(link))
-    assert client.get("/api/info").json() == {"home": str(real.resolve())}
+    # テストはスリープを止めないので, keep_awake は偽
+    assert client.get("/api/info").json() == {
+        "home": str(real.resolve()), "keep_awake": False
+    }
 
 
 def test_names_come_from_libraries(client: TestClient) -> None:

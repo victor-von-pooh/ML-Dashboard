@@ -49,6 +49,7 @@ import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidateP
 import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
+import { SleepNotice } from './KeepAwake'
 import { RunningJobs } from './RunningJobs'
 import { useOtherRunningJobs, useRunningJobsOf } from './useRunningJobsOf'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
@@ -899,6 +900,8 @@ function LaunchForm({
               プロジェクトのファイルは変えません。
             </p>
           )}
+          {/* 学習を任せて離れる前に, 蓋を閉じると止まることを伝える */}
+          <SleepNotice />
         </div>
       </div>
 
