@@ -371,13 +371,46 @@ describe('指標の良い向き', () => {
       label: '調整ランド指数 (ARI) の平均 (比べる相手との差)',
       note: null,
     })
-    expect(metricNote('k', 'ranking_test')).toBeNull()
+    expect(metricNote('k', 'ranking_test')).toBe('上位の件数 K')
     expect(metricNote('rows')).toBeNull()
     expect(metricNote('valid/loss')).toBe('loss (予測と正解のずれ。学習ではこの値を小さくします)')
     expect(metricNote('valid/accuracy')).toBe('accuracy (予測が正解と合った行の割合)')
     expect(metricNote('valid/f1')).toBeNull()
     expect(metricNote('constructor')).toBeNull()
     expect(metricNote('k', 'constructor')).toBeNull()
+  })
+
+  it('比べる相手との差の表の列は, ML-Quest の名前の表の名前と指標の説明で出す', () => {
+    // 名前の表に名前があっても, 評価の説明が無い指標は指標の説明を添える
+    expect(metricLabel('ari', 'group_stability')).toEqual({
+      label: '調整ランド指数 (ARI) の平均',
+      note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
+    })
+    expect(metricLabel('accuracy', 'baseline_test')).toEqual({
+      label: 'accuracy',
+      note: '予測が正解と合った行の割合',
+    })
+    expect(metricLabel('loss', 'baseline_test')).toEqual({
+      label: 'loss',
+      note: '予測と正解のずれ',
+    })
+    expect(metricLabel('ari_diff', 'group_stability')?.note).toBeNull()
+    expect(metricLabel('rows', 'baseline_valid')?.label).toBe('今のやり方と比べた行の数')
+    expect(metricLabel('mae_diff', 'baseline_test')).toEqual({
+      label: 'MAE (比べる相手との差)',
+      note: null,
+    })
+    // METRIC_NOTES に無い指標の差の列も, 日本語の名前で出す
+    expect(evaluationTitle('ranking_test')).toBe('Recall@K と NDCG')
+    expect(metricLabel('ndcg_diff', 'ranking_test')?.label).toBe('NDCG (比べる相手との差)')
+    expect(metricLabel('presentation_auc_baseline', 'ranking_valid')?.label).toBe(
+      'AUC (比べる相手の値)',
+    )
+    expect(metricLabel('ndcg_at_k_diff', 'search_valid')?.label).toBe('NDCG@K (比べる相手との差)')
+    expect(metricLabel('order_cost_diff', 'demand_test')).toEqual({
+      label: '選んだ発注の数での損 (比べる相手との差)',
+      note: '選んだ発注の数での損から、前の期間と同じ数を発注した場合の損を引いた値。負なら比べる相手より損が小さくなります。',
+    })
   })
 
   it('判定の表 (trivial_<分割>) の accuracy は, ガードレール指標の表と同じく accuracy と呼ぶ', () => {
