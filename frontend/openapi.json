@@ -569,7 +569,7 @@
     "/api/projects/{project_id}/runs": {
       "get": {
         "summary": "List Runs",
-        "description": "プロジェクトの実験の一覧を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nruns: list[RunSummary]\n    実験の概要, 新しい順 (判定 verdict は完了した実験だけ)",
+        "description": "プロジェクトの実験の一覧を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\n\nReturns\n----------\nruns: list[RunSummary]\n    実験の概要, 新しい順 (判定 verdict は完了した実験だけ, 再開に使う\n    last.pt の場所 resume_from は続きから学習できる実験だけ)",
         "operationId": "list_runs",
         "parameters": [
           {
@@ -4936,6 +4936,17 @@
             ],
             "title": "Error"
           },
+          "resume_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume From"
+          },
           "source": {
             "anyOf": [
               {
@@ -6434,6 +6445,17 @@
             ],
             "title": "Error"
           },
+          "resume_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume From"
+          },
           "source": {
             "anyOf": [
               {
@@ -7493,6 +7515,17 @@
               }
             ],
             "title": "Error"
+          },
+          "resume_from": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resume From"
           },
           "source": {
             "anyOf": [

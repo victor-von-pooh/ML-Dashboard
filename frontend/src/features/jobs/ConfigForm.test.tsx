@@ -1,9 +1,18 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { parse } from 'yaml'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import type { ClassSpec, ParamSpec } from '../../api/client'
-import { ClassSection, IntegerField, ParamField, PrecisionField } from './ConfigForm'
+import type { ClassSpec, ParamSpec, RunSummary } from '../../api/client'
+import {
+  ClassSection,
+  ConfigForm,
+  DeviceField,
+  IntegerField,
+  ParamField,
+  PrecisionField,
+  ResumeField,
+} from './ConfigForm'
 
 /** 引数の仕様 (既定の値だけを変える) */
 function param(name: string, value: unknown): ParamSpec {
@@ -171,6 +180,167 @@ describe('IntegerField (勾配の蓄積回数)', () => {
   })
 })
 
+describe('DeviceField (デバイス)', () => {
+  it('書いていなければ auto を選び, 選び直した値を experiment.device に書き込む', () => {
+    const state = { text: 'trainer:\n  epochs: 7\n' }
+    render(
+      <DeviceField
+        config={{ experiment: { device: null } }}
+        disabled={false}
+        onEdit={(change) => {
+          state.text = change(state.text)
+        }}
+      />,
+    )
+    const select = screen.getByLabelText('デバイス')
+    expect(select).toHaveValue('auto')
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('value'))).toEqual([
+      'auto',
+      'cuda',
+      'mps',
+      'cpu',
+    ])
+    fireEvent.change(select, { target: { value: 'cpu' } })
+    expect(parse(state.text)).toEqual({ trainer: { epochs: 7 }, experiment: { device: 'cpu' } })
+  })
+
+  it('選択肢に無い値 (cuda:1 など) は書いたままの値を選択肢に足す', () => {
+    render(
+      <DeviceField
+        config={{ experiment: { device: 'cuda:1' } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('デバイス')).toHaveValue('cuda:1')
+  })
+})
+
+/** 実験の一覧の 1 件 (再開の欄が読む項目だけを変える) */
+function runOf(id: string, resume: string | null, status: RunSummary['status']): RunSummary {
+  return {
+    id,
+    name: 'demo',
+    started_at: '2026-11-08T10:00:00',
+    status,
+    epochs: 4,
+    planned_epochs: 10,
+    best: null,
+    duration_sec: null,
+    early_stopped_epoch: null,
+    diff: {},
+    final_metrics: {},
+    progress: null,
+    error: null,
+    resume_from: resume,
+  }
+}
+
+describe('ResumeField (再開)', () => {
+  const completed = runOf('demo/2026-11-08/10-00-00', null, 'completed')
+  const runs = [
+    runOf('demo/2026-11-08/11-00-00', 'outputs/demo/2026-11-08/11-00-00/last.pt', 'stopped'),
+    completed,
+  ]
+
+  it('続きから学習できる実験だけを並べ, 選ぶと last.pt の場所を書き, 最初からに戻すと消す', () => {
+    const state = { text: 'trainer:\n  epochs: 10\n' }
+    const onEdit = (change: (current: string) => string) => {
+      state.text = change(state.text)
+    }
+    const { rerender } = render(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        script="train.py"
+        config={{ trainer: { resume_from: null } }}
+        disabled={false}
+        onEdit={onEdit}
+      />,
+    )
+    const select = screen.getByLabelText('再開')
+    expect(select).toHaveValue('')
+    expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual([
+      '最初から学習',
+      'demo/2026-11-08/11-00-00 (中断、4 / 10 エポック)',
+    ])
+    expect(select).toHaveAccessibleDescription(/last\.pt から続きを学習/)
+    fireEvent.change(select, { target: { value: 'outputs/demo/2026-11-08/11-00-00/last.pt' } })
+    expect(parse(state.text)).toEqual({
+      trainer: { epochs: 10, resume_from: 'outputs/demo/2026-11-08/11-00-00/last.pt' },
+    })
+
+    rerender(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        script="train.py"
+        config={{ trainer: { resume_from: 'outputs/demo/2026-11-08/11-00-00/last.pt' } }}
+        disabled={false}
+        onEdit={onEdit}
+      />,
+    )
+    fireEvent.change(screen.getByLabelText('再開'), { target: { value: '' } })
+    expect(parse(state.text)).toEqual({ trainer: { epochs: 10 } })
+  })
+
+  it('別のスクリプトの実験は並べず, スクリプトの分からない実験は並べる', () => {
+    const other = {
+      ...runOf('demo/2026-11-08/12-00-00', 'outputs/demo/2026-11-08/12-00-00/last.pt', 'failed'),
+      source: { script: 'train_hf.py' },
+    }
+    const own = {
+      ...runOf('demo/2026-11-08/13-00-00', 'outputs/demo/2026-11-08/13-00-00/last.pt', 'unknown'),
+      source: { script: 'train.py' },
+    }
+    render(
+      <ResumeField
+        runs={[own, other, ...runs]}
+        loadError={null}
+        script="train.py"
+        config={{ trainer: { resume_from: null } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getAllByRole('option').map((option) => option.getAttribute('value'))).toEqual([
+      '',
+      'outputs/demo/2026-11-08/13-00-00/last.pt',
+      'outputs/demo/2026-11-08/11-00-00/last.pt',
+    ])
+  })
+
+  it('一覧に無い場所を書いていれば, 書いたままの値を選択肢に足す', () => {
+    render(
+      <ResumeField
+        runs={runs}
+        loadError={null}
+        script="train.py"
+        config={{ trainer: { resume_from: 'old/last.pt' } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('再開')).toHaveValue('old/last.pt')
+  })
+
+  it('続きから学習できる実験が無ければ, その旨を欄の下に出す', () => {
+    render(
+      <ResumeField
+        runs={[completed]}
+        loadError={null}
+        script="train.py"
+        config={{ trainer: { resume_from: null } }}
+        disabled={false}
+        onEdit={() => {}}
+      />,
+    )
+    expect(screen.getByLabelText('再開')).toHaveAccessibleDescription(
+      /続きから学習できる実験はありません/,
+    )
+  })
+})
+
 describe('ParamField と ClassSection の値の無い表示', () => {
   it('既定が null の引数は, 薄い「-」に加えて既定のままになることを欄の説明で出す', () => {
     render(<ParamField spec={param('eta_min', null)} value={null} onChange={() => {}} />)
@@ -231,5 +401,79 @@ describe('ParamField と ClassSection の値の無い表示', () => {
     const select = screen.getByRole('combobox', { name: 'Optimizer' })
     expect(within(select).queryByRole('option', { name: '-' })).toBeNull()
     expect(select).not.toHaveAccessibleDescription(/使いません/)
+  })
+})
+
+describe('ConfigForm (バッチサイズと再開の欄)', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  function json(body: unknown, status = 200) {
+    return new Response(JSON.stringify(body), {
+      status,
+      headers: { 'Content-Type': 'application/json' },
+    })
+  }
+
+  /** 登録簿, 確認, 実験の一覧, 問題の設定を返す fetch. 一覧は失敗させられる */
+  function stub(config: Record<string, unknown>, runsFail: boolean) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string) => {
+        const path = String(url)
+        if (path.includes('/registry')) return json({ optimizers: [], schedulers: [] })
+        if (path.includes('/validate')) {
+          return json({ ok: true, error: null, diff: {}, config, warnings: [], notes: [] })
+        }
+        if (path.includes('/runs')) {
+          return runsFail ? json({ detail: '一覧を読めません' }, 500) : json([])
+        }
+        return json({ root: '/home/problems', problems: [], error: null })
+      }),
+    )
+  }
+
+  function renderForm() {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <ConfigForm
+          projectId="own"
+          projectPath="/work/own"
+          script="train.py"
+          text=""
+          autoFillMonitor={false}
+          onMonitorCleared={() => {}}
+          onChange={() => {}}
+        />
+      </QueryClientProvider>,
+    )
+  }
+
+  const base = {
+    experiment: { name: 'demo', device: 'auto' },
+    trainer: { epochs: 3, monitor: null, mode: 'min', resume_from: null },
+    optimizer: { name: 'Adam', params: {} },
+    scheduler: { name: null, params: {} },
+  }
+
+  it('data.batch_size が無ければバッチサイズの欄を出さず, あれば出す', async () => {
+    stub(base, false)
+    renderForm()
+    expect(await screen.findByLabelText('デバイス')).toHaveValue('auto')
+    expect(screen.queryByLabelText('バッチサイズ')).toBeNull()
+    cleanup()
+    vi.unstubAllGlobals()
+    stub({ ...base, data: { batch_size: 32 } }, false)
+    renderForm()
+    expect(await screen.findByLabelText('バッチサイズ')).toHaveValue(32)
+  })
+
+  it('実験の一覧を読めなければ, 再開の欄の下に理由を出す', async () => {
+    stub(base, true)
+    renderForm()
+    const select = await screen.findByLabelText('再開')
+    await vi.waitFor(() => expect(select).toHaveAccessibleDescription(/実験の一覧を読めないので/))
   })
 })

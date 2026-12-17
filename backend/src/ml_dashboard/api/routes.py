@@ -85,6 +85,7 @@ from ml_dashboard.core.runs import (
     read_source,
     resolve_run_dir,
     resolve_run_file,
+    resume_path,
     summarize_run,
 )
 from ml_dashboard.unexpected import log_caught
@@ -1168,19 +1169,25 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
     Returns
     ----------
     runs: list[RunSummary]
-        実験の概要, 新しい順 (判定 verdict は完了した実験だけ)
+        実験の概要, 新しい順 (判定 verdict は完了した実験だけ, 再開に使う
+        last.pt の場所 resume_from は続きから学習できる実験だけ)
     """
     project = get_project(request, project_id)
     output_dirs = get_project_output_dirs(project)
     pairs, _ = summarize_runs(Path(project.path), output_dirs)
     # 一覧の判定の列と右の欄のバッジのために, 完了した実験の判定を添える
     # (判定の数の評価だけを読む軽い処理. 問題の実験の一覧と同じ)
+    # 起動の画面の再開の欄のために, 続きから学習できる実験の last.pt の
+    # 場所も添える
     runs = [
         run.model_copy(
             update={
                 "verdict": (
                     read_verdict(run_dir)
                     if run.status == "completed" else None
+                ),
+                "resume_from": resume_path(
+                    Path(project.path), run_dir, run.status
                 )
             }
         )
