@@ -943,7 +943,8 @@ def test_next_failed_memory(
     finish(run_dir, "running")
     add("2026-11-08T11:00:00+09:00", -9, output="epoch 3\n")
     assert detail() == (
-        "OS に強制終了されました。バッチサイズを 7 から 3 に下げてください。"
+        "メモリ不足で OS に強制終了されたかもしれません。"
+        "バッチサイズを 3 に下げてください。"
     )
 
     # 出力の末尾のメモリ不足の文 (MPS) でも見分ける

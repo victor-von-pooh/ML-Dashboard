@@ -155,9 +155,11 @@ def memory_detail(cause: MemoryCause, run_dir: Path) -> str:
     detail: str
         「。」で閉じた 2 文
     """
+    # 強制終了はメモリ以外でも起きるので「かもしれません」と書く
     lead = (
         "メモリ不足で止まりました。"
-        if cause == "memory" else "OS に強制終了されました。"
+        if cause == "memory" else
+        "メモリ不足で OS に強制終了されたかもしれません。"
     )
     read, batch_size = run_batch_size(run_dir)
     if not read:
@@ -166,6 +168,9 @@ def memory_detail(cause: MemoryCause, run_dir: Path) -> str:
         advice = "学習の設定の中身で、バッチサイズにあたる値を下げてください。"
     elif batch_size == 1:
         advice = "バッチサイズは 1 なので、モデルを小さくしてください。"
+    elif cause == "killed":
+        # 1 文目が長いので, 字数のため今の値を省く
+        advice = f"バッチサイズを {batch_size // 2} に下げてください。"
     else:
         advice = (
             f"バッチサイズを {batch_size} から {batch_size // 2} に"

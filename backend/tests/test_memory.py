@@ -165,3 +165,33 @@ def test_memory_detail_unknown(tmp_path: Path) -> None:
     assert memory_detail("memory", tmp_path) == (
         "メモリ不足で止まりました。バッチサイズを小さくしてください。"
     )
+
+
+def test_memory_detail_killed(tmp_path: Path) -> None:
+    """
+    強制終了の文は, 1 文目でメモリ不足かもしれないと書き, 値があれば下げる
+    値だけを書くことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    lead = "メモリ不足で OS に強制終了されたかもしれません。"
+    config = tmp_path / "config.yaml"
+    config.write_text("data:\n  batch_size: 32\n")
+    assert memory_detail("killed", tmp_path) == (
+        lead + "バッチサイズを 16 に下げてください。"
+    )
+    config.write_text("data:\n  batch_size: 1\n")
+    assert memory_detail("killed", tmp_path) == (
+        lead + "バッチサイズは 1 なので、モデルを小さくしてください。"
+    )
+    config.write_text("trainer:\n  epochs: 3\n")
+    assert memory_detail("killed", tmp_path) == (
+        lead + "学習の設定の中身で、バッチサイズにあたる値を下げてください。"
+    )
