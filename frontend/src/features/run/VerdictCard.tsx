@@ -167,10 +167,40 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
 }
 
 /**
+ * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定. ラベル, 理由の見出し,
+ * 理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えない
+ * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す
+ */
+function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) {
+  const headingId = useId()
+  const mark = chain.level ? COLUMN_MARKS[chain.level] : null
+  return (
+    <section aria-labelledby={headingId} className="mt-3 border-t border-line pt-3">
+      <h3 id={headingId} className="text-sm font-semibold text-ink">
+        段をつないだ判定
+      </h3>
+      {mark && chain.label ? (
+        <>
+          <p className={clsx('mt-1 text-sm font-medium', mark.text)}>
+            <span aria-hidden>{mark.mark} </span>
+            {chain.label}
+          </p>
+          {chain.heading && <p className="mt-1 text-xs text-ink-2">{chain.heading}</p>}
+          {chain.reason && <p className="mt-0.5 text-sm text-ink">{chain.reason}</p>}
+        </>
+      ) : (
+        chain.note && <p className="mt-1 text-sm text-ink-2">{chain.note}</p>
+      )}
+    </section>
+  )
+}
+
+/**
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
  * 損の差で判定した実験 (measure が decision) は, 損の差の判定を全体の判定として出し, 指標の判定
  * (metric_verdict) と見逃しと空振りの数 (outcomes) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
- * 数えた判定であることの文 (part_note) を見出しのすぐ下に添える.
+ * 数えた判定であることの文 (part_note) を見出しのすぐ下に添える. 最後の段では, 推論の段階が数えた段をつないだ判定
+ * (chain) を下に並べる.
  * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く
  */
 export function VerdictCard({
@@ -229,6 +259,7 @@ export function VerdictCard({
       {decision && (verdict.metric_verdict || verdict.outcomes) && (
         <LearningFit metric={verdict.metric_verdict} outcomes={verdict.outcomes} />
       )}
+      {verdict.chain && <ChainVerdictBlock chain={verdict.chain} />}
       {verdict.level === 'bad' && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">

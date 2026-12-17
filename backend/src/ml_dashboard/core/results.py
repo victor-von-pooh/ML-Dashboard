@@ -28,6 +28,7 @@ from ml_quest.verdict_files import (
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
+    CHAIN_PART_NOTE,
     decision_outcomes,
     named_evaluations,
     part_note,
@@ -35,6 +36,7 @@ from ml_dashboard.core.briefs import (
     read_run_problem,
     run_brief,
 )
+from ml_dashboard.core.chain_verdicts import chain_verdict
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.models import (
@@ -1560,8 +1562,10 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=with_card_notes(
-            safe_verdict(evaluations, problem), problem, evaluations
+        verdict=with_chain(
+            with_card_notes(
+                safe_verdict(evaluations, problem), problem, evaluations
+            ), run_dir, problem
         ),
         brief=safe_brief(problem, evaluations)
     )
@@ -1656,6 +1660,39 @@ def with_card_notes(
     noted = verdict.model_copy(update=update) if update else verdict
 
     return noted
+
+
+def with_chain(
+    verdict: Verdict, run_dir: Path, problem: Optional[dict[str, Any]]
+) -> Verdict:
+    """
+    判定に, 推論の段階が数えた段をつないだ判定を並べる関数
+
+    Parameters
+    ----------
+    verdict: Verdict
+        判定
+    run_dir: Path
+        実験のディレクトリ
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+
+    Returns
+    ----------
+    found: Verdict
+        段に分けた問題の最後の段の実験なら, chain を足し, part_note を
+        下の欄にも出ることの文にした判定. 他はそのまま (この段の判定が
+        灰でも足す. 段をつないだ判定は別に数えたもののため)
+    """
+    chain = chain_verdict(run_dir, problem)
+    if chain is None:
+        return verdict
+    update: dict[str, Any] = {"chain": chain}
+    if verdict.part_note:
+        update["part_note"] = CHAIN_PART_NOTE
+    found = verdict.model_copy(update=update)
+
+    return found
 
 
 def safe_verdict(

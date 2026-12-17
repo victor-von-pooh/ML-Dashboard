@@ -392,6 +392,19 @@ class ColumnVerdict(BaseModel):
         return filled
 
 
+class ChainVerdict(BaseModel):
+    # 段に分けた問題の最後の段の実験に並べる, 推論の段階が数えた段を
+    # つないだ判定 (ML-Provide の result.yaml の chain_verdict のコピー).
+    # level は判定の色, label はラベル (「確認できない」など), heading は
+    # 理由の見出し, reason は理由の文. コピーが無ければ, それらは None で
+    # note に推論の段階で出ると案内する文
+    level: Optional[VerdictLevel] = None
+    label: Optional[str] = None
+    heading: Optional[str] = None
+    reason: Optional[str] = None
+    note: Optional[str] = None
+
+
 class Verdict(BaseModel):
     # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
     # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
@@ -404,7 +417,9 @@ class Verdict(BaseModel):
     # part_note は段に分けた問題で, 前の段からつないだ入力がある段の実験に
     # 添える文 (他は None. 判定はこの段だけで数えたもののため).
     # outcomes は損の差で判定した実験の, 同じ分割の見逃しと空振りの数の文
-    # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None)
+    # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None).
+    # chain は段に分けた問題の最後の段の実験に並べる, 段をつないだ判定
+    # (他の実験は None)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -419,6 +434,7 @@ class Verdict(BaseModel):
     metric_verdict: Optional["Verdict"] = None
     part_note: Optional[str] = None
     outcomes: Optional[str] = None
+    chain: Optional[ChainVerdict] = None
 
 
 class RunSummary(BaseModel):
