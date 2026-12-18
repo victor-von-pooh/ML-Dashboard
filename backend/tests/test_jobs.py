@@ -32,7 +32,7 @@ from ml_dashboard.api.jobs import (
     read_run_config,
     uses_custom_classes,
 )
-from ml_dashboard.app import cookie_name, create_app
+from ml_dashboard.app import TOKEN_ENV, cookie_name, create_app
 from ml_dashboard.core import jobs as core_jobs
 from ml_dashboard.core import runs as core_runs
 from ml_dashboard.core.model_spec import find_model_spec_copy, run_of_copy
@@ -4273,6 +4273,10 @@ def test_child_env_drops_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
     ----------
     None
     """
+    # このアプリの画面のトークンも外す一覧に入る (書き写した名前のずれ
+    # を捕まえるため. 他のアプリのトークンは ML-Studio のテストで確かめる)
+    assert TOKEN_ENV in core_jobs.SECRET_ENV
+
     for name in core_jobs.SECRET_ENV:
         monkeypatch.setenv(name, "secret-token")
     monkeypatch.setenv("HF_TOKEN", "hf-token")

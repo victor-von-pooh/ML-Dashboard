@@ -56,8 +56,9 @@ JOB_ENV = "ML_FOUND_JOB_ID"
 
 # プロジェクトのコードを動かすプロセスに渡さないトークン (ML-Studio と
 # 段階のアプリの画面の API の鍵. 学習, 環境づくり, 確認のプロセスは画面の
-# API を呼ばないので, 渡すと持ち主の知らない所に鍵が広がるだけになるため.
-# Hugging Face のトークン HF_TOKEN は, 既製の重みを取るのに使うので渡す)
+# API を呼ばない. 使わない鍵を渡すと, プロジェクトのコード (依存の
+# パッケージを含む) が画面の API を操作できてしまうため. Hugging Face の
+# トークン HF_TOKEN は, 既製の重みを取るのに使うので渡す)
 SECRET_ENV = (
     "ML_STUDIO_TOKEN", "ML_STUDIO_MOBILE_TOKEN", "ML_PATHFINDER_TOKEN",
     "ML_FATHOM_TOKEN", "ML_CREATEARCHITECTURE_TOKEN", "ML_DASHBOARD_TOKEN",
@@ -65,8 +66,8 @@ SECRET_ENV = (
 )
 
 # 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定,
-# ダッシュボード自身の環境に残るジョブの ID, 上のトークン. 依存の確認や
-# インストールのプロセスに, 関係のないジョブの ID を渡さないため)
+# ダッシュボード自身の環境に残るジョブの ID, 上のトークン. ジョブの ID は,
+# 依存の確認やインストールのプロセスに関係のない ID を渡さないため外す)
 DROPPED_ENV = (
     "VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV
 ) + SECRET_ENV
