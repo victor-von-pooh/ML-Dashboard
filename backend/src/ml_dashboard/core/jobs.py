@@ -54,10 +54,27 @@ JOB_ID = re.compile(r"^[0-9a-f]{12}$")
 # source.yaml の job に書く)
 JOB_ENV = "ML_FOUND_JOB_ID"
 
-# 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定と,
-# ダッシュボード自身の環境に残るジョブの ID. 依存の確認やインストールの
-# プロセスに, 関係のないジョブの ID を渡さないため)
-DROPPED_ENV = ("VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV)
+# プロジェクトのコードを動かすプロセスに渡さないトークン (ML-Studio と
+# 段階のアプリの画面の API の鍵. 学習, 環境づくり, 確認のプロセスは画面の
+# API を呼ばないので, 渡すと持ち主の知らない所に鍵が広がるだけになるため.
+# Hugging Face のトークン HF_TOKEN は, 既製の重みを取るのに使うので渡す)
+SECRET_ENV = (
+    "ML_STUDIO_TOKEN", "ML_STUDIO_MOBILE_TOKEN", "ML_PATHFINDER_TOKEN",
+    "ML_FATHOM_TOKEN", "ML_CREATEARCHITECTURE_TOKEN", "ML_DASHBOARD_TOKEN",
+    "ML_PROVIDE_TOKEN"
+)
+
+# 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定,
+# ダッシュボード自身の環境に残るジョブの ID, 上のトークン. 依存の確認や
+# インストールのプロセスに, 関係のないジョブの ID を渡さないため)
+DROPPED_ENV = (
+    "VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV
+) + SECRET_ENV
+
+# huggingface_hub の利用の統計の送信を止める環境変数と, 値が無いときに
+# 入れる値 (ユーザーが知らないうちに外へ送らないため. ユーザーが値を
+# 決めていれば, その値のまま渡す)
+TELEMETRY_ENV = ("HF_HUB_DISABLE_TELEMETRY", "1")
 
 # 強制の中断を繰り返した回数ごとに送るシグナル
 FORCE_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGKILL)
@@ -102,12 +119,38 @@ class Interrupt:
     project: Optional[Project]
 
 
+def project_env(dropped: tuple[str, ...] = SECRET_ENV) -> dict[str, str]:
+    """
+    プロジェクトのコードを動かすプロセスの環境変数を作る関数
+
+    ダッシュボードの環境変数から dropped を除き, huggingface_hub の利用の
+    統計の送信を止める値を, ユーザーが決めていなければ入れる
+
+    Parameters
+    ----------
+    dropped: tuple[str, ...]
+        引き継がない環境変数の名前 (既定はトークンだけ)
+
+    Returns
+    ----------
+    env: dict[str, str]
+        環境変数
+    """
+    env = {
+        key: value for key, value in os.environ.items()
+        if key not in dropped
+    }
+    env.setdefault(*TELEMETRY_ENV)
+
+    return env
+
+
 def child_env() -> dict[str, str]:
     """
     プロジェクトの Python で動かすプロセスの環境変数を作る関数
 
-    ダッシュボードの Python の設定 (仮想環境, PYTHONPATH) を引き継がない.
-    学習と追加の依存の確認で同じ環境にするため
+    ダッシュボードの Python の設定 (仮想環境, PYTHONPATH) とトークンを
+    引き継がない. 学習と追加の依存の確認で同じ環境にするため
 
     Parameters
     ----------
@@ -118,10 +161,7 @@ def child_env() -> dict[str, str]:
     env: dict[str, str]
         環境変数 (出力はバッファしない設定)
     """
-    env = {
-        key: value for key, value in os.environ.items()
-        if key not in DROPPED_ENV
-    }
+    env = project_env(DROPPED_ENV)
     env["PYTHONUNBUFFERED"] = "1"
 
     return env

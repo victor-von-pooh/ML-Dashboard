@@ -2811,6 +2811,60 @@ def test_validate_with_grandchild(
     assert is_gone(pid)
 
 
+ENV_OPTIM = '''\
+import json
+import os
+from pathlib import Path
+
+from torch import optim
+
+Path("env.json").write_text(json.dumps(dict(os.environ)))
+
+
+class Mine(optim.SGD):
+    pass
+'''
+
+
+def test_validate_drops_tokens(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    自作のクラスを確かめるプロセスに, ML-Studio と段階のアプリのトークンを
+    渡さず, Hugging Face のトークンは渡し, 利用の統計の送信を止めることを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ダッシュボード自身の環境変数の差し替えに使用
+
+    Returns
+    ----------
+    None
+    """
+    for name in core_jobs.SECRET_ENV:
+        monkeypatch.setenv(name, "secret-token")
+    monkeypatch.setenv("HF_TOKEN", "hf-token")
+    monkeypatch.delenv(core_jobs.TELEMETRY_ENV[0], raising=False)
+    (project_dir / "env_optim.py").write_text(ENV_OPTIM)
+    project_id = register(client, project_dir)
+
+    result = client.post(
+        f"/api/projects/{project_id}/validate",
+        json={"text": "optimizer:\n  name: env_optim.Mine\n"}
+    ).json()
+    assert result["ok"] is True, result
+    seen = json.loads((project_dir / "env.json").read_text())
+    assert not set(core_jobs.SECRET_ENV) & set(seen)
+    assert seen["HF_TOKEN"] == "hf-token"
+    assert seen[core_jobs.TELEMETRY_ENV[0]] == "1"
+
+
 def test_validate_timeout(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -4202,6 +4256,37 @@ second.mkdir(parents=True)
 (second / "run.json").write_text(json.dumps(status))
 (first / "run.json").write_text(json.dumps(status))
 '''
+
+
+def test_child_env_drops_tokens(monkeypatch: pytest.MonkeyPatch) -> None:
+    """
+    学習と環境づくりのプロセスの環境変数に, ML-Studio と段階のアプリの
+    トークンを入れず, Hugging Face のトークンは入れ, 利用の統計の送信を
+    止める値をユーザーが決めていなければ入れることを確かめる関数
+
+    Parameters
+    ----------
+    monkeypatch: pytest.MonkeyPatch
+        ダッシュボード自身の環境変数の差し替えに使用
+
+    Returns
+    ----------
+    None
+    """
+    for name in core_jobs.SECRET_ENV:
+        monkeypatch.setenv(name, "secret-token")
+    monkeypatch.setenv("HF_TOKEN", "hf-token")
+    telemetry, value = core_jobs.TELEMETRY_ENV
+    monkeypatch.delenv(telemetry, raising=False)
+
+    env = core_jobs.child_env()
+    assert not set(core_jobs.SECRET_ENV) & set(env)
+    assert env["HF_TOKEN"] == "hf-token"
+    assert env[telemetry] == value
+
+    # ユーザーが決めた値はそのまま
+    monkeypatch.setenv(telemetry, "0")
+    assert core_jobs.child_env()[telemetry] == "0"
 
 
 def test_job_id_links_first_run(

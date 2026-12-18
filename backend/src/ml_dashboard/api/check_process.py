@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 from typing import Any, Optional
 
+from ml_dashboard.core.jobs import project_env
 from ml_dashboard.core.requirements import stop_group
 
 # 確認のプロセスを待つ秒数 (自作のクラスの読み込みが止まった場合の上限)
@@ -143,7 +144,7 @@ def run_check_process(
                 process = subprocess.Popen(
                     command, cwd=project_dir, stdin=subprocess.DEVNULL,
                     stdout=subprocess.DEVNULL, stderr=stderr_file,
-                    text=True, start_new_session=True
+                    text=True, start_new_session=True, env=project_env()
                 )
             except OSError as error:
                 raise ValueError(
