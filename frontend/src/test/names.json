@@ -24,6 +24,8 @@
     "presentation_auc": "AUC (選んだ物を表示だけの物より上に並べた割合)"
   },
   "steps": {
+    "aggregate_rows": "行の集計",
+    "fill_dates": "記録の無い日の 0 埋め",
     "drop_columns": "列の削除",
     "drop_missing": "欠損のある行の削除",
     "drop_duplicates": "重複した行の削除",
@@ -263,12 +265,15 @@
       "rows": "数えた行の数",
       "value": "モデルの答えどおりの損得",
       "trivial_name": "比べる相手",
+      "trivial_answer": "相手がいつも返す答え",
       "trivial_value": "相手の損得",
       "diff_mean": "差の平均",
       "diff_sd": "差の標準偏差",
       "diff_counts": "差の値ごとの行の数",
       "better": "損得の向き",
-      "unit": "数え方"
+      "unit": "数え方",
+      "where": "数えた所",
+      "reason": "判定できない理由"
     },
     "outcomes": {
       "rows": "行の数",
