@@ -35,7 +35,7 @@ jobs_for() {
     # backend のテストが frontend のファイル (names.json など) を読むので, backend も流す
     frontend/*) echo backend frontend e2e; return ;;
   esac
-  # 上の階の md (TODO.md, CLAUDE.md など) は文書
+  # 上の階の md (CLAUDE.md など) は文書
   if [[ $1 != */* && $1 == *.md ]]; then
     return
   fi
