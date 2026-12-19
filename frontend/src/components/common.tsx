@@ -2,8 +2,8 @@
  * 5 つの段階の画面で共通に使う部品 (ML-Studio の docs/DESIGN.md の R12).
  *
  * ML-Studio の parts/common.tsx が正で, 各アプリは frontend/src/components/common.tsx に
- * そのまま写す (1 字でも違うと ML-Studio の CI が差を検出する). 部品でない関数は
- * common-utils.ts に置く. 直すときは ML-Studio の parts/common.tsx を直してから写す. 段階に固有の部品は
+ * そのままコピーする (1 字でも違うと ML-Studio の CI が差を検出する). 部品でない関数は
+ * common-utils.ts に置く. 直すときは ML-Studio の parts/common.tsx を直してからコピーする. 段階に固有の部品は
  * 各アプリの components/ui.tsx に置き, そこから common を書き出す
  */
 import clsx from 'clsx'

@@ -2,7 +2,7 @@
  * 5 つの段階の画面で共通に使う部品が呼ぶ, 部品でない関数 (ML-Studio の docs/DESIGN.md の R12).
  *
  * ML-Studio の parts/common-utils.ts が正で, 各アプリは frontend/src/components/common-utils.ts
- * にそのまま写す (1 字でも違うと ML-Studio の CI が差を検出する). 部品と分けるのは, 部品の
+ * にそのままコピーする (1 字でも違うと ML-Studio の CI が差を検出する). 部品と分けるのは, 部品の
  * ファイルが部品だけを書き出すようにするため (React の差し替えの決まり)
  */
 
