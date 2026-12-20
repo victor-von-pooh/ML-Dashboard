@@ -44,11 +44,11 @@ describe('compareCharts', () => {
     // 間隔 5 の実験だけを, 検証した 5, 7 エポックの点でつなぐ
     expect(fid.series.map((item) => item.sparse)).toEqual([true, undefined])
     expect(fid.sparse).toEqual(['a'])
-    expect(fid.direction).toEqual({ direction: 'min', guessed: false })
+    expect(fid.direction).toEqual({ direction: 'min', source: 'monitor' })
 
-    // 監視していない loss は名前から推測した向き
+    // 監視していない loss は指標の表の向き
     const loss = charts.find((chart) => chart.column === 'valid/loss')!
-    expect(loss.direction).toEqual({ direction: 'min', guessed: true })
+    expect(loss.direction).toEqual({ direction: 'min', source: 'table' })
   })
 
   it('指標の無い実験を分け, 学習用は指定した場合だけ出す', () => {

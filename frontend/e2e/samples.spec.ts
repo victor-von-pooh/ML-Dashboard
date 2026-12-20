@@ -59,8 +59,9 @@ test('見本の横に同じエポックの学習用と検証用の指標を出�
   const loss = section.getByRole('row', { name: /loss/ })
   await expect(loss).toContainText('0.5')
   await expect(loss).toContainText('0.3ベスト')
-  // 監視しない学習用の loss は, 推測した向きで最も良い値
-  await expect(loss).toContainText('0.5最良 (推測)')
+  // 監視しない学習用の loss は, 問題の設定と同じ向きで最も良い値
+  await expect(loss).toContainText('0.5最良')
+  await expect(loss).not.toContainText('(推測)')
   await expect(section.getByText(/モデルに選んだエポック/)).toBeVisible()
   await expect(loss.getByText('小さいほど良い')).toBeVisible()
 

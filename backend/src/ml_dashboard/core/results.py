@@ -39,6 +39,7 @@ from ml_dashboard.core.briefs import (
 from ml_dashboard.core.chain_verdicts import chain_verdict
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
+from ml_dashboard.core.metric_table import metric_notes
 from ml_dashboard.core.models import (
     Better,
     Evaluation,
@@ -1526,6 +1527,8 @@ def read_results(
     """
     # 問題の言葉 (見出しと要点. 評価の無い実験も見出しは出す)
     problem = read_run_problem(run_dir)
+    # 問題の設定に合う指標の意味の文 (学習曲線は評価の無い実験にもある)
+    notes = metric_notes(problem) if problem is not None else {}
 
     # evaluations/ がリンクなだけの実験も, 評価の無い実験と見分けられる注意
     notices: list[str] = []
@@ -1536,7 +1539,8 @@ def read_results(
                 if (run_dir / EVALUATIONS_DIR).is_symlink() else []
             ),
             verdict=model_verdict(unknown(NOT_RECORDED)),
-            brief=safe_brief(problem, [])
+            brief=safe_brief(problem, []),
+            metric_notes=notes
         )
         return results
 
@@ -1549,7 +1553,7 @@ def read_results(
             "ML-Found を読み込めないので、task.yaml、evaluations/、samples/、"
             "policy/、trajectories/ を出せません: "
             f"{type(error).__name__}: {error}"
-        )], verdict=model_verdict(unknown(UNREADABLE)))
+        )], verdict=model_verdict(unknown(UNREADABLE)), metric_notes=notes)
         return results
 
     outcomes: list[PolicyOutcome] = []
@@ -1567,7 +1571,8 @@ def read_results(
                 safe_verdict(evaluations, problem), problem, evaluations
             ), run_dir, problem
         ),
-        brief=safe_brief(problem, evaluations)
+        brief=safe_brief(problem, evaluations),
+        metric_notes=notes
     )
 
     return results

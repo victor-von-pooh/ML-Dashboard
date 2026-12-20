@@ -1,7 +1,7 @@
 /**
  * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
- * 名前は値を決めているライブラリが持つ. 指標, 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest,
+ * 名前は値を決めているライブラリが持つ. 指標 (名前, 向き, 意味の文), 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest,
  * 前処理の手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は ML-Inference, モデルの定義を
  * コピーしなかった理由と Optimizer, Scheduler の引数の名前は ML-Found, ジョブと実験の状態は
  * このアプリのバックエンドが持つ. 画面は名前の表を持たず, 起動のときに 1 回読んだ表から引く.
@@ -44,6 +44,10 @@ export interface Names {
   decision_type_fields: Record<string, Record<string, string>>
   /** 判定のバッジの語 (キーは ML-Quest の判定の level. good, unclear, bad, unknown) */
   level_badges: Record<string, string>
+  /** 指標の向き (ML-Quest の METRICS の better. キーは METRICS の値と別名, 値は higher か lower) */
+  metric_better: Record<string, string>
+  /** 指標の共通の意味の文 (ML-Quest の metric_note. キーは指標の名前) */
+  metric_notes: Record<string, string>
 }
 
 /** 読み込む前の空の表 */
@@ -66,6 +70,8 @@ const EMPTY: Names = {
   decision_fields: {},
   decision_type_fields: {},
   level_badges: {},
+  metric_better: {},
+  metric_notes: {},
 }
 
 let current: Names = EMPTY

@@ -41,7 +41,7 @@ function Cell({ cell, interval }: { cell: EpochCell | undefined; interval: numbe
         {cell.mark && (
           <span className="inline-flex items-center gap-0.5 text-[11px] text-warning-text">
             <Trophy className="size-3 text-warning" aria-hidden />
-            {cell.mark === 'best' ? 'ベスト' : '最良 (推測)'}
+            {cell.mark === 'best' ? 'ベスト' : cell.mark === 'top' ? '最良' : '最良 (推測)'}
           </span>
         )}
       </span>
@@ -158,6 +158,8 @@ export function EpochMetrics({
           <p className="text-[11px] text-ink-3">
             「ベストのエポック」の目印、「ベストはエポック N」の文と監視する指標の「ベスト」は、
             学習がモデルに選んだエポック (run.json のベスト) を指します。
+            {table.top &&
+              ' 「最良」は監視しない指標の、記録した全てのエポックの中で最も良い値です (向きは問題の設定の指標の選択肢と同じ)。'}
             {table.guessed &&
               ' 「最良 (推測)」は監視しない指標の、記録した全てのエポックの中で最も良い値です (向きは指標の名前から推測)。'}
             {table.skipped &&

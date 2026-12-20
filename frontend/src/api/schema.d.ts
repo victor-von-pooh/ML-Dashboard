@@ -70,7 +70,8 @@ export interface paths {
          *         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
          *         evaluation_columns (評価の種類ごとの列の名前), decision_fields
          *         (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
-         *         変わる欄), level_badges (判定のバッジの語). 学習・評価の画面は
+         *         変わる欄), level_badges (判定のバッジの語), metric_better (指標の
+         *         向き), metric_notes (指標の共通の意味の文). 学習・評価の画面は
          *         タスクの名前を出さないので, タスクの表は返さない
          */
         get: operations["get_names"];
@@ -2133,6 +2134,14 @@ export interface components {
             level_badges: {
                 [key: string]: string;
             };
+            /** Metric Better */
+            metric_better: {
+                [key: string]: "lower" | "higher";
+            };
+            /** Metric Notes */
+            metric_notes: {
+                [key: string]: string;
+            };
         };
         /** NextStep */
         NextStep: {
@@ -3059,6 +3068,13 @@ export interface components {
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
             brief?: components["schemas"]["RunBrief"] | null;
+            /**
+             * Metric Notes
+             * @default {}
+             */
+            metric_notes: {
+                [key: string]: string;
+            };
             /**
              * Notices
              * @default []

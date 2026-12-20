@@ -21,9 +21,10 @@ export function phaseLabel(phase: Phase): string {
 
 /**
  * 値に付ける目印. best は監視する指標の, モデルに選ばれたエポック (run.json のベスト) の値.
- * guessed は監視しない列の, 記録した全てのエポックの中で最も良い値 (向きは名前から推測)
+ * top と guessed は監視しない列の, 記録した全てのエポックの中で最も良い値. 向きは top が
+ * 指標の表から, guessed が名前から推測したもの
  */
-export type CellMark = 'best' | 'guessed' | null
+export type CellMark = 'best' | 'top' | 'guessed' | null
 
 /** 1 つの列の, 選んだエポックの値 */
 export interface EpochCell {
@@ -51,6 +52,8 @@ export interface EpochMetrics {
   skipped: boolean
   /** 検証の間隔の他の理由で値の無い列があるか */
   missing: boolean
+  /** 指標の表の向きで最も良い値の目印を付けた列があるか */
+  top: boolean
   /** 推測した向きで最も良い値の目印を付けた列があるか */
   guessed: boolean
 }
@@ -60,7 +63,7 @@ export interface HistoryIndex {
   columns: string[]
   /** エポックごとの行. 再開で同じエポックの行が重なる場合は最後の (使われた) 行 */
   rows: Map<number, HistoryRow>
-  /** 監視しない列の, 推測した向きで最も良い値 (向きの分からない列は無し) */
+  /** 監視しない列の, 指標の表か推測した向きで最も良い値 (向きの分からない列は無し) */
   bests: Map<string, number>
 }
 
@@ -108,6 +111,7 @@ export function epochMetrics(
   const used = new Set<Phase>()
   let skipped = false
   let missing = false
+  let top = false
   let guessed = false
   const rows = groupMetrics(index.columns).map<EpochMetricRow>((group) => {
     const monitor = best != null && group.keys.includes(best.monitor)
@@ -119,8 +123,14 @@ export function epochMetrics(
       if (value != null && key === best?.monitor) {
         mark = best.epoch === epoch ? 'best' : null
       } else if (value != null && index.bests.get(key) === value) {
-        mark = 'guessed'
-        guessed = true
+        // 向きを名前から推測した列は推測と明かす
+        if (columnDirection(key, [best])?.source === 'name') {
+          mark = 'guessed'
+          guessed = true
+        } else {
+          mark = 'top'
+          top = true
+        }
       }
       const cell: EpochCell = {
         key,
@@ -134,7 +144,7 @@ export function epochMetrics(
       cells[phase] = cell
       used.add(phase)
     }
-    // 良い向き (監視する指標はその向き, 他は指標の名前から推測)
+    // 良い向き (監視する指標はその向き, 他は指標の表, 表に無ければ名前から推測)
     const direction = columnDirection(monitor && best ? best.monitor : group.name, [best])
     return { name: group.name, direction, monitor, cells }
   })
@@ -143,6 +153,7 @@ export function epochMetrics(
     rows,
     skipped,
     missing,
+    top,
     guessed,
   }
 }

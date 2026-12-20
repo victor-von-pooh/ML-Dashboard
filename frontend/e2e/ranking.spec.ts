@@ -24,14 +24,16 @@ test.beforeAll(async ({ request }) => {
   projectId = ((await created.json()) as { id: string }).id
 })
 
-test('監視が loss でも, Recall@K と NDCG の学習曲線は大きいほど良い (推測)', async ({ page }) => {
+test('監視が loss でも, Recall@K と NDCG の学習曲線は問題の設定と同じ向きで大きいほど良い', async ({
+  page,
+}) => {
   await page.goto(`/projects/${projectId}/runs/${RUN}`)
   await openRunDetails(page)
   for (const name of ['recall_at_k', 'ndcg']) {
     const chart = page.getByRole('img', { name: `${name} のエポックごとの推移` })
     await expect(chart).toBeVisible()
     const card = cards(page).filter({ has: chart })
-    await expect(card.getByText('大きいほど良い (推測)', { exact: true })).toBeVisible()
+    await expect(card.getByText('大きいほど良い', { exact: true })).toBeVisible()
   }
 })
 

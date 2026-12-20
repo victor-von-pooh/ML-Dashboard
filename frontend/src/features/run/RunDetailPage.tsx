@@ -28,6 +28,7 @@ import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
 import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
+import { MetricNotesContext } from '../../lib/metricNotesContext'
 import { metricText, validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
@@ -88,6 +89,9 @@ const FINAL_WEIGHTS: Record<string, string> = {
   last: 'final_model.pt は最後のエポック',
   partial: 'final_model.pt は途中までの重み',
 }
+
+/** 意味の文を読む前の空の表 (描くたびに新しい辞書を作らないため) */
+const NO_NOTES: Record<string, string> = {}
 
 export function RunDetailPage() {
   const { projectId = '', '*': runId = '' } = useParams()
@@ -547,89 +551,96 @@ export function RunDetailPage() {
             { id: 'files', label: 'ファイル', count: data.files.length },
           ]}
         />
-        <div className="mt-4" {...tabPanelProps(idBase, tab)}>
-          {tab === 'charts' &&
-            (history.data ? (
-              <MetricCharts
-                history={history.data}
-                best={data.best}
-                earlyStoppedEpoch={data.early_stopped_epoch}
-                validInterval={validInterval(data.config)}
-                untrained={untrained}
-              />
-            ) : history.error ? (
-              <ErrorBox error={history.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
-          {tab === 'evaluations' &&
-            (results.data ? (
-              <EvaluationsTab
-                evaluations={evaluations}
-                config={data.config}
-                files={data.files}
-                projectId={projectId}
-                runId={data.id}
-              />
-            ) : results.error ? (
-              <ErrorBox error={results.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {tab === 'samples' &&
-            (results.data ? (
-              <SamplesTab
-                samples={samples}
-                projectId={projectId}
-                runId={data.id}
-                history={history.data}
-                historyFailed={history.error != null && !history.data}
-                best={data.best}
-                validInterval={validInterval(data.config)}
-              />
-            ) : results.error ? (
-              <ErrorBox error={results.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {tab === 'policy' &&
-            (results.data?.policy ? (
-              <PolicyTab
-                policy={results.data.policy}
-                outcomes={results.data.policy_outcomes}
-                history={history.data}
-                best={data.best}
-              />
-            ) : results.error ? (
-              <ErrorBox error={results.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {tab === 'trajectories' &&
-            (results.data ? (
-              <TrajectoriesTab trajectories={trajectories} projectId={projectId} runId={data.id} />
-            ) : results.error ? (
-              <ErrorBox error={results.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {tab === 'images' && (
-            <ImageTimeline series={series} projectId={projectId} runId={data.id} />
-          )}
-          {tab === 'config' && <ConfigTab run={data} />}
-          {tab === 'model' && <ModelTab run={data} />}
-          {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
-          {tab === 'log' &&
-            (log.data ? (
-              <LogTab entries={log.data} />
-            ) : log.error ? (
-              <ErrorBox error={log.error} live={false} />
-            ) : (
-              <Spinner />
-            ))}
-          {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
-        </div>
+        {/* 実験の役割に合う, 指標の意味の文 (読む前と, 問題の設定のコピーが無い実験は共通の文) */}
+        <MetricNotesContext.Provider value={results.data?.metric_notes ?? NO_NOTES}>
+          <div className="mt-4" {...tabPanelProps(idBase, tab)}>
+            {tab === 'charts' &&
+              (history.data ? (
+                <MetricCharts
+                  history={history.data}
+                  best={data.best}
+                  earlyStoppedEpoch={data.early_stopped_epoch}
+                  validInterval={validInterval(data.config)}
+                  untrained={untrained}
+                />
+              ) : history.error ? (
+                <ErrorBox error={history.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
+            {tab === 'evaluations' &&
+              (results.data ? (
+                <EvaluationsTab
+                  evaluations={evaluations}
+                  config={data.config}
+                  files={data.files}
+                  projectId={projectId}
+                  runId={data.id}
+                />
+              ) : results.error ? (
+                <ErrorBox error={results.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {tab === 'samples' &&
+              (results.data ? (
+                <SamplesTab
+                  samples={samples}
+                  projectId={projectId}
+                  runId={data.id}
+                  history={history.data}
+                  historyFailed={history.error != null && !history.data}
+                  best={data.best}
+                  validInterval={validInterval(data.config)}
+                />
+              ) : results.error ? (
+                <ErrorBox error={results.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {tab === 'policy' &&
+              (results.data?.policy ? (
+                <PolicyTab
+                  policy={results.data.policy}
+                  outcomes={results.data.policy_outcomes}
+                  history={history.data}
+                  best={data.best}
+                />
+              ) : results.error ? (
+                <ErrorBox error={results.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {tab === 'trajectories' &&
+              (results.data ? (
+                <TrajectoriesTab
+                  trajectories={trajectories}
+                  projectId={projectId}
+                  runId={data.id}
+                />
+              ) : results.error ? (
+                <ErrorBox error={results.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {tab === 'images' && (
+              <ImageTimeline series={series} projectId={projectId} runId={data.id} />
+            )}
+            {tab === 'config' && <ConfigTab run={data} />}
+            {tab === 'model' && <ModelTab run={data} />}
+            {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
+            {tab === 'log' &&
+              (log.data ? (
+                <LogTab entries={log.data} />
+              ) : log.error ? (
+                <ErrorBox error={log.error} live={false} />
+              ) : (
+                <Spinner />
+              ))}
+            {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
+          </div>
+        </MetricNotesContext.Provider>
       </Fold>
     </>
   )

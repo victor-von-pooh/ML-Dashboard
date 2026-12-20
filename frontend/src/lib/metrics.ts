@@ -229,11 +229,11 @@ export function judgedOnly(key: string, interval: number): boolean {
 /** 指標の良い向き (大きいほど良いか, 小さいほど良いか) */
 export type Direction = 'max' | 'min'
 
-// 名前から向きを推測する指標 (小さいほど良いものを先に判定)
+// 指標の表 (ML-Quest の METRICS) に無い指標の, 名前から向きを推測する語 (小さいほど良いものを先に判定)
 const LOWER_IS_BETTER = /loss|err|mae|mse|rmse|nelbo|kl|recon|residual|boundary|perplexity|time/i
 // 語として現れる場合だけ小さいほど良い指標. 部分一致では confidence や fidelity まで
 // 小さいほど良いと取り違えるため. fid は生成の画像の FID. chamfer は点群の Chamfer 距離.
-// distance は距離 (例えば作った表と本物の表の列ごとの分布の近さ column_distance)
+// distance は距離
 const LOWER_WORDS = /(^|[/_.-])(fid|chamfer|distance)($|[/_.-])/i
 // ndcg と mrr は並べる課題の指標 (recall_at_k は recall で大きいほど良い). silhouette
 // は群分けのシルエット係数. qini は効果の見積もりの Qini 係数
@@ -243,23 +243,51 @@ const HIGHER_IS_BETTER =
 // variance まで含むため)
 const HIGHER_WORDS = /(^|[/_.-])ari($|[/_.-])/i
 
-/** 指標の名前から良い向きを推測する. 分からなければ null */
-export function guessDirection(name: string): Direction | null {
+/** 指標の名前の語から良い向きを推測する. 分からなければ null */
+export function wordDirection(name: string): Direction | null {
   if (LOWER_IS_BETTER.test(name) || LOWER_WORDS.test(name)) return 'min'
   if (HIGHER_IS_BETTER.test(name) || HIGHER_WORDS.test(name)) return 'max'
   return null
 }
 
-/** 列の良い向きと, 名前から推測したか */
+/**
+ * 指標の表 (ML-Quest の METRICS の better. /api/names の metric_better) の向き. 名前は最後の / の
+ * 後 (valid/reward は reward) で引く. 表に無い指標は null
+ */
+function tableDirection(name: string): Direction | null {
+  const metric = name.slice(name.lastIndexOf('/') + 1)
+  const better = getNames().metric_better
+  if (!Object.hasOwn(better, metric)) return null
+  if (better[metric] === 'higher') return 'max'
+  return better[metric] === 'lower' ? 'min' : null
+}
+
+/**
+ * 列の良い向きと, どこから決めたか. monitor は学習の設定の監視する指標の向き (trainer.mode),
+ * table は指標の表の向き (問題の設定で指標を選ぶときと同じ), name は名前の語から推測した向き
+ */
 export interface ColumnDirection {
   direction: Direction
-  guessed: boolean
+  source: 'monitor' | 'table' | 'name'
+}
+
+/** 指標の名前の良い向き. 指標の表にあれば表の向き, 無ければ名前の語から推測. 分からなければ null */
+export function nameDirection(name: string): ColumnDirection | null {
+  const table = tableDirection(name)
+  if (table) return { direction: table, source: 'table' }
+  const guessed = wordDirection(name)
+  return guessed ? { direction: guessed, source: 'name' } : null
+}
+
+/** nameDirection の向きだけを返す. 分からなければ null */
+export function directionOf(name: string): Direction | null {
+  return nameDirection(name)?.direction ?? null
 }
 
 /**
  * history.csv の列の良い向き. 監視する指標は ML-Found の向き (trainer.mode. 比べる
- * 実験で向きが食い違う場合は推測に任せる), その他は名前から推測する. 学習率の列と,
- * 推測できない列は null
+ * 実験で向きが食い違う場合は名前から決める), その他は指標の表, 表に無ければ名前の語から
+ * 推測する. 学習率の列と, 向きの分からない列は null
  */
 export function columnDirection(
   key: string,
@@ -267,10 +295,9 @@ export function columnDirection(
 ): ColumnDirection | null {
   const modes = new Set(bests.filter((best) => best?.monitor === key).map((best) => best!.mode))
   const [mode] = modes
-  if (modes.size === 1 && mode) return { direction: mode, guessed: false }
+  if (modes.size === 1 && mode) return { direction: mode, source: 'monitor' }
   if (key === 'lr' || key.startsWith('lr_')) return null
-  const direction = guessDirection(key)
-  return direction ? { direction, guessed: true } : null
+  return nameDirection(key)
 }
 
 /** 良い向きの表示 */
@@ -278,21 +305,20 @@ export function directionLabel(direction: Direction): string {
   return direction === 'max' ? '大きいほど良い' : '小さいほど良い'
 }
 
-// 名前を出す指標 (最後の / の後) と, 添える説明. 名前は ML-Quest の METRIC_NAMES をバックエンドから
-// 読んだ表から引く (names.ts). 説明は画面の文なので, ここに置く
-const METRIC_NOTES: Record<string, string | null> = {
-  loss: '予測と正解のずれ。学習ではこの値を小さくします。',
-  accuracy: '予測が正解と合った行の割合',
-  acc: '予測が正解と合った行の割合',
-  ari: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
-  ari_min: '作り直したグループとの一致度の最小値',
-  silhouette: 'グループのまとまりの良さ。-1 から 1。',
-  precision_at_k: '値の高い順の上位 K 件のうち、当たり (異常の行など) の割合',
-  average_precision:
-    '値の高い順に並べた precision と recall の曲線の下の面積。average precision とも呼ぶ。',
-  qini: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
-  uplift_at_k: '効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差',
+/** 指標の名前から意味の文への表 (実験の役割に合う文は /results の metric_notes) */
+export type MetricNotes = Record<string, string>
+
+/**
+ * 指標 (最後の / の後) の意味の文. ML-Quest の表の文 (METRICS の note と METRIC_EXTRA_NOTES) を,
+ * 実験にコピーした問題の設定に合う文 (notes) を先に, 無ければ /api/names の共通の文から引く. 画面に写さない.
+ * 表に無い指標は undefined
+ */
+function noteOf(metric: string, notes: MetricNotes = {}): string | undefined {
+  if (Object.hasOwn(notes, metric)) return notes[metric]
+  const common = getNames().metric_notes
+  return Object.hasOwn(common, metric) ? common[metric] : undefined
 }
+
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉で,
 // 同じかはバックエンドのテストが確認
 const COMPARE_SUFFIXES: [string, string][] = Object.entries(compareWords)
@@ -411,10 +437,6 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     level: '品切れの損 / (品切れの損 + 売れ残りの損)',
     max_order: '1 回の発注の数の上限 (ガードレール指標)',
   },
-  // 今のやり方との比べ (ML-Quest の雛形が書く評価). 他の指標の列は指標の説明 (METRIC_NOTES)
-  baseline: {
-    loss: '予測と正解のずれ',
-  },
   // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価)
   trivial: {
     rows: null,
@@ -503,19 +525,19 @@ export function evaluationTitle(evaluation: string): string | null {
  * 評価に固有の列の日本語の名前と説明. 名前は ML-Quest の表から引き, 名前の表を読めなかった
  * ときは列の名前のまま出す. 評価に固有でない列は undefined
  */
-function evaluationLabel(evaluation: string, column: string): MetricLabel | undefined {
+function evaluationLabel(
+  evaluation: string,
+  column: string,
+  notes?: MetricNotes,
+): MetricLabel | undefined {
   const kind = evaluationKind(evaluation)
   if (kind === null) return undefined
   const name = evaluationColumnName(kind, column)
-  const notes = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
-  const noted = notes !== undefined && Object.hasOwn(notes, column)
+  const own = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
+  const noted = own !== undefined && Object.hasOwn(own, column)
   if (name === null && !noted) return undefined
-  // 評価の説明が無い指標の列に添える, 指標の説明 (METRIC_NOTES)
-  const note = noted
-    ? notes[column]
-    : Object.hasOwn(METRIC_NOTES, column)
-      ? METRIC_NOTES[column]
-      : null
+  // 評価の説明が無い指標の列に添える, 指標の意味の文
+  const note = noted ? own[column] : (noteOf(column, notes) ?? null)
   return {
     label: name ?? column,
     note: typeof note === 'function' ? note() : (note ?? null),
@@ -530,19 +552,22 @@ export interface MetricLabel {
 
 /**
  * 指標か評価の列の名前の日本語の名前. 評価の名前を渡すと, その評価に固有の列も引く.
- * <指標>_baseline と <指標>_diff は指標の名前に「比べる相手の値」などを添える.
- * 知らない名前は null
+ * <指標>_baseline と <指標>_diff は指標の名前に「比べる相手の値」などを添える. 意味の文は
+ * notes (実験にコピーした問題の設定に合う文) を先に引く. 知らない名前は null
  */
-export function metricLabel(name: string, evaluation?: string): MetricLabel | null {
+export function metricLabel(
+  name: string,
+  evaluation?: string,
+  notes?: MetricNotes,
+): MetricLabel | null {
   const metric = name.slice(name.lastIndexOf('/') + 1)
-  const own = evaluation ? evaluationLabel(evaluation, metric) : undefined
+  const own = evaluation ? evaluationLabel(evaluation, metric, notes) : undefined
   if (own) return own
-  if (Object.hasOwn(METRIC_NOTES, metric)) {
-    return { label: metricName(metric), note: METRIC_NOTES[metric] ?? null }
-  }
+  const note = noteOf(metric, notes)
+  if (note !== undefined) return { label: metricName(metric), note }
   for (const [suffix, word] of COMPARE_SUFFIXES) {
     const base = metric.slice(0, -suffix.length)
-    if (metric.endsWith(suffix) && Object.hasOwn(METRIC_NOTES, base)) {
+    if (metric.endsWith(suffix) && noteOf(base, notes) !== undefined) {
       return { label: `${metricName(base)} (${word})`, note: null }
     }
   }
@@ -600,8 +625,8 @@ export function metricText(name: string): string {
 }
 
 /** 日本語の名前と説明を 1 つの文にする (グラフの見出しに添える). 知らない名前は null */
-export function metricNote(name: string, evaluation?: string): string | null {
-  const found = metricLabel(name, evaluation)
+export function metricNote(name: string, evaluation?: string, notes?: MetricNotes): string | null {
+  const found = metricLabel(name, evaluation, notes)
   if (!found) return null
   return found.note ? `${found.label} (${found.note.replace(/。$/, '')})` : found.label
 }

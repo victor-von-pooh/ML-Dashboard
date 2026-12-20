@@ -70,12 +70,14 @@ describe('MetricCharts', () => {
     expect(fidCard.queryByText(/推測/)).not.toBeInTheDocument()
     expect(fidCard.getByText('監視する指標')).toBeInTheDocument()
 
-    // 毎エポックの train/loss はつながず, loss は名前から推測した向き
+    // 毎エポックの train/loss はつながず, loss は指標の表の向き (推測ではない)
     const loss = drawn.get('loss のエポックごとの推移')!
     // 凡例は見出しと同じ指標の名前 (記録の名前ではなく「学習用の loss」)
     expect(loss.map((item) => item.name)).toEqual(['学習用の loss', '検証用の loss'])
     expect(loss.find((item) => item.name === '学習用の loss')!.sparse).toBeUndefined()
-    expect(within(card('loss')).getByText(/小さいほど良い/)).toHaveTextContent('(推測)')
+    const lossDirection = within(card('loss')).getByText(/小さいほど良い/)
+    expect(lossDirection).not.toHaveTextContent('(推測)')
+    expect(lossDirection).toHaveAttribute('title', '問題の設定で指標を選ぶときと同じ向き')
 
     // 学習率には向きを出さない
     expect(within(card('lr')).queryByText(/ほど良い/)).not.toBeInTheDocument()

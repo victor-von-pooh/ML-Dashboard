@@ -27,7 +27,7 @@
     "/api/names": {
       "get": {
         "summary": "Get Names",
-        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,\n評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest, 前処理の\n手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は\nML-Inference, コピーしなかった理由, Optimizer の引数の名前, Scheduler\nの引数の名前は ML-Found, ジョブの状態はこのアプリの job_state). 画面は\n名前の表を持たず, ここから読む (段階をまたいで同じ名前で読めるように).\nML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方), splits (分割),\n    scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった\n    理由), states (ジョブと実験の状態), optimizer_params (Optimizer の\n    引数), scheduler_params (Scheduler の引数), methods (作り方),\n    evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,\n    evaluation_columns (評価の種類ごとの列の名前), decision_fields\n    (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の\n    変わる欄), level_badges (判定のバッジの語). 学習・評価の画面は\n    タスクの名前を出さないので, タスクの表は返さない",
+        "description": "画面に出す名前の表を返す関数\n\n名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,\n評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest, 前処理の\n手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は\nML-Inference, コピーしなかった理由, Optimizer の引数の名前, Scheduler\nの引数の名前は ML-Found, ジョブの状態はこのアプリの job_state). 画面は\n名前の表を持たず, ここから読む (段階をまたいで同じ名前で読めるように).\nML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の\n    形), origins (正解の出どころ), ends (終わり方), splits (分割),\n    scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった\n    理由), states (ジョブと実験の状態), optimizer_params (Optimizer の\n    引数), scheduler_params (Scheduler の引数), methods (作り方),\n    evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,\n    evaluation_columns (評価の種類ごとの列の名前), decision_fields\n    (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の\n    変わる欄), level_badges (判定のバッジの語), metric_better (指標の\n    向き), metric_notes (指標の共通の意味の文). 学習・評価の画面は\n    タスクの名前を出さないので, タスクの表は返さない",
         "operationId": "get_names",
         "responses": {
           "200": {
@@ -4044,6 +4044,24 @@
             },
             "type": "object",
             "title": "Level Badges"
+          },
+          "metric_better": {
+            "additionalProperties": {
+              "type": "string",
+              "enum": [
+                "lower",
+                "higher"
+              ]
+            },
+            "type": "object",
+            "title": "Metric Better"
+          },
+          "metric_notes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metric Notes"
           }
         },
         "type": "object",
@@ -4065,7 +4083,9 @@
           "evaluation_columns",
           "decision_fields",
           "decision_type_fields",
-          "level_badges"
+          "level_badges",
+          "metric_better",
+          "metric_notes"
         ],
         "title": "Names"
       },
@@ -7308,6 +7328,14 @@
                 "type": "null"
               }
             ]
+          },
+          "metric_notes": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metric Notes",
+            "default": {}
           },
           "notices": {
             "items": {
