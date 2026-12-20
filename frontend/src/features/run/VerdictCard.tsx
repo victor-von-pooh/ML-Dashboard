@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import type { Verdict } from '../../api/client'
 import { Button } from '../../components/common'
 import { formatMetric } from '../../lib/format'
+import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { evaluationColumnName } from '../../lib/names'
 
 type Level = Verdict['level']
@@ -169,10 +170,13 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
 /**
  * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定. ラベル, 理由の見出し,
  * 理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えない
- * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す
+ * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す.
+ * 元の実験の評価がコピーの後に変わっていれば, その文 (stale_note) を添え, ML-Studio の下では推論の段階で結果を
+ * 見るボタンも出す (単独の起動では文だけ. 次の段階への案内のボタンと紛れないように名前を分ける)
  */
 function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) {
   const headingId = useId()
+  const { onStageChange } = useStage()
   const mark = chain.level ? COLUMN_MARKS[chain.level] : null
   return (
     <section aria-labelledby={headingId} className="mt-3 border-t border-line pt-3">
@@ -187,6 +191,18 @@ function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) 
           </p>
           {chain.heading && <p className="mt-1 text-xs text-ink-2">{chain.heading}</p>}
           {chain.reason && <p className="mt-0.5 text-sm text-ink">{chain.reason}</p>}
+          {chain.stale_note && (
+            <>
+              <p className="mt-2 text-xs text-warning-text">{chain.stale_note}</p>
+              {onStageChange && (
+                <div className="mt-2">
+                  <Button onClick={() => onStageChange('infer')}>
+                    {STAGE_NAMES.infer}の段階で結果を見る
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
         </>
       ) : (
         chain.note && <p className="mt-1 text-sm text-ink-2">{chain.note}</p>

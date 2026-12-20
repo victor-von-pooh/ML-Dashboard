@@ -1,7 +1,8 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Verdict } from '../../api/client'
+import { StageContext, type StageValue } from '../../lib/stage'
 import { VerdictCard } from './VerdictCard'
 
 afterEach(cleanup)
@@ -64,16 +65,25 @@ const MANY: Verdict = {
   ],
 }
 
-function renderCard(verdict: Verdict) {
+function renderCard(verdict: Verdict, onStageChange?: StageValue['onStageChange']) {
+  const stage: StageValue = {
+    project: null,
+    onProjectChange: () => {},
+    embedded: onStageChange !== undefined,
+    onProgressChange: () => {},
+    onStageChange,
+  }
   return render(
-    <MemoryRouter>
-      <VerdictCard
-        verdict={verdict}
-        proceeded={false}
-        onProceed={() => {}}
-        onShowFixes={() => {}}
-      />
-    </MemoryRouter>,
+    <StageContext.Provider value={stage}>
+      <MemoryRouter>
+        <VerdictCard
+          verdict={verdict}
+          proceeded={false}
+          onProceed={() => {}}
+          onShowFixes={() => {}}
+        />
+      </MemoryRouter>
+    </StageContext.Provider>,
   )
 }
 
@@ -262,32 +272,55 @@ describe('VerdictCard', () => {
     expect(screen.getByText(note)).toBeInTheDocument()
   })
 
+  const CHAIN_REASON =
+    '差がはっきりしない。問題の設定で決めた損得で数えると、答え合わせできた 11 日の損は 10 でした。いつも傘を持っていく場合の損は 8 で、差があるとは言えません。'
+  const CHAIN: NonNullable<Verdict['chain']> = {
+    level: 'unclear',
+    label: '差がはっきりしない',
+    heading: '差がはっきりしない理由',
+    reason: CHAIN_REASON,
+    note: null,
+    stale_note: null,
+  }
+  const STALE =
+    '推論の後に元の実験の評価が変わりました。推論の段階で結果を開くと今の判定になります。'
+
   it('最後の段では, 推論の段階が数えた段をつないだ判定をコピーの文のまま並べる', () => {
-    const reason =
-      '確認できない。問題の設定で決めた損得で数えると、答え合わせできた 11 日の損は 10 でした。いつも傘を持っていく場合の損は 8 で、差があるとは言えません。'
-    renderCard({
-      ...DECISION,
-      chain: {
-        level: 'unclear',
-        label: '確認できない',
-        heading: '差がはっきりしない理由',
-        reason,
-        note: null,
-      },
-    })
+    renderCard({ ...DECISION, chain: CHAIN }, vi.fn())
     const block = screen.getByRole('region', { name: '段をつないだ判定' })
     // 色だけで伝えないため, 印と文字も出す
-    expect(within(block).getByText('確認できない')).toHaveClass('text-warning-text')
+    expect(within(block).getByText('差がはっきりしない')).toHaveClass('text-warning-text')
     expect(within(block).getByText('▲')).toBeInTheDocument()
     expect(within(block).getByText('差がはっきりしない理由')).toBeInTheDocument()
-    expect(within(block).getByText(reason)).toBeInTheDocument()
+    expect(within(block).getByText(CHAIN_REASON)).toBeInTheDocument()
+    // 評価が変わっていなければ, 文も推論の段階へのボタンも出さない
+    expect(within(block).queryByText(STALE)).toBeNull()
+    expect(within(block).queryByRole('button')).toBeNull()
+  })
+
+  it('推論の後に元の実験の評価が変わったら, 文と推論の段階で結果を見るボタンを出す', () => {
+    const onStageChange = vi.fn()
+    renderCard({ ...DECISION, chain: { ...CHAIN, stale_note: STALE } }, onStageChange)
+    const block = screen.getByRole('region', { name: '段をつないだ判定' })
+    // コピーの判定はそのまま出す
+    expect(within(block).getByText(CHAIN_REASON)).toBeInTheDocument()
+    expect(within(block).getByText(STALE)).toBeInTheDocument()
+    fireEvent.click(within(block).getByRole('button', { name: '推論の段階で結果を見る' }))
+    expect(onStageChange).toHaveBeenCalledExactlyOnceWith('infer')
+  })
+
+  it('単独 (onStageChange なし) では, 評価が変わった文だけを出し, ボタンは出さない', () => {
+    renderCard({ ...DECISION, chain: { ...CHAIN, stale_note: STALE } })
+    const block = screen.getByRole('region', { name: '段をつないだ判定' })
+    expect(within(block).getByText(STALE)).toBeInTheDocument()
+    expect(within(block).queryByRole('button')).toBeNull()
   })
 
   it('段をつないだ判定がまだ無ければ, 推論の段階で出ることを伝える', () => {
     const note = '段をつないだ判定は、推論の段階で段を順に推論すると出ます。'
     renderCard({
       ...DECISION,
-      chain: { level: null, label: null, heading: null, reason: null, note },
+      chain: { level: null, label: null, heading: null, reason: null, note, stale_note: null },
     })
     const block = screen.getByRole('region', { name: '段をつないだ判定' })
     expect(within(block).getByText(note)).toBeInTheDocument()

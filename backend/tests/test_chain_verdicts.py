@@ -1,4 +1,6 @@
+import os
 import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Optional
 
@@ -9,7 +11,12 @@ from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import chain_verdicts
 from ml_dashboard.core.briefs import CHAIN_PART_NOTE, PART_NOTE
-from ml_dashboard.core.chain_verdicts import CHAIN_MISSING, run_label
+from ml_dashboard.core.chain_verdicts import (
+    CHAIN_MISSING,
+    CHAIN_STALE,
+    evaluation_time,
+    run_label,
+)
 
 from test_api import register
 
@@ -19,16 +26,41 @@ RUN = "demo/2026-11-08/10-00-00"
 # 傘の課題の問題の識別子
 PROBLEM_ID = "abcdef012345"
 
+# 評価のファイルを書いたことにする時刻と, コピーで判定を確かめた時刻
+EVALUATED_AT = "2026-12-01T10:00:00+09:00"
+WRITTEN_AT = "2026-12-09T10:00:00+09:00"
+
 # 傘の課題の結論の判定のコピー (答え合わせできた 11 日で黄)
 UNCLEAR_COPY = {
-    "level": "unclear", "verdict": "unknown", "label": "確認できない",
+    "level": "unclear", "verdict": "unknown", "label": "差がはっきりしない",
     "heading": "差がはっきりしない理由",
     "reason": (
-        "確認できない。問題の設定で決めた損得で数えると、答え合わせできた "
-        "11 日の損は 10 でした。いつも傘を持っていく場合の損は 8 で、"
+        "差がはっきりしない。問題の設定で決めた損得で数えると、答え合わせ"
+        "できた 11 日の損は 10 でした。いつも傘を持っていく場合の損は 8 で、"
         "差があるとは言えません。"
     ),
+    "written_at": WRITTEN_AT,
 }
+
+
+def touch_evaluations(run_dir: Path, at: str = EVALUATED_AT) -> None:
+    """
+    実験の評価のファイル全ての更新時刻を, 決めた時刻にする関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    at: str = EVALUATED_AT
+        更新時刻 (時刻帯の付いた ISO 8601 の文字列)
+
+    Returns
+    ----------
+    None
+    """
+    stamp = datetime.fromisoformat(at).timestamp()
+    for path in (run_dir / "evaluations").iterdir():
+        os.utime(path, (stamp, stamp), follow_symlinks=False)
 
 
 def write_umbrella(run_dir: Path, problems_dir: Path, part: str) -> None:
@@ -125,7 +157,7 @@ def test_results_chain_verdict(
 ) -> None:
     """
     傘の課題の 2 段目の実験の判定に, 推論の段階が数えた段をつないだ判定
-    (結論と同じ黄の「確認できない」) が並ぶことを確かめる関数
+    (結論と同じ黄の「差がはっきりしない」) が並ぶことを確かめる関数
 
     Parameters
     ----------
@@ -152,6 +184,7 @@ def test_results_chain_verdict(
         [{"rows": 90, "correct": 80, "trivial_correct": 60,
           "trivial_answer": "0"}], baseline=None
     )
+    touch_evaluations(run_dir)
 
     # 段に分けた問題でなければ出さない
     assert client.get(url).json()["verdict"]["chain"] is None
@@ -162,7 +195,7 @@ def test_results_chain_verdict(
     assert verdict["level"] == "good"
     assert verdict["chain"] == {
         "level": None, "label": None, "heading": None, "reason": None,
-        "note": CHAIN_MISSING,
+        "note": CHAIN_MISSING, "stale_note": None,
     }
 
     # 別の問題と別の実験の結果は使わない
@@ -185,9 +218,9 @@ def test_results_chain_verdict(
     # 見出しの下の文は, 下の欄にも出ることを伝える
     assert verdict["part_note"] == CHAIN_PART_NOTE
     assert verdict["chain"] == {
-        "level": "unclear", "label": "確認できない",
+        "level": "unclear", "label": "差がはっきりしない",
         "heading": "差がはっきりしない理由",
-        "reason": UNCLEAR_COPY["reason"], "note": None,
+        "reason": UNCLEAR_COPY["reason"], "note": None, "stale_note": None,
     }
 
     # 一番新しい結果にコピーが無ければ (前の形の結果), 案内する文
@@ -246,6 +279,7 @@ def test_broken_results_are_skipped(
         [{"rows": 90, "correct": 80, "trivial_correct": 60,
           "trivial_answer": "0"}], baseline=None
     )
+    touch_evaluations(run_dir)
     write_umbrella(run_dir, tmp_path / "problems", "傘")
     write_result(results_dir, "a-good", "2026-12-09T10:00:00+09:00",
                  UNCLEAR_COPY)
@@ -255,7 +289,9 @@ def test_broken_results_are_skipped(
     )
     response = client.get(url)
     assert response.status_code == 200, response.text
-    assert response.json()["verdict"]["chain"]["label"] == "確認できない"
+    assert response.json()["verdict"]["chain"]["label"] == (
+        "差がはっきりしない"
+    )
 
     # 形の違うコピー (文が無い) は, コピーが無いのと同じ
     write_result(results_dir, "c-wrong", "2026-12-10T10:00:00+09:00",
@@ -318,6 +354,7 @@ def test_skipped_results(
         [{"rows": 90, "correct": 80, "trivial_correct": 60,
           "trivial_answer": "0"}], baseline=None
     )
+    touch_evaluations(run_dir)
     write_umbrella(run_dir, tmp_path / "problems", "傘")
     assert PART_NOTE != CHAIN_PART_NOTE
 
@@ -357,3 +394,171 @@ def test_skipped_results(
     write_result(outside, "d-good", "2026-12-11T10:00:00+09:00", UNCLEAR_COPY)
     results_dir.symlink_to(outside, target_is_directory=True)
     assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
+
+
+def test_stale_copy(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    実験の評価のファイルがコピーの確かめた時刻より新しければ, 推論の段階で
+    今の判定になると伝える文を添えることを確かめる関数
+
+    比べ方は ML-Provide の docs/DESIGN.md の「15. 段に分けた問題の推論」と
+    同じ (evaluations/ の直下の .json の, リンクをたどらない更新時刻)
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数を替える
+
+    Returns
+    ----------
+    None
+    """
+    results_dir = tmp_path / "provide" / "results"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(tmp_path / "provide"))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 90, "correct": 80, "trivial_correct": 60,
+          "trivial_answer": "0"}], baseline=None
+    )
+    touch_evaluations(run_dir)
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+    write_result(results_dir, "a-copy", "2026-12-09T09:00:00+09:00",
+                 UNCLEAR_COPY)
+    evaluations = run_dir / "evaluations"
+
+    def chain() -> dict[str, Any]:
+        found: dict[str, Any] = client.get(url).json()["verdict"]["chain"]
+        return found
+
+    # 確かめた後に評価が変わっていなければ, 文を添えない
+    assert chain()["stale_note"] is None
+
+    # 確かめた後に評価が変われば, コピーはそのまま出して文を添える
+    touch_evaluations(run_dir, "2026-12-10T10:00:00+09:00")
+    found = chain()
+    assert found["stale_note"] == CHAIN_STALE
+    assert found["label"] == "差がはっきりしない"
+    assert found["reason"] == UNCLEAR_COPY["reason"]
+
+    # 時刻は時刻帯をそろえて比べる (協定世界時では確かめた時刻より前)
+    touch_evaluations(run_dir, "2026-12-09T00:30:00+00:00")
+    assert chain()["stale_note"] is None
+
+    # 比べないもの: . で始まるもの, .json でないもの, ディレクトリ, リンク
+    later = datetime.fromisoformat("2026-12-10T10:00:00+09:00").timestamp()
+    outside = tmp_path / "outside.json"
+    outside.write_text("{}", encoding="utf-8")
+    (evaluations / ".hidden.json").write_text("{}", encoding="utf-8")
+    (evaluations / "notes.txt").write_text("", encoding="utf-8")
+    (evaluations / "folder.json").mkdir()
+    (evaluations / "link.json").symlink_to(outside)
+    for path in evaluations.iterdir():
+        if path.name != "trivial_test.json":
+            os.utime(path, (later, later), follow_symlinks=False)
+    os.utime(outside, (later, later))
+    assert chain()["stale_note"] is None
+
+    # 時刻帯の無い written_at は, この機械の時刻帯とみなす
+    local = datetime.fromtimestamp(later).replace(microsecond=0)
+    write_result(results_dir, "b-naive", "2026-12-10T09:00:00+09:00", {
+        **UNCLEAR_COPY, "written_at": local.isoformat(),
+    })
+    touch_evaluations(run_dir, local.astimezone().isoformat())
+    assert chain()["stale_note"] is None
+    os.utime(
+        evaluations / "trivial_test.json", (later + 60, later + 60),
+        follow_symlinks=False,
+    )
+    assert chain()["stale_note"] == CHAIN_STALE
+
+    # written_at が無いか読めないコピーは, 評価のファイルがあれば文を添える
+    no_time = {k: v for k, v in UNCLEAR_COPY.items() if k != "written_at"}
+    write_result(results_dir, "c-no-time", "2026-12-11T09:00:00+09:00",
+                 no_time)
+    assert chain()["stale_note"] == CHAIN_STALE
+    write_result(results_dir, "d-bad-time", "2026-12-12T09:00:00+09:00",
+                 {**UNCLEAR_COPY, "written_at": "きのう"})
+    assert chain()["stale_note"] == CHAIN_STALE
+
+    # 評価のファイルが無ければ比べない
+    shutil.rmtree(evaluations)
+    evaluations.mkdir()
+    (evaluations / ".hidden.json").write_text("{}", encoding="utf-8")
+    assert chain()["stale_note"] is None
+
+    # evaluations/ がリンクなら比べない (画面は判定を出さないので, 時刻を
+    # 求める関数で確かめる)
+    target = tmp_path / "linked-evaluations"
+    target.mkdir()
+    (target / "trivial_test.json").write_text("{}", encoding="utf-8")
+    shutil.rmtree(evaluations)
+    evaluations.symlink_to(target, target_is_directory=True)
+    assert evaluation_time(run_dir) is None
+    assert evaluation_time(target.parent / "missing") is None
+
+
+def test_unreadable_evaluation_time(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    評価のファイルの時刻を読めなくても, 文を添えないだけで段をつないだ判定は
+    出すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数と, 評価のファイルの時刻を求める
+        関数を替える
+
+    Returns
+    ----------
+    None
+    """
+    results_dir = tmp_path / "provide" / "results"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(tmp_path / "provide"))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 90, "correct": 80, "trivial_correct": 60,
+          "trivial_answer": "0"}], baseline=None
+    )
+    # (確かめた後に評価が変わった実験. 読めれば文を添える)
+    touch_evaluations(run_dir, "2026-12-10T10:00:00+09:00")
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+    write_result(results_dir, "a-copy", "2026-12-09T09:00:00+09:00",
+                 UNCLEAR_COPY)
+    assert client.get(url).json()["verdict"]["chain"]["stale_note"] == (
+        CHAIN_STALE
+    )
+
+    # 評価のファイルの時刻を読めなければ (lstat の OSError), 文を添えずに
+    # 判定を出す (判定は lstat を他でも呼ぶので, 時刻を求める関数を替える)
+    def broken(run: Path) -> Optional[float]:
+        raise PermissionError(f"読めません: {run}")
+
+    monkeypatch.setattr(chain_verdicts, "evaluation_time", broken)
+    found = client.get(url).json()["verdict"]["chain"]
+    assert found["label"] == "差がはっきりしない"
+    assert found["reason"] == UNCLEAR_COPY["reason"]
+    assert found["stale_note"] is None
