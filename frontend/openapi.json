@@ -2657,6 +2657,17 @@
               }
             ],
             "title": "Note"
+          },
+          "stale_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stale Note"
           }
         },
         "type": "object",

@@ -5,7 +5,9 @@
 保存場所の results/<id>/result.yaml の chain_verdict に残す. ここでは, 実験の
 問題と段を元の問題の設定から確認し, その実験を最後の段に使った結果のうち
 一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
-作らない (ML-Studio の docs/DESIGN.md の R33)
+作らない (ML-Studio の docs/DESIGN.md の R33). コピーは ML-Provide が起動の
+後と読むたびに今の判定に保つ. まだ決め直していないコピーは, 実験の評価の
+ファイルとコピーの確かめた時刻 (written_at) を比べて見分け, 文を添える
 """
 
 import logging
@@ -25,6 +27,16 @@ from ml_dashboard.unexpected import log_caught
 # コピーが無いときの文 (ML-Provide の docs/DESIGN.md の「15. 段に分けた
 # 問題の推論」と同じ文)
 CHAIN_MISSING = "段をつないだ判定は、推論の段階で段を順に推論すると出ます。"
+
+# 元の実験の評価がコピーの確かめた時刻より後に変わったときの文 (ML-Provide
+# の docs/DESIGN.md の「15. 段に分けた問題の推論」と同じ文)
+CHAIN_STALE = (
+    "推論の後に元の実験の評価が変わりました。"
+    "推論の段階で結果を開くと今の判定になります。"
+)
+
+# 実験の評価のファイルを置くディレクトリの名前
+EVALUATIONS_DIR = "evaluations"
 
 # 実験の場所のうち, 結果に残す部分の起点になるディレクトリの名前
 # (ML-Provide の result_names.run_label と同じ決め方)
@@ -201,6 +213,77 @@ def stored_verdict(meta: dict[str, Any]) -> Optional[ChainVerdict]:
     return verdict
 
 
+def evaluation_time(run_dir: Path) -> Optional[float]:
+    """
+    実験の評価のファイルのうち, 最も新しい更新時刻を返す関数
+
+    ML-Provide が判定のコピーの確かめた時刻 (written_at) と比べるファイルと
+    同じものを, 同じ方法で見る (ML-Provide の docs/DESIGN.md の「15. 段に
+    分けた問題の推論」. 比べ方が違うと, ML-Provide が書き直さないのに文が
+    出続けるか, 出るべき文が出ないため)
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    newest: Optional[float]
+        evaluations/ の直下の .json のファイル (名前が . で始まるもの,
+        ディレクトリ, リンクを除く) の, リンクをたどらない更新時刻の最大
+        (エポックからの秒). evaluations/ が無いかリンクか, ファイルが
+        無ければ None
+    """
+    folder = run_dir / EVALUATIONS_DIR
+    if folder.is_symlink() or not folder.is_dir():
+        return None
+    times = [
+        path.lstat().st_mtime for path in folder.glob("*.json")
+        if not path.name.startswith(".") and not path.is_symlink()
+        and path.is_file()
+    ]
+    newest = max(times, default=None)
+
+    return newest
+
+
+def stale_copy(found: dict[str, Any], run_dir: Path) -> bool:
+    """
+    コピーが, 今の元の実験の評価で確かめる前のものかを返す関数
+
+    ML-Provide の api.stale_copy のうち, 評価のファイルと書いた時刻を比べる
+    所と同じ決まりにする
+
+    Parameters
+    ----------
+    found: dict[str, Any]
+        result.yaml の chain_verdict
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    stale: bool
+        評価のファイルの更新時刻の最大が written_at より新しいか. 評価の
+        ファイルが無ければ偽. written_at が無いか読めなければ, 評価の
+        ファイルがあるときに真 (ML-Provide が次に読むときに書き直すため)
+    """
+    newest = evaluation_time(run_dir)
+    if newest is None:
+        return False
+    try:
+        written = datetime.fromisoformat(str(found["written_at"]))
+    except (KeyError, ValueError):
+        return True
+    # (時刻帯の無い値は, ML-Provide と同じくこの機械の時刻帯とみなす)
+    if written.tzinfo is None:
+        written = written.astimezone()
+    stale = newest > written.timestamp()
+
+    return stale
+
+
 def created_time(value: Any) -> datetime:
     """
     結果の推論した時刻を, 比べられる時刻にする関数
@@ -228,7 +311,7 @@ def created_time(value: Any) -> datetime:
 
 
 def newest_chain_verdict(
-    problem_id: str, label: str, results_dir: Path
+    problem_id: str, run_dir: Path, results_dir: Path
 ) -> ChainVerdict:
     """
     実験を最後の段に使った結果のうち, 一番新しい結果の段をつないだ判定を
@@ -238,18 +321,20 @@ def newest_chain_verdict(
     ----------
     problem_id: str
         問題の識別子
-    label: str
-        実験の場所 (run_label)
+    run_dir: Path
+        実験のディレクトリ
     results_dir: Path
         推論の段階の保存場所の results
 
     Returns
     ----------
     verdict: ChainVerdict
-        一番新しい結果 (created_at の新しい順) のコピー. 結果が無いか,
-        一番新しい結果にコピーが無ければ, 推論の段階で出ると案内する文
-        (note)
+        一番新しい結果 (created_at の新しい順) のコピー. 実験の評価が
+        コピーの確かめた時刻より後に変わっていれば, そのことを伝える文
+        (stale_note) も添える. 結果が無いか, 一番新しい結果にコピーが
+        無ければ, 推論の段階で出ると案内する文 (note)
     """
+    label = run_label(run_dir)
     newest: Optional[tuple[datetime, dict[str, Any]]] = None
     places = (
         sorted(results_dir.iterdir()) if results_dir.is_dir()
@@ -263,7 +348,11 @@ def newest_chain_verdict(
         if newest is None or created >= newest[0]:
             newest = (created, meta)
     found = stored_verdict(newest[1]) if newest is not None else None
-    verdict = found or ChainVerdict(note=CHAIN_MISSING)
+    if found is None or newest is None:
+        return ChainVerdict(note=CHAIN_MISSING)
+    if stale_copy(newest[1]["chain_verdict"], run_dir):
+        found.stale_note = CHAIN_STALE
+    verdict = found
 
     return verdict
 
@@ -298,8 +387,7 @@ def chain_verdict(
         if problem_id is None:
             return None
         verdict: Optional[ChainVerdict] = newest_chain_verdict(
-            problem_id, run_label(run_dir),
-            results_dir or get_provide_results_dir(),
+            problem_id, run_dir, results_dir or get_provide_results_dir()
         )
     except Exception as error:
         log_caught(error, "段をつないだ判定を読めません")

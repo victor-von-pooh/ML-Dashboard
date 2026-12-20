@@ -1665,6 +1665,8 @@ export interface components {
             reason?: string | null;
             /** Note */
             note?: string | null;
+            /** Stale Note */
+            stale_note?: string | null;
         };
         /** ClassSpec */
         ClassSpec: {
