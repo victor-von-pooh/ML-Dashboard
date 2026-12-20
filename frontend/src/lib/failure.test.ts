@@ -121,7 +121,7 @@ describe('failureCause', () => {
     expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
     expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
     expect(cause.fix).toBe(
-      '問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、モデルの作成・選定で既製の重みを読む部品を置く方法もあります。',
+      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに既製の重みを読む部品 (tv.Model。学習済みの重み weights に IMAGENET1K_V1 などを選ぶ) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
     )
     expect(`${cause.title}${cause.fix}`).not.toContain('README')
   })
@@ -299,6 +299,56 @@ describe('failureCause', () => {
   it('PyTorch の形の言葉を含まない文は, 新しい原因のどれにもしない', () => {
     expect(fromOutput('RuntimeError: CUDA error: device-side assert triggered').kind).toBe(
       'unknown',
+    )
+  })
+
+  it('雛形が自分で出した文で止まったときは, その文を理由に出す', () => {
+    const line =
+      'config の guards を直してください (fallback_action がありません). 外れたときの動きが action なら, 番号で選ぶ行動では guards.fallback_action に決めた行動の番号を書きます'
+    const cause = fromOutput(`epoch 0\n${line}`)
+    expect(cause.kind).toBe('script')
+    expect(cause.title).toBe('学習の前の確認で止まりました。')
+    expect(cause.fix).toBe(`スクリプトの文は「${line}」です。この文のとおりに直してください。`)
+    expect(cause.rerun).toBe(true)
+    // 実験のエラーがある, 終了コードが 1 でない, 例外の行, 英語だけの行は当てはめない
+    expect(failureCause({ error: '壊れた', output: line, returnCode: 1 }).kind).toBe('unknown')
+    expect(fromOutput(line, -9).kind).toBe('killed')
+    expect(fromOutput(line, 2).kind).toBe('unknown')
+    expect(fromOutput('ValueError: 壊れた値').kind).toBe('unknown')
+    expect(fromOutput('stopped').kind).toBe('unknown')
+  })
+
+  it('例外の後ろに日本語の注記が付いても, 雛形の文にしない', () => {
+    const output = [
+      'Traceback (most recent call last):',
+      ...Array.from({ length: 30 }, (_, i) => `  File "layer${i}.py", line ${i}, in forward`),
+      'RuntimeError: 壊れた',
+      'ノード fc (nn.Linear) で起きたエラー',
+    ].join('\n')
+    expect(fromOutput(output).kind).toBe('unknown')
+  })
+
+  it('止まる前に出た別の案内の行は, 雛形の文に混ぜない', () => {
+    const output = [
+      'models/policy.yaml に観測と行動の空間から既定の定義を書きました',
+      'config の guards を直してください (壊れた)',
+    ].join('\n')
+    expect(fromOutput(output).fix).toBe(
+      'スクリプトの文は「config の guards を直してください (壊れた)」です。この文のとおりに直してください。',
+    )
+  })
+
+  it('足りないものの案内は, 始まりの行から後ろをまとめて出す', () => {
+    const output = [
+      'epoch 0',
+      '機能 rl に必要なものがインストールされていません: gymnasium',
+      '次にすること: 追加の依存に gymnasium を足す',
+      '説明: https://example.com/rl',
+    ].join('\n')
+    const cause = fromOutput(output)
+    expect(cause.kind).toBe('script')
+    expect(cause.fix).toBe(
+      'スクリプトの文は「機能 rl に必要なものがインストールされていません: gymnasium 次にすること: 追加の依存に gymnasium を足す 説明: https://example.com/rl」です。この文のとおりに直してください。',
     )
   })
 

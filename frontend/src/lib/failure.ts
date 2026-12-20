@@ -20,6 +20,7 @@ export type FailureKind =
   | 'targettype'
   | 'device'
   | 'disk'
+  | 'script'
   | 'unknown'
 
 /** 失敗の原因を使う人の言葉で書いたもの */
@@ -224,6 +225,50 @@ const UNKNOWN: FailureCause = {
   rerun: true,
 }
 
+// 日本語の文字 (ひらがな, カタカナ, 漢字)
+const JAPANESE = /[\u3040-\u30ff\u4e00-\u9fff]/
+// Python の例外の行 (「ValueError: …」など). 雛形が出す文と分けるため
+const EXCEPTION_LINE = /^[\w.]*(Error|Exception|Warning)\b/
+// Python のトレースバックの始まり. 雛形は print と sys.exit(1) で止まりトレースバックを出さない
+// ので, これがあれば例外で止まった (例外の後ろに日本語の注記が付いても取り違えないため)
+const TRACEBACK = /Traceback \(most recent call last\):/
+// 何行にもわたる雛形の文の始まり (足りないものの案内. 2〜5 行). ほかの文は最後の 1 行だけを
+// 出す (止まる前に出た別の案内の行を混ぜないため)
+const SCRIPT_START = /に必要なものがインストールされていません|バージョンが足りません/
+// 何行にもわたる文の始まりを探す末尾の行の数
+const SCRIPT_LINES = 5
+
+/**
+ * 雛形の学習のスクリプトが, 自分で理由の文を出して止まったときの, その文を返す
+ *
+ * 雛形は学習の前の確認で止まるとき, 日本語の文を出して終了コード 1 で終わる. 実験のエラーが無く,
+ * トレースバックが無く, 出力の最後の行が例外でない日本語の文なら, その行を理由として出す.
+ * 足りないものの案内 (2〜5 行) は, 始まりの行から後ろをまとめて出す. 「原因が分かりません
+ * でした」と出すより, スクリプトが書いた直し方を読めるほうがよいため
+ *
+ * @param error - 実験に残ったエラーの文 (無ければ null)
+ * @param output - 標準出力
+ * @param returnCode - 終了コード (無ければ null)
+ * @returns 末尾の行をつないだ文 (当てはまらなければ null)
+ */
+function scriptMessage(
+  error: string | null | undefined,
+  output: string,
+  returnCode: number | null | undefined,
+): string | null {
+  if (error || returnCode !== 1) return null
+  // トレースバックは何十行にもなるので, 出力の全体から探す
+  if (TRACEBACK.test(output)) return null
+  const lines = tailOf(output, SCRIPT_LINES)
+    .split('\n')
+    .map((line) => line.trim())
+  const last = lines[lines.length - 1] ?? ''
+  if (!JAPANESE.test(last) || EXCEPTION_LINE.test(last)) return null
+  // 足りないものの案内は, 始まりの行から後ろをまとめる
+  const start = lines.findIndex((line) => SCRIPT_START.test(line))
+  return start >= 0 ? lines.slice(start).join(' ') : last
+}
+
 /**
  * 環境のジョブが失敗した原因を, 出力の末尾から決める
  *
@@ -357,7 +402,7 @@ export function failureCause({
     return {
       kind: 'based',
       title: 'モデルに既製の重みを読む部品がありません。',
-      fix: `${STAGE_NAMES.problem}で、作り方を「一から学習」に変えてください。文以外の入力なら、${STAGE_NAMES.model}で既製の重みを読む部品を置く方法もあります。`,
+      fix: `${STAGE_NAMES.problem}で、作り方を「一から学習」に変えてください。画像の入力なら、${STAGE_NAMES.model}で、入力の後ろに既製の重みを読む部品 (tv.Model。学習済みの重み weights に IMAGENET1K_V1 などを選ぶ) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。`,
       stage: 'problem',
       rerun: false,
     }
@@ -483,6 +528,16 @@ export function failureCause({
       fix: fixKilled,
       stage: null,
       rerun: false,
+    }
+  }
+  const message = scriptMessage(error, output, returnCode)
+  if (message) {
+    return {
+      kind: 'script',
+      title: '学習の前の確認で止まりました。',
+      fix: `スクリプトの文は「${message}」です。この文のとおりに直してください。`,
+      stage: null,
+      rerun: true,
     }
   }
   return UNKNOWN
