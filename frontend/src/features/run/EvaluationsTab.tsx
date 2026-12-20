@@ -588,7 +588,7 @@ function DemandNote({ config }: { config: Record<string, unknown> | null | undef
         </li>
         <li>
           {
-            '発注の数の損 (order_cost) は売れる数を「在庫の数 + 発注の数」として、実際の需要から求めた「品切れの損 × 足りない数 + 売れ残りの損 × 余った数」の和です。前の期間と同じ数を発注した場合の損 (baseline_cost) と比べて、差 (order_cost_saving) は大きいほど、比 (order_cost_ratio、100 % は変化なし) は小さいほど良い値です。'
+            '発注の損 (order_cost) は売れる数を「在庫の数 + 発注の数」として、実際の需要から求めた「品切れの損 × 足りない数 + 売れ残りの損 × 余った数」の和です。比べる相手は前の期間と同じ数を発注した場合の損 (order_cost_baseline) です。差 (order_cost_diff) と比 (order_cost_ratio、100 % は変化なし) は、どちらも小さいほど良い値です。'
           }
         </li>
         <li>

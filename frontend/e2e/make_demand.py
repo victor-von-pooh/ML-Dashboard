@@ -21,22 +21,23 @@ MAX_ORDER = 60.0
 
 # 骨組みの評価の説明 (ML-Quest の EVALUATION_TEXT と LEVELS_TEXT と同じ形)
 TEXT = (
-    "{split}の発注を決める日の行 ({rows} 行。商品 {products}) の、先の 7 日"
-    "の需要の 0.5 の分位点の MAE (mae)、学んだ水準 {levels} の pinball"
-    " loss の平均 (pinball_loss) と、水準 τ = {level} の分位点から在庫の数を"
-    "引き、0 から上限 {max_order} の間の整数にした発注の数での実際の損の和 "
-    "(order_cost。品切れの損 4 × 足りない数 + 売れ残りの損 1 × 余った数。"
-    "売れる数は在庫の数 + 発注の数) と、前の期間と同じ数を発注したときの損の"
-    "和 (baseline_cost)、その差 (order_cost_saving。大きいほど良い) と比 "
-    "(order_cost_ratio。小さいほど良い。前の期間の損が 0 なら空)。capped は"
-    "上限で切った行の数 ({weights})。"
+    "{split}の発注を決める日の行は {rows} 行 (商品 {products}) です。mae は"
+    "先の 7 日の需要の 0.5 の分位点の MAE です。pinball_loss は学んだ水準 "
+    "{levels} の pinball loss の平均です。order_cost は、水準 τ = {level} "
+    "の分位点から在庫の数を引き、0 から上限 {max_order} の間の整数にした発注"
+    "の数での実際の損の和です (品切れの損 4 × 足りない数 + 売れ残りの損 1 ×"
+    " 余った数。売れる数は在庫の数 + 発注の数)。前の期間と同じ数を発注した"
+    "ときの損の和は order_cost_baseline、その差 (order_cost − "
+    "order_cost_baseline) は order_cost_diff で、小さいほど良い値です。"
+    "order_cost_ratio は損の比で、小さいほど良く、前の期間の損が 0 なら空"
+    "です。capped は上限で切った行の数です ({weights})。"
 )
 LEVELS_TEXT = ("{split}の発注を決める日の行の、学んだ水準ごとの pinball loss "
                "(小さいほど良い。{weights})。")
 
 # 骨組みの評価の向き
 BETTER = {"mae": "lower", "pinball_loss": "lower", "order_cost": "lower",
-          "baseline_cost": "lower", "order_cost_saving": "higher",
+          "order_cost_baseline": "lower", "order_cost_diff": "lower",
           "order_cost_ratio": "lower"}
 
 # 分割の名前と, 骨組みの評価の説明に入る分割の日本語の名前
@@ -94,8 +95,8 @@ def main(project: Path) -> None:
                 project / run, f"demand_{split}",
                 {"rows": rows, "products": products, "mae": mae,
                  "pinball_loss": round(sum(losses) / len(losses), 6),
-                 "order_cost": cost, "baseline_cost": baseline,
-                 "order_cost_saving": round(baseline - cost, 6),
+                 "order_cost": cost, "order_cost_baseline": baseline,
+                 "order_cost_diff": round(cost - baseline, 6),
                  "order_cost_ratio": round(cost / baseline, 6),
                  "capped": capped, "level": TAU, "max_order": MAX_ORDER},
                 split, description=TEXT.format(**names), epoch=epoch,

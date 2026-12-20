@@ -426,9 +426,8 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     pinball_loss: '学んだ全ての水準の pinball loss の平均。水準ごとの値は demand_levels の表。',
     order_cost:
       '水準 τ の分位点から在庫を引いた発注の数での、実際の需要での損の和 (品切れの損 × 足りない数 + 売れ残りの損 × 余った数)',
-    baseline_cost: '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの、実際の需要での損の和',
-    order_cost_saving:
-      '前の期間と同じ数の発注での損から、選んだ発注の数での損を引いた値。0 より大きければ損が減ります。',
+    order_cost_baseline:
+      '前の期間の需要と同じ数 (在庫を引いた数) を発注したときの、実際の需要での損の和',
     order_cost_ratio:
       '選んだ発注の数での損を、前の期間と同じ数を発注した場合の損で割った値。100 % は変化なし。前の期間の損が 0 なら「-」。',
     order_cost_diff:

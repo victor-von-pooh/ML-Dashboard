@@ -9,6 +9,14 @@
     "iou": "IoU",
     "chamfer": "Chamfer 距離",
     "cer": "CER",
+    "bleu": "BLEU",
+    "chrf": "chrF",
+    "pass_rate": "要件を満たした割合",
+    "miou": "mIoU",
+    "map": "mAP",
+    "position_error": "平均位置誤差",
+    "within_tolerance": "許容範囲に入った割合",
+    "success_rate": "成功率",
     "fid": "FID",
     "column_distance": "作った表と本物の表の列ごとの分布の近さ",
     "average_precision": "PR-AUC",
@@ -21,7 +29,8 @@
     "ari_min": "調整ランド指数 (ARI) の最も低い値",
     "qini": "Qini 係数",
     "uplift_at_k": "上位 K 割の効果の差",
-    "presentation_auc": "AUC (選んだ物を表示だけの物より上に並べた割合)"
+    "presentation_auc": "AUC (選んだ物を表示だけの物より上に並べた割合)",
+    "order_cost": "発注の損"
   },
   "steps": {
     "aggregate_rows": "行の集計",
@@ -77,9 +86,12 @@
     "class": "クラス",
     "value": "値",
     "distribution": "分布",
-    "region": "位置や領域",
+    "region": "領域",
+    "boxes": "バウンディングボックス",
+    "position": "座標",
     "shape": "3D の形",
     "text": "文",
+    "structured": "構造化された生成物",
     "image": "画像",
     "table": "表",
     "ranking": "順位",
@@ -92,7 +104,8 @@
     "generate": "生成する",
     "rank": "ランキング",
     "group": "クラスタリング",
-    "effect": "効果を見積もる"
+    "effect": "効果を見積もる",
+    "act": "観測から動作を決める"
   },
   "splits": {
     "train": "学習用",
@@ -354,15 +367,13 @@
       "products": "商品の数",
       "mae": "需要の MAE",
       "pinball_loss": "pinball loss の平均",
-      "order_cost": "選んだ発注の数での損",
-      "baseline_cost": "前の期間と同じ数の発注での損",
-      "order_cost_saving": "発注の数の損の差",
       "order_cost_ratio": "発注の数の損の比",
       "capped": "上限に当たった行の数",
       "level": "発注に使う水準 τ",
       "max_order": "発注の数の上限",
-      "order_cost_baseline": "前の期間と同じ数の発注での損 (比べる相手の値)",
-      "order_cost_diff": "選んだ発注の数での損 (比べる相手との差)"
+      "order_cost": "発注の損",
+      "order_cost_baseline": "発注の損 (比べる相手の値)",
+      "order_cost_diff": "発注の損 (比べる相手との差)"
     },
     "baseline": {
       "rows": "今のやり方と比べた行の数",
@@ -394,6 +405,30 @@
       "cer": "CER",
       "cer_baseline": "CER (比べる相手の値)",
       "cer_diff": "CER (比べる相手との差)",
+      "bleu": "BLEU",
+      "bleu_baseline": "BLEU (比べる相手の値)",
+      "bleu_diff": "BLEU (比べる相手との差)",
+      "chrf": "chrF",
+      "chrf_baseline": "chrF (比べる相手の値)",
+      "chrf_diff": "chrF (比べる相手との差)",
+      "pass_rate": "要件を満たした割合",
+      "pass_rate_baseline": "要件を満たした割合 (比べる相手の値)",
+      "pass_rate_diff": "要件を満たした割合 (比べる相手との差)",
+      "miou": "mIoU",
+      "miou_baseline": "mIoU (比べる相手の値)",
+      "miou_diff": "mIoU (比べる相手との差)",
+      "map": "mAP",
+      "map_baseline": "mAP (比べる相手の値)",
+      "map_diff": "mAP (比べる相手との差)",
+      "position_error": "平均位置誤差",
+      "position_error_baseline": "平均位置誤差 (比べる相手の値)",
+      "position_error_diff": "平均位置誤差 (比べる相手との差)",
+      "within_tolerance": "許容範囲に入った割合",
+      "within_tolerance_baseline": "許容範囲に入った割合 (比べる相手の値)",
+      "within_tolerance_diff": "許容範囲に入った割合 (比べる相手との差)",
+      "success_rate": "成功率",
+      "success_rate_baseline": "成功率 (比べる相手の値)",
+      "success_rate_diff": "成功率 (比べる相手との差)",
       "fid": "FID",
       "fid_baseline": "FID (比べる相手の値)",
       "fid_diff": "FID (比べる相手との差)",
@@ -432,7 +467,10 @@
       "uplift_at_k_diff": "上位 K 割の効果の差 (比べる相手との差)",
       "presentation_auc": "AUC (選んだ物を表示だけの物より上に並べた割合)",
       "presentation_auc_baseline": "AUC (比べる相手の値)",
-      "presentation_auc_diff": "AUC (比べる相手との差)"
+      "presentation_auc_diff": "AUC (比べる相手との差)",
+      "order_cost": "発注の損",
+      "order_cost_baseline": "発注の損 (比べる相手の値)",
+      "order_cost_diff": "発注の損 (比べる相手との差)"
     },
     "ranking": {
       "users": "数えたユーザーの数",
@@ -481,7 +519,9 @@
     "holding_cost": "売れ残りの損",
     "max_order": "発注の数の上限",
     "k": "返す件数",
-    "max_latency_ms": "待ち時間の上限"
+    "max_latency_ms": "待ち時間の上限",
+    "tolerance": "成功とみなすずれの上限",
+    "failure_cost": "失敗したときの損"
   },
   "decision_type_fields": {
     "treat": {
@@ -503,6 +543,14 @@
     "iou": "higher",
     "chamfer": "lower",
     "cer": "lower",
+    "bleu": "higher",
+    "chrf": "higher",
+    "pass_rate": "higher",
+    "miou": "higher",
+    "map": "higher",
+    "position_error": "lower",
+    "within_tolerance": "higher",
+    "success_rate": "higher",
     "fid": "lower",
     "column_distance": "lower",
     "average_precision": "higher",
@@ -516,7 +564,8 @@
     "ari_min": "higher",
     "ndcg_at_k": "higher",
     "uplift_at_k": "higher",
-    "presentation_auc": "higher"
+    "presentation_auc": "higher",
+    "order_cost": "lower"
   },
   "metric_notes": {
     "accuracy": "予測が正解と合った行の割合。0 から 1。",
@@ -524,9 +573,17 @@
     "mae": "予測と正解の差の絶対値の平均。予測する値と同じ単位。",
     "rmse": "予測と正解の差の 2 乗の平均の平方根。大きく外した行ほど重く数えます。予測する値と同じ単位。",
     "reward": "評価のエピソードごとに報酬を足し、エピソードで平均した値。",
-    "iou": "予測した領域と正解の領域の重なりを、2 つを合わせた領域で割った値。背景を除くクラスで平均。0 から 1。",
+    "iou": "予測した領域と正解の領域の重なりを、2 つを合わせた領域で割った値。背景を除くクラスで平均 (mIoU と同じ値)。0 から 1。",
     "chamfer": "2 つの点群で、各点から相手の最も近い点までの距離を両向きで平均した値。データセットの座標の単位。",
     "cer": "読み取った文を正解の文に直すのに要る文字の挿入、削除、置き換えの数を、正解の文字数で割った値。",
+    "bleu": "出力した文と正解の文で、1 語から 4 語の連なりが一致した割合を幾何平均し、正解より短い文を減点した値。0 から 100 (0 から 1 で書くこともある)。",
+    "chrf": "出力した文と正解の文で、文字の連なりが一致した割合から求めたF 値。0 から 100 (0 から 1 で書くこともある)。",
+    "pass_rate": "生成物のうち、課題で決めた要件 (構造として読めること、必要な要素と値があることなど) を全て満たしたものの割合。0 から 1。",
+    "miou": "クラスごとに、予測と正解が重なった画素か点の数を、どちらかに入った数で割り (IoU)、クラスで平均した値。画像の領域では、背景 (値 0) を除いて平均し、IoU と同じ値。0 から 1。",
+    "map": "クラスごとに、recall を横軸、precision を縦軸にした曲線の下の面積 (AP) を求め、クラスで平均した値。曲線は、予測した箱を確信度の高い順に並べて求める。課題で決めた IoU (0.5 など) 以上で正解の箱と重なった箱を、正しい検出と数える。0 から 1。",
+    "position_error": "予測した座標と正解の座標のユークリッド距離を、全ての予測で平均した値。座標の単位。",
+    "within_tolerance": "予測した座標が許容範囲 (正解の座標から課題で決めた距離以内、または物の領域内) に入った割合。置く位置なら、指示どおりに置けた割合に当たる。0 から 1。",
+    "success_rate": "評価で動作させた試行のうち、課題で決めた成功の条件 (物をつかめた、目標の位置に置けたなど) を満たした試行の割合。0 から 1。",
     "fid": "作った画像と本物の画像の、特徴の分布の離れ具合。",
     "column_distance": "作った表と本物の表の分布の離れ具合を列ごとに数え、列で平均した値。数の列は KS 統計量、種類の列は全変動距離。0 から 1。",
     "average_precision": "異常スコアの高い順に並べたときの、precision と recall の曲線の下の面積。average precision とも呼びます。",
@@ -540,6 +597,7 @@
     "ari_min": "作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。",
     "ndcg_at_k": "上位 K 件で正解の写真を上の順位に並べられたかを、下の順位ほど軽く数えた値の、問いごとの平均。1 は理想の並び。",
     "uplift_at_k": "効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。",
-    "presentation_auc": "1 回の提示ごとに数えた割合の、提示での平均。0 から 1。"
+    "presentation_auc": "1 回の提示ごとに数えた割合の、提示での平均。0 から 1。",
+    "order_cost": "選んだ発注の数で出た損の合計。足りなかった数に品切れ 1 個あたりの損を掛けた分と、余った数に売れ残り 1 個あたりの損を掛けた分を足す。"
   }
 }

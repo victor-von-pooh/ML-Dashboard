@@ -767,6 +767,54 @@ def test_uplift_values(client: TestClient, project_dir: Path) -> None:
     )
 
 
+def test_compared_tables_keep_directed_columns(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    雛形が比べる相手の値と差の列を書いた異常の検知と効果の見積もりの表で,
+    差の列の他に向き (better) のある列 (PR-AUC と上位 K 割の効果の差) も
+    一覧の値に入り, 比べる相手の値と向きの無い列 (行の数, K など) は
+    入らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # ML-Quest の異常の検知と効果の見積もりの雛形が書く列と向き
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+    anomaly = {"rows": 200, "anomalies": 9, "k": 10, "precision_at_k": 0.7,
+               "average_precision": 0.741, "precision_at_k_baseline": 0.045,
+               "precision_at_k_diff": 0.655}
+    write_evaluation(run_dir, "anomaly_test", [anomaly], baseline=None,
+                     better={"precision_at_k": "higher",
+                             "average_precision": "higher"})
+    uplift = {"rows": 400, "treated": 201, "control": 199, "k": 0.3,
+              "qini": 0.21, "uplift_at_k": 0.12, "effect": 0.05,
+              "estimated": 0.05, "qini_baseline": 0.0, "qini_diff": 0.21}
+    write_evaluation(run_dir, "uplift_test", [uplift], baseline=None,
+                     better={"qini": "higher", "uplift_at_k": "higher"})
+    evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
+    values = [
+        (item["evaluation"], item["column"], item["better"], item["diff"])
+        for item in evaluations["values"]
+    ]
+    assert values == [
+        ("anomaly_test", "precision_at_k", "higher", False),
+        ("anomaly_test", "average_precision", "higher", False),
+        ("anomaly_test", "precision_at_k_diff", "higher", True),
+        ("uplift_test", "qini", "higher", False),
+        ("uplift_test", "uplift_at_k", "higher", False),
+        ("uplift_test", "qini_diff", "higher", True),
+    ]
+
+
 def test_price_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest の価格の最適化の骨組みの形の, テスト用の売れた数の誤差と
@@ -831,8 +879,9 @@ def test_demand_values(client: TestClient, project_dir: Path) -> None:
     ML-Quest の需要の予測と発注の骨組みの形の, テスト用の需要の誤差と
     発注の数の損の比べ (1 行の表) を一覧が返し, 書いた向き (better) を使い,
     水準ごとの pinball loss (水準の数の行の表) と検証用の評価を列にしない
-    ことと, better が無くても損の差 (order_cost_saving) を名前から小さい
-    ほど良いとしないことを確かめる関数
+    ことと, 比べる相手の値と向きの無い列を列にしないことと, better が
+    無くても比べる相手との損の差 (order_cost_diff) を名前から小さいほど
+    良いとすることを確かめる関数
 
     Parameters
     ----------
@@ -849,12 +898,12 @@ def test_demand_values(client: TestClient, project_dir: Path) -> None:
     # evaluations/demand_levels_<分割>.json と同じ列
     run_dir = project_dir / "outputs" / EVALUATED_RUN
     row = {"rows": 480, "products": 24, "mae": 3.42, "pinball_loss": 1.18,
-           "order_cost": 912.5, "baseline_cost": 1188.0,
-           "order_cost_saving": 275.5, "order_cost_ratio": 0.7681,
+           "order_cost": 912.5, "order_cost_baseline": 1188.0,
+           "order_cost_diff": -275.5, "order_cost_ratio": 0.7681,
            "capped": 3, "level": 0.8, "max_order": 60.0}
     better = {"mae": "lower", "pinball_loss": "lower",
-              "order_cost": "lower", "baseline_cost": "lower",
-              "order_cost_saving": "higher", "order_cost_ratio": "lower"}
+              "order_cost": "lower", "order_cost_baseline": "lower",
+              "order_cost_diff": "lower", "order_cost_ratio": "lower"}
     write_evaluation(run_dir, "demand_test", [row], baseline=None,
                      better=better)
     write_evaluation(run_dir, "demand_valid", [row], split="valid",
@@ -868,22 +917,22 @@ def test_demand_values(client: TestClient, project_dir: Path) -> None:
         (item["evaluation"], item["column"], item["better"])
         for item in evaluations["values"]
     ]
+    # 差の列を持つ表なので, 指標と差の列と向きのある列を出し, 比べる相手の
+    # 値 (order_cost_baseline) と向きの無い列 (行の数, 上限など) は出さない
     assert values == [
-        ("demand_test", "rows", None),
-        ("demand_test", "products", None),
         ("demand_test", "mae", "lower"),
         ("demand_test", "pinball_loss", "lower"),
         ("demand_test", "order_cost", "lower"),
-        ("demand_test", "baseline_cost", "lower"),
-        ("demand_test", "order_cost_saving", "higher"),
+        ("demand_test", "order_cost_diff", "lower"),
         ("demand_test", "order_cost_ratio", "lower"),
-        ("demand_test", "capped", None),
-        ("demand_test", "level", None),
-        ("demand_test", "max_order", None),
     ]
+    diff = [item["diff"] for item in evaluations["values"]]
+    assert diff == [False, False, False, True, False]
 
-    # 向きを書かない形では, 損の差は saving の語を含むので向きを決めない
-    assert metric_better("order_cost_saving", "valid/loss", "min") is None
+    # 向きを書かない形でも, 比べる相手との損の差は cost の語で小さいほど
+    # 良い. 損の減り (saving) は向きを変える語を含むので向きを決めない
+    assert metric_better("order_cost_diff", "valid/loss", "min") == "lower"
+    assert metric_better("cost_saving", "valid/loss", "min") is None
     assert metric_better("pinball_loss", "valid/loss", "min") == "lower"
     assert metric_better("order_cost", "valid/loss", "min") == "lower"
     assert metric_better("capped", "valid/loss", "min") is None

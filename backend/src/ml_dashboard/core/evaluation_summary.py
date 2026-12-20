@@ -36,6 +36,7 @@ MAX_LIST_VALUES = 100
 
 # 比べる相手との表の形の列の名前の終わり (ML-Found の docs/FORMAT.md)
 DIFF_SUFFIX = "_diff"
+BASELINE_SUFFIX = "_baseline"
 
 # 判定の表の名前 (trivial_<分割>. 分割の名前に _ は入らない)
 TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
@@ -66,8 +67,8 @@ HIGHER_BETTER = frozenset({
     "ssim", "ndcg", "mrr", "hit", "hits", "kappa", "mcc",
     "reward", "return", "success", "coverage", "silhouette", "ari", "qini",
 })
-# 向きを打ち消すか変える語 (neg_log_loss と order_cost_saving は大きいほど
-# 良く, accuracy_gap は小さいほど良い). 含む名前は名前の語では向きを決めない
+# 向きを打ち消すか変える語 (neg_log_loss と cost_saving は大きいほど良く,
+# accuracy_gap は小さいほど良い). 含む名前は名前の語では向きを決めない
 MODIFIER_WORDS = frozenset({
     "neg", "negative", "inv", "inverse", "gap", "drop", "delta",
     "std", "var", "variance", "reduction", "improvement", "increase",
@@ -266,8 +267,9 @@ def evaluation_values(
     Returns
     ----------
     values: list[EvaluationValue]
-        値. 1 行の表でなければ空. 差の列を持つ表では <指標> と <指標>_diff
-        だけ, 他の表では数の列全て. 判定の表では, 判定に使う行 (metric の
+        値. 1 行の表でなければ空. 差の列を持つ表では, <指標>, <指標>_diff,
+        向き (better) のある他の数の列 (比べる相手の値 <指標>_baseline は
+        除く). 他の表では数の列全て. 判定の表では, 判定に使う行 (metric の
         無い行) が 1 つのときにその行の値を出し, 比べる相手がいつも返す答えを
         除く
     """
@@ -285,14 +287,20 @@ def evaluation_values(
             return values
         row = evaluation.rows[0]
 
-    # 差の列を持つ表は指標と差の列, それ以外は数の値を持つ列
+    # 差の列を持つ表は指標と差の列と, 向きのある他の数の列 (需要の MAE など.
+    # 比べる相手の値は差の列で読めるので除く), それ以外は数の値を持つ列
     metrics = diff_metrics(evaluation.columns)
     if metrics:
+        bases = {metric + BASELINE_SUFFIX for metric in metrics}
         columns = [
             column for column in evaluation.columns
             if column in metrics or (
                 column.endswith(DIFF_SUFFIX)
                 and column.removesuffix(DIFF_SUFFIX) in metrics
+            ) or (
+                column not in bases
+                and column in evaluation.better
+                and number_or_none(row.get(column)) is not None
             )
         ]
     else:
