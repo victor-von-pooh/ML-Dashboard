@@ -13,8 +13,8 @@ from ml_quest import find_example
 
 def main() -> None:
     """
-    記録のある問題の設定, 記録の無い問題の設定, 既製のモデルの問題の設定を
-    書く関数
+    記録のある問題の設定, 記録の無い問題の設定, 選べなくなった作り方の
+    答えが残った問題の設定を書く関数
 
     Parameters
     ----------
@@ -32,14 +32,17 @@ def main() -> None:
     sales["project"] = {"path": str(project)}
     ml_quest.save_problem(sales, root / "sales")
 
-    # 記録の無いもの (大きいほど良い指標) と, 学習しないもの
+    # 記録の無いもの (大きいほど良い指標) と, 選べなくなった作り方 (既製の
+    # モデルをそのまま) の答えが残った古いもの (ML-Quest の answer は断るので
+    # 答えを直接書く)
     churn = ml_quest.example_problem(find_example("scratch", "predict", "classification"))
     churn = ml_quest.answer(
         churn, f"{ml_quest.PART}.evaluation.metric", "accuracy"
     )
     churn["name"] = "e2e の解約"
     ml_quest.save_problem(churn, root / "churn")
-    photo = ml_quest.example_problem(find_example("pretrained", "predict"))
+    photo = ml_quest.example_problem(find_example("scratch", "predict", "classification"))
+    photo["ml"]["parts"][0]["method"] = "pretrained"
     photo["name"] = "e2e の写真"
     ml_quest.save_problem(photo, root / "photo")
 

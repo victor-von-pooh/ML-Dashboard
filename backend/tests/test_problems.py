@@ -8,7 +8,7 @@ import ml_quest as quest
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
+from samples import CLASSIFICATION_SAMPLE, FORECAST_SAMPLE, NO_ML_SAMPLE
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.api import routes
@@ -153,13 +153,15 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     }
 
     # 学習する見本 (記録したプロジェクトの場所付き. リンクの場所で記録),
-    # 既製のモデル, 機械学習を使わない見本, 読めないもの
+    # 選べなくなった既製のモデルをそのまま使う作り方の答えが残った古い問題,
+    # 機械学習を使わない見本, 読めないもの
     (tmp_path / "own").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "own")
     project = str((tmp_path / "own").resolve())
     sales = quest.example_problem(FORECAST_SAMPLE)
     sales["project"] = {"path": str(tmp_path / "link")}
-    pretrained = quest.example_problem(READY_SAMPLE)
+    pretrained = quest.example_problem(CLASSIFICATION_SAMPLE)
+    pretrained["ml"]["parts"][0]["method"] = "pretrained"
     no_ml = quest.example_problem(NO_ML_SAMPLE)
     for key, problem, stamp in [
         ("sales", sales, 400), ("pretrained", pretrained, 300),
@@ -193,9 +195,45 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     # 渡せないものは値が無く, 理由がある
     for item in problems[1:]:
         assert item["monitor"] is None and item["mode"] is None
-    assert "既製のモデル" in problems[1]["reason"]
+    assert "選べなくなりました" in problems[1]["reason"]
     assert "後続の段階に渡せません" in problems[2]["reason"]
     assert "読めません" in problems[3]["reason"]
+
+
+def test_problem_training_distance(tmp_path: Path) -> None:
+    """
+    学習しない距離に基づく異常スコアの問題の設定は値が無く, 学習しない理由
+    を返すことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 表の分類の見本の列で, 異常の検知に答え直した問題 (正解の列を異常の
+    # 正解の列に)
+    problem = quest.example_problem(CLASSIFICATION_SAMPLE)
+    part = problem["ml"]["parts"][0]
+    label = part["target"]["column"]
+    part.update(target={"source": "few", "kind": "anomaly"}, output="value")
+    for key in ("task", "positive"):
+        part.pop(key, None)
+    part["anomaly"] = {
+        "score": "distance", "label": label,
+        "columns": problem["information"]["known"][:2], "capacity": 10
+    }
+    path = tmp_path / "anomaly" / "problem.yaml"
+    quest.save_problem(problem, path)
+
+    training = problems_module.training_of(path)
+    assert training.monitor is None and training.mode is None
+    assert training.reason is not None
+    assert "距離に基づく異常スコア" in training.reason
+    assert "既製のモデル" not in training.reason
 
 
 def test_problem_project(

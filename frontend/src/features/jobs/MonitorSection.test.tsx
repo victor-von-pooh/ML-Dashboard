@@ -28,13 +28,13 @@ const CHURN: ProblemTraining = {
   reason: null,
   updated_at: null,
 }
-const PRETRAINED: ProblemTraining = {
-  problem: '写真の仕分け',
-  problem_path: '/home/problems/photo/problem.yaml',
+const DISTANCE: ProblemTraining = {
+  problem: '機械の異常の検知',
+  problem_path: '/home/problems/machine/problem.yaml',
   project_path: null,
   monitor: null,
   mode: null,
-  reason: '学習しない (既製のモデルをそのまま使う) 問題なので、監視する指標がありません',
+  reason: '学習しない (距離に基づく異常スコア) 問題なので、監視する指標がありません。',
   updated_at: null,
 }
 
@@ -136,7 +136,7 @@ afterEach(() => {
 
 describe('MonitorSection (監視する指標)', () => {
   it('このプロジェクトを記録した問題の値を初めに入れ, 出どころを出す', async () => {
-    stubTrainings([CHURN, SALES, PRETRAINED])
+    stubTrainings([CHURN, SALES, DISTANCE])
     const state = setup({})
     await waitFor(() => expect(screen.getByLabelText('監視する指標')).toHaveValue('valid/mae'))
     expect(parse(state.text)).toEqual({ trainer: { monitor: 'valid/mae', mode: 'min' } })
@@ -146,8 +146,8 @@ describe('MonitorSection (監視する指標)', () => {
       /問題「総菜を作る量」で選んだ指標から決めた、監視する指標と向きです/,
     )
     // 渡せない問題の設定は選べず, 理由が出る
-    expect(screen.getByRole('option', { name: '写真の仕分け (使えません)' })).toBeDisabled()
-    expect(screen.getByText(/写真の仕分け: 学習しない/)).toBeVisible()
+    expect(screen.getByRole('option', { name: '機械の異常の検知 (使えません)' })).toBeDisabled()
+    expect(screen.getByText(/機械の異常の検知: 学習しない/)).toBeVisible()
   })
 
   it('別の問題を選ぶと入れ直し, 変えると変えたことを出す', async () => {

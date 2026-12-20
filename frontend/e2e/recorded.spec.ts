@@ -92,13 +92,15 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await page.goto(`/projects/${id}/launch`)
   await openLaunchDetails(page)
 
-  // 記録が無いので初めは入れず, 学習しない問題の設定は選べない
+  // 記録が無いので初めは入れず, 選べなくなった作り方の答えが残った問題の設定は選べない
   const monitor = page.getByLabel('監視する指標', { exact: true })
   const picker = page.getByLabel('問題から')
   await expect(picker).toHaveValue('')
   await expect(monitor).toHaveValue('')
   await expect(picker.getByRole('option', { name: 'e2e の写真 (使えません)' })).toBeDisabled()
-  await expect(page.getByText(/e2e の写真: 学習しない/)).toBeVisible()
+  await expect(
+    page.getByText(/e2e の写真: .*作り方の「既製のモデルをそのまま」は選べなくなりました/),
+  ).toBeVisible()
 
   // 選ぶと入り, ML-Found の確認で差分になる
   await picker.selectOption({ label: 'e2e の解約 (valid/accuracy, max)' })
