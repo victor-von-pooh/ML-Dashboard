@@ -54,7 +54,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
-      name: /^発注の数の損の差\s*order_cost_saving \(大きいほど良い\)$/,
+      name: /^発注の損 \(比べる相手との差\)\s*order_cost_diff \(小さいほど良い\)$/,
     }),
   ).toBeVisible()
   await expect(
@@ -62,6 +62,10 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
       name: /^発注の数の損の比\s*order_cost_ratio \(小さいほど良い\)$/,
     }),
   ).toBeVisible()
+  // 比べる相手の値と差は 1 組だけ (同じ値を別の名前で出す古い列は無い)
+  await expect(
+    table.getByRole('columnheader', { name: /baseline_cost|order_cost_saving/ }),
+  ).toHaveCount(0)
   // 上限に当たった行の数は向きを持たない
   await expect(
     table.getByRole('columnheader', { name: /^上限に当たった行の数\s*capped$/ }),
@@ -91,7 +95,7 @@ test('一覧と比較で, テスト用の需要の誤差と発注の数の損の
   await expect(headers).toHaveCount(3)
   await expect(headers.nth(0)).toContainText('需要の MAE')
   await expect(headers.nth(1)).toContainText('pinball loss の平均')
-  await expect(headers.nth(2)).toContainText('選んだ発注の数での損')
+  await expect(headers.nth(2)).toContainText('発注の損')
   await expect(headers.nth(0)).toContainText('(小さいほど良い)')
   // 水準ごとの表 (水準の数の行) は列にしない
   await expect(page.getByRole('columnheader', { name: /demand_levels_test/ })).toHaveCount(0)
@@ -117,9 +121,11 @@ test('一覧と比較で, テスト用の需要の誤差と発注の数の損の
   const ratio = evaluations.getByRole('columnheader', { name: /発注の数の損の比/ })
   await expect(ratio).toBeVisible()
   await expect(ratio).toContainText('(小さいほど良い)')
-  await expect(evaluations.getByRole('columnheader', { name: /発注の数の損の差/ })).toContainText(
-    '(大きいほど良い)',
-  )
+  await expect(
+    evaluations.getByRole('columnheader', { name: /発注の損 \(比べる相手との差\)/ }),
+  ).toContainText('(小さいほど良い)')
+  // 比べる相手の値は差から分かるので列にしない
+  await expect(evaluations.getByRole('columnheader', { name: /比べる相手の値/ })).toHaveCount(0)
   await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
   // 比較では発注の数の損の比の見出しで良い順 (小さい順) に並べる
   await ratio.getByRole('button').click()

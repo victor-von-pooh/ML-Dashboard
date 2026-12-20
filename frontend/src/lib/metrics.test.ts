@@ -462,7 +462,7 @@ describe('指標の良い向き', () => {
     )
     expect(metricLabel('ndcg_at_k_diff', 'search_valid')?.label).toBe('NDCG@K (比べる相手との差)')
     expect(metricLabel('order_cost_diff', 'demand_test')).toEqual({
-      label: '選んだ発注の数での損 (比べる相手との差)',
+      label: '発注の損 (比べる相手との差)',
       note: '選んだ発注の数での損から、前の期間と同じ数を発注した場合の損を引いた値。負なら比べる相手より損が小さくなります。',
     })
   })
@@ -572,8 +572,10 @@ describe('指標の良い向き', () => {
   it('需要の予測と発注の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'demand_test')?.label).toBe('需要の MAE')
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('pinball loss の平均')
-    expect(metricLabel('order_cost', 'demand_test')?.label).toBe('選んだ発注の数での損')
-    expect(metricLabel('order_cost_saving', 'demand_test')?.label).toBe('発注の数の損の差')
+    expect(metricLabel('order_cost', 'demand_test')?.label).toBe('発注の損')
+    expect(metricLabel('order_cost_baseline', 'demand_test')?.label).toBe(
+      '発注の損 (比べる相手の値)',
+    )
     expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変化なし/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
     expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('pinball loss')
