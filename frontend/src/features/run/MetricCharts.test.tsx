@@ -77,7 +77,7 @@ describe('MetricCharts', () => {
     expect(loss.find((item) => item.name === '学習用の loss')!.sparse).toBeUndefined()
     const lossDirection = within(card('loss')).getByText(/小さいほど良い/)
     expect(lossDirection).not.toHaveTextContent('(推測)')
-    expect(lossDirection).toHaveAttribute('title', '指標の表の向き (問題の設定と同じ)')
+    expect(lossDirection).toHaveAttribute('title', '問題の設定で指標を選ぶときと同じ向き')
 
     // 学習率には向きを出さない
     expect(within(card('lr')).queryByText(/ほど良い/)).not.toBeInTheDocument()

@@ -55,7 +55,7 @@ function percentFormat(evaluation: string, column: string): ((value: number) => 
  */
 function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
   const numeric = useMemo(() => numericColumns(evaluation), [evaluation])
-  // 実験の問題の設定に合う指標の意味の文 (loss などを, この実験の役割の文で読むため)
+  // 実験の役割に合う, 指標の意味の文 (loss などを, この実験の役割の文で読むため)
   const notes = useMetricNotes()
   return (
     <div className="relative max-h-[480px] overflow-auto rounded-lg border border-line">

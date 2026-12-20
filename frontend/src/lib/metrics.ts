@@ -264,7 +264,7 @@ function tableDirection(name: string): Direction | null {
 
 /**
  * 列の良い向きと, どこから決めたか. monitor は学習の設定の監視する指標の向き (trainer.mode),
- * table は指標の表の向き (問題の設定の画面と同じ), name は名前の語から推測した向き
+ * table は指標の表の向き (問題の設定で指標を選ぶときと同じ), name は名前の語から推測した向き
  */
 export interface ColumnDirection {
   direction: Direction
@@ -279,7 +279,7 @@ export function nameDirection(name: string): ColumnDirection | null {
   return guessed ? { direction: guessed, source: 'name' } : null
 }
 
-/** 指標の名前の良い向きだけ (nameDirection). 分からなければ null */
+/** nameDirection の向きだけを返す. 分からなければ null */
 export function directionOf(name: string): Direction | null {
   return nameDirection(name)?.direction ?? null
 }
@@ -305,12 +305,12 @@ export function directionLabel(direction: Direction): string {
   return direction === 'max' ? '大きいほど良い' : '小さいほど良い'
 }
 
-/** 指標の意味の文の表 (キーは指標の名前. 実験の問題の設定に合う文は /results の metric_notes) */
+/** 指標の名前から意味の文への表 (実験の役割に合う文は /results の metric_notes) */
 export type MetricNotes = Record<string, string>
 
 /**
  * 指標 (最後の / の後) の意味の文. ML-Quest の表の文 (METRICS の note と METRIC_EXTRA_NOTES) を,
- * 実験の問題の設定に合う文 (notes) を先に, 無ければ /api/names の共通の文から引く. 画面に写さない.
+ * 実験にコピーした問題の設定に合う文 (notes) を先に, 無ければ /api/names の共通の文から引く. 画面に写さない.
  * 表に無い指標は undefined
  */
 function noteOf(metric: string, notes: MetricNotes = {}): string | undefined {
@@ -437,10 +437,6 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     level: '品切れの損 / (品切れの損 + 売れ残りの損)',
     max_order: '1 回の発注の数の上限 (ガードレール指標)',
   },
-  // 今のやり方との比べ (ML-Quest の雛形が書く評価). 他の指標の列は指標の意味の文 (noteOf)
-  baseline: {
-    loss: '予測と正解のずれ',
-  },
   // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価)
   trivial: {
     rows: null,
@@ -557,7 +553,7 @@ export interface MetricLabel {
 /**
  * 指標か評価の列の名前の日本語の名前. 評価の名前を渡すと, その評価に固有の列も引く.
  * <指標>_baseline と <指標>_diff は指標の名前に「比べる相手の値」などを添える. 意味の文は
- * notes (実験の問題の設定に合う文) を先に引く. 知らない名前は null
+ * notes (実験にコピーした問題の設定に合う文) を先に引く. 知らない名前は null
  */
 export function metricLabel(
   name: string,

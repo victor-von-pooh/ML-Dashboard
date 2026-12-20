@@ -115,8 +115,8 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 /**
  * グラフの見出しの指標の名前. 名前の分かる指標は画面の名前 (日本語の名前か, loss などの機械学習の
  * 言葉) と説明を出し (説明の無い指標は名前の表の名前だけ), 記録の名前は title に置く (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証用の」などを添える
- * (比較の画面で train/loss と valid/loss を見分けるため). 説明は実験の詳細なら実験の問題の設定に
- * 合う文 (MetricNotesContext), 他は共通の文. 知らない名前は英字の名前のまま
+ * (比較の画面で train/loss と valid/loss を見分けるため). 説明は, 実験の詳細ならその実験の
+ * 役割に合う文 (MetricNotesContext), 他は共通の文. 知らない名前は英字の名前のまま
  */
 export function MetricTitle({ name }: { name: string }) {
   const notes = useMetricNotes()
@@ -134,7 +134,7 @@ export function MetricTitle({ name }: { name: string }) {
 /** 良い向きをどこから決めたかの説明 (向きのバッジの title) */
 const DIRECTION_SOURCES: Record<ColumnDirection['source'], string> = {
   monitor: '学習の設定の、監視する指標の向き (trainer.mode)',
-  table: '指標の表の向き (問題の設定と同じ)',
+  table: '問題の設定で指標を選ぶときと同じ向き',
   name: '指標の名前から推測した向き',
 }
 

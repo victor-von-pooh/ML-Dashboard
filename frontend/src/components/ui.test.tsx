@@ -79,7 +79,7 @@ test('名前の分かる指標の見出しは日本語の名前を出し, 英字
   rerender(<MetricTitle name="loss" />)
   const common = getNames().metric_notes.loss!.replace(/。$/, '')
   expect(container).toHaveTextContent(`loss${common}`)
-  // 実験の詳細では, 実験の問題の設定に合う文を先に使う
+  // 実験の詳細では, その実験の役割に合う文を先に使う
   rerender(
     <MetricNotesContext.Provider value={{ loss: '実験の役割の文。' }}>
       <MetricTitle name="valid/loss" />

@@ -551,7 +551,7 @@ export function RunDetailPage() {
             { id: 'files', label: 'ファイル', count: data.files.length },
           ]}
         />
-        {/* 実験の問題の設定に合う指標の意味の文 (読む前と, コピーの無い実験は共通の文) */}
+        {/* 実験の役割に合う, 指標の意味の文 (読む前と, 問題の設定のコピーが無い実験は共通の文) */}
         <MetricNotesContext.Provider value={results.data?.metric_notes ?? NO_NOTES}>
           <div className="mt-4" {...tabPanelProps(idBase, tab)}>
             {tab === 'charts' &&

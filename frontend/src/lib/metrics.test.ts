@@ -317,11 +317,14 @@ describe('指標の良い向き', () => {
     // 表に無い名前 (RMSE を監視する valid/mse, f1) は名前の語から推測する
     expect(nameDirection('valid/mse')).toEqual({ direction: 'min', source: 'name' })
     expect(nameDirection('valid/f1')).toEqual({ direction: 'max', source: 'name' })
-    // 監視する指標は学習の設定の向きが先
+    // 監視する指標は学習の設定の向きが先 (表と食い違っても, 実験が最良を選んだ向き)
     expect(columnDirection('valid/reward', [{ monitor: 'valid/reward', mode: 'max' }])).toEqual({
       direction: 'max',
       source: 'monitor',
     })
+    expect(
+      columnDirection('valid/column_distance', [{ monitor: 'valid/column_distance', mode: 'max' }]),
+    ).toEqual({ direction: 'max', source: 'monitor' })
   })
 
   it('名前の表を読めなかったときは, 名前の語から推測する', () => {
@@ -414,7 +417,7 @@ describe('指標の良い向き', () => {
       `accuracy (${commonNote('accuracy').replace(/。$/, '')})`,
     )
     expect(metricNote('valid/f1')).toBeNull()
-    // 実験の問題の設定に合う文 (/results の metric_notes) を渡すと, 共通の文より先に使う
+    // 実験の役割に合う文 (/results の metric_notes) を渡すと, 共通の文より先に使う
     expect(metricLabel('valid/loss', undefined, { loss: '実験の役割の文。' })?.note).toBe(
       '実験の役割の文。',
     )
@@ -435,9 +438,10 @@ describe('指標の良い向き', () => {
       label: 'accuracy',
       note: commonNote('accuracy'),
     })
+    // 今のやり方との比べの loss も, ML-Quest の意味の文
     expect(metricLabel('loss', 'baseline_test')).toEqual({
       label: 'loss',
-      note: '予測と正解のずれ',
+      note: commonNote('loss'),
     })
     expect(metricLabel('ari_diff', 'group_stability')?.note).toBeNull()
     expect(metricLabel('rows', 'baseline_valid')?.label).toBe('今のやり方と比べた行の数')

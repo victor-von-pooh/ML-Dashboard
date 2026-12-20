@@ -89,9 +89,10 @@ def metric_better(
     """
     指標の名前から, 小さいほど良いか大きいほど良いかを決める関数
 
-    評価の better に向きの無い列だけに使う. 指標の表 (ML-Quest の
-    METRICS) にある名前は表の向きにし, 表に無い名前だけを名前の語と
-    監視する指標から推し量る
+    評価の better に向きの無い列だけに使う. 監視する指標と同じ名前なら
+    監視の向き (実験が実際に最良を選んだ向き), 次に指標の表 (ML-Quest の
+    METRICS) の向き, どちらでもなければ名前の語から推し量る. 学習曲線の
+    向きと同じ順
 
     Parameters
     ----------
@@ -107,10 +108,15 @@ def metric_better(
     better: Optional[Better]
         lower か higher. 決まらなければ None
     """
-    # 指標の表にある名前は表の向き (問題の設定の画面と同じ向き)
-    found = table_better(name)
-    if found is not None:
-        return found
+    # 監視する指標と同じ名前なら, その向き (実験が最良を選んだ向き)
+    if monitor and mode and monitor.rsplit("/", 1)[-1] == name:
+        better: Optional[Better] = "lower" if mode == "min" else "higher"
+        return better
+
+    # 指標の表にある名前は表の向き (問題の設定で選ぶときと同じ向き)
+    better = table_better(name)
+    if better is not None:
+        return better
 
     # 名前の語が, 片方の向きの語だけを含む場合はその向き
     words = {
@@ -119,13 +125,7 @@ def metric_better(
     lower = bool(words & LOWER_BETTER)
     higher = bool(words & HIGHER_BETTER)
     if lower != higher and not words & MODIFIER_WORDS:
-        better: Optional[Better] = "lower" if lower else "higher"
-        return better
-
-    # 監視する指標と同じ名前なら, その向き
-    better = None
-    if monitor and mode and monitor.rsplit("/", 1)[-1] == name:
-        better = "lower" if mode == "min" else "higher"
+        better = "lower" if lower else "higher"
 
     return better
 

@@ -138,3 +138,24 @@ def test_results_metric_notes(client: TestClient, project_dir: Path) -> None:
     notes = client.get(url).json()["metric_notes"]
     assert notes == metric_notes(umbrella_problem())
     assert notes["loss"] != ml_quest.METRIC_SHARED_NOTES["loss"]
+
+
+def test_metric_better_prefers_monitor() -> None:
+    """
+    監視する指標と同じ名前の列は, 表より監視の向き (実験が実際に最良を
+    選んだ向き) を使い, 学習曲線の向きとそろうことを確かめる関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    # 監視の向きを手で max にした実験は, 表 (lower) より監視の向き
+    assert metric_better(
+        "column_distance", "valid/column_distance", "max"
+    ) == "higher"
+    # 監視しない列は表の向きのまま
+    assert metric_better("column_distance", "valid/loss", "max") == "lower"
