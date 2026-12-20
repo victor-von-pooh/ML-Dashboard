@@ -767,6 +767,54 @@ def test_uplift_values(client: TestClient, project_dir: Path) -> None:
     )
 
 
+def test_compared_tables_keep_directed_columns(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    雛形が比べる相手の値と差の列を書いた異常の検知と効果の見積もりの表で,
+    差の列の他に向き (better) のある列 (PR-AUC と上位 K 割の効果の差) も
+    一覧の値に入り, 比べる相手の値と向きの無い列 (行の数, K など) は
+    入らないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # ML-Quest の異常の検知と効果の見積もりの雛形が書く列と向き
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+    anomaly = {"rows": 200, "anomalies": 9, "k": 10, "precision_at_k": 0.7,
+               "average_precision": 0.741, "precision_at_k_baseline": 0.045,
+               "precision_at_k_diff": 0.655}
+    write_evaluation(run_dir, "anomaly_test", [anomaly], baseline=None,
+                     better={"precision_at_k": "higher",
+                             "average_precision": "higher"})
+    uplift = {"rows": 400, "treated": 201, "control": 199, "k": 0.3,
+              "qini": 0.21, "uplift_at_k": 0.12, "effect": 0.05,
+              "estimated": 0.05, "qini_baseline": 0.0, "qini_diff": 0.21}
+    write_evaluation(run_dir, "uplift_test", [uplift], baseline=None,
+                     better={"qini": "higher", "uplift_at_k": "higher"})
+    evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
+    values = [
+        (item["evaluation"], item["column"], item["better"], item["diff"])
+        for item in evaluations["values"]
+    ]
+    assert values == [
+        ("anomaly_test", "precision_at_k", "higher", False),
+        ("anomaly_test", "average_precision", "higher", False),
+        ("anomaly_test", "precision_at_k_diff", "higher", True),
+        ("uplift_test", "qini", "higher", False),
+        ("uplift_test", "uplift_at_k", "higher", False),
+        ("uplift_test", "qini_diff", "higher", True),
+    ]
+
+
 def test_price_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest の価格の最適化の骨組みの形の, テスト用の売れた数の誤差と
