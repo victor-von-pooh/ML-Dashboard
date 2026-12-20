@@ -251,7 +251,7 @@ export function wordDirection(name: string): Direction | null {
 }
 
 /**
- * 指標の表 (ML-Quest の METRICS の better. /api/names の metric_better) の向き. 名前は最後の / の
+ * 指標の表 (ML-Quest の metric_better. /api/names の metric_better) の向き. 名前は最後の / の
  * 後 (valid/reward は reward) で引く. 表に無い指標は null
  */
 function tableDirection(name: string): Direction | null {

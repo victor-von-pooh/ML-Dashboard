@@ -14,7 +14,7 @@ from ml_dashboard.core.evaluation_summary import forget_missing_summaries
 from ml_dashboard.core.job_state import job_state_names
 from ml_dashboard.core.keep_awake import keep_awake_available
 from ml_dashboard.core.loader import optim_param_names, skip_reasons
-from ml_dashboard.core.metric_table import metric_notes, table_directions
+from ml_dashboard.core.metric_table import metric_directions, metric_notes
 from ml_dashboard.core.model_candidates import describe_models, run_key
 from ml_dashboard.core.models import (
     Better,
@@ -358,7 +358,8 @@ class Names(BaseModel):
     decision_type_fields: dict[str, dict[str, str]]
     # 判定のバッジの語 (キーは ML-Quest の判定の level)
     level_badges: dict[str, str]
-    # 指標の向き (ML-Quest の METRICS の better. キーは METRICS の値と別名)
+    # 指標の向き (ML-Quest の metric_better. キーは METRICS の値, 別名,
+    # METRIC_EXTRA_BETTER の指標)
     metric_better: dict[str, Better]
     # 指標の共通の意味の文 (ML-Quest の metric_note を問題の設定を渡さずに
     # 引いたもの. キーは METRICS の値, 別名, METRIC_EXTRA_NOTES の指標)
@@ -423,7 +424,7 @@ def get_names() -> Names:
             for kind, fields in ml_quest.DECISION_TYPE_FIELD_NAMES.items()
         },
         level_badges=dict(ml_quest.verdict.LEVEL_BADGES),
-        metric_better=dict(table_directions()),
+        metric_better=metric_directions(),
         metric_notes=metric_notes(),
     )
 

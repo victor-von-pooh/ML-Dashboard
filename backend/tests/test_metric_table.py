@@ -12,18 +12,19 @@ from test_briefs import RUN, umbrella_problem, write_problem
 
 from ml_dashboard.core.evaluation_summary import metric_better
 from ml_dashboard.core.metric_table import (
+    metric_directions,
     metric_notes,
     table_better,
-    table_directions,
 )
 
 from test_api import register
 
 
-def test_table_directions_follow_metrics() -> None:
+def test_metric_directions_follow_ml_quest() -> None:
     """
-    向きの表は METRICS の better と同じで, 別名は読み替えた先の向き,
-    向きの無い other は持たないことを確かめる関数
+    向きの表は ML-Quest の metric_better と同じで, 選べない指標
+    (METRIC_EXTRA_BETTER) も持ち, 向きの無い other は持たないことを
+    確かめる関数
 
     Parameters
     ----------
@@ -33,14 +34,18 @@ def test_table_directions_follow_metrics() -> None:
     ----------
     None
     """
-    directions = table_directions()
+    directions = metric_directions()
 
     for item in ml_quest.METRICS:
-        if item["better"] is None:
+        better = ml_quest.metric_better(item["value"])
+        if better is None:
             assert item["value"] not in directions
         else:
-            assert directions[item["value"]] == item["better"]
+            assert directions[item["value"]] == better
+    for metric, better in ml_quest.METRIC_EXTRA_BETTER.items():
+        assert directions[metric] == better
     assert directions["acc"] == directions["accuracy"] == "higher"
+    assert directions["uplift_at_k"] == "higher"
     assert "other" not in directions
 
 
@@ -60,6 +65,9 @@ def test_table_better_reads_last_segment() -> None:
     assert table_better("valid/reward") == "higher"
     assert table_better("valid/cer") == "lower"
     assert table_better("train/acc") == "higher"
+    # 選べない指標も ML-Quest の表の向き
+    assert table_better("valid/ndcg_at_k") == "higher"
+    assert table_better("presentation_auc") == "higher"
     # RMSE を監視する名前と表に無い指標は, 名前から推し量る側に任せる
     assert table_better("valid/mse") is None
     assert table_better("f1") is None
