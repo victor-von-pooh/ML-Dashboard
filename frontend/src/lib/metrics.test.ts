@@ -314,6 +314,9 @@ describe('指標の良い向き', () => {
     expect(nameDirection('valid/cer')).toEqual({ direction: 'min', source: 'table' })
     // 別名 (acc は accuracy) も表から引く
     expect(nameDirection('train/acc')).toEqual({ direction: 'max', source: 'table' })
+    // 問題の設定で選べない指標 (上位 K 割の効果の差) も表から引く
+    expect(wordDirection('valid/uplift_at_k')).toBeNull()
+    expect(nameDirection('valid/uplift_at_k')).toEqual({ direction: 'max', source: 'table' })
     // 表に無い名前 (RMSE を監視する valid/mse, f1) は名前の語から推測する
     expect(nameDirection('valid/mse')).toEqual({ direction: 'min', source: 'name' })
     expect(nameDirection('valid/f1')).toEqual({ direction: 'max', source: 'name' })
@@ -379,6 +382,8 @@ describe('指標の良い向き', () => {
     expect(directionOf('valid/silhouette')).toBe('max')
     expect(directionOf('ari')).toBe('max')
     expect(directionOf('ari_min_diff')).toBe('max')
+    // 問題の設定で選べない ari_min も, 名前の語でなく指標の表 (METRIC_EXTRA_BETTER) の向き
+    expect(nameDirection('ari_min')).toEqual({ direction: 'max', source: 'table' })
     // ari は語として現れる場合だけ (variance などを含めない)
     expect(directionOf('valid/variance')).toBeNull()
     expect(columnDirection('valid/silhouette', [{ monitor: 'valid/loss', mode: 'min' }])).toEqual({

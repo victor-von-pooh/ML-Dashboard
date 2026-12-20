@@ -621,7 +621,7 @@ def test_group_values(client: TestClient, project_dir: Path) -> None:
     assert evaluations["values"][1]["value"] == pytest.approx(-0.02)
     assert evaluations["guard"] is None
 
-    # better を書いていなくても名前から大きいほど良い
+    # better を書いていなくても指標の表から大きいほど良い
     assert metric_better("silhouette", None, None) == "higher"
     assert metric_better("ari_min", "valid/loss", "min") == "higher"
 
@@ -758,9 +758,10 @@ def test_uplift_values(client: TestClient, project_dir: Path) -> None:
         ("uplift_test", "estimated", None),
     ]
 
-    # 向きを書かない形でも, Qini 係数は名前から大きいほど良い
+    # 向きを書かない形でも, Qini 係数と上位 K 割の効果の差は指標の表から
+    # 大きいほど良い
     assert metric_better("qini", "valid/loss", "min") == "higher"
-    assert metric_better("uplift_at_k", "valid/loss", "min") is None
+    assert metric_better("uplift_at_k", "valid/loss", "min") == "higher"
     assert metric_better("uplift_at_k", "valid/uplift_at_k", "max") == (
         "higher"
     )

@@ -17,7 +17,7 @@ from ml_found import read_experiment_name, write_experiment_name
 
 from ml_dashboard.api.notes import NAME_FILE
 from ml_dashboard.core.job_state import job_state_names
-from ml_dashboard.core.metric_table import metric_notes, table_directions
+from ml_dashboard.core.metric_table import metric_directions, metric_notes
 from ml_dashboard.core.runs import optimizers_from_config, resume_path
 
 from conftest import write_run
@@ -141,7 +141,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "decision_fields": ml_quest.DECISION_FIELD_NAMES,
         "decision_type_fields": ml_quest.DECISION_TYPE_FIELD_NAMES,
         "level_badges": ml_quest.verdict.LEVEL_BADGES,
-        "metric_better": table_directions(),
+        "metric_better": metric_directions(),
         "metric_notes": metric_notes(),
     }
     # 画面のテストが使うコピー (frontend/src/test/names.json) も, 同じ中身で

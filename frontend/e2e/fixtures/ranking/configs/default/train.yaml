@@ -1,5 +1,5 @@
 # 推薦 (ML-Quest のランキングの骨組み) の画面の確認用のプロジェクト. 学習はせず, 置いた実験を見る.
-# 監視は valid/loss にし, Recall@K と NDCG の向きを名前から推測することを確かめる
+# 監視は valid/loss にし, Recall@K と NDCG の向きを指標の表から引くことを確かめる
 experiment:
   name: ranking
   output_dir: outputs
