@@ -106,7 +106,7 @@ uv run python "$WORK/../make_price.py" "$WORK/price"
 uv run python "$WORK/../make_demand.py" "$WORK/demand"
 
 # ML-Quest で書く問題の設定 (exported を記録した e2e の売上, 記録の無い
-# e2e の解約, 学習しない e2e の写真)
+# e2e の解約, 選べなくなった作り方の答えが残った e2e の写真)
 uv run python "$WORK/../make_problems.py" "$WORK/pathfinder/problems" \
   "$WORK/exported"
 

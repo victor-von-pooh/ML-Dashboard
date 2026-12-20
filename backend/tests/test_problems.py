@@ -8,7 +8,7 @@ import ml_quest as quest
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from samples import FORECAST_SAMPLE, NO_ML_SAMPLE, READY_SAMPLE
+from samples import CLASSIFICATION_SAMPLE, FORECAST_SAMPLE, NO_ML_SAMPLE
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.api import routes
@@ -153,13 +153,15 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     }
 
     # 学習する見本 (記録したプロジェクトの場所付き. リンクの場所で記録),
-    # 既製のモデル, 機械学習を使わない見本, 読めないもの
+    # 選べなくなった既製のモデルをそのまま使う作り方の答えが残った古い問題,
+    # 機械学習を使わない見本, 読めないもの
     (tmp_path / "own").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "own")
     project = str((tmp_path / "own").resolve())
     sales = quest.example_problem(FORECAST_SAMPLE)
     sales["project"] = {"path": str(tmp_path / "link")}
-    pretrained = quest.example_problem(READY_SAMPLE)
+    pretrained = quest.example_problem(CLASSIFICATION_SAMPLE)
+    pretrained["ml"]["parts"][0]["method"] = "pretrained"
     no_ml = quest.example_problem(NO_ML_SAMPLE)
     for key, problem, stamp in [
         ("sales", sales, 400), ("pretrained", pretrained, 300),
