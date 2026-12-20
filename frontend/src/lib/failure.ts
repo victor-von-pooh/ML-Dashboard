@@ -232,15 +232,18 @@ const EXCEPTION_LINE = /^[\w.]*(Error|Exception|Warning)\b/
 // Python のトレースバックの始まり. 雛形は print と sys.exit(1) で止まりトレースバックを出さない
 // ので, これがあれば例外で止まった (例外の後ろに日本語の注記が付いても取り違えないため)
 const TRACEBACK = /Traceback \(most recent call last\):/
-// 雛形の文としてまとめる末尾の行の数の上限 (足りないものの案内は 2〜4 行)
+// 何行にもわたる雛形の文の始まり (足りないものの案内. 2〜4 行). ほかの文は最後の 1 行だけを
+// 出す (止まる前に出た別の案内の行を混ぜないため)
+const SCRIPT_START = /に必要なものがインストールされていません|バージョンが足りません/
+// 何行にもわたる文の始まりを探す末尾の行の数
 const SCRIPT_LINES = 4
 
 /**
  * 雛形の学習のスクリプトが, 自分で理由の文を出して止まったときの, その文を返す
  *
  * 雛形は学習の前の確認で止まるとき, 日本語の文を出して終了コード 1 で終わる. 実験のエラーが無く,
- * トレースバックが無く, 出力の末尾が例外でない日本語の行なら, 末尾に続くその行 (4 行まで) を
- * 理由として出す (「原因が分かりませんでした」と出すより, スクリプトが書いた直し方を読めるほうが
+ * トレースバックが無く, 出力の最後の行が例外でない日本語の文なら, その行を理由として出す.
+ * 足りないものの案内 (2〜4 行) は, 始まりの行から後ろをまとめて出す (「原因が分かりませんでした」と出すより, スクリプトが書いた直し方を読めるほうが
  * よいため)
  *
  * @param error - 実験に残ったエラーの文 (無ければ null)
@@ -254,15 +257,16 @@ function scriptMessage(
   returnCode: number | null | undefined,
 ): string | null {
   if (error || returnCode !== 1) return null
-  if (TRACEBACK.test(tailOf(output, TAIL_LINES))) return null
-  // 末尾から, 例外でない日本語の行が続く分 (何行にもわたる案内を 1 つにまとめる)
-  const lines: string[] = []
-  for (const line of tailOf(output, SCRIPT_LINES).split('\n').reverse()) {
-    const text = line.trim()
-    if (!JAPANESE.test(text) || EXCEPTION_LINE.test(text)) break
-    lines.unshift(text)
-  }
-  return lines.length > 0 ? lines.join(' ') : null
+  // トレースバックは何十行にもなるので, 出力の全体から探す
+  if (TRACEBACK.test(output)) return null
+  const lines = tailOf(output, SCRIPT_LINES)
+    .split('\n')
+    .map((line) => line.trim())
+  const last = lines[lines.length - 1] ?? ''
+  if (!JAPANESE.test(last) || EXCEPTION_LINE.test(last)) return null
+  // 足りないものの案内は, 始まりの行から後ろをまとめる
+  const start = lines.findIndex((line) => SCRIPT_START.test(line))
+  return start >= 0 ? lines.slice(start).join(' ') : last
 }
 
 /**

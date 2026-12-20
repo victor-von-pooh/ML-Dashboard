@@ -321,14 +321,24 @@ describe('failureCause', () => {
   it('例外の後ろに日本語の注記が付いても, 雛形の文にしない', () => {
     const output = [
       'Traceback (most recent call last):',
-      '  File "train.py", line 10, in <module>',
+      ...Array.from({ length: 30 }, (_, i) => `  File "layer${i}.py", line ${i}, in forward`),
       'RuntimeError: 壊れた',
       'ノード fc (nn.Linear) で起きたエラー',
     ].join('\n')
     expect(fromOutput(output).kind).toBe('unknown')
   })
 
-  it('何行にもわたる雛形の文は, 末尾に続く行をまとめて出す', () => {
+  it('止まる前に出た別の案内の行は, 雛形の文に混ぜない', () => {
+    const output = [
+      'models/policy.yaml に観測と行動の空間から既定の定義を書きました',
+      'config の guards を直してください (壊れた)',
+    ].join('\n')
+    expect(fromOutput(output).fix).toBe(
+      'スクリプトの文は「config の guards を直してください (壊れた)」です。この文のとおりに直してください。',
+    )
+  })
+
+  it('足りないものの案内は, 始まりの行から後ろをまとめて出す', () => {
     const output = [
       'epoch 0',
       '機能 rl に必要なものがインストールされていません: gymnasium',
