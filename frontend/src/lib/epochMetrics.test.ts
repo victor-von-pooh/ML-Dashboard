@@ -30,17 +30,18 @@ describe('epochMetrics', () => {
     expect(result.rows[0]!.cells.valid!.value).toBe(0.4)
   })
 
-  it('監視する指標は run.json のベストのエポックだけに目印を付け, 他は推測の最良に目印を付ける', () => {
+  it('監視する指標は run.json のベストのエポックだけに目印を付け, 他は表の向きの最良に目印を付ける', () => {
     const result = table(ROWS, 2, BEST)!
     const [loss, acc, lr] = result.rows
     expect(acc!.monitor).toBe(true)
-    expect(acc!.direction).toEqual({ direction: 'max', guessed: false })
+    expect(acc!.direction).toEqual({ direction: 'max', source: 'monitor' })
     expect(acc!.cells.valid!.mark).toBe('best')
-    expect(loss!.direction).toEqual({ direction: 'min', guessed: true })
+    expect(loss!.direction).toEqual({ direction: 'min', source: 'table' })
     // 学習用の loss はエポック 3 が最も小さい
     expect(loss!.cells.train!.mark).toBeNull()
-    expect(loss!.cells.valid!.mark).toBe('guessed')
-    expect(result.guessed).toBe(true)
+    expect(loss!.cells.valid!.mark).toBe('top')
+    expect(result.top).toBe(true)
+    expect(result.guessed).toBe(false)
     // 学習率は向きが無いので目印を付けない
     expect(lr!.direction).toBeNull()
     expect(lr!.cells.other!.mark).toBeNull()
@@ -71,7 +72,18 @@ describe('epochMetrics', () => {
     ]
     // 使われなかった 0.1 は数えず, エポック 2 の 0.5 が最良
     expect(table(resumed, 1, null)!.rows[0]!.cells.train).toMatchObject({ value: 0.7, mark: null })
-    expect(table(resumed, 2, null)!.rows[0]!.cells.train!.mark).toBe('guessed')
+    expect(table(resumed, 2, null)!.rows[0]!.cells.train!.mark).toBe('top')
     expect(table(resumed, 5, null)).toBeNull()
+  })
+
+  it('指標の表に無い列は, 名前から推測した向きの最良に推測の目印を付ける', () => {
+    const rows: History['rows'] = [
+      { epoch: 1, 'valid/mse': 0.4 },
+      { epoch: 2, 'valid/mse': 0.2 },
+    ]
+    const result = table(rows, 2, null)!
+    expect(result.rows[0]!.direction).toEqual({ direction: 'min', source: 'name' })
+    expect(result.rows[0]!.cells.valid!.mark).toBe('guessed')
+    expect(result).toMatchObject({ top: false, guessed: true })
   })
 })

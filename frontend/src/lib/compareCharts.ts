@@ -32,7 +32,7 @@ export interface CompareChart {
   missing: string[]
   /** 線が重なっている実験の組 */
   identical: string[][]
-  /** 良い向き (監視する指標は実験の向き, 他は指標の名前から推測) */
+  /** 良い向き (監視する指標は実験の向き, 他は指標の表, 表に無ければ名前から推測) */
   direction: ColumnDirection | null
 }
 

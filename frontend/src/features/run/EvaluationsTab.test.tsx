@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Evaluation } from '../../api/client'
+import { getNames } from '../../lib/names'
 import { EvaluationsTab } from './EvaluationsTab'
 
 /**
@@ -215,9 +216,10 @@ describe('EvaluationsTab', () => {
     expect(headers[5]).toBe(
       '調整ランド指数 (ARI) の平均 (比べる相手との差)ari_diff (大きいほど良い)',
     )
+    // 説明は ML-Quest の意味の文 (雛形が評価に書く指標の METRIC_EXTRA_NOTES)
     expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute(
       'title',
-      '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
+      getNames().metric_notes.ari,
     )
     // silhouette の列が表に無い差の列は数だけ
     const cells = within(screen.getAllByRole('row')[1]!).getAllByRole('cell')

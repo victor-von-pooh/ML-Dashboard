@@ -865,6 +865,10 @@ class RunResults(BaseModel):
     verdict: Optional[Verdict] = None
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
+    # 実験の問題の設定のコピーに合う指標の意味の文 (キーは指標の名前.
+    # loss のように役割で意味の違う指標を, その実験の役割の文で読むため.
+    # コピーが無ければ空で, 画面は /api/names の共通の文を使う)
+    metric_notes: dict[str, str] = {}
     # 読めなかったファイルなど (画面に注意として出す)
     notices: list[str] = []
 

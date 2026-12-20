@@ -10,7 +10,9 @@ import {
   diffConfigs,
   flattenConfig,
   groupMetrics,
-  guessDirection,
+  directionOf,
+  nameDirection,
+  wordDirection,
   evaluationKind,
   evaluationTitle,
   isAnomalyEvaluation,
@@ -30,8 +32,13 @@ import {
   toPoints,
   validInterval,
 } from './metrics'
-import { setNames } from './names'
+import { getNames, setNames } from './names'
 import names from '../test/names.json'
+
+/** /api/names の共通の意味の文 (ML-Quest の metric_note. テストでは names.json の写し) */
+function commonNote(metric: string): string {
+  return getNames().metric_notes[metric]!
+}
 
 describe('groupMetrics', () => {
   it('学習用と検証用を同じ指標にまとめ, loss を先頭, 学習率を末尾にする', () => {
@@ -293,59 +300,87 @@ describe('検証の間隔', () => {
 
 describe('指標の良い向き', () => {
   it('名前から推測し, FID と Chamfer 距離は小さいほど良い', () => {
-    expect(guessDirection('valid/fid')).toBe('min')
-    expect(guessDirection('valid/chamfer')).toBe('min')
-    expect(guessDirection('valid/loss')).toBe('min')
-    expect(guessDirection('valid/acc')).toBe('max')
-    expect(guessDirection('valid/reward')).toBeNull()
+    expect(directionOf('valid/fid')).toBe('min')
+    expect(directionOf('valid/chamfer')).toBe('min')
+    expect(directionOf('valid/loss')).toBe('min')
+    expect(directionOf('valid/acc')).toBe('max')
+  })
+
+  it('指標の表 (ML-Quest の METRICS) にある指標は, 名前の語より表の向きを使う', () => {
+    // 報酬と CER は名前の語では決まらないが, 表では向きが決まっている
+    expect(wordDirection('valid/reward')).toBeNull()
+    expect(nameDirection('valid/reward')).toEqual({ direction: 'max', source: 'table' })
+    expect(wordDirection('valid/cer')).toBeNull()
+    expect(nameDirection('valid/cer')).toEqual({ direction: 'min', source: 'table' })
+    // 別名 (acc は accuracy) も表から引く
+    expect(nameDirection('train/acc')).toEqual({ direction: 'max', source: 'table' })
+    // 表に無い名前 (RMSE を監視する valid/mse, f1) は名前の語から推測する
+    expect(nameDirection('valid/mse')).toEqual({ direction: 'min', source: 'name' })
+    expect(nameDirection('valid/f1')).toEqual({ direction: 'max', source: 'name' })
+    // 監視する指標は学習の設定の向きが先
+    expect(columnDirection('valid/reward', [{ monitor: 'valid/reward', mode: 'max' }])).toEqual({
+      direction: 'max',
+      source: 'monitor',
+    })
+  })
+
+  it('名前の表を読めなかったときは, 名前の語から推測する', () => {
+    const loaded = getNames()
+    setNames({ ...loaded, metric_better: {} })
+    try {
+      expect(nameDirection('valid/reward')).toBeNull()
+      expect(nameDirection('valid/loss')).toEqual({ direction: 'min', source: 'name' })
+    } finally {
+      setNames(loaded)
+    }
   })
 
   it('fid と chamfer は語として現れる場合だけ小さいほど良い', () => {
-    expect(guessDirection('fid')).toBe('min')
-    expect(guessDirection('valid/fid_inception')).toBe('min')
-    expect(guessDirection('valid/chamfer_l2')).toBe('min')
+    expect(directionOf('fid')).toBe('min')
+    expect(directionOf('valid/fid_inception')).toBe('min')
+    expect(directionOf('valid/chamfer_l2')).toBe('min')
     // 部分一致の名前 (大きいほど良い指標) は小さいほど良いにしない
-    expect(guessDirection('valid/confidence')).not.toBe('min')
-    expect(guessDirection('valid/fidelity')).not.toBe('min')
-    expect(guessDirection('valid/chamfered')).not.toBe('min')
+    expect(directionOf('valid/confidence')).not.toBe('min')
+    expect(directionOf('valid/fidelity')).not.toBe('min')
+    expect(directionOf('valid/chamfered')).not.toBe('min')
   })
 
   it('表を作る課題の列ごとの分布の近さ (column_distance) は小さいほど良い', () => {
-    expect(guessDirection('valid/column_distance')).toBe('min')
-    expect(guessDirection('distance')).toBe('min')
-    // 監視する指標なら ML-Found の向き, 監視が loss の実験でも名前から小さいほど良い
+    expect(directionOf('valid/column_distance')).toBe('min')
+    expect(directionOf('distance')).toBe('min')
+    // 監視する指標なら ML-Found の向き, 監視が loss の実験でも表から小さいほど良い
     expect(
       columnDirection('valid/column_distance', [{ monitor: 'valid/column_distance', mode: 'min' }]),
-    ).toEqual({ direction: 'min', guessed: false })
+    ).toEqual({ direction: 'min', source: 'monitor' })
     expect(
       columnDirection('valid/column_distance', [{ monitor: 'valid/loss', mode: 'min' }]),
-    ).toEqual({ direction: 'min', guessed: true })
+    ).toEqual({ direction: 'min', source: 'table' })
     // 部分一致の名前は小さいほど良いにしない
-    expect(guessDirection('valid/distances_kept')).toBeNull()
+    expect(directionOf('valid/distances_kept')).toBeNull()
   })
 
   it('並べる課題の Recall@K と NDCG は大きいほど良い', () => {
-    expect(guessDirection('valid/recall_at_k')).toBe('max')
-    expect(guessDirection('valid/ndcg')).toBe('max')
-    expect(guessDirection('valid/mrr')).toBe('max')
-    // 監視が loss の実験でも名前から大きいほど良い (推測)
+    expect(directionOf('valid/recall_at_k')).toBe('max')
+    expect(directionOf('valid/ndcg')).toBe('max')
+    expect(directionOf('valid/mrr')).toBe('max')
+    // 監視が loss の実験でも指標の表から大きいほど良い
     for (const key of ['valid/recall_at_k', 'valid/ndcg']) {
       expect(columnDirection(key, [{ monitor: 'valid/loss', mode: 'min' }])).toEqual({
         direction: 'max',
-        guessed: true,
+        source: 'table',
       })
     }
   })
 
   it('群分けのシルエット係数と調整ランド指数は大きいほど良い', () => {
-    expect(guessDirection('valid/silhouette')).toBe('max')
-    expect(guessDirection('ari')).toBe('max')
-    expect(guessDirection('ari_min_diff')).toBe('max')
+    expect(directionOf('valid/silhouette')).toBe('max')
+    expect(directionOf('ari')).toBe('max')
+    expect(directionOf('ari_min_diff')).toBe('max')
     // ari は語として現れる場合だけ (variance などを含めない)
-    expect(guessDirection('valid/variance')).toBeNull()
+    expect(directionOf('valid/variance')).toBeNull()
     expect(columnDirection('valid/silhouette', [{ monitor: 'valid/loss', mode: 'min' }])).toEqual({
       direction: 'max',
-      guessed: true,
+      source: 'table',
     })
   })
 
@@ -353,8 +388,9 @@ describe('指標の良い向き', () => {
     expect(metricNote('valid/silhouette')).toBe(
       'シルエット係数 (グループのまとまりの良さ。-1 から 1)',
     )
+    // 雛形が評価に書くだけの指標の説明も ML-Quest の文 (METRIC_EXTRA_NOTES)
     expect(metricNote('ari_min')).toBe(
-      '調整ランド指数 (ARI) の最も低い値 (作り直したグループとの一致度の最小値)',
+      `調整ランド指数 (ARI) の最も低い値 (${commonNote('ari_min').replace(/。$/, '')})`,
     )
     expect(metricNote('ari_diff')).toBe('調整ランド指数 (ARI) の平均 (比べる相手との差)')
     expect(metricNote('silhouette_baseline')).toBe('シルエット係数 (比べる相手の値)')
@@ -373,9 +409,18 @@ describe('指標の良い向き', () => {
     })
     expect(metricNote('k', 'ranking_test')).toBe('上位の件数 K')
     expect(metricNote('rows')).toBeNull()
-    expect(metricNote('valid/loss')).toBe('loss (予測と正解のずれ。学習ではこの値を小さくします)')
-    expect(metricNote('valid/accuracy')).toBe('accuracy (予測が正解と合った行の割合)')
+    expect(metricNote('valid/loss')).toBe(`loss (${commonNote('loss').replace(/。$/, '')})`)
+    expect(metricNote('valid/accuracy')).toBe(
+      `accuracy (${commonNote('accuracy').replace(/。$/, '')})`,
+    )
     expect(metricNote('valid/f1')).toBeNull()
+    // 実験の問題の設定に合う文 (/results の metric_notes) を渡すと, 共通の文より先に使う
+    expect(metricLabel('valid/loss', undefined, { loss: '実験の役割の文。' })?.note).toBe(
+      '実験の役割の文。',
+    )
+    expect(metricNote('valid/loss', undefined, { loss: '実験の役割の文。' })).toBe(
+      'loss (実験の役割の文)',
+    )
     expect(metricNote('constructor')).toBeNull()
     expect(metricNote('k', 'constructor')).toBeNull()
   })
@@ -384,11 +429,11 @@ describe('指標の良い向き', () => {
     // 名前の表に名前があっても, 評価の説明が無い指標は指標の説明を添える
     expect(metricLabel('ari', 'group_stability')).toEqual({
       label: '調整ランド指数 (ARI) の平均',
-      note: '作り直したグループとの一致度。1 は同じグループ、0 は偶然と同じ。',
+      note: commonNote('ari'),
     })
     expect(metricLabel('accuracy', 'baseline_test')).toEqual({
       label: 'accuracy',
-      note: '予測が正解と合った行の割合',
+      note: commonNote('accuracy'),
     })
     expect(metricLabel('loss', 'baseline_test')).toEqual({
       label: 'loss',
@@ -400,7 +445,7 @@ describe('指標の良い向き', () => {
       label: 'MAE (比べる相手との差)',
       note: null,
     })
-    // METRIC_NOTES に無い指標の差の列も, 日本語の名前で出す
+    // 意味の文の無い指標の差の列も, 日本語の名前で出す
     expect(evaluationTitle('ranking_test')).toBe('Recall@K と NDCG')
     expect(metricLabel('ndcg_diff', 'ranking_test')?.label).toBe('NDCG (比べる相手との差)')
     expect(metricLabel('presentation_auc_baseline', 'ranking_valid')?.label).toBe(
@@ -456,8 +501,8 @@ describe('指標の良い向き', () => {
   })
 
   it('異常の検知の指標は名前から大きいほど良いと推測する', () => {
-    expect(guessDirection('valid/precision_at_k')).toBe('max')
-    expect(guessDirection('valid/average_precision')).toBe('max')
+    expect(directionOf('valid/precision_at_k')).toBe('max')
+    expect(directionOf('valid/average_precision')).toBe('max')
   })
 
   it('効果を見積もるの評価は, 名前の形 (uplift_<分割>, qini_curve_<分割>) で列の日本語の名前を引く', () => {
@@ -498,20 +543,21 @@ describe('指標の良い向き', () => {
     expect(metricLabel('profit_ratio', 'price_test')?.label).toBe('見込みの利益の比')
     expect(metricLabel('max_change', 'price_test')?.label).toBe('値段を変える幅の上限')
     expect(metricLabel('products', 'price_test')?.label).toBe('商品の数')
-    // price_items_test のような形の違う評価と, 学習曲線の valid/mae は引かない
+    // price_items_test のような形の違う評価は引かない. 学習曲線の valid/mae と他の評価の mae は,
+    // 販売数の名前でなく指標の表の MAE の名前と意味の文
     expect(metricLabel('profit', 'price_items_test')).toBeNull()
-    expect(metricLabel('valid/mae')).toBeNull()
-    expect(metricLabel('mae', 'uplift_test')).toBeNull()
+    expect(metricLabel('valid/mae')).toEqual({ label: 'MAE', note: commonNote('mae') })
+    expect(metricLabel('mae', 'uplift_test')?.label).toBe('MAE')
     expect(evaluationTitle('price_test')).toBe('販売数の予測の誤差と見込みの利益')
     expect(isPriceEvaluation('price_valid')).toBe(true)
     expect(isPriceEvaluation('uplift_test')).toBe(false)
     expect(isUpliftEvaluation('price_test')).toBe(false)
-    // 監視する指標の valid/mae は ML-Found の向き, 監視しなくても名前から小さいほど良い
+    // 監視する指標の valid/mae は ML-Found の向き, 監視しなくても指標の表から小さいほど良い
     expect(columnDirection('valid/mae', [{ monitor: 'valid/mae', mode: 'min' }])).toEqual({
       direction: 'min',
-      guessed: false,
+      source: 'monitor',
     })
-    expect(guessDirection('valid/mae')).toBe('min')
+    expect(directionOf('valid/mae')).toBe('min')
   })
 
   it('需要の予測と発注の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
@@ -522,37 +568,34 @@ describe('指標の良い向き', () => {
     expect(metricNote('order_cost_ratio', 'demand_test')).toMatch(/100 % は変化なし/)
     expect(metricLabel('capped', 'demand_test')?.label).toBe('上限に当たった行の数')
     expect(metricLabel('loss', 'demand_levels_test')?.label).toBe('pinball loss')
-    // demand_levels_test は demand_<分割> の列の名前を引かない
-    expect(metricLabel('mae', 'demand_levels_test')).toBeNull()
-    expect(metricLabel('mae', 'demand_items_test')).toBeNull()
+    // demand_levels_test は demand_<分割> の列の名前を引かない (指標の表の MAE の名前)
+    expect(metricLabel('mae', 'demand_levels_test')?.label).toBe('MAE')
+    expect(metricLabel('mae', 'demand_items_test')?.label).toBe('MAE')
     expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の数の損')
     expect(evaluationTitle('demand_levels_valid')).toBe('水準ごとの pinball loss')
     expect(isDemandEvaluation('demand_levels_test')).toBe(true)
     expect(isDemandEvaluation('price_test')).toBe(false)
     expect(isPriceEvaluation('demand_test')).toBe(false)
     // 学習曲線の valid/pinball_loss は名前から小さいほど良い
-    expect(guessDirection('valid/pinball_loss')).toBe('min')
+    expect(directionOf('valid/pinball_loss')).toBe('min')
   })
 
-  it('効果を見積もるの Qini 係数は名前から大きいほど良いと推測する', () => {
-    expect(guessDirection('valid/qini')).toBe('max')
+  it('効果を見積もるの Qini 係数は指標の表から大きいほど良い', () => {
+    expect(directionOf('valid/qini')).toBe('max')
     expect(columnDirection('valid/qini', [{ monitor: 'valid/qini', mode: 'max' }])).toEqual({
       direction: 'max',
-      guessed: false,
+      source: 'monitor',
     })
   })
 
-  it('監視する指標は ML-Found の向き, 他は推測, 学習率と推測できない列は null', () => {
+  it('監視する指標は ML-Found の向き, 他は指標の表か推測, 学習率と向きの分からない列は null', () => {
     const best = { monitor: 'valid/fid', mode: 'min' as const }
-    expect(columnDirection('valid/fid', [best])).toEqual({ direction: 'min', guessed: false })
-    expect(columnDirection('valid/reward', [{ monitor: 'valid/reward', mode: 'max' }])).toEqual({
-      direction: 'max',
-      guessed: false,
-    })
-    expect(columnDirection('valid/loss', [best])).toEqual({ direction: 'min', guessed: true })
+    expect(columnDirection('valid/fid', [best])).toEqual({ direction: 'min', source: 'monitor' })
+    expect(columnDirection('valid/loss', [best])).toEqual({ direction: 'min', source: 'table' })
+    expect(columnDirection('valid/mse', [best])).toEqual({ direction: 'min', source: 'name' })
     expect(columnDirection('lr', [best])).toBeNull()
     expect(columnDirection('lr_generator')).toBeNull()
-    expect(columnDirection('valid/reward')).toBeNull()
+    expect(columnDirection('valid/length')).toBeNull()
   })
 
   it('比べる実験で監視する指標の向きが食い違う場合は推測に任せる', () => {
@@ -561,7 +604,7 @@ describe('指標の良い向き', () => {
       { monitor: 'valid/score', mode: 'max' as const },
       null,
     ]
-    expect(columnDirection('valid/score', bests)).toEqual({ direction: 'max', guessed: true })
+    expect(columnDirection('valid/score', bests)).toEqual({ direction: 'max', source: 'name' })
   })
 })
 
@@ -587,11 +630,10 @@ describe('metricText', () => {
     setNames(names)
   })
 
-  it('名前の表を読めなかったときは, 説明を持つ指標だけ段階の言葉とキーで出す', () => {
+  it('名前の表を読めなかったときは, 記録の名前のまま出す', () => {
     setNames({})
-    // 説明を持つ指標は名前の代わりにキーを使う (記録の名前の valid/qini とは違う)
-    expect(metricText('valid/qini')).toBe('valid の qini')
-    // 説明の無い指標は記録の名前のまま
+    // 意味の文も名前の表と一緒に読むので, 名前の分かる指標は無い
+    expect(metricText('valid/qini')).toBe('valid/qini')
     expect(metricText('valid/mae')).toBe('valid/mae')
   })
 

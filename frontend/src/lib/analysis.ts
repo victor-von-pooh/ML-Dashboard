@@ -1,6 +1,6 @@
 import type { RunParams } from '../api/client'
 import { valueKey } from './evaluations'
-import { guessDirection, metricLabel, metricText, type Direction } from './metrics'
+import { directionOf, metricLabel, metricText, type Direction } from './metrics'
 
 export type ParamValue = RunParams['params'][string]
 
@@ -142,7 +142,7 @@ export function metricValue(run: RunParams, metric: string): number | null {
 /**
  * 結果の値は大きいほど良いか小さいほど良いかを決める.
  * ベストと監視する指標は ML-Found の向き, 評価の値は評価の向き (一覧と比較と同じ. 実験の多い向き),
- * その他は指標の名前から推測する
+ * その他は指標の表の向き, 表に無ければ指標の名前から推測する
  */
 export function metricDirection(runs: RunParams[], metric: string): Direction {
   if (metric.startsWith(EVALUATION_PREFIX)) {
@@ -156,7 +156,7 @@ export function metricDirection(runs: RunParams[], metric: string): Direction {
     if (higher !== lower) return higher > lower ? 'max' : 'min'
     const key = metric.slice(EVALUATION_PREFIX.length)
     const column = key.slice(key.indexOf(':') + 1)
-    return guessDirection(column) ?? 'min'
+    return directionOf(column) ?? 'min'
   }
   // 実験の多い向きの監視する指標を基準にする
   const counts = new Map<string, number>()
@@ -169,7 +169,7 @@ export function metricDirection(runs: RunParams[], metric: string): Direction {
   const [monitor, mode] = top ? top.split('|') : [undefined, undefined]
   const name = metric.replace(/^final:/, '')
   if (metric === 'best' || name === monitor) return mode === 'max' ? 'max' : 'min'
-  return guessDirection(name) ?? 'min'
+  return directionOf(name) ?? 'min'
 }
 
 export interface GroupRow {

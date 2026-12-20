@@ -117,7 +117,7 @@ export function MetricCharts({
               ]
             : []),
         ],
-        // 良い向き (監視する指標はその向き, 他は指標の名前から推測)
+        // 良い向き (監視する指標はその向き, 他は指標の表, 表に無ければ名前から推測)
         direction: columnDirection(
           best && group.keys.includes(best.monitor) ? best.monitor : group.name,
           [best],

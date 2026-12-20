@@ -1,6 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { expect, test } from 'vitest'
 
+import { MetricNotesContext } from '../lib/metricNotesContext'
+import { getNames } from '../lib/names'
 import { Card, MetricTitle, StatusBadge } from './ui'
 
 test('見出しがある欄は見出しを名前にした区域になる', () => {
@@ -73,9 +75,17 @@ test('名前の分かる指標の見出しは日本語の名前を出し, 英字
   expect(container).toHaveTextContent('シルエット係数グループのまとまりの良さ')
   expect(container).not.toHaveTextContent('silhouette')
   expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: silhouette')
-  // 機械学習の言葉は訳さずに出す
+  // 機械学習の言葉は訳さずに出す. 説明は ML-Quest の意味の文 (問題の設定を渡さない共通の文)
   rerender(<MetricTitle name="loss" />)
-  expect(container).toHaveTextContent('loss予測と正解のずれ。学習ではこの値を小さくします')
+  const common = getNames().metric_notes.loss!.replace(/。$/, '')
+  expect(container).toHaveTextContent(`loss${common}`)
+  // 実験の詳細では, 実験の問題の設定に合う文を先に使う
+  rerender(
+    <MetricNotesContext.Provider value={{ loss: '実験の役割の文。' }}>
+      <MetricTitle name="valid/loss" />
+    </MetricNotesContext.Provider>,
+  )
+  expect(container).toHaveTextContent('検証用の loss実験の役割の文')
   // 段階のある名前は段階を添える (比較の画面で学習と検証を見分ける)
   rerender(<MetricTitle name="valid/accuracy" />)
   expect(container).toHaveTextContent('検証用の accuracy')

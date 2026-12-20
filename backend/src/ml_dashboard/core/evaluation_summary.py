@@ -5,6 +5,7 @@ from typing import Any, Optional
 
 from ml_quest.verdict_files import to_cell
 
+from ml_dashboard.core.metric_table import table_better
 from ml_dashboard.core.models import (
     Better,
     Evaluation,
@@ -86,9 +87,11 @@ def metric_better(
     name: str, monitor: Optional[str], mode: Optional[Mode]
 ) -> Optional[Better]:
     """
-    指標の名前から, 小さいほど良いか大きいほど良いかを推し量る関数
+    指標の名前から, 小さいほど良いか大きいほど良いかを決める関数
 
-    評価の better に向きの無い列だけに使う
+    評価の better に向きの無い列だけに使う. 指標の表 (ML-Quest の
+    METRICS) にある名前は表の向きにし, 表に無い名前だけを名前の語と
+    監視する指標から推し量る
 
     Parameters
     ----------
@@ -104,6 +107,11 @@ def metric_better(
     better: Optional[Better]
         lower か higher. 決まらなければ None
     """
+    # 指標の表にある名前は表の向き (問題の設定の画面と同じ向き)
+    found = table_better(name)
+    if found is not None:
+        return found
+
     # 名前の語が, 片方の向きの語だけを含む場合はその向き
     words = {
         word for word in METRIC_SEPARATORS.split(name.lower()) if word

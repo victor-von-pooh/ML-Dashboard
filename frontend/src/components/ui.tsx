@@ -16,6 +16,7 @@ import {
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
+import { useMetricNotes } from '../lib/metricNotesContext'
 import { directionLabel, knownMetricText, metricLabel, type ColumnDirection } from '../lib/metrics'
 import { stateName } from '../lib/names'
 import type { JobStatus } from '../lib/progress'
@@ -114,12 +115,14 @@ export function StatusBadge({ status }: { status: JobStatus }) {
 /**
  * グラフの見出しの指標の名前. 名前の分かる指標は画面の名前 (日本語の名前か, loss などの機械学習の
  * 言葉) と説明を出し (説明の無い指標は名前の表の名前だけ), 記録の名前は title に置く (見出しに英字のキーを並べないため). 名前に段階 (valid/ など) があれば「検証用の」などを添える
- * (比較の画面で train/loss と valid/loss を見分けるため). 知らない名前は英字の名前のまま
+ * (比較の画面で train/loss と valid/loss を見分けるため). 説明は実験の詳細なら実験の問題の設定に
+ * 合う文 (MetricNotesContext), 他は共通の文. 知らない名前は英字の名前のまま
  */
 export function MetricTitle({ name }: { name: string }) {
+  const notes = useMetricNotes()
   const text = knownMetricText(name)
   if (text === null) return <span className="font-mono">{name}</span>
-  const note = metricLabel(name)?.note
+  const note = metricLabel(name, undefined, notes)?.note
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
       <span>{text}</span>
@@ -128,21 +131,24 @@ export function MetricTitle({ name }: { name: string }) {
   )
 }
 
-/** 指標の良い向きの目印 (グラフの見出しに添える). 名前から推測した向きはそう書く */
+/** 良い向きをどこから決めたかの説明 (向きのバッジの title) */
+const DIRECTION_SOURCES: Record<ColumnDirection['source'], string> = {
+  monitor: '学習の設定の、監視する指標の向き (trainer.mode)',
+  table: '指標の表の向き (問題の設定と同じ)',
+  name: '指標の名前から推測した向き',
+}
+
+/** 指標の良い向きの目印 (グラフの見出しに添える). どこから決めた向きかを title に書き, 名前から推測した向きはそう書く */
 export function DirectionBadge({ value }: { value: ColumnDirection }) {
   const Icon = value.direction === 'max' ? ArrowUp : ArrowDown
   return (
     <span
       className="inline-flex items-center gap-0.5 rounded-full border border-line px-2 py-0.5 text-[11px] text-ink-2"
-      title={
-        value.guessed
-          ? '指標の名前から推測した向き'
-          : '学習の設定の、監視する指標の向き (trainer.mode)'
-      }
+      title={DIRECTION_SOURCES[value.source]}
     >
       <Icon className="size-3" aria-hidden />
       {directionLabel(value.direction)}
-      {value.guessed && ' (推測)'}
+      {value.source === 'name' && ' (推測)'}
     </span>
   )
 }

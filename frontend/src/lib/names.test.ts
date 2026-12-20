@@ -26,13 +26,11 @@ test('読んだ表から指標の名前を引き, 表に無いキーはそのま
   expect(metricName('toString')).toBe('toString')
 })
 
-test('名前の表を読む前と, 読めなかったときは, キーのまま出して説明は残す', () => {
+test('名前の表を読む前と, 読めなかったときは, キーのまま出して説明も出さない', () => {
   setNames({})
   expect(metricName('precision_at_k')).toBe('precision_at_k')
-  expect(metricLabel('valid/qini')).toEqual({
-    label: 'qini',
-    note: '効果の見積もりが高い順に並べたときの並びの良さ。1 は理想の並び、0 はランダムに割り当てた場合と同じ。',
-  })
+  // 意味の文も名前の表と一緒に読むので, 読む前は名前の分かる指標として扱わない
+  expect(metricLabel('valid/qini')).toBeNull()
 })
 
 test('名前の表を置き直すと購読している関数に通知し, 購読を外した後は通知しない', () => {
