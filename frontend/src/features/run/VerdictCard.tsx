@@ -171,8 +171,8 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
  * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定. ラベル, 理由の見出し,
  * 理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えない
  * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す.
- * 元の実験の評価がコピーの後に変わっていれば, その文 (stale_note) を添え, ML-Studio の下では推論の段階への
- * ボタンも出す (単独の起動では文だけ)
+ * 元の実験の評価がコピーの後に変わっていれば, その文 (stale_note) を添え, ML-Studio の下では推論の段階で結果を
+ * 見るボタンも出す (単独の起動では文だけ. 次の段階への案内のボタンと紛れないように名前を分ける)
  */
 function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) {
   const headingId = useId()
@@ -197,7 +197,7 @@ function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) 
               {onStageChange && (
                 <div className="mt-2">
                   <Button onClick={() => onStageChange('infer')}>
-                    {STAGE_NAMES.infer}の段階へ
+                    {STAGE_NAMES.infer}の段階で結果を見る
                   </Button>
                 </div>
               )}

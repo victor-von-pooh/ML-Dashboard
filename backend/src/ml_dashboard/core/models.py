@@ -398,7 +398,7 @@ class ChainVerdict(BaseModel):
     # level は判定の色, label はラベル (「差がはっきりしない」など), heading
     # は理由の見出し, reason は理由の文. コピーが無ければ, それらは None で
     # note に推論の段階で出ると案内する文. stale_note は, 元の実験の評価が
-    # コピーの確かめた時刻より後に変わったときに添える文 (他は None)
+    # コピーで判定を確かめた時刻より後に変わったときに添える文 (他は None)
     level: Optional[VerdictLevel] = None
     label: Optional[str] = None
     heading: Optional[str] = None

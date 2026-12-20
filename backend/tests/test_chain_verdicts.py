@@ -507,3 +507,58 @@ def test_stale_copy(
     evaluations.symlink_to(target, target_is_directory=True)
     assert evaluation_time(run_dir) is None
     assert evaluation_time(target.parent / "missing") is None
+
+
+def test_unreadable_evaluation_time(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    評価のファイルの時刻を読めなくても, 文を添えないだけで段をつないだ判定は
+    出すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数と, 評価のファイルの時刻を求める
+        関数を替える
+
+    Returns
+    ----------
+    None
+    """
+    results_dir = tmp_path / "provide" / "results"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(tmp_path / "provide"))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 90, "correct": 80, "trivial_correct": 60,
+          "trivial_answer": "0"}], baseline=None
+    )
+    # (確かめた後に評価が変わった実験. 読めれば文を添える)
+    touch_evaluations(run_dir, "2026-12-10T10:00:00+09:00")
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+    write_result(results_dir, "a-copy", "2026-12-09T09:00:00+09:00",
+                 UNCLEAR_COPY)
+    assert client.get(url).json()["verdict"]["chain"]["stale_note"] == (
+        CHAIN_STALE
+    )
+
+    # 評価のファイルの時刻を読めなければ (lstat の OSError), 文を添えずに
+    # 判定を出す (判定は lstat を他でも呼ぶので, 時刻を求める関数を替える)
+    def broken(run: Path) -> Optional[float]:
+        raise PermissionError(f"読めません: {run}")
+
+    monkeypatch.setattr(chain_verdicts, "evaluation_time", broken)
+    found = client.get(url).json()["verdict"]["chain"]
+    assert found["label"] == "差がはっきりしない"
+    assert found["reason"] == UNCLEAR_COPY["reason"]
+    assert found["stale_note"] is None

@@ -7,7 +7,7 @@
 一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
 作らない (ML-Studio の docs/DESIGN.md の R33). コピーは ML-Provide が起動の
 後と読むたびに今の判定に保つ. まだ決め直していないコピーは, 実験の評価の
-ファイルとコピーの確かめた時刻 (written_at) を比べて見分け, 文を添える
+ファイルとコピーで判定を確かめた時刻 (written_at) を比べて見分け, 文を添える
 """
 
 import logging
@@ -28,8 +28,8 @@ from ml_dashboard.unexpected import log_caught
 # 問題の推論」と同じ文)
 CHAIN_MISSING = "段をつないだ判定は、推論の段階で段を順に推論すると出ます。"
 
-# 元の実験の評価がコピーの確かめた時刻より後に変わったときの文 (ML-Provide
-# の docs/DESIGN.md の「15. 段に分けた問題の推論」と同じ文)
+# 元の実験の評価がコピーで判定を確かめた時刻より後に変わったときの文
+# (ML-Provide の docs/DESIGN.md の「15. 段に分けた問題の推論」と同じ文)
 CHAIN_STALE = (
     "推論の後に元の実験の評価が変わりました。"
     "推論の段階で結果を開くと今の判定になります。"
@@ -217,7 +217,7 @@ def evaluation_time(run_dir: Path) -> Optional[float]:
     """
     実験の評価のファイルのうち, 最も新しい更新時刻を返す関数
 
-    ML-Provide が判定のコピーの確かめた時刻 (written_at) と比べるファイルと
+    ML-Provide がコピーで判定を確かめた時刻 (written_at) と比べるファイルと
     同じものを, 同じ方法で見る (ML-Provide の docs/DESIGN.md の「15. 段に
     分けた問題の推論」. 比べ方が違うと, ML-Provide が書き直さないのに文が
     出続けるか, 出るべき文が出ないため)
@@ -266,10 +266,19 @@ def stale_copy(found: dict[str, Any], run_dir: Path) -> bool:
     ----------
     stale: bool
         評価のファイルの更新時刻の最大が written_at より新しいか. 評価の
-        ファイルが無ければ偽. written_at が無いか読めなければ, 評価の
-        ファイルがあるときに真 (ML-Provide が次に読むときに書き直すため)
+        ファイルが無いか, 評価のファイルの時刻を読めなければ偽.
+        written_at が無いか読めなければ, 評価のファイルがあるときに真
+        (ML-Provide が次に読むときに書き直すため)
     """
-    newest = evaluation_time(run_dir)
+    # (時刻を読めなくても, 文を添えないだけで判定は出す)
+    try:
+        newest = evaluation_time(run_dir)
+    except OSError as error:
+        log_caught(
+            error, f"評価のファイルの時刻を読めません: {run_dir}",
+            logging.INFO,
+        )
+        return False
     if newest is None:
         return False
     try:
@@ -330,7 +339,7 @@ def newest_chain_verdict(
     ----------
     verdict: ChainVerdict
         一番新しい結果 (created_at の新しい順) のコピー. 実験の評価が
-        コピーの確かめた時刻より後に変わっていれば, そのことを伝える文
+        コピーで判定を確かめた時刻より後に変わっていれば, そのことを伝える文
         (stale_note) も添える. 結果が無いか, 一番新しい結果にコピーが
         無ければ, 推論の段階で出ると案内する文 (note)
     """

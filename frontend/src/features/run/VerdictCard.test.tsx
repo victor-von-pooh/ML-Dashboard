@@ -298,14 +298,14 @@ describe('VerdictCard', () => {
     expect(within(block).queryByRole('button')).toBeNull()
   })
 
-  it('推論の後に元の実験の評価が変わったら, 文と推論の段階へのボタンを出す', () => {
+  it('推論の後に元の実験の評価が変わったら, 文と推論の段階で結果を見るボタンを出す', () => {
     const onStageChange = vi.fn()
     renderCard({ ...DECISION, chain: { ...CHAIN, stale_note: STALE } }, onStageChange)
     const block = screen.getByRole('region', { name: '段をつないだ判定' })
     // コピーの判定はそのまま出す
     expect(within(block).getByText(CHAIN_REASON)).toBeInTheDocument()
     expect(within(block).getByText(STALE)).toBeInTheDocument()
-    fireEvent.click(within(block).getByRole('button', { name: '推論の段階へ' }))
+    fireEvent.click(within(block).getByRole('button', { name: '推論の段階で結果を見る' }))
     expect(onStageChange).toHaveBeenCalledExactlyOnceWith('infer')
   })
 
