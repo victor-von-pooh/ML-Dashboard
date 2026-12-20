@@ -121,7 +121,7 @@ describe('failureCause', () => {
     expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
     expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
     expect(cause.fix).toBe(
-      '問題の設定で、作り方を「一から学習」に変えてください。文以外の入力なら、モデルの作成・選定で既製の重みを読む部品を置く方法もあります。',
+      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに既製の重みを読む部品 (tv.Model) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
     )
     expect(`${cause.title}${cause.fix}`).not.toContain('README')
   })
@@ -300,6 +300,23 @@ describe('failureCause', () => {
     expect(fromOutput('RuntimeError: CUDA error: device-side assert triggered').kind).toBe(
       'unknown',
     )
+  })
+
+  it('雛形が自分で出した文で止まったときは, その文を理由に出す', () => {
+    const line =
+      'config の guards を直してください (fallback_action がありません). 外れたときの動きが action なら, 番号で選ぶ行動では guards.fallback_action に決めた行動の番号を書きます'
+    const cause = fromOutput(`epoch 0\n${line}`)
+    expect(cause.kind).toBe('script')
+    expect(cause.title).toBe(
+      `学習のスクリプトが、学習の前の確認で「${line}」と出して止まりました。`,
+    )
+    expect(cause.rerun).toBe(true)
+    // 実験のエラーがある, 終了コードが 1 でない, 例外の行, 英語だけの行は当てはめない
+    expect(failureCause({ error: '壊れた', output: line, returnCode: 1 }).kind).toBe('unknown')
+    expect(fromOutput(line, -9).kind).toBe('killed')
+    expect(fromOutput(line, 2).kind).toBe('unknown')
+    expect(fromOutput('ValueError: 壊れた値').kind).toBe('unknown')
+    expect(fromOutput('stopped').kind).toBe('unknown')
   })
 
   it('手がかりが無ければ, 原因が分からないと書く', () => {

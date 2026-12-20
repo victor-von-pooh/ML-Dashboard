@@ -20,6 +20,7 @@ export type FailureKind =
   | 'targettype'
   | 'device'
   | 'disk'
+  | 'script'
   | 'unknown'
 
 /** 失敗の原因を使う人の言葉で書いたもの */
@@ -224,6 +225,34 @@ const UNKNOWN: FailureCause = {
   rerun: true,
 }
 
+// 日本語の文字 (ひらがな, カタカナ, 漢字)
+const JAPANESE = /[\u3040-\u30ff\u4e00-\u9fff]/
+// Python の例外の行 (「ValueError: …」など). 雛形が出す文と分けるため
+const EXCEPTION_LINE = /^[\w.]*(Error|Exception|Warning)\b/
+
+/**
+ * 雛形の学習のスクリプトが, 自分で理由の文を出して止まったときの, その文を返す
+ *
+ * 雛形は学習の前の確認で止まるとき, 日本語の文を出して終了コード 1 で終わる. 実験のエラーが無く,
+ * 出力の最後の行が日本語の文で, 例外の行でなければ, その文を理由として出す (「原因が分かりません
+ * でした」と出すより, スクリプトが書いた直し方を読めるほうがよいため)
+ *
+ * @param error - 実験に残ったエラーの文 (無ければ null)
+ * @param output - 標準出力
+ * @param returnCode - 終了コード (無ければ null)
+ * @returns 最後の行の文 (当てはまらなければ null)
+ */
+function scriptMessage(
+  error: string | null | undefined,
+  output: string,
+  returnCode: number | null | undefined,
+): string | null {
+  if (error || returnCode !== 1) return null
+  const last = tailOf(output, 1).trim()
+  if (!JAPANESE.test(last) || EXCEPTION_LINE.test(last)) return null
+  return last
+}
+
 /**
  * 環境のジョブが失敗した原因を, 出力の末尾から決める
  *
@@ -357,7 +386,7 @@ export function failureCause({
     return {
       kind: 'based',
       title: 'モデルに既製の重みを読む部品がありません。',
-      fix: `${STAGE_NAMES.problem}で、作り方を「一から学習」に変えてください。文以外の入力なら、${STAGE_NAMES.model}で既製の重みを読む部品を置く方法もあります。`,
+      fix: `${STAGE_NAMES.problem}で、作り方を「一から学習」に変えてください。画像の入力なら、${STAGE_NAMES.model}で、入力の後ろに既製の重みを読む部品 (tv.Model) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。`,
       stage: 'problem',
       rerun: false,
     }
@@ -483,6 +512,16 @@ export function failureCause({
       fix: fixKilled,
       stage: null,
       rerun: false,
+    }
+  }
+  const message = scriptMessage(error, output, returnCode)
+  if (message) {
+    return {
+      kind: 'script',
+      title: `学習のスクリプトが、学習の前の確認で「${message}」と出して止まりました。`,
+      fix: 'この文のとおりに直してください。',
+      stage: null,
+      rerun: true,
     }
   }
   return UNKNOWN
