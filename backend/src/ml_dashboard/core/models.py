@@ -130,7 +130,7 @@ class ProblemTraining(BaseModel):
     project_path: Optional[str] = None
     monitor: Optional[str] = None
     mode: Optional[Mode] = None
-    # 値を渡せない理由 (既製のモデル, 読めない設定など. 渡せれば None)
+    # 値を渡せない理由 (選べなくなった作り方, 読めない設定など. 渡せれば None)
     reason: Optional[str] = None
     # problem.yaml の更新時刻 (読めなければ None)
     updated_at: Optional[str] = None

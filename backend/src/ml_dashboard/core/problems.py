@@ -507,7 +507,7 @@ def training_of(path: Path) -> ProblemTraining:
     ----------
     training: ProblemTraining
         監視する指標と向き. 渡せない場合は理由 (読めない, 渡せる答えが
-        そろっていない, 既製のモデルをそのまま使うなど)
+        そろっていない, 学習しない距離に基づく異常スコアなど)
     """
     # 読み方, バージョンの移し方, 渡せるかの確認は ML-Quest に任せる. 読めない
     # 場合の名前はディレクトリの名前
@@ -550,13 +550,14 @@ def training_of(path: Path) -> ProblemTraining:
         recorded, str
     ) else None
 
-    # 既製のモデルをそのまま使う (学習しない) 問題の設定は値が None
+    # 学習しない問題の設定 (異常の検知の距離に基づく異常スコア) は値が None.
+    # 選べなくなった作り方の答えが残った古い問題は, 上の handoff が止める
     values = stages.get("training") if isinstance(stages, dict) else None
     monitor = values.get("monitor") if isinstance(values, dict) else None
     mode = values.get("mode") if isinstance(values, dict) else None
     if monitor is None:
         reason = (
-            "学習しない (既製のモデルをそのまま使う) 問題なので、"
+            "学習しない (距離に基づく異常スコア) 問題なので、"
             "監視する指標がありません。"
         )
         training = ProblemTraining(
