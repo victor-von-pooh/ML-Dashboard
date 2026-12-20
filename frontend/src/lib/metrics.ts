@@ -229,7 +229,7 @@ export function judgedOnly(key: string, interval: number): boolean {
 /** 指標の良い向き (大きいほど良いか, 小さいほど良いか) */
 export type Direction = 'max' | 'min'
 
-// 指標の表 (ML-Quest の METRICS) に無い指標の, 名前から向きを推測する語 (小さいほど良いものを先に判定)
+// ML-Quest の metric_better で向きの決まらない指標の, 名前から向きを推測する語 (小さいほど良いものを先に判定)
 const LOWER_IS_BETTER = /loss|err|mae|mse|rmse|nelbo|kl|recon|residual|boundary|perplexity|time/i
 // 語として現れる場合だけ小さいほど良い指標. 部分一致では confidence や fidelity まで
 // 小さいほど良いと取り違えるため. fid は生成の画像の FID. chamfer は点群の Chamfer 距離.
