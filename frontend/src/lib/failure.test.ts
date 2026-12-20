@@ -121,7 +121,7 @@ describe('failureCause', () => {
     expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
     expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
     expect(cause.fix).toBe(
-      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに既製の重みを読む部品 (tv.Model) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
+      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに既製の重みを読む部品 (tv.Model。学習済みの重み weights に IMAGENET1K_V1 などを選ぶ) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
     )
     expect(`${cause.title}${cause.fix}`).not.toContain('README')
   })
@@ -307,9 +307,8 @@ describe('failureCause', () => {
       'config の guards を直してください (fallback_action がありません). 外れたときの動きが action なら, 番号で選ぶ行動では guards.fallback_action に決めた行動の番号を書きます'
     const cause = fromOutput(`epoch 0\n${line}`)
     expect(cause.kind).toBe('script')
-    expect(cause.title).toBe(
-      `学習のスクリプトが、学習の前の確認で「${line}」と出して止まりました。`,
-    )
+    expect(cause.title).toBe('学習の前の確認で止まりました。')
+    expect(cause.fix).toBe(`スクリプトの文は「${line}」です。この文のとおりに直してください。`)
     expect(cause.rerun).toBe(true)
     // 実験のエラーがある, 終了コードが 1 でない, 例外の行, 英語だけの行は当てはめない
     expect(failureCause({ error: '壊れた', output: line, returnCode: 1 }).kind).toBe('unknown')
@@ -317,6 +316,30 @@ describe('failureCause', () => {
     expect(fromOutput(line, 2).kind).toBe('unknown')
     expect(fromOutput('ValueError: 壊れた値').kind).toBe('unknown')
     expect(fromOutput('stopped').kind).toBe('unknown')
+  })
+
+  it('例外の後ろに日本語の注記が付いても, 雛形の文にしない', () => {
+    const output = [
+      'Traceback (most recent call last):',
+      '  File "train.py", line 10, in <module>',
+      'RuntimeError: 壊れた',
+      'ノード fc (nn.Linear) で起きたエラー',
+    ].join('\n')
+    expect(fromOutput(output).kind).toBe('unknown')
+  })
+
+  it('何行にもわたる雛形の文は, 末尾に続く行をまとめて出す', () => {
+    const output = [
+      'epoch 0',
+      '機能 rl に必要なものがインストールされていません: gymnasium',
+      '次にすること: 追加の依存に gymnasium を足す',
+      '説明: https://example.com/rl',
+    ].join('\n')
+    const cause = fromOutput(output)
+    expect(cause.kind).toBe('script')
+    expect(cause.fix).toBe(
+      'スクリプトの文は「機能 rl に必要なものがインストールされていません: gymnasium 次にすること: 追加の依存に gymnasium を足す 説明: https://example.com/rl」です。この文のとおりに直してください。',
+    )
   })
 
   it('手がかりが無ければ, 原因が分からないと書く', () => {
