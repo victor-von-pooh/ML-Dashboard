@@ -443,3 +443,60 @@ def test_read_run_problem(tmp_path: Path) -> None:
     (tmp_path / "problem.yaml").rename(target)
     (tmp_path / "problem.yaml").symlink_to(target)
     assert read_run_problem(tmp_path) is None
+
+
+def test_position_error_brief(client: TestClient,
+                              project_dir: Path) -> None:
+    """
+    判定の表に平均位置誤差の行がある実験は, 要点の先頭に, 平均位置誤差の
+    数と, 常に列ごとの平均値を返す相手の数が出ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, forecast_problem())
+
+    # 座標の列をまとめた行 (相手は列ごとの平均値と中央値). 表の列は全ての
+    # 行で同じにし, 指標の無い行は指標の列を空にする
+    rival = {"metric": "position_error", "metric_name": "平均位置誤差",
+             "column": "place_x, place_y", "value": 7.25, "rows": 45,
+             "diff_mean": -80.0, "diff_sd": 10.0}
+    empty = {key: None for key in (*rival, "trivial_value")}
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{**empty, "rows": 45, "better_rows": 40, "worse_rows": 5,
+          "trivial_answer": "168.5, 20", "trivial_name": "常に列ごとの平均値 "
+          "(168.5, 20) を返すモデル"},
+         {**rival, "trivial_value": 89.45,
+          "trivial_name": "常に列ごとの平均値 (168.5, 20) を返すモデル"},
+         {**rival, "trivial_value": 70.0,
+          "trivial_name": "常に列ごとの中央値 (107.3, 20) を返すモデル"}],
+        baseline=None
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert lines[0] == (
+        "3 日後の place_x, place_y の平均位置誤差は 7.25 (常に列ごとの平均値"
+        "を返すモデルでは 89.45)。"
+    )
+
+    # MAE で比べた行だけの表では, 先頭の文を足さない
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{**rival, "metric": "mae", "metric_name": "MAE",
+          "column": "place_x", "trivial_value": 89.45,
+          "trivial_name": "常に平均値 (168.5) を返すモデル"}],
+        baseline=None
+    )
+    lines = client.get(url).json()["brief"]["lines"]
+    assert "平均位置誤差" not in lines[0]
