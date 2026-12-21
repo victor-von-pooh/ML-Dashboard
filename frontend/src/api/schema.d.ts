@@ -1552,6 +1552,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/problems/owned": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count Owned
+         * @description 問題と一緒に消える物と残る物を数える関数 (何も変えない)
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     body: OwnedRequest
+         *         問題の識別子と学習のプロジェクトの場所
+         *
+         *     Returns
+         *     ----------
+         *     summary: OwnedSummary
+         *         消える物と残る物の数と, 途中の処理があれば理由
+         */
+        post: operations["count_owned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/problems/owned/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Owned
+         * @description 問題につながる, 保存場所の中の物を消す関数
+         *
+         *     共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,
+         *     メモ, 環境のジョブの記録を消す. 学習のプロジェクトのフォルダ (実験と
+         *     .venv) は消さない. 途中の処理があれば何も消さずに 409
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     body: OwnedRequest
+         *         問題の識別子と学習のプロジェクトの場所
+         *
+         *     Returns
+         *     ----------
+         *     summary: OwnedSummary
+         *         消した物と残した物の数
+         */
+        post: operations["delete_owned"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2168,6 +2236,49 @@ export interface components {
             scheduler_params?: {
                 [key: string]: unknown;
             } | null;
+        };
+        /** OwnedCount */
+        OwnedCount: {
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+        };
+        /** OwnedKept */
+        OwnedKept: {
+            /** Label */
+            label: string;
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
+        };
+        /** OwnedRequest */
+        OwnedRequest: {
+            /** Problem Id */
+            problem_id: string;
+            /** Problem File */
+            problem_file?: string | null;
+            /**
+             * Projects
+             * @default []
+             */
+            projects: string[];
+        };
+        /** OwnedSummary */
+        OwnedSummary: {
+            /**
+             * Remove
+             * @default []
+             */
+            remove: components["schemas"]["OwnedCount"][];
+            /**
+             * Keep
+             * @default []
+             */
+            keep: components["schemas"]["OwnedKept"][];
+            /** Busy */
+            busy?: string | null;
         };
         /** ParamSpec */
         ParamSpec: {
@@ -5185,6 +5296,79 @@ export interface operations {
                 content?: never;
             };
             /** @description 動いているか, 確認した後に変わった */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    count_owned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnedSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_owned: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OwnedRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OwnedSummary"];
+                };
+            };
+            /** @description 途中の処理があり消せない */
             409: {
                 headers: {
                     [name: string]: unknown;

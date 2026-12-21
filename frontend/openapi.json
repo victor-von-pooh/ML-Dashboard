@@ -2322,6 +2322,87 @@
           }
         }
       }
+    },
+    "/api/problems/owned": {
+      "post": {
+        "summary": "Count Owned",
+        "description": "問題と一緒に消える物と残る物を数える関数 (何も変えない)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: OwnedRequest\n    問題の識別子と学習のプロジェクトの場所\n\nReturns\n----------\nsummary: OwnedSummary\n    消える物と残る物の数と, 途中の処理があれば理由",
+        "operationId": "count_owned",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/problems/owned/delete": {
+      "post": {
+        "summary": "Delete Owned",
+        "description": "問題につながる, 保存場所の中の物を消す関数\n\n共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,\nメモ, 環境のジョブの記録を消す. 学習のプロジェクトのフォルダ (実験と\n.venv) は消さない. 途中の処理があれば何も消さずに 409\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: OwnedRequest\n    問題の識別子と学習のプロジェクトの場所\n\nReturns\n----------\nsummary: OwnedSummary\n    消した物と残した物の数",
+        "operationId": "delete_owned",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OwnedRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnedSummary"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "途中の処理があり消せない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -4189,6 +4270,112 @@
           "optimizer"
         ],
         "title": "OptimizerInfo"
+      },
+      "OwnedCount": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "count"
+        ],
+        "title": "OwnedCount"
+      },
+      "OwnedKept": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "count",
+          "reason"
+        ],
+        "title": "OwnedKept"
+      },
+      "OwnedRequest": {
+        "properties": {
+          "problem_id": {
+            "type": "string",
+            "title": "Problem Id"
+          },
+          "problem_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem File"
+          },
+          "projects": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Projects",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "problem_id"
+        ],
+        "title": "OwnedRequest"
+      },
+      "OwnedSummary": {
+        "properties": {
+          "remove": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedCount"
+            },
+            "type": "array",
+            "title": "Remove",
+            "default": []
+          },
+          "keep": {
+            "items": {
+              "$ref": "#/components/schemas/OwnedKept"
+            },
+            "type": "array",
+            "title": "Keep",
+            "default": []
+          },
+          "busy": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Busy"
+          }
+        },
+        "type": "object",
+        "title": "OwnedSummary"
       },
       "ParamSpec": {
         "properties": {
