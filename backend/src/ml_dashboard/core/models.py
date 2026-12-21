@@ -1035,3 +1035,24 @@ class ProjectReadiness(BaseModel):
     ready: bool
     # 最後の環境のジョブ
     job: Optional[EnvironmentJob] = None
+
+
+class OwnedCount(BaseModel):
+    # 問題と一緒に消える物の, 画面に出す名前と数
+    label: str
+    count: int
+
+
+class OwnedKept(BaseModel):
+    # 問題を消しても残る物の, 画面に出す名前と数と残る理由の文
+    label: str
+    count: int
+    reason: str
+
+
+class OwnedSummary(BaseModel):
+    # 問題につながる物のうち, 消える物と残る物. busy は途中の処理があって
+    # 消せない理由の文 (無ければ None)
+    remove: list[OwnedCount] = []
+    keep: list[OwnedKept] = []
+    busy: Optional[str] = None
