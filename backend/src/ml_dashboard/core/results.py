@@ -29,6 +29,7 @@ from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
 from ml_dashboard.core.briefs import (
     CHAIN_PART_NOTE,
+    CHAIN_PART_NOTE_UNKNOWN,
     decision_outcomes,
     named_evaluations,
     part_note,
@@ -1689,14 +1690,18 @@ def with_chain(
         そのまま (この段の判定が灰でも足す. 段をつないだ判定は別に数えた
         もののため). コピーがあれば, 画面は段をつないだ判定を見出しにし,
         この段だけの判定を下に並べるので, part_note を見出しの判定との
-        違いを伝える文にする (この段の判定が灰でも)
+        違いを伝える文にする (この段の判定が灰なら, 良く出ることを言わない
+        文)
     """
     chain = chain_verdict(run_dir, problem)
     if chain is None:
         return verdict
     update: dict[str, Any] = {"chain": chain}
     if chain.level is not None:
-        update["part_note"] = CHAIN_PART_NOTE
+        update["part_note"] = (
+            CHAIN_PART_NOTE_UNKNOWN if verdict.level == "unknown"
+            else CHAIN_PART_NOTE
+        )
     found = verdict.model_copy(update=update)
 
     return found

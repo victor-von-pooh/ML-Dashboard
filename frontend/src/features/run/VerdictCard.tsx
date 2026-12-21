@@ -178,8 +178,11 @@ function ChainBody({ chain }: { chain: ChainCopy }) {
   const { onStageChange } = useStage()
   return (
     <>
+      {/* 評価が変わった後のコピーは今の結論と違いうるので, 同じ判定だとは言い切らない */}
       <p className="mt-1 text-sm text-ink-2">
-        前の段の予測を入れて段をつないだ判定です。推論の段階の結論と同じ判定です。
+        {chain.stale_note
+          ? '前の段の予測を入れて段をつないだ判定です。推論の段階が前に数えた判定です。'
+          : '前の段の予測を入れて段をつないだ判定です。推論の段階の結論と同じ判定です。'}
       </p>
       {chain.heading && <p className="mt-1.5 text-xs text-ink-2">{chain.heading}</p>}
       {chain.reason && <p className="mt-0.5 text-sm text-ink">{chain.reason}</p>}

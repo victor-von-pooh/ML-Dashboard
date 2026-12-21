@@ -286,7 +286,7 @@ describe('VerdictCard', () => {
     '推論の後に元の実験の評価が変わりました。推論の段階で結果を開くと今の判定になります。'
 
   const CHAIN_PART_NOTE =
-    '前の段の予測を入れずに、この段だけで数えた判定です。後ろの段は学習で本当の観測を使うので、見出しの判定より良く出ることがあります。'
+    '前の段の予測を入れずに、この段だけで数えた判定です。この段は学習のときに前の段の予測ではなく実際の値を使うので、見出しの判定より良く出ることがあります。'
   const CHAINED: Verdict = { ...DECISION, part_note: CHAIN_PART_NOTE, chain: CHAIN }
 
   it('最後の段では, 推論の段階が数えた段をつないだ判定を見出しにし, コピーの文のまま出す', () => {
@@ -349,9 +349,38 @@ describe('VerdictCard', () => {
     expect(within(part).getByText(/明らかに下回りました/)).toHaveTextContent('✕')
   })
 
+  it('段をつないだ判定が灰でも, その判定を見出しにする', () => {
+    renderCard({
+      ...CHAINED,
+      chain: {
+        ...CHAIN,
+        level: 'unknown',
+        label: '判定できない',
+        heading: 'なぜ判定できないか',
+        reason: '答えの日の実際の値が、渡した表にまだありません。',
+      },
+    })
+    const heading = screen.getByRole('heading', { level: 2 })
+    expect(heading).toHaveTextContent('判定できない')
+    expect(heading).toHaveClass('text-ink-2')
+    expect(screen.getByText('なぜ判定できないか')).toBeInTheDocument()
+    // 灰は案内を止めず, 黄の注意も出さない (この段だけの判定が緑でも同じ)
+    expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+    expect(screen.queryByText(/差がはっきりしないまま進める/)).toBeNull()
+    const part = screen.getByRole('region', { name: 'この段だけで数えた判定' })
+    expect(within(part).getByText(DECISION.title)).toHaveTextContent('✓')
+  })
+
   it('推論の後に元の実験の評価が変わったら, 文と推論の段階で結果を見るボタンを出す', () => {
     const onStageChange = vi.fn()
     renderCard({ ...CHAINED, chain: { ...CHAIN, stale_note: STALE } }, onStageChange)
+    // 古いコピーは今の結論と違いうるので, 結論と同じ判定だとは言い切らない
+    expect(screen.queryByText(/推論の段階の結論と同じ判定です/)).toBeNull()
+    expect(
+      screen.getByText(
+        '前の段の予測を入れて段をつないだ判定です。推論の段階が前に数えた判定です。',
+      ),
+    ).toBeInTheDocument()
     // コピーの判定はそのまま出す
     expect(screen.getByText(CHAIN_REASON)).toBeInTheDocument()
     expect(screen.getByText(STALE)).toBeInTheDocument()

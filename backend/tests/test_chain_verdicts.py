@@ -10,7 +10,11 @@ from fastapi.testclient import TestClient
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import chain_verdicts
-from ml_dashboard.core.briefs import CHAIN_PART_NOTE, PART_NOTE
+from ml_dashboard.core.briefs import (
+    CHAIN_PART_NOTE,
+    CHAIN_PART_NOTE_UNKNOWN,
+    PART_NOTE,
+)
 from ml_dashboard.core.chain_verdicts import (
     CHAIN_MISSING,
     CHAIN_STALE,
@@ -242,13 +246,14 @@ def test_results_chain_verdict(
                  {**UNCLEAR_COPY, "level": "bad", "label": "当てにならない"})
     assert client.get(url).json()["verdict"]["chain"]["level"] == "unclear"
 
-    # この段の判定が灰でも, 段をつないだ判定を並べ, 見出しの判定との違いを
-    # 伝える文を添える (この段だけの判定は下に並ぶため)
+    # この段の判定が灰でも, 段をつないだ判定を並べ, この段だけで数えた
+    # ことを伝える文を添える (この段だけの判定は下に並ぶため). 灰は良く
+    # 出たわけではないので, 良く出ることを言う文は除く
     (run_dir / "evaluations" / "trivial_test.json").unlink()
     verdict = client.get(url).json()["verdict"]
     assert verdict["level"] == "unknown"
     assert verdict["chain"]["level"] == "unclear"
-    assert verdict["part_note"] == CHAIN_PART_NOTE
+    assert verdict["part_note"] == CHAIN_PART_NOTE_UNKNOWN
 
     # 1 段目の実験には出さない (文も今のまま)
     write_umbrella(run_dir, tmp_path / "problems", "天気")

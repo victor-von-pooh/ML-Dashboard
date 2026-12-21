@@ -19,6 +19,8 @@ import yaml
 from omegaconf import OmegaConf
 from omegaconf.errors import OmegaConfBaseException
 
+from ml_dashboard.core.briefs import read_run_problem
+from ml_dashboard.core.chain_verdicts import chain_verdict
 from ml_dashboard.core.dataset_digest import dataset_sha256, hash_file
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.environment import (
@@ -753,6 +755,32 @@ def next_step(
     )
 
 
+def heading_level(run_dir: Path) -> str:
+    """
+    実験の判定のカードの見出しの判定の色を返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    level: str
+        段に分けた問題の最後の段の実験で, 推論の段階が数えた段をつないだ
+        判定のコピーがあればその色, 無ければこの段だけの判定の色. カードの
+        見出しと同じ決め方にする (次にすることのバーとカードの赤が
+        食い違わないため). 推論の段階の結果を読むのは, 最後の段の実験だけ
+        (chain_verdict が他の実験では結果を読まずに None を返す)
+    """
+    level: str = read_verdict(run_dir).level
+    chain = chain_verdict(run_dir, read_run_problem(run_dir))
+    if chain is not None and chain.level is not None and chain.label:
+        level = chain.level
+
+    return level
+
+
 def red_step(
     place: Path, project: Optional[Project]
 ) -> Optional[NextStep]:
@@ -781,7 +809,7 @@ def red_step(
     if found is None:
         return None
     try:
-        level = read_verdict(found[1]).level
+        level = heading_level(found[1])
     except Exception as error:
         log_caught(error, f"実験の判定を読めません: {found[1]}")
         return None
