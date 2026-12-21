@@ -362,10 +362,10 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
 
         # 先に登録を外し, 新しい学習と環境のジョブを始められなくする. 外す
         # 所だけを, 学習と環境のジョブを始める所と同じロックの中で行う
-        # (始める所はロックの中で登録を確かめ直す). 確かめ直しはロックの
-        # 外で行う (まとまりの進め方が「まとまりのロック → launch_lock」の
-        # 順で取るため). 確認から外すまでの間に始まっていれば, 登録を戻して
-        # 断る
+        # (始める所はロックの中で登録がまだあるかをもう一度確認する).
+        # 外した後の消す側の再確認はロックの外で行う (まとまりの進め方が
+        # 「まとまりのロック → launch_lock」の順で取るため). 最初の確認から
+        # 外すまでの間に始まっていれば, 登録を戻して断る
         with app.state.environments.launch_lock:
             removed = unregister(app, first)
         owned = [
