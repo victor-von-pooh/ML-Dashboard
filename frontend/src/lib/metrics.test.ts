@@ -582,7 +582,7 @@ describe('指標の良い向き', () => {
     // demand_levels_test は demand_<分割> の列の名前を引かない (指標の表の MAE の名前)
     expect(metricLabel('mae', 'demand_levels_test')?.label).toBe('MAE')
     expect(metricLabel('mae', 'demand_items_test')?.label).toBe('MAE')
-    expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の数の損')
+    expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の損')
     expect(evaluationTitle('demand_levels_valid')).toBe('水準ごとの pinball loss')
     expect(isDemandEvaluation('demand_levels_test')).toBe(true)
     expect(isDemandEvaluation('price_test')).toBe(false)
@@ -676,7 +676,7 @@ describe('評価の種類と名前', () => {
 
   it('見出しと列の名前は ML-Quest の表から引き, 説明は画面の文を添える', () => {
     expect(evaluationTitle('anomaly_test')).toBe('Precision@K と PR-AUC')
-    expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の数の損')
+    expect(evaluationTitle('demand_test')).toBe('需要の予測の誤差と発注の損')
     expect(evaluationTitle('group_summary')).toBeNull()
     expect(metricLabel('max_change', 'price_test')).toEqual({
       label: '値段を変える幅の上限',

@@ -101,7 +101,7 @@ uv run python "$WORK/../make_uplift.py" "$WORK/uplift"
 # 価格の最適化の, 売れた数の予測の誤差, 弾力性, 見込みの利益の比べの評価
 uv run python "$WORK/../make_price.py" "$WORK/price"
 
-# 需要の予測と発注の, 需要の誤差と発注の数の損の比べ, 水準ごとの
+# 需要の予測と発注の, 需要の誤差と発注の損の比べ, 水準ごとの
 # pinball loss の評価と, 商品ごとの発注の数の表
 uv run python "$WORK/../make_demand.py" "$WORK/demand"
 

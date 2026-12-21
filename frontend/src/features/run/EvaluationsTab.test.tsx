@@ -665,7 +665,7 @@ describe('EvaluationsTab', () => {
         within(note).getByText('発注の数の上限 (ガードレール指標)').nextSibling,
       ).toHaveTextContent('60')
       expect(within(note).getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeInTheDocument()
-      expect(screen.getByText('需要の予測の誤差と発注の数の損')).toBeInTheDocument()
+      expect(screen.getByText('需要の予測の誤差と発注の損')).toBeInTheDocument()
       expect(screen.getByText('水準ごとの pinball loss')).toBeInTheDocument()
       const [summary, perLevel] = screen.getAllByRole('table')
       expect(
@@ -680,7 +680,7 @@ describe('EvaluationsTab', () => {
         '発注の損order_cost (小さいほど良い)',
         '発注の損 (比べる相手の値)order_cost_baseline (小さいほど良い)',
         '発注の損 (比べる相手との差)order_cost_diff (小さいほど良い)',
-        '発注の数の損の比order_cost_ratio (小さいほど良い)',
+        '発注の損の比order_cost_ratio (小さいほど良い)',
         '上限に当たった行の数capped',
         '発注に使う水準 τlevel',
         '発注の数の上限max_order',
