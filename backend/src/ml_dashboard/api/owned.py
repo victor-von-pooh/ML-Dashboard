@@ -9,6 +9,7 @@ from pydantic import BaseModel
 
 from ml_dashboard.api.batches import job_running
 from ml_dashboard.core.batches import BatchActiveError
+from ml_dashboard.core.batches import is_active as batch_active
 from ml_dashboard.core.jobs import is_job_id
 from ml_dashboard.core.models import OwnedCount, OwnedKept, OwnedSummary
 from ml_dashboard.core.owned import SHARED_REASON, owned_places, shared_places
@@ -114,15 +115,19 @@ def collect_project(app: Any, project: Project, shared: bool) -> ProjectOwned:
             item.busy.append(JOB_BUSY)
 
     # 候補のまとまり
+    # 消す所 (BatchManager.remove) は保存された記録で終わったかを見るので,
+    # 読み直した結果が終わっていても, 記録が途中なら途中と見る (ほかの
+    # プロセスが持ち主で, まだ記録を書き換えていない間)
     batches = app.state.batches
-    item.batches = [
-        batch.id for batch in batches.list_batches()
+    listed = [
+        batch for batch in batches.list_batches()
         if batch.project_id == project.id
     ]
+    item.batches = [batch.id for batch in listed]
     active = batches.active_for(
         project.id, lambda job_id: job_running(app, job_id)
     )
-    if active is not None:
+    if active is not None or any(batch_active(batch) for batch in listed):
         item.busy.append(BATCH_BUSY)
 
     # 実験のメモと環境のジョブ
@@ -350,13 +355,19 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
     """
     app = request.app
     with DELETE_LOCK:
-        summary = summarize(collect(app, body))
+        first = collect(app, body)
+        summary = summarize(first)
         if summary.busy is not None:
             raise HTTPException(409, summary.busy)
 
-        # 先に登録を外し, 新しい学習と環境のジョブを始められなくする. 確認
-        # から外すまでの間に始まっていれば, 登録を戻して断る
-        removed = unregister(app, collect(app, body))
+        # 先に登録を外し, 新しい学習と環境のジョブを始められなくする. 外す
+        # 所だけを, 学習と環境のジョブを始める所と同じロックの中で行う
+        # (始める所はロックの中で登録を確かめ直す). 確かめ直しはロックの
+        # 外で行う (まとまりの進め方が「まとまりのロック → launch_lock」の
+        # 順で取るため). 確認から外すまでの間に始まっていれば, 登録を戻して
+        # 断る
+        with app.state.environments.launch_lock:
+            removed = unregister(app, first)
         owned = [
             collect_project(app, project, False) for project in removed
         ]
@@ -365,16 +376,23 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
             register_again(app, removed)
             raise HTTPException(409, racing[0])
 
-        # 外したプロジェクトの, 保存場所の中の物を消す
-        for item in owned:
-            try:
+        # 外したプロジェクトの, 保存場所の中の物を消す. 途中で失敗したら
+        # 登録を戻す (もう一度呼べば残りを消せるように)
+        try:
+            for item in owned:
                 remove_owned(app, item)
-            except BatchActiveError as error:
-                raise HTTPException(409, BATCH_BUSY) from error
-            except OSError as error:
-                raise HTTPException(
-                    500,
-                    f"学習・評価の段階の記録を消せませんでした: {error}"
-                ) from error
+        except BatchActiveError as error:
+            register_again(app, removed)
+            raise HTTPException(409, BATCH_BUSY) from error
+        except OSError as error:
+            register_again(app, removed)
+            raise HTTPException(
+                500,
+                "学習・評価の段階の記録を消せませんでした (学習の"
+                f"プロジェクトの登録は戻しました): {error}"
+            ) from error
+
+        # 返す数は, 実際に消した物と残した物
+        summary = summarize(owned + [item for item in first if item.shared])
 
     return summary

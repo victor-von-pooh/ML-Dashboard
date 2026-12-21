@@ -9,13 +9,15 @@ from test_batches import SLEEP_TRAIN
 from test_jobs import wait_for
 from test_problems import write_problem
 
+from ml_dashboard.api import jobs as jobs_api
+from ml_dashboard.api import owned as owned_module
 from ml_dashboard.api.owned import (
     BATCH_BUSY,
     ENVIRONMENT_BUSY,
     JOB_BUSY,
 )
 from ml_dashboard.core.jobs import Job, now_iso
-from ml_dashboard.core.models import BatchCandidate
+from ml_dashboard.core.models import BatchCandidate, BatchOwner
 from ml_dashboard.core.notes import RunNote
 from ml_dashboard.core.owned import SHARED_REASON
 
@@ -328,3 +330,262 @@ def test_owned_busy(
     deleted = client.post("/api/problems/owned/delete", json=body)
     assert deleted.status_code == 200
     assert client.get(f"/api/projects/{project_id}").status_code == 404
+
+
+def problem_and_records(
+    client: TestClient, project_dir: Path, pathfinder_home: Path
+) -> tuple[str, dict[str, Path]]:
+    """
+    問題 p1 を書き, 学習のプロジェクトを登録して記録を置く関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+
+    Returns
+    ----------
+    project_id: str
+        登録したプロジェクトの ID
+    paths: dict[str, Path]
+        置いた記録の場所
+    """
+    write_problem(pathfinder_home, "p1", {
+        "format_version": 3, "name": "傘",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    project_id = register(client, project_dir)
+    paths = fill_records(client, project_id)
+
+    return project_id, paths
+
+
+def test_owned_racing_restores(
+    client: TestClient, project_dir: Path, pathfinder_home: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    登録を外した後の確かめ直しで途中の処理が見つかれば, 登録を戻して 409
+    にし, 何も消さないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+    monkeypatch: pytest.MonkeyPatch
+        確かめ直しの結果の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    project_id, paths = problem_and_records(
+        client, project_dir, pathfinder_home
+    )
+    store = api_app(client).state.store
+    original = owned_module.collect_project
+
+    def racing(app: Any, project: Any, shared: bool) -> Any:
+        # 登録を外した後 (確かめ直し) だけ, 学習が始まっていたことにする
+        item = original(app, project, shared)
+        if store.get(project.id) is None:
+            item.busy.append(JOB_BUSY)
+        return item
+
+    monkeypatch.setattr(owned_module, "collect_project", racing)
+    deleted = client.post(
+        "/api/problems/owned/delete", json=owned_body(project_dir)
+    )
+    assert deleted.status_code == 409
+    assert deleted.json()["detail"] == JOB_BUSY
+    assert store.get(project_id) is not None
+    assert all(path.exists() for path in paths.values())
+
+
+def test_owned_failure_restores(
+    client: TestClient, project_dir: Path, pathfinder_home: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    記録を消す途中で失敗したら登録を戻して 500 にし, もう一度呼べば残りを
+    消せることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+    monkeypatch: pytest.MonkeyPatch
+        ディレクトリを消す関数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    project_id, paths = problem_and_records(
+        client, project_dir, pathfinder_home
+    )
+    store = api_app(client).state.store
+
+    def broken(path: Path) -> None:
+        raise OSError("消せません")
+
+    monkeypatch.setattr(owned_module, "remove_dir", broken)
+    deleted = client.post(
+        "/api/problems/owned/delete", json=owned_body(project_dir)
+    )
+    assert deleted.status_code == 500
+    assert "登録は戻しました" in deleted.json()["detail"]
+    assert store.get(project_id) is not None
+    assert paths["jobs"].exists()
+    monkeypatch.undo()
+
+    # 残りは, もう一度呼べば消せる
+    deleted = client.post(
+        "/api/problems/owned/delete", json=owned_body(project_dir)
+    )
+    assert deleted.status_code == 200
+    assert store.get(project_id) is None
+    assert not any(path.exists() for path in paths.values())
+
+
+def test_owned_foreign_batch(
+    client: TestClient, project_dir: Path, pathfinder_home: Path
+) -> None:
+    """
+    ほかの PC のプロセスが持ち主で, 記録が学習中のままのまとまりは, 候補の
+    ジョブが終わっていても, 数える API が途中と返し, 消す API が 409 で
+    何も消さないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+
+    Returns
+    ----------
+    None
+    """
+    project_id, paths = problem_and_records(
+        client, project_dir, pathfinder_home
+    )
+    batches = api_app(client).state.batches
+    job_id = paths["jobs"].name
+    batch = batches.create(project_id, "train.py", None, [(
+        BatchCandidate(
+            path="models/a.yaml", name="a", sha256="0" * 64,
+            state="running", job_id=job_id
+        ),
+        "{}\n"
+    )])
+    batch.owner = BatchOwner(
+        hostname="another-host", pid=1, started_at=now_iso()
+    )
+    batches.save(batch)
+
+    counted = client.post("/api/problems/owned", json=owned_body(project_dir))
+    assert counted.json()["busy"] == BATCH_BUSY
+    deleted = client.post(
+        "/api/problems/owned/delete", json=owned_body(project_dir)
+    )
+    assert deleted.status_code == 409
+    assert api_app(client).state.store.get(project_id) is not None
+    assert all(path.exists() for path in paths.values())
+
+
+def test_owned_removes_links_only(
+    client: TestClient, project_dir: Path, pathfinder_home: Path,
+    tmp_path: Path
+) -> None:
+    """
+    保存場所の中のディレクトリがリンクなら, リンクだけを消してリンク先は
+    残すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    pathfinder_home: Path
+        ML-Pathfinder の保存場所
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    _, paths = problem_and_records(client, project_dir, pathfinder_home)
+    outside = tmp_path / "outside"
+    for key in ("jobs", "environments"):
+        target = outside / key
+        shutil.move(paths[key], target)
+        paths[key].symlink_to(target, target_is_directory=True)
+
+    deleted = client.post(
+        "/api/problems/owned/delete", json=owned_body(project_dir)
+    )
+    assert deleted.status_code == 200
+    for key in ("jobs", "environments"):
+        assert not paths[key].is_symlink()
+        assert (outside / key).is_dir()
+
+
+def test_start_after_unregister(
+    client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    学習を始める API と環境のジョブを始める所が, 確認の間に登録を外した
+    プロジェクトでは始めないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        学習のプロジェクトのフォルダ
+    monkeypatch: pytest.MonkeyPatch
+        config の確認の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    state = api_app(client).state
+    project = state.store.get(project_id)
+    original = jobs_api.validate_text
+
+    def unregistering(*args: Any, **kwargs: Any) -> Any:
+        # config の確認の間に, 問題と一緒に登録が外される
+        state.store.remove(project_id)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(jobs_api, "validate_text", unregistering)
+    started = client.post(
+        f"/api/projects/{project_id}/jobs",
+        json={"script": "train.py", "config_text": "{}\n"}
+    )
+    assert started.status_code == 404
+    assert list(state.jobs.jobs_dir.glob("*/job.json")) == []
+
+    # 環境のジョブも始めない
+    with pytest.raises(RuntimeError, match="登録が外されています"):
+        state.environments.start(project, [["true"]])
+    assert not state.environments.running(project_id)

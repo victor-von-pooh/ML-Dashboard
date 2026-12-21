@@ -831,6 +831,10 @@ class EnvironmentJobs:
         # 確認は時間がかかるので, 学習が動いていないことの確認と開始の
         # 目印だけを, 学習の起動と共有するロックの中で行う
         with self.launch_lock:
+            # 確認の間に登録を外した (問題と一緒に消した) プロジェクトは
+            # 始めない. 登録を外す所も同じロックの中で行う
+            if self.store.get(project.id) is None:
+                raise RuntimeError("プロジェクトの登録が外されています。")
             if training is not None and training(project.id):
                 raise RuntimeError(
                     "学習が動いている間は環境に入れられません。学習が"

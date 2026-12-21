@@ -1721,6 +1721,13 @@ def create_job(
         # 起動は, 環境のジョブの開始と共有するロックの中で行う
         environments = request.app.state.environments
         with environments.launch_lock:
+            # 確認の間に登録を外した (問題と一緒に消した) プロジェクトは
+            # 起動しない. 登録を外す所も同じロックの中で行う
+            if request.app.state.store.get(project.id) is None:
+                jobs.discard(job_id)
+                raise HTTPException(
+                    404, f"プロジェクト {project.id} が見つかりません。"
+                )
             if environments.running(project.id):
                 jobs.discard(job_id)
                 raise HTTPException(

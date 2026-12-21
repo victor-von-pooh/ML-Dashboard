@@ -366,8 +366,9 @@ class BatchRunner:
             起動したジョブの ID, 学習中のジョブがあれば None
         """
         # 無いことの確認と起動を同じ launch_lock の中で実行
-        project = self.project()
+        # 登録を外す所と同じロックの中で, 登録がまだあるかを確かめる
         with self.environments.launch_lock:
+            project = self.project()
             if self.busy():
                 return None
             job_id = self.jobs.create()
