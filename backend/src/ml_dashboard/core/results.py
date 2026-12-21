@@ -37,7 +37,7 @@ from ml_dashboard.core.briefs import (
     read_run_problem,
     run_brief,
 )
-from ml_dashboard.core.chain_verdicts import chain_verdict
+from ml_dashboard.core.chain_verdicts import ChainCache, chain_verdict
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.metric_table import metric_notes
@@ -1955,3 +1955,49 @@ def read_verdict(run_dir: Path) -> Verdict:
         verdict = model_verdict(unknown(UNREADABLE))
 
     return verdict
+
+
+def heading_verdict(
+    run_dir: Path, cache: Optional[ChainCache] = None
+) -> Verdict:
+    """
+    実験の判定のカードの見出しと同じ判定を返す関数 (実験の一覧と進捗の
+    次にすることの赤が使う)
+
+    画面のカードと同じく, 段に分けた問題の最後の段の実験で, 推論の段階が
+    数えた段をつないだ判定のコピー (色とラベル) があれば, その判定にする.
+    一覧で見た色と, 開いたカードの見出しの色を食い違わせないため
+    (ML-Studio の docs/DESIGN.md の R33)
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    cache: Optional[ChainCache] = None
+        1 回の応答の間, 推論の段階の結果と元の問題の設定を使い回す入れ物
+        (None なら毎回読む)
+
+    Returns
+    ----------
+    verdict: Verdict
+        コピーがあれば, level をコピーの色, title をコピーのラベルにし,
+        この段だけの判定の文と数を除いた判定 (reason は灰のときだけ
+        コピーの理由の文). columns は残す (画面は判定として出さず,
+        問題の設定で選んだ指標を評価の列の先頭に並べるのに使うため).
+        無ければこの段だけの判定 (read_verdict).
+        推論の段階の結果を読むのは最後の段の実験だけ (chain_verdict が
+        他の実験では結果を読まずに None を返す)
+    """
+    verdict = read_verdict(run_dir)
+    chain = chain_verdict(run_dir, read_run_problem(run_dir), cache=cache)
+    if chain is None or chain.level is None or not chain.label:
+        return verdict
+    verdict = verdict.model_copy(update={
+        "level": chain.level, "title": chain.label, "text": None,
+        "chance": None, "split": None, "rows": None, "p_value": None,
+        "recorded": True,
+        "reason": chain.reason if chain.level == "unknown" else None,
+    })
+
+    return verdict
+
