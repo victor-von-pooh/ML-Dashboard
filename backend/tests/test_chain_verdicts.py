@@ -22,6 +22,7 @@ from ml_dashboard.core.chain_verdicts import (
     run_label,
 )
 
+from conftest import write_run
 from test_api import register
 
 # 評価を持たせる実験
@@ -578,3 +579,102 @@ def test_unreadable_evaluation_time(
     assert found["label"] == "差がはっきりしない"
     assert found["reason"] == UNCLEAR_COPY["reason"]
     assert found["stale_note"] is None
+
+
+def test_list_verdicts(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    実験の一覧の判定が, 判定のカードの見出しと同じく, 段をつないだ判定の
+    コピーがあればその判定になり, 推論の段階の結果を 1 回の応答で 1 回だけ
+    読むことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数と, 結果を読む関数を替える
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "provide"
+    results_dir = home / "results"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(home))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs"
+    other = "demo/2026-11-08/12-00-00"
+    write_run(project_dir, "12-00-00")
+    # この段だけの判定はどちらも緑
+    for run in (RUN, other):
+        run_dir = project_dir / "outputs" / run
+        write_evaluation(
+            run_dir, "trivial_test",
+            [{"rows": 90, "correct": 80, "trivial_correct": 60,
+              "trivial_answer": "0"}], baseline=None
+        )
+        touch_evaluations(run_dir)
+        write_umbrella(run_dir, tmp_path / "problems", "傘")
+
+    def verdicts() -> dict[str, Any]:
+        return {
+            run["id"]: run["verdict"] for run in client.get(url).json()
+        }
+
+    # コピーが無ければ, この段だけの判定のまま
+    assert verdicts()[RUN]["level"] == "good"
+
+    # コピーがあれば, その色とラベルにし, この段だけの文と数は除く
+    write_result(results_dir, "a-bad", "2026-12-11T10:00:00+09:00", {
+        **UNCLEAR_COPY, "level": "bad", "verdict": "unreliable",
+        "label": "当てにならない", "heading": "なぜ当てにできないか",
+    })
+    found = verdicts()
+    assert found[RUN]["level"] == "bad"
+    assert found[RUN]["title"] == "当てにならない"
+    assert found[RUN]["text"] is None and found[RUN]["chance"] is None
+    assert found[RUN]["columns"] == [] and found[RUN]["reason"] is None
+    assert found[RUN]["recorded"] is True
+    # 別の実験を最後の段に使った結果は使わない
+    assert found[other]["level"] == "good"
+
+    # 灰のコピーは, 理由の文も出す (この段の判定が記録の無い灰でも)
+    (project_dir / "outputs" / RUN / "evaluations" / "trivial_test.json"
+     ).unlink()
+    reason = "答えの日の実際の値が、渡した表にまだありません。"
+    write_result(results_dir, "b-unknown", "2026-12-12T10:00:00+09:00", {
+        **UNCLEAR_COPY, "level": "unknown", "verdict": "unknown",
+        "label": "判定できない", "heading": "なぜ判定できないか",
+        "reason": reason,
+    })
+    found = verdicts()
+    assert found[RUN]["level"] == "unknown"
+    assert found[RUN]["reason"] == reason
+    assert found[RUN]["recorded"] is True
+
+    # 推論の段階の結果と元の問題の設定は, 1 回の応答で 1 回だけ読む
+    scans: list[str] = []
+    origins: list[object] = []
+    scan = chain_verdicts.newest_results
+    last = chain_verdicts.last_part_problem
+
+    def counted_scan(problem_id: str, place: Path) -> Any:
+        scans.append(problem_id)
+        return scan(problem_id, place)
+
+    def counted_last(problem: dict[str, Any]) -> Any:
+        origins.append(problem)
+        return last(problem)
+
+    monkeypatch.setattr(chain_verdicts, "newest_results", counted_scan)
+    monkeypatch.setattr(chain_verdicts, "last_part_problem", counted_last)
+    verdicts()
+    assert scans == [PROBLEM_ID]
+    assert len(origins) == 1

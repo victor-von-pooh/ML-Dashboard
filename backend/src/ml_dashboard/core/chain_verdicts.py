@@ -11,6 +11,7 @@
 """
 
 import logging
+from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Optional
@@ -319,8 +320,77 @@ def created_time(value: Any) -> datetime:
     return created
 
 
+@dataclass
+class ChainCache:
+    """
+    1 回の応答の間, 推論の段階の結果と元の問題の設定を読み直さないための
+    入れ物 (実験の一覧は実験の数だけ判定を読むため)
+
+    Attributes
+    ----------
+    results_dir: Optional[Path]
+        推論の段階の保存場所の results (None なら環境変数か既定の場所)
+    results: dict[str, dict[str, tuple[datetime, dict[str, Any]]]]
+        問題の識別子ごとの, 最後の段の実験の場所から一番新しい結果
+    problems: dict[tuple[str, str], Optional[str]]
+        元の問題の設定の場所と段の名前の組ごとの, 最後の段なら問題の識別子
+    """
+    results_dir: Optional[Path] = None
+    results: dict[str, dict[str, tuple[datetime, dict[str, Any]]]] = field(
+        default_factory=dict
+    )
+    problems: dict[tuple[str, str], Optional[str]] = field(
+        default_factory=dict
+    )
+
+
+def newest_results(
+    problem_id: str, results_dir: Path
+) -> dict[str, tuple[datetime, dict[str, Any]]]:
+    """
+    問題を段をつないで推論した結果を, 最後の段の実験ごとに一番新しいもの
+    だけ集める関数
+
+    Parameters
+    ----------
+    problem_id: str
+        問題の識別子
+    results_dir: Path
+        推論の段階の保存場所の results
+
+    Returns
+    ----------
+    newest: dict[str, tuple[datetime, dict[str, Any]]]
+        最後の段の実験の場所 (run_label) から, 推論した時刻と結果の中身.
+        時刻が同じなら, 名前の順で後の結果
+    """
+    newest: dict[str, tuple[datetime, dict[str, Any]]] = {}
+    places = (
+        sorted(results_dir.iterdir()) if results_dir.is_dir()
+        and not results_dir.is_symlink() else []
+    )
+    for place in places:
+        meta = read_result_meta(place / "result.yaml", problem_id)
+        if meta is None:
+            continue
+        chain = meta.get("chain")
+        parts = chain.get("parts") if isinstance(chain, dict) else None
+        last = parts[-1] if isinstance(parts, list) and parts else None
+        label = last.get("experiment") if isinstance(last, dict) else None
+        if not isinstance(label, str):
+            continue
+        if not matched_chain(meta, problem_id, label):
+            continue
+        created = created_time(meta.get("created_at"))
+        if label not in newest or created >= newest[label][0]:
+            newest[label] = (created, meta)
+
+    return newest
+
+
 def newest_chain_verdict(
-    problem_id: str, run_dir: Path, results_dir: Path
+    problem_id: str, run_dir: Path, results_dir: Path,
+    cache: Optional[ChainCache] = None
 ) -> ChainVerdict:
     """
     実験を最後の段に使った結果のうち, 一番新しい結果の段をつないだ判定を
@@ -334,6 +404,8 @@ def newest_chain_verdict(
         実験のディレクトリ
     results_dir: Path
         推論の段階の保存場所の results
+    cache: Optional[ChainCache] = None
+        読んだ結果を使い回す入れ物 (None なら毎回読む)
 
     Returns
     ----------
@@ -343,19 +415,15 @@ def newest_chain_verdict(
         (stale_note) も添える. 結果が無いか, 一番新しい結果にコピーが
         無ければ, 推論の段階で出ると案内する文 (note)
     """
-    label = run_label(run_dir)
-    newest: Optional[tuple[datetime, dict[str, Any]]] = None
-    places = (
-        sorted(results_dir.iterdir()) if results_dir.is_dir()
-        and not results_dir.is_symlink() else []
-    )
-    for place in places:
-        meta = read_result_meta(place / "result.yaml", problem_id)
-        if meta is None or not matched_chain(meta, problem_id, label):
-            continue
-        created = created_time(meta.get("created_at"))
-        if newest is None or created >= newest[0]:
-            newest = (created, meta)
+    if cache is None:
+        found_results = newest_results(problem_id, results_dir)
+    else:
+        if problem_id not in cache.results:
+            cache.results[problem_id] = newest_results(
+                problem_id, results_dir
+            )
+        found_results = cache.results[problem_id]
+    newest = found_results.get(run_label(run_dir))
     found = stored_verdict(newest[1]) if newest is not None else None
     if found is None or newest is None:
         return ChainVerdict(note=CHAIN_MISSING)
@@ -366,9 +434,39 @@ def newest_chain_verdict(
     return verdict
 
 
+def cached_last_part(
+    problem: dict[str, Any], cache: Optional[ChainCache]
+) -> Optional[str]:
+    """
+    last_part_problem を, 同じ元と段の組では 1 回だけ求める関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        実験にコピーした問題の設定
+    cache: Optional[ChainCache]
+        求めた値を使い回す入れ物 (None なら毎回求める)
+
+    Returns
+    ----------
+    problem_id: Optional[str]
+        last_part_problem と同じ
+    """
+    name = origin_part(problem)
+    place = problem_origin(problem)
+    if cache is None or name is None or place is None:
+        return last_part_problem(problem)
+    key = (str(place), str(name))
+    if key not in cache.problems:
+        cache.problems[key] = last_part_problem(problem)
+    problem_id = cache.problems[key]
+
+    return problem_id
+
+
 def chain_verdict(
     run_dir: Path, problem: Optional[dict[str, Any]],
-    results_dir: Optional[Path] = None
+    results_dir: Optional[Path] = None, cache: Optional[ChainCache] = None
 ) -> Optional[ChainVerdict]:
     """
     判定のカードに並べる, 段をつないだ判定を返す関数
@@ -380,7 +478,11 @@ def chain_verdict(
     problem: Optional[dict[str, Any]]
         実験にコピーした問題の設定 (無ければ None)
     results_dir: Optional[Path] = None
-        推論の段階の保存場所の results (省くと環境変数か既定の場所)
+        推論の段階の保存場所の results (省くと入れ物の場所, 無ければ
+        環境変数か既定の場所)
+    cache: Optional[ChainCache] = None
+        1 回の応答の間, 読んだ結果と元の問題の設定を使い回す入れ物
+        (None なら毎回読む)
 
     Returns
     ----------
@@ -391,12 +493,17 @@ def chain_verdict(
     """
     try:
         problem_id = (
-            last_part_problem(problem) if problem is not None else None
+            cached_last_part(problem, cache) if problem is not None
+            else None
         )
         if problem_id is None:
             return None
+        place = (
+            results_dir or (cache.results_dir if cache else None)
+            or get_provide_results_dir()
+        )
         verdict: Optional[ChainVerdict] = newest_chain_verdict(
-            problem_id, run_dir, results_dir or get_provide_results_dir()
+            problem_id, run_dir, place, cache
         )
     except Exception as error:
         log_caught(error, "段をつないだ判定を読めません")

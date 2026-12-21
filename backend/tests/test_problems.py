@@ -751,13 +751,13 @@ def test_problem_runs_detail(
 
     # 返さない実験の判定は読まない
     read: list[Path] = []
-    original = routes.read_verdict
+    original = routes.heading_verdict
 
-    def counted(run_dir: Path) -> Any:
+    def counted(run_dir: Path, cache: Any = None) -> Any:
         read.append(run_dir)
-        return original(run_dir)
+        return original(run_dir, cache)
 
-    monkeypatch.setattr(routes, "read_verdict", counted)
+    monkeypatch.setattr(routes, "heading_verdict", counted)
     client.get(url, params={"limit": 2})
     assert read == [moved]
 

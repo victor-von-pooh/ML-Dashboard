@@ -10,6 +10,7 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
+from ml_dashboard.core.chain_verdicts import ChainCache
 from ml_dashboard.core.evaluation_summary import forget_missing_summaries
 from ml_dashboard.core.job_state import job_state_names
 from ml_dashboard.core.keep_awake import keep_awake_available
@@ -71,9 +72,9 @@ from ml_dashboard.core.projects import (
 )
 from ml_dashboard.core.results import (
     SampleCloudError,
+    heading_verdict,
     read_results,
     read_sample_cloud,
-    read_verdict,
 )
 from ml_dashboard.core.runs import (
     AUDIO_SUFFIXES,
@@ -986,11 +987,15 @@ def list_problem_runs(
         result.reason = str(error)
         return result
     pairs, result.total = summarize_runs(project_dir, output_dirs, limit)
+    # 判定はカードの見出しと同じ判定 (推論の段階の結果は 1 回の応答で
+    # 問題ごとに 1 回だけ読む)
+    cache = ChainCache()
     result.runs = [
         ProblemRun(
             **run.model_dump(exclude={"verdict"}),
             verdict=(
-                read_verdict(run_dir) if run.status == "completed" else None
+                heading_verdict(run_dir, cache)
+                if run.status == "completed" else None
             )
         )
         for run_dir, run in pairs
@@ -1198,14 +1203,17 @@ def list_runs(request: Request, project_id: str) -> list[RunSummary]:
     output_dirs = get_project_output_dirs(project)
     pairs, _ = summarize_runs(Path(project.path), output_dirs)
     # 一覧の判定の列と右の欄のバッジのために, 完了した実験の判定を添える
-    # (判定の数の評価だけを読む軽い処理. 問題の実験の一覧と同じ)
+    # (判定の数の評価だけを読む軽い処理. 問題の実験の一覧と同じ). 判定は
+    # カードの見出しと同じ判定で, 推論の段階の結果は 1 回の応答で問題ごとに
+    # 1 回だけ読む
+    cache = ChainCache()
     # 起動の画面の再開の欄のために, 続きから学習できる実験の last.pt の
     # 場所も添える
     runs = [
         run.model_copy(
             update={
                 "verdict": (
-                    read_verdict(run_dir)
+                    heading_verdict(run_dir, cache)
                     if run.status == "completed" else None
                 ),
                 "resume_from": resume_path(
