@@ -92,3 +92,30 @@ describe('nextTries', () => {
     expect(fix?.reason).toMatch(/学習の設定で Dropout/)
   })
 })
+
+describe('nextTries と段をつないだ判定', () => {
+  it('段をつないだ判定のコピーがあれば, 見出しになるその色で候補を決める', () => {
+    const chain = {
+      level: 'unclear' as const,
+      label: '差がはっきりしない',
+      heading: '差がはっきりしない理由',
+      reason: '理由。',
+      note: null,
+      stale_note: null,
+    }
+    const kinds = nextTries({ ...verdictOf('good'), chain }, null).map((item) => item.kind)
+    expect(kinds).toEqual(['model', 'data', 'settings'])
+  })
+
+  it('コピーが無く案内の文だけなら, この段だけの判定の色で決める', () => {
+    const chain = {
+      level: null,
+      label: null,
+      heading: null,
+      reason: null,
+      note: '段をつないだ判定は、推論の段階で段を順に推論すると出ます。',
+      stale_note: null,
+    }
+    expect(nextTries({ ...verdictOf('good'), chain }, null)[0]?.kind).toBe('infer')
+  })
+})

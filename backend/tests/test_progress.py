@@ -9,6 +9,7 @@ import ml_quest
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from test_chain_verdicts import UNCLEAR_COPY, write_result, write_umbrella
 from test_evaluation_summary import write_evaluation
 
 from test_api import register
@@ -727,6 +728,70 @@ def test_next_red_verdict(
         run_dir, "trivial_test",
         [{"rows": 12, "correct": 8, "trivial_correct": 9}]
     )
+    assert get(client)["next"] is None
+
+
+def test_next_chain_verdict(
+    client: TestClient, project: Path, pathfinder_home: Path,
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    段に分けた問題の最後の段の実験は, 推論の段階が数えた段をつないだ判定の
+    コピーがあれば, その色 (判定のカードの見出しと同じ色) で直し方を見せるか
+    を決めることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        クライアント
+    project: Path
+        プロジェクト
+    pathfinder_home: Path
+        保存場所
+    tmp_path: Path
+        元の問題の設定と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数を替える
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "provide"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(home))
+    put_problem(pathfinder_home, project)
+    run_id = "demo/2026-11-08/10-00-00"
+    run_dir = project / "outputs" / run_id
+    finish(run_dir)
+    register(client, project)
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+
+    # この段だけの判定が赤でも, 段をつないだ判定が緑なら止めない
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 12, "correct": 5, "trivial_correct": 9}]
+    )
+    assert get(client)["next"]["label"] == "直し方を見る"
+    write_result(home / "results", "a-good", "2026-12-11T10:00:00+09:00", {
+        **UNCLEAR_COPY, "level": "good", "verdict": "reliable",
+        "label": "当てになる", "heading": "当てにできる理由",
+    })
+    assert get(client)["next"] is None
+
+    # この段だけの判定が黄でも, 段をつないだ判定が赤なら直し方を見せる
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 12, "correct": 8, "trivial_correct": 9}]
+    )
+    write_result(home / "results", "b-bad", "2026-12-12T10:00:00+09:00", {
+        **UNCLEAR_COPY, "level": "bad", "verdict": "unreliable",
+        "label": "当てにならない", "heading": "なぜ当てにできないか",
+    })
+    assert get(client)["next"]["label"] == "直し方を見る"
+
+    # 一番新しい結果にコピーが無ければ, この段だけの判定 (黄) で決める
+    write_result(home / "results", "c-plain", "2026-12-13T10:00:00+09:00",
+                 None)
     assert get(client)["next"] is None
 
 

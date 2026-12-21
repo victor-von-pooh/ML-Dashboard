@@ -323,6 +323,58 @@ describe('JobCard', () => {
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
     })
 
+    it('見出しにする段をつないだ判定の色で止めるかを決める', async () => {
+      const getRun = vi.fn(async () => ({ status: 'completed', files }))
+      const part = {
+        title: '比べる相手を上回りました',
+        text: null,
+        chance: null,
+        reason: null,
+        split: 'test',
+        rows: 12,
+        p_value: 0.01,
+        columns: [],
+      }
+      const chain = (level: string, label: string) => ({
+        level,
+        label,
+        heading: `${label}の理由`,
+        reason: '理由。',
+        note: null,
+        stale_note: null,
+      })
+      // この段だけの判定が緑でも, 段をつないだ判定が赤なら止める
+      const red = vi.fn(async () => ({
+        verdict: { ...part, level: 'good', chain: chain('bad', '当てにならない') },
+      }))
+      const jobs = listJobs()
+      const view = render(
+        staged(
+          { getRun, getResults: red, listJobs: jobs },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(
+        await screen.findByRole('heading', { level: 2, name: '当てにならない' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '承知の上で進む' })).toBeInTheDocument()
+      view.unmount()
+
+      // この段だけの判定が赤でも, 段をつないだ判定が緑なら止めない
+      const good = vi.fn(async () => ({
+        verdict: { ...part, level: 'bad', chain: chain('good', '当てになる') },
+      }))
+      render(
+        staged(
+          { getRun, getResults: good, listJobs: listJobs() },
+          { onStageChange: vi.fn(), nextStage: 'infer' },
+        ),
+      )
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '承知の上で進む' })).not.toBeInTheDocument()
+    })
+
     it('判定が緑でも黄でも, 完了したジョブに実験の詳細と同じ判定を出す', async () => {
       const getRun = vi.fn(async () => ({ status: 'completed', files }))
       const getResults = vi.fn(async () => ({

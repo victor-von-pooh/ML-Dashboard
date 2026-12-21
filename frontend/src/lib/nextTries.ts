@@ -1,5 +1,6 @@
 import type { History, RunDetail, Verdict } from '../api/client'
 import { STAGE_NAMES } from './stage'
+import { headingLevel } from './verdicts'
 
 // 実験の詳細の「次に試すこと」(docs/DESIGN.md の「9. 実験の読み込み」の「次に試すこと」) の候補を決める
 
@@ -118,7 +119,8 @@ function dataItem(rows: number | null): TryItem {
  * @returns 候補 (無ければ空)
  */
 export function nextTries(verdict: Verdict, overfit: Overfit | null): TryItem[] {
-  const level = verdict.level
+  // 判定のカードの見出しの色 (段をつないだ判定のコピーがあればその色) で決める
+  const level = headingLevel(verdict)
   const rows = verdict.rows ?? null
   const fix = overfit ? overfitItem(overfit) : null
   let items: (TryItem | null)[]

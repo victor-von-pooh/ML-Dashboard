@@ -433,15 +433,51 @@ describe('実験の詳細の次の段階への案内', () => {
       measure: 'metric',
     }
 
-    /** ML-Studio に載せたとき判定を持つ実験の詳細を開く */
+    /** ML-Studio に載せたとき判定を持つ実験の詳細を開く (見出しは段をつないだ判定があればそのラベル) */
     async function openWith(verdict: Verdict) {
       stubApi('/api/train', { jobs: [], bundle: true, runGate: null, verdict })
       renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
         onStageChange: vi.fn(),
         nextStage: 'infer',
       })
-      return screen.findByRole('heading', { name: verdict.title }, SLOW)
+      const name = verdict.chain?.label ?? verdict.title
+      return screen.findByRole('heading', { level: 2, name }, SLOW)
     }
+
+    /** 段をつないだ判定のコピー (推論の段階の結論と同じ判定) */
+    function chainOf(level: Verdict['level'], label: string): NonNullable<Verdict['chain']> {
+      return {
+        level,
+        label,
+        heading: `${label}の理由`,
+        reason: '理由。',
+        note: null,
+        stale_note: null,
+      }
+    }
+
+    it('段をつないだ判定が赤なら, この段だけの判定が緑でも次の段階への案内を止める', async () => {
+      await openWith({
+        ...RED,
+        level: 'good',
+        title: '比べる相手を上回りました',
+        chain: chainOf('bad', '当てにならない'),
+      })
+      expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
+      expect(screen.getByRole('button', { name: '直し方を見る' })).toBeInTheDocument()
+      // 次に試すことも見出しの色 (赤) で並べる
+      const tries = screen.getByRole('region', { name: '次に試すこと' })
+      expect(within(tries).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent(
+        'データを見直す',
+      )
+    })
+
+    it('段をつないだ判定が緑なら, この段だけの判定が赤でも次の段階への案内を出す', async () => {
+      await openWith({ ...RED, chain: chainOf('good', '当てになる') })
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+      expect(screen.queryByRole('button', { name: '承知の上で進む' })).toBeNull()
+    })
 
     it('赤では次の段階へのボタンを出さず, 直し方と承知の上で進むボタンを出す', async () => {
       await openWith(RED)
