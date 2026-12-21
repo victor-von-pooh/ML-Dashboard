@@ -40,9 +40,9 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(note.getByText('60', { exact: true })).toBeVisible()
   await expect(note.getByText(/売れる数を「在庫の数 \+ 発注の数」として/)).toBeVisible()
 
-  // 需要の誤差と発注の数の損の比べ (損の比は % で書く)
+  // 需要の誤差と発注の損の比べ (損の比は % で書く)
   const table = cards(page).filter({ hasText: 'demand_test' }).filter({
-    hasText: '需要の予測の誤差と発注の数の損',
+    hasText: '需要の予測の誤差と発注の損',
   })
   await expect(
     table.getByRole('columnheader', { name: /^需要の MAE\s*mae \(小さいほど良い\)$/ }),
@@ -59,7 +59,7 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   ).toBeVisible()
   await expect(
     table.getByRole('columnheader', {
-      name: /^発注の数の損の比\s*order_cost_ratio \(小さいほど良い\)$/,
+      name: /^発注の損の比\s*order_cost_ratio \(小さいほど良い\)$/,
     }),
   ).toBeVisible()
   // 比べる相手の値と差は 1 組だけ (同じ値を別の名前で出す古い列は無い)
@@ -88,9 +88,9 @@ test('評価のタブで, 水準と τ と損と上限, 日本語の名前と向
   await expect(page.getByRole('link', { name: /demand_orders\.csv をダウンロード/ })).toBeVisible()
 })
 
-test('一覧と比較で, テスト用の需要の誤差と発注の数の損の比で実験を並べる', async ({ page }) => {
+test('一覧と比較で, テスト用の需要の誤差と発注の損の比で実験を並べる', async ({ page }) => {
   await page.goto(`/projects/${projectId}`)
-  // 向きの分かる列 (需要の誤差, pinball loss, 発注の数の損) を, 行の数より先に並べる
+  // 向きの分かる列 (需要の誤差, pinball loss, 発注の損) を, 行の数より先に並べる
   const headers = page.getByRole('columnheader', { name: /demand_test/ })
   await expect(headers).toHaveCount(3)
   await expect(headers.nth(0)).toContainText('需要の MAE')
@@ -118,7 +118,7 @@ test('一覧と比較で, テスト用の需要の誤差と発注の数の損の
   await page.getByRole('button', { name: /^比較/ }).click()
   await expect(page.getByRole('heading', { name: '実験の比較' })).toBeVisible()
   const evaluations = page.getByRole('region', { name: /^テスト用の評価/ })
-  const ratio = evaluations.getByRole('columnheader', { name: /発注の数の損の比/ })
+  const ratio = evaluations.getByRole('columnheader', { name: /発注の損の比/ })
   await expect(ratio).toBeVisible()
   await expect(ratio).toContainText('(小さいほど良い)')
   await expect(
@@ -127,7 +127,7 @@ test('一覧と比較で, テスト用の需要の誤差と発注の数の損の
   // 比べる相手の値は差から分かるので列にしない
   await expect(evaluations.getByRole('columnheader', { name: /比べる相手の値/ })).toHaveCount(0)
   await expect(evaluations.locator('[title*="100 % は変化なし"]').first()).toBeVisible()
-  // 比較では発注の数の損の比の見出しで良い順 (小さい順) に並べる
+  // 比較では発注の損の比の見出しで良い順 (小さい順) に並べる
   await ratio.getByRole('button').click()
   await expect(ratio).toHaveAttribute('aria-sort', 'ascending')
   const compared = evaluations.getByRole('row').filter({ hasText: 'weekly_demand' })

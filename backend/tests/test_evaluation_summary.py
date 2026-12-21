@@ -877,7 +877,7 @@ def test_price_values(client: TestClient, project_dir: Path) -> None:
 def test_demand_values(client: TestClient, project_dir: Path) -> None:
     """
     ML-Quest の需要の予測と発注の骨組みの形の, テスト用の需要の誤差と
-    発注の数の損の比べ (1 行の表) を一覧が返し, 書いた向き (better) を使い,
+    発注の損の比べ (1 行の表) を一覧が返し, 書いた向き (better) を使い,
     水準ごとの pinball loss (水準の数の行の表) と検証用の評価を列にしない
     ことと, 比べる相手の値と向きの無い列を列にしないことと, better が
     無くても比べる相手との損の差 (order_cost_diff) を名前から小さいほど
