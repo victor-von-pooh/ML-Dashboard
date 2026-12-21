@@ -52,6 +52,15 @@ LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
 # 雛形が evaluations/<前半><分割>.json に書く)
 OUTCOMES_PREFIX = "outcomes_"
 TARGET_ERRORS_PREFIX = "target_errors_"
+TRIVIAL_PREFIX = "trivial_"
+
+# 要点の先頭に数を出す, 座標の列をまとめて数える指標 (判定の表の metric.
+# 列ごとのずれの文だけでは, 選んだ指標の数が分からないため)
+WHOLE_METRICS = ("position_error",)
+
+# 学習用の平均を常に返す相手の名前の頭 (ML-Quest の判定の表の trivial_name.
+# 座標の列が 1 つなら「常に平均値」, 複数なら「常に列ごとの平均値」)
+MEAN_RIVALS = ("常に平均値", "常に列ごとの平均値")
 
 
 def clean_text(value: Any) -> Optional[str]:
@@ -818,6 +827,52 @@ def error_lines(
     return lines
 
 
+def whole_metric_lines(
+    evaluation: Optional[Evaluation], words: dict[str, Any]
+) -> list[str]:
+    """
+    座標の列をまとめて数える指標 (平均位置誤差) を選んだ実験の, 選んだ
+    指標の数の文を返す関数
+
+    Parameters
+    ----------
+    evaluation: Optional[Evaluation]
+        trivial_<分割> の表 (無ければ None)
+    words: dict[str, Any]
+        problem_words の言葉
+
+    Returns
+    ----------
+    lines: list[str]
+        「<列> の<指標の名前>は <値> (学習用の行の平均をいつも答えると
+        <値>)。」の 1 文 (表に WHOLE_METRICS の行が無ければ空)
+    """
+    rows = [
+        row for row in (evaluation.rows if evaluation is not None else [])
+        if row.get("metric") in WHOLE_METRICS
+    ]
+    if not rows:
+        return []
+    first = rows[0]
+    column = clean_text(first.get("column"))
+    name = clean_text(first.get("metric_name"))
+    value = finite(first.get("value"))
+    if column is None or name is None or value is None:
+        return []
+    later = f"{words['later']}の " if words["later"] else ""
+    mean = next((
+        finite(row.get("trivial_value")) for row in rows
+        if str(row.get("trivial_name") or "").startswith(MEAN_RIVALS)
+    ), None)
+    rival = (
+        f" (学習用の行の平均をいつも答えると {number_text(mean)})"
+        if mean is not None else ""
+    )
+    lines = [f"{later}{column} の{name}は {number_text(value)}{rival}。"]
+
+    return lines
+
+
 def run_brief(
     problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
 ) -> Optional[RunBrief]:
@@ -848,7 +903,10 @@ def run_brief(
     if task == "classification" and words["positive"] is not None:
         lines = outcomes_brief(evaluations, words)
     elif task in ("regression", "forecasting"):
-        lines = error_lines(pick(evaluations, TARGET_ERRORS_PREFIX), words)
+        # 平均位置誤差を選んだ実験は, 選んだ指標の数を先に出す
+        lines = whole_metric_lines(
+            pick(evaluations, TRIVIAL_PREFIX), words
+        ) + error_lines(pick(evaluations, TARGET_ERRORS_PREFIX), words)
     brief = RunBrief(
         title=title, problem=words["name"], part=words["part"], lines=lines
     )
