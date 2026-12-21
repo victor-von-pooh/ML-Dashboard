@@ -448,8 +448,8 @@ def test_read_run_problem(tmp_path: Path) -> None:
 def test_position_error_brief(client: TestClient,
                               project_dir: Path) -> None:
     """
-    判定の表に平均位置誤差の行がある実験は, 要点の先頭に平均位置誤差の数
-    と, 学習用の平均をいつも答えたときの数を出すことを確かめる関数
+    判定の表に平均位置誤差の行がある実験は, 要点の先頭に, 平均位置誤差の
+    数と, 常に列ごとの平均値を返す相手の数が出ることを確かめる関数
 
     Parameters
     ----------
@@ -468,7 +468,7 @@ def test_position_error_brief(client: TestClient,
     write_problem(run_dir, forecast_problem())
 
     # 座標の列をまとめた行 (相手は列ごとの平均値と中央値). 表の列は全ての
-    # 行の列 (指標の無い行では指標の列が空)
+    # 行で同じにし, 指標の無い行は指標の列を空にする
     rival = {"metric": "position_error", "metric_name": "平均位置誤差",
              "column": "place_x, place_y", "value": 7.25, "rows": 45,
              "diff_mean": -80.0, "diff_sd": 10.0}
@@ -486,8 +486,8 @@ def test_position_error_brief(client: TestClient,
     )
     lines = client.get(url).json()["brief"]["lines"]
     assert lines[0] == (
-        "3 日後の place_x, place_y の平均位置誤差は 7.25 (学習用の行の平均を"
-        "いつも答えると 89.45)。"
+        "3 日後の place_x, place_y の平均位置誤差は 7.25 (常に列ごとの平均値"
+        "を返すモデルでは 89.45)。"
     )
 
     # MAE で比べた行だけの表では, 先頭の文を足さない

@@ -831,8 +831,8 @@ def whole_metric_lines(
     evaluation: Optional[Evaluation], words: dict[str, Any]
 ) -> list[str]:
     """
-    座標の列をまとめて数える指標 (平均位置誤差) を選んだ実験の, 選んだ
-    指標の数の文を返す関数
+    座標の列をまとめて数える指標 (平均位置誤差) を選んだ実験で, 選んだ
+    指標の数を書いた文を返す関数
 
     Parameters
     ----------
@@ -844,8 +844,9 @@ def whole_metric_lines(
     Returns
     ----------
     lines: list[str]
-        「<列> の<指標の名前>は <値> (学習用の行の平均をいつも答えると
-        <値>)。」の 1 文 (表に WHOLE_METRICS の行が無ければ空)
+        「<列> の<指標の名前>は <値> (常に列ごとの平均値を返すモデルでは
+        <値>)。」の 1 文 (座標の列が 1 つなら「常に平均値を返すモデル」.
+        表に WHOLE_METRICS の行が無ければ空)
     """
     rows = [
         row for row in (evaluation.rows if evaluation is not None else [])
@@ -860,14 +861,17 @@ def whole_metric_lines(
     if column is None or name is None or value is None:
         return []
     later = f"{words['later']}の " if words["later"] else ""
+    # 相手は判定の枠と同じ「常に〜を返すモデル」の言い方 (平均値の相手)
     mean = next((
-        finite(row.get("trivial_value")) for row in rows
+        (finite(row.get("trivial_value")), str(row["trivial_name"]))
+        for row in rows
         if str(row.get("trivial_name") or "").startswith(MEAN_RIVALS)
     ), None)
-    rival = (
-        f" (学習用の行の平均をいつも答えると {number_text(mean)})"
-        if mean is not None else ""
-    )
+    rival = ""
+    if mean is not None and mean[0] is not None:
+        head = next(prefix for prefix in reversed(MEAN_RIVALS)
+                    if mean[1].startswith(prefix))
+        rival = f" ({head}を返すモデルでは {number_text(mean[0])})"
     lines = [f"{later}{column} の{name}は {number_text(value)}{rival}。"]
 
     return lines
