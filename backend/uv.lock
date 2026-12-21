@@ -1007,7 +1007,7 @@ dev = [
 [[package]]
 name = "ml-eda"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#5a925412096a4d8f09c6fca5a622f6fb6e325d3d" }
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#129036bd1b6e02326c611122cdf9fde832d13f8d" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
