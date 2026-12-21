@@ -1982,7 +1982,9 @@ def heading_verdict(
     verdict: Verdict
         コピーがあれば, level をコピーの色, title をコピーのラベルにし,
         この段だけの判定の文と数を除いた判定 (reason は灰のときだけ
-        コピーの理由の文). 無ければこの段だけの判定 (read_verdict).
+        コピーの理由の文). columns は残す (画面は判定として出さず,
+        問題の設定で選んだ指標を評価の列の先頭に並べるのに使うため).
+        無ければこの段だけの判定 (read_verdict).
         推論の段階の結果を読むのは最後の段の実験だけ (chain_verdict が
         他の実験では結果を読まずに None を返す)
     """
@@ -1993,7 +1995,7 @@ def heading_verdict(
     verdict = verdict.model_copy(update={
         "level": chain.level, "title": chain.label, "text": None,
         "chance": None, "split": None, "rows": None, "p_value": None,
-        "columns": [], "recorded": True,
+        "recorded": True,
         "reason": chain.reason if chain.level == "unknown" else None,
     })
 

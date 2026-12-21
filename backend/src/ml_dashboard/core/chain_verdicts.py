@@ -328,14 +328,11 @@ class ChainCache:
 
     Attributes
     ----------
-    results_dir: Optional[Path]
-        推論の段階の保存場所の results (None なら環境変数か既定の場所)
     results: dict[str, dict[str, tuple[datetime, dict[str, Any]]]]
         問題の識別子ごとの, 最後の段の実験の場所から一番新しい結果
     problems: dict[tuple[str, str], Optional[str]]
         元の問題の設定の場所と段の名前の組ごとの, 最後の段なら問題の識別子
     """
-    results_dir: Optional[Path] = None
     results: dict[str, dict[str, tuple[datetime, dict[str, Any]]]] = field(
         default_factory=dict
     )
@@ -478,8 +475,7 @@ def chain_verdict(
     problem: Optional[dict[str, Any]]
         実験にコピーした問題の設定 (無ければ None)
     results_dir: Optional[Path] = None
-        推論の段階の保存場所の results (省くと入れ物の場所, 無ければ
-        環境変数か既定の場所)
+        推論の段階の保存場所の results (省くと環境変数か既定の場所)
     cache: Optional[ChainCache] = None
         1 回の応答の間, 読んだ結果と元の問題の設定を使い回す入れ物
         (None なら毎回読む)
@@ -498,10 +494,7 @@ def chain_verdict(
         )
         if problem_id is None:
             return None
-        place = (
-            results_dir or (cache.results_dir if cache else None)
-            or get_provide_results_dir()
-        )
+        place = results_dir or get_provide_results_dir()
         verdict: Optional[ChainVerdict] = newest_chain_verdict(
             problem_id, run_dir, place, cache
         )

@@ -8,6 +8,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from test_evaluation_summary import write_evaluation
+from test_problems import write_problem
 
 from ml_dashboard.core import chain_verdicts
 from ml_dashboard.core.briefs import (
@@ -640,10 +641,25 @@ def test_list_verdicts(
     assert found[RUN]["level"] == "bad"
     assert found[RUN]["title"] == "当てにならない"
     assert found[RUN]["text"] is None and found[RUN]["chance"] is None
-    assert found[RUN]["columns"] == [] and found[RUN]["reason"] is None
+    assert found[RUN]["reason"] is None
     assert found[RUN]["recorded"] is True
     # 別の実験を最後の段に使った結果は使わない
     assert found[other]["level"] == "good"
+
+    # 選んだ指標の列ごとの判定は残す (画面が評価の列の先頭を決めるのに
+    # 使うため)
+    write_evaluation(
+        project_dir / "outputs" / RUN, "trivial_test",
+        [{"metric": "mae", "metric_name": "MAE", "column": column,
+          "value": 9.0, "trivial_value": 12.0, "diff_mean": -3.0,
+          "diff_sd": 2.0, "rows": 547, "trivial_name": "いつも平均を返す場合"}
+         for column in ("humidity", "pressure")], baseline=None
+    )
+    found = verdicts()
+    assert found[RUN]["level"] == "bad"
+    assert [column["metric"] for column in found[RUN]["columns"]] == [
+        "mae", "mae"
+    ]
 
     # 灰のコピーは, 理由の文も出す (この段の判定が記録の無い灰でも)
     (project_dir / "outputs" / RUN / "evaluations" / "trivial_test.json"
@@ -678,3 +694,62 @@ def test_list_verdicts(
     verdicts()
     assert scans == [PROBLEM_ID]
     assert len(origins) == 1
+
+
+def test_problem_runs_verdicts(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    問題の実験の一覧 (ML-Studio が読む) の判定も, 段をつないだ判定の
+    コピーがあれば判定のカードの見出しと同じ判定になることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ (ML-Pathfinder の
+        保存場所はこの下の pathfinder)
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数を替える
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "provide"
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(home))
+    write_problem(tmp_path / "pathfinder", "umbrella", {
+        "format_version": 2, "name": "3 日後に傘を持っていくか",
+        "project": {"path": str(project_dir)}
+    }, 1_000)
+    url = "/api/problems/umbrella/runs"
+    run_dir = project_dir / "outputs" / RUN
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 90, "correct": 80, "trivial_correct": 60,
+          "trivial_answer": "0"}], baseline=None
+    )
+    touch_evaluations(run_dir)
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+
+    def verdict() -> dict[str, Any]:
+        runs = client.get(url).json()["runs"]
+        found: dict[str, Any] = next(
+            run["verdict"] for run in runs if run["id"] == RUN
+        )
+        return found
+
+    # コピーが無ければ, この段だけの判定
+    assert verdict()["level"] == "good"
+
+    # コピーがあれば, その色とラベル
+    write_result(home / "results", "a-unclear", "2026-12-11T10:00:00+09:00",
+                 UNCLEAR_COPY)
+    found = verdict()
+    assert found["level"] == "unclear"
+    assert found["title"] == "差がはっきりしない"
+    assert found["text"] is None
