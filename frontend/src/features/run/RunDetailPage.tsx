@@ -51,6 +51,7 @@ import { VerdictCard } from './VerdictCard'
 import { NextTries } from './NextTries'
 import { nextTries, overfitOf } from '../../lib/nextTries'
 import { useShortPath } from '../../lib/useShortPath'
+import { headingLevel } from '../../lib/verdicts'
 import { earlyStopText } from '../../lib/earlyStop'
 
 // 同じファイルの一覧からは同じ並びを返し, 描画のたびに作り直さないようにする
@@ -215,12 +216,13 @@ export function RunDetailPage() {
     halted,
   } = nextStage({ ...data, job: jobPhase })
   const hasFile = (path: string) => data.files.some((file) => file.path === path)
-  // 結果の良し悪しの判定 (完了した実験だけ). 赤では承知の上で進むまで次の段階への案内を
+  // 結果の良し悪しの判定 (完了した実験だけ). カードの見出しの判定が赤なら, 承知の上で進むまで次の段階への案内を
   // 出さず, 判定を読む間も出さない (赤の実験で案内が一瞬出ないため. 読めなければ出す)
   const verdict = data.status === 'completed' ? (results.data?.verdict ?? null) : null
   const proceeded = proceededRun === `${projectId}/${runId}`
   const verdictHolds =
-    data.status === 'completed' && (results.isPending || (verdict?.level === 'bad' && !proceeded))
+    data.status === 'completed' &&
+    (results.isPending || (verdict != null && headingLevel(verdict) === 'bad' && !proceeded))
   // 次に試すこと (判定が無ければ空)
   const tries = verdict
     ? nextTries(verdict, overfitOf(history.data, data.best, data.early_stopped_epoch))

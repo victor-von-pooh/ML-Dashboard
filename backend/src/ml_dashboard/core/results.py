@@ -1685,15 +1685,17 @@ def with_chain(
     Returns
     ----------
     found: Verdict
-        段に分けた問題の最後の段の実験なら, chain を足し, part_note を
-        下の欄にも出ることの文にした判定. 他はそのまま (この段の判定が
-        灰でも足す. 段をつないだ判定は別に数えたもののため)
+        段に分けた問題の最後の段の実験なら, chain を足した判定. 他は
+        そのまま (この段の判定が灰でも足す. 段をつないだ判定は別に数えた
+        もののため). コピーがあれば, 画面は段をつないだ判定を見出しにし,
+        この段だけの判定を下に並べるので, part_note を見出しの判定との
+        違いを伝える文にする (この段の判定が灰でも)
     """
     chain = chain_verdict(run_dir, problem)
     if chain is None:
         return verdict
     update: dict[str, Any] = {"chain": chain}
-    if verdict.part_note:
+    if chain.level is not None:
         update["part_note"] = CHAIN_PART_NOTE
     found = verdict.model_copy(update=update)
 

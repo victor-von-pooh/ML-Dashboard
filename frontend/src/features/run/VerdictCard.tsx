@@ -7,6 +7,7 @@ import { Button } from '../../components/common'
 import { formatMetric } from '../../lib/format'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { evaluationColumnName } from '../../lib/names'
+import { chainCopy, headingLevel, type ChainCopy } from '../../lib/verdicts'
 
 type Level = Verdict['level']
 type ColumnVerdict = Verdict['columns'][number]
@@ -168,45 +169,91 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
 }
 
 /**
- * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定. ラベル, 理由の見出し,
- * 理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文). 色だけで伝えない
- * ため, 列ごとの判定と同じ印と文字も付ける. コピーが無ければ, 推論の段階で出ると案内する文 (note) だけを出す.
+ * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定を見出しにしたときの, 見出しの下の
+ * 中身. 理由の見出しと理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文).
  * 元の実験の評価がコピーの後に変わっていれば, その文 (stale_note) を添え, ML-Studio の下では推論の段階で結果を
  * 見るボタンも出す (単独の起動では文だけ. 次の段階への案内のボタンと紛れないように名前を分ける)
  */
-function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) {
-  const headingId = useId()
+function ChainBody({ chain }: { chain: ChainCopy }) {
   const { onStageChange } = useStage()
-  const mark = chain.level ? COLUMN_MARKS[chain.level] : null
+  return (
+    <>
+      <p className="mt-1 text-sm text-ink-2">
+        前の段の予測を入れて段をつないだ判定です。推論の段階の結論と同じ判定です。
+      </p>
+      {chain.heading && <p className="mt-1.5 text-xs text-ink-2">{chain.heading}</p>}
+      {chain.reason && <p className="mt-0.5 text-sm text-ink">{chain.reason}</p>}
+      {chain.stale_note && (
+        <>
+          <p className="mt-2 text-xs text-warning-text">{chain.stale_note}</p>
+          {onStageChange && (
+            <div className="mt-2">
+              <Button onClick={() => onStageChange('infer')}>
+                {STAGE_NAMES.infer}の段階で結果を見る
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+/**
+ * この段の判定 (ML-Quest の判定) の, 見出しの下の中身. 段に分けた問題の後ろの段は, この段だけで数えた判定で
+ * あることの文 (part_note) を先に添える
+ */
+function PartBody({ verdict }: { verdict: Verdict }) {
+  const decision = verdict.measure === 'decision'
+  return (
+    <>
+      {verdict.part_note && <p className="mt-1 text-sm text-ink-2">{verdict.part_note}</p>}
+      {verdict.text && <p className="mt-1.5 text-sm text-ink">{verdict.text}</p>}
+      {/* 予測する列が 1 つのときは表を出さず, 1 文だけにする (文に値が全て入っているため) */}
+      {/* columns の無い応答でも画面を落とさないように, 無ければ空とみなす */}
+      {/* 損の差で判定したときの列ごとの表は指標の判定なので, 下の「学習の当たり方」に出す */}
+      {!decision && (verdict.columns ?? []).length > 1 && <ColumnTable columns={verdict.columns} />}
+      {verdict.chance && (
+        <p className="mt-1 text-xs text-ink-2">
+          {verdict.chance}
+          {verdict.level === 'unclear' && '良いとも悪いとも言えません。'}
+        </p>
+      )}
+      {verdict.reason && <p className="mt-1.5 text-sm text-ink-2">{verdict.reason}</p>}
+    </>
+  )
+}
+
+/**
+ * 段をつないだ判定を見出しにしたときに, カードの下に並べるこの段だけの判定. 見出しと色が違いうるので,
+ * 判定の見出しは見出しの代わりに印と色と文字で小さく出す
+ */
+function PartSection({ verdict }: { verdict: Verdict }) {
+  const headingId = useId()
+  const mark = COLUMN_MARKS[verdict.level]
+  return (
+    <section aria-labelledby={headingId} className="mt-3 border-t border-line pt-3">
+      <h3 id={headingId} className="text-sm font-semibold text-ink">
+        この段だけで数えた判定
+      </h3>
+      <p className={clsx('mt-1 text-sm font-medium', mark.text)}>
+        <span aria-hidden>{mark.mark} </span>
+        {verdict.title}
+      </p>
+      <PartBody verdict={verdict} />
+    </section>
+  )
+}
+
+/** 段をつないだ判定がまだ無い最後の段で, 推論の段階で出ることを伝える欄 */
+function ChainNote({ note }: { note: string }) {
+  const headingId = useId()
   return (
     <section aria-labelledby={headingId} className="mt-3 border-t border-line pt-3">
       <h3 id={headingId} className="text-sm font-semibold text-ink">
         段をつないだ判定
       </h3>
-      {mark && chain.label ? (
-        <>
-          <p className={clsx('mt-1 text-sm font-medium', mark.text)}>
-            <span aria-hidden>{mark.mark} </span>
-            {chain.label}
-          </p>
-          {chain.heading && <p className="mt-1 text-xs text-ink-2">{chain.heading}</p>}
-          {chain.reason && <p className="mt-0.5 text-sm text-ink">{chain.reason}</p>}
-          {chain.stale_note && (
-            <>
-              <p className="mt-2 text-xs text-warning-text">{chain.stale_note}</p>
-              {onStageChange && (
-                <div className="mt-2">
-                  <Button onClick={() => onStageChange('infer')}>
-                    {STAGE_NAMES.infer}の段階で結果を見る
-                  </Button>
-                </div>
-              )}
-            </>
-          )}
-        </>
-      ) : (
-        chain.note && <p className="mt-1 text-sm text-ink-2">{chain.note}</p>
-      )}
+      <p className="mt-1 text-sm text-ink-2">{note}</p>
     </section>
   )
 }
@@ -215,9 +262,10 @@ function ChainVerdictBlock({ chain }: { chain: NonNullable<Verdict['chain']> }) 
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
  * 損の差で判定した実験 (measure が decision) は, 損の差の判定を全体の判定として出し, 指標の判定
  * (metric_verdict) と見逃しと空振りの数 (outcomes) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
- * 数えた判定であることの文 (part_note) を見出しのすぐ下に添える. 最後の段では, 推論の段階が数えた段をつないだ判定
- * (chain) を下に並べる.
- * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く
+ * 数えた判定であることの文 (part_note) を添える. 最後の段で, 推論の段階が数えた段をつないだ判定 (chain) の
+ * コピーがあれば, それを見出しにし, この段だけの判定を下に並べる (結論の画面と同じ判定を見出しにするため.
+ * ML-Studio の docs/DESIGN.md の R33).
+ * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く. 赤と黄は見出しの判定の色で決める
  */
 export function VerdictCard({
   verdict,
@@ -242,7 +290,9 @@ export function VerdictCard({
     if (justProceeded) proceededRef.current?.focus()
   }, [justProceeded])
   const titleId = useId()
-  const tone = TONES[verdict.level]
+  const chain = chainCopy(verdict)
+  const level = headingLevel(verdict)
+  const tone = TONES[level]
   const Icon = tone.icon
   const decision = verdict.measure === 'decision'
   return (
@@ -252,31 +302,20 @@ export function VerdictCard({
     >
       <h2 id={titleId} className={clsx('flex items-center gap-2 font-semibold', tone.text)}>
         <Icon className="size-5 shrink-0" aria-hidden />
-        {verdict.title}
+        {chain ? chain.label : verdict.title}
       </h2>
-      {verdict.part_note && <p className="mt-1 text-sm text-ink-2">{verdict.part_note}</p>}
-      {verdict.text && <p className="mt-1.5 text-sm text-ink">{verdict.text}</p>}
-      {/* 予測する列が 1 つのときは表を出さず, 1 文だけにする (文に値が全て入っているため) */}
-      {/* columns の無い応答でも画面を落とさないように, 無ければ空とみなす */}
-      {/* 損の差で判定したときの列ごとの表は指標の判定なので, 下の「学習の当たり方」に出す */}
-      {!decision && (verdict.columns ?? []).length > 1 && <ColumnTable columns={verdict.columns} />}
-      {verdict.chance && (
-        <p className="mt-1 text-xs text-ink-2">
-          {verdict.chance}
-          {verdict.level === 'unclear' && '良いとも悪いとも言えません。'}
-        </p>
-      )}
-      {verdict.reason && <p className="mt-1.5 text-sm text-ink-2">{verdict.reason}</p>}
-      {verdict.level === 'unclear' && (
+      {chain ? <ChainBody chain={chain} /> : <PartBody verdict={verdict} />}
+      {level === 'unclear' && (
         <p className="mt-1 text-xs text-warning-text">
           次の段階へ進めますが、差がはっきりしないまま進めることになります。
         </p>
       )}
+      {chain && <PartSection verdict={verdict} />}
       {decision && (verdict.metric_verdict || verdict.outcomes) && (
         <LearningFit metric={verdict.metric_verdict} outcomes={verdict.outcomes} />
       )}
-      {verdict.chain && <ChainVerdictBlock chain={verdict.chain} />}
-      {verdict.level === 'bad' && (
+      {!chain && verdict.chain?.note && <ChainNote note={verdict.chain.note} />}
+      {level === 'bad' && (
         <>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {typeof onShowFixes === 'string' ? (

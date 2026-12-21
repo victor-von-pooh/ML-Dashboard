@@ -285,50 +285,106 @@ describe('VerdictCard', () => {
   const STALE =
     '推論の後に元の実験の評価が変わりました。推論の段階で結果を開くと今の判定になります。'
 
-  it('最後の段では, 推論の段階が数えた段をつないだ判定をコピーの文のまま並べる', () => {
-    renderCard({ ...DECISION, chain: CHAIN }, vi.fn())
-    const block = screen.getByRole('region', { name: '段をつないだ判定' })
-    // 色だけで伝えないため, 印と文字も出す
-    expect(within(block).getByText('差がはっきりしない')).toHaveClass('text-warning-text')
-    expect(within(block).getByText('▲')).toBeInTheDocument()
-    expect(within(block).getByText('差がはっきりしない理由')).toBeInTheDocument()
-    expect(within(block).getByText(CHAIN_REASON)).toBeInTheDocument()
+  const CHAIN_PART_NOTE =
+    '前の段の予測を入れずに、この段だけで数えた判定です。後ろの段は学習で本当の観測を使うので、見出しの判定より良く出ることがあります。'
+  const CHAINED: Verdict = { ...DECISION, part_note: CHAIN_PART_NOTE, chain: CHAIN }
+
+  it('最後の段では, 推論の段階が数えた段をつないだ判定を見出しにし, コピーの文のまま出す', () => {
+    renderCard(CHAINED, vi.fn())
+    // 見出しは段をつないだ判定の色とラベル (結論の画面と同じ判定)
+    const heading = screen.getByRole('heading', { level: 2 })
+    expect(heading).toHaveTextContent('差がはっきりしない')
+    expect(heading).toHaveClass('text-warning-text')
+    expect(
+      screen.getByText(
+        '前の段の予測を入れて段をつないだ判定です。推論の段階の結論と同じ判定です。',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByText('差がはっきりしない理由')).toBeInTheDocument()
+    expect(screen.getByText(CHAIN_REASON)).toBeInTheDocument()
     // 評価が変わっていなければ, 文も推論の段階へのボタンも出さない
-    expect(within(block).queryByText(STALE)).toBeNull()
-    expect(within(block).queryByRole('button')).toBeNull()
+    expect(screen.queryByText(STALE)).toBeNull()
+    expect(screen.queryByRole('button')).toBeNull()
+    // 黄の注意は見出しの判定 (黄) で出す
+    expect(screen.getByText(/差がはっきりしないまま進める/)).toBeInTheDocument()
+  })
+
+  it('最後の段では, この段だけの判定をカードの下の欄に並べる', () => {
+    renderCard(CHAINED)
+    const part = screen.getByRole('region', { name: 'この段だけで数えた判定' })
+    // 見出しと色が違いうるので, 印と色と文字で小さく出す
+    const title = within(part).getByText(DECISION.title)
+    expect(title).toHaveTextContent('✓')
+    expect(title).toHaveClass('text-good-text')
+    expect(within(part).getByText(CHAIN_PART_NOTE)).toBeInTheDocument()
+    expect(within(part).getByText(DECISION.text!)).toBeInTheDocument()
+    // 学習の当たり方は, この段だけの判定の欄の後ろに置く
+    const fit = screen.getByRole('heading', { level: 3, name: '学習の当たり方' })
+    expect(part.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    // 案内の文だけの「段をつないだ判定」の欄は出さない
+    expect(screen.queryByRole('region', { name: '段をつないだ判定' })).toBeNull()
+  })
+
+  it('段をつないだ判定が赤なら, この段だけの判定が緑でも直し方と承知の上で進むボタンを出す', () => {
+    renderCard({
+      ...CHAINED,
+      chain: { ...CHAIN, level: 'bad', label: '当てにならない', heading: 'なぜ当てにできないか' },
+    })
+    expect(screen.getByRole('heading', { level: 2 })).toHaveClass('text-critical-text')
+    expect(screen.getByRole('button', { name: '直し方を見る' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '承知の上で進む' })).toBeInTheDocument()
+  })
+
+  it('段をつないだ判定が緑なら, この段だけの判定が赤でもボタンを出さない', () => {
+    renderCard({
+      ...CHAINED,
+      level: 'bad',
+      title: 'いつも傘を持っていく場合を明らかに下回りました',
+      chain: { ...CHAIN, level: 'good', label: '当てになる', heading: '当てにできる理由' },
+    })
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('当てになる')
+    expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+    expect(screen.queryByText(/差がはっきりしないまま進める/)).toBeNull()
+    const part = screen.getByRole('region', { name: 'この段だけで数えた判定' })
+    expect(within(part).getByText(/明らかに下回りました/)).toHaveTextContent('✕')
   })
 
   it('推論の後に元の実験の評価が変わったら, 文と推論の段階で結果を見るボタンを出す', () => {
     const onStageChange = vi.fn()
-    renderCard({ ...DECISION, chain: { ...CHAIN, stale_note: STALE } }, onStageChange)
-    const block = screen.getByRole('region', { name: '段をつないだ判定' })
+    renderCard({ ...CHAINED, chain: { ...CHAIN, stale_note: STALE } }, onStageChange)
     // コピーの判定はそのまま出す
-    expect(within(block).getByText(CHAIN_REASON)).toBeInTheDocument()
-    expect(within(block).getByText(STALE)).toBeInTheDocument()
-    fireEvent.click(within(block).getByRole('button', { name: '推論の段階で結果を見る' }))
+    expect(screen.getByText(CHAIN_REASON)).toBeInTheDocument()
+    expect(screen.getByText(STALE)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '推論の段階で結果を見る' }))
     expect(onStageChange).toHaveBeenCalledExactlyOnceWith('infer')
   })
 
   it('単独 (onStageChange なし) では, 評価が変わった文だけを出し, ボタンは出さない', () => {
-    renderCard({ ...DECISION, chain: { ...CHAIN, stale_note: STALE } })
-    const block = screen.getByRole('region', { name: '段をつないだ判定' })
-    expect(within(block).getByText(STALE)).toBeInTheDocument()
-    expect(within(block).queryByRole('button')).toBeNull()
+    renderCard({ ...CHAINED, chain: { ...CHAIN, stale_note: STALE } })
+    expect(screen.getByText(STALE)).toBeInTheDocument()
+    expect(screen.queryByRole('button')).toBeNull()
   })
 
-  it('段をつないだ判定がまだ無ければ, 推論の段階で出ることを伝える', () => {
+  it('段をつないだ判定がまだ無ければ, この段だけの判定を見出しにし, 推論の段階で出ることを伝える', () => {
     const note = '段をつないだ判定は、推論の段階で段を順に推論すると出ます。'
+    const partNote =
+      'この段だけで数えた判定です。前の段の予測を入れた判定は、推論の段階の結論に出ます。'
     renderCard({
       ...DECISION,
+      part_note: partNote,
       chain: { level: null, label: null, heading: null, reason: null, note, stale_note: null },
     })
+    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(DECISION.title)
+    expect(screen.getByText(partNote)).toBeInTheDocument()
     const block = screen.getByRole('region', { name: '段をつないだ判定' })
     expect(within(block).getByText(note)).toBeInTheDocument()
+    expect(screen.queryByRole('region', { name: 'この段だけで数えた判定' })).toBeNull()
   })
 
   it('段をつないだ判定の無い実験には欄を出さない', () => {
     renderCard(DECISION)
     expect(screen.queryByRole('region', { name: '段をつないだ判定' })).toBeNull()
+    expect(screen.queryByRole('region', { name: 'この段だけで数えた判定' })).toBeNull()
   })
 
   it('見逃しと空振りの数は「学習の当たり方」に出す', () => {

@@ -19,6 +19,7 @@ import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus, phaseLabel, progressRatio } from '../../lib/progress'
 import { useNow } from '../../lib/useNow'
+import { headingLevel } from '../../lib/verdicts'
 import {
   formatWait,
   jobWaitStep,
@@ -117,7 +118,7 @@ export function ProgressBars({
  * ことは, 段に分けた問題でまだ学習が済んでいない段があれば, その段を選んで学習する案内にする
  * (推論の段階は全ての段の学習の結果を使うため). 無ければ, 実験が次の段階 (推論) で使えるなら,
  * その段階へ進むボタンを出す (ML-Studio に載せていて, 次の段階がある場合だけ. 実験の詳細の案内と
- * 同じ条件). 判定が赤なら, 承知の上で進むまで次にすることを出さない
+ * 同じ条件). カードの見出しの判定が赤なら, 承知の上で進むまで次にすることを出さない
  */
 function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) {
   const { onStageChange, nextStage: next, project } = useStage()
@@ -139,7 +140,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
       : null
   if (!run.data || results.isPending) return null
   const verdict = run.data.status === 'completed' ? (results.data?.verdict ?? null) : null
-  const held = verdict?.level === 'bad' && !proceeded
+  const held = verdict != null && headingLevel(verdict) === 'bad' && !proceeded
   // 開いた後に段ごとの進捗を読み終えるまで, 次にすることを決めない (前に開いたときの古い進捗で
   // 案内しないため. 読めなければ推論へ進ませない. 開いた後の読み直しでは消さない)
   const partsReady = !staged || (parts.isSuccess && parts.isFetchedAfterMount)
