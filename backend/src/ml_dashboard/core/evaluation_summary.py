@@ -3,6 +3,7 @@ import re
 from pathlib import Path
 from typing import Any, Optional
 
+from ml_quest.verdict import KIND_NAMES, UNTESTED_RIVAL
 from ml_quest.verdict_files import to_cell
 
 from ml_dashboard.core.metric_table import table_better
@@ -49,17 +50,14 @@ RIVAL_PREFIXES = ("trivial_", "diff_")
 RIVAL_COLUMNS = frozenset({"better_rows", "worse_rows"})
 
 # 比べる相手の種類 (ML-Quest が相手の行の trivial_kind に書く値) と, 見出し
-# に出す呼び方
-RIVAL_KINDS = {
-    "constant": "常に同じ答えを返すモデル",
-    "current": "今のやり方",
-    "before": "微調整の前のモデル",
-    "head": "既製の特徴の上に頭だけ学習したモデル",
-}
+# に出す呼び方. 呼び方は ML-Quest の判定の文と同じ物を読む (constant は判定の
+# 表のまとめた呼び方. 見出しには答えを伏せた名前を出すので, 種類を見分ける
+# ためにだけ使う)
+RIVAL_KINDS = {"constant": UNTESTED_RIVAL, **KIND_NAMES}
 
 # trivial_kind の無い古い行で, 今のやり方と見なす相手の名前 (ML-Quest の
 # 今のやり方の呼び方と, 値段の最適化の今のやり方の呼び方)
-CURRENT_NAMES = frozenset({"今のやり方", "今の値段のまま売る場合"})
+CURRENT_NAMES = frozenset({KIND_NAMES["current"], "今の値段のまま売る場合"})
 
 # 相手の名前のうち, 実験ごとの答えが入る括弧の中 (「」と () と （）)
 ANSWER_PARTS = re.compile(r"「[^」]*」|\([^)]*\)|（[^）]*）")
