@@ -13,6 +13,7 @@ from ml_dashboard.core.evaluation_summary import (
     EVALUATION_SUMMARY_CACHE,
     is_worse,
     metric_better,
+    rival_kind,
     summarize_evaluations,
 )
 from ml_dashboard.core.models import Evaluation, EvaluationValue
@@ -1888,3 +1889,14 @@ def test_link_only_results(client: TestClient, project_dir: Path) -> None:
     )
     assert response.status_code == 200
     assert response.json()["notices"] == [EVALUATIONS_LINK_NOTICE]
+
+
+def test_rival_kind_current_with_name() -> None:
+    # 名前を答えた今のやり方 (「今のやり方 (担当の耳)」) も, trivial_kind の
+    # 無い古い行では今のやり方と見なす. 名前の頭が同じだけの別の相手は
+    # 見なさない
+    assert rival_kind({}, "今のやり方") == "current"
+    assert rival_kind({}, "今のやり方 (担当の耳)") == "current"
+    assert rival_kind({}, "今の値段のまま売る場合") == "current"
+    assert rival_kind({}, "今のやり方に近いモデル") is None
+    assert rival_kind({"trivial_kind": "head"}, "今のやり方 (x)") == "head"
