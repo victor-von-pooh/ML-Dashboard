@@ -59,6 +59,9 @@ RIVAL_KINDS = {"constant": UNTESTED_RIVAL, **KIND_NAMES}
 # 今のやり方の呼び方と, 値段の最適化の今のやり方の呼び方)
 CURRENT_NAMES = frozenset({KIND_NAMES["current"], "今の値段のまま売る場合"})
 
+# 名前を答えた今のやり方の行の名前の始まり (「今のやり方 (担当の耳)」など)
+CURRENT_HEAD = f"{KIND_NAMES['current']} ("
+
 # 相手の名前のうち, 実験ごとの答えが入る括弧の中 (「」と () と （）)
 ANSWER_PARTS = re.compile(r"「[^」]*」|\([^)]*\)|（[^）]*）")
 
@@ -505,7 +508,8 @@ def rival_kind(row: dict[str, Any], name: str) -> Optional[str]:
     kind: Optional[str]
         trivial_kind が知っている種類ならその値. 無い古い行は, いつも返す
         答え (trivial_answer) があれば constant, 名前が今のやり方の呼び方
-        なら current. 他は None (名前ごとに別の列にする)
+        (名前を答えた「今のやり方 (<名前>)」を含む) なら current. 他は
+        None (名前ごとに別の列にする)
     """
     value = row.get("trivial_kind")
     kind: Optional[str] = None
@@ -513,7 +517,7 @@ def rival_kind(row: dict[str, Any], name: str) -> Optional[str]:
         kind = value
     elif row.get("trivial_answer") is not None:
         kind = "constant"
-    elif name in CURRENT_NAMES:
+    elif name in CURRENT_NAMES or name.startswith(CURRENT_HEAD):
         kind = "current"
 
     return kind
