@@ -19,7 +19,7 @@ export const NO_COLUMNS = ''
 
 /** テスト用の評価の 1 つの列 (全ての実験を合わせたもの) */
 export interface EvaluationColumn {
-  /** <評価の名前>:<列> (判定の表と損の差の表の 2 行目から後の相手の列は後ろに @<行の番号>) */
+  /** <評価の名前>:<列> (判定の表と損の差の表の相手ごとの列は後ろに @<相手の目印>) */
   key: string
   evaluation: string
   column: string
@@ -29,21 +29,34 @@ export interface EvaluationColumn {
   better: EvaluationValue['better']
   baseline: string | null
   /**
-   * 判定の表と損の差の表の相手ごとの列の, 相手の名前 (見出しに添える). 実験で名前が違えば
-   * 「相手 <行の番号>」. 相手ごとの列でなければ null
+   * 判定の表と損の差の表の相手ごとの列の, 相手の種類の呼び方 (見出しに添える. 実験ごとの
+   * 相手の名前は値の側に出す). 相手ごとの列でなければ null
    */
   rival: string | null
 }
 
 /**
- * 評価の値の列の名前 (評価の名前に : は入らない). 判定の表と損の差の表の 2 行目から後の
- * 相手の値は, 相手を見分けるために @<行の番号> を付ける
+ * 評価の値の列の名前 (評価の名前に : は入らない). 判定の表と損の差の表の相手ごとの値は,
+ * 相手の種類から決めた目印を @ の後に付ける (実験どうしで相手の数や順が違っても,
+ * 同じ相手を同じ列にするため)
  */
 export function valueKey(
-  value: Pick<EvaluationValue, 'evaluation' | 'column' | 'rival_index'>,
+  value: Pick<EvaluationValue, 'evaluation' | 'column' | 'rival_key'>,
 ): string {
-  const rival = value.rival_index != null ? `@${value.rival_index}` : ''
+  const rival = value.rival_key ? `@${value.rival_key}` : ''
   return `${value.evaluation}:${value.column}${rival}`
+}
+
+/**
+ * 列の名前に当たる列. 無ければ, @ の付かない古い名前として, その名前に @ を付けた
+ * 最初の列 (相手ごとの列に目印を付ける前の URL の列と並べ替えを残すため. 前は相手が
+ * 1 行の表だけを列にしていて, その行は ML-Quest がいつも最初に置く行だった)
+ */
+export function findColumn(columns: EvaluationColumn[], key: string): EvaluationColumn | undefined {
+  return (
+    columns.find((column) => column.key === key) ??
+    (key.includes('@') ? undefined : columns.find((column) => column.key.startsWith(`${key}@`)))
+  )
 }
 
 /** 評価の列の見出しの名前 (日本語の名前か列の名前に, 相手ごとの列は相手の名前を添える) */
@@ -88,8 +101,6 @@ export function collectColumns(list: (RunEvaluations | null | undefined)[]): Eva
       }
       // 実験で向きが違えば分からないとする
       if (known.better !== (value.better ?? null)) known.better = null
-      // 実験で相手の名前が違えば, 行の番号で呼ぶ
-      if (known.rival !== (value.rival ?? null)) known.rival = `相手 ${value.rival_index ?? 1}`
       known.guard ||= value.guard
     })
   }
@@ -127,7 +138,7 @@ export function chooseColumns(
 ): EvaluationColumn[] {
   if (requested.length > 0 && requested.every((key) => key === NO_COLUMNS)) return []
   const chosen = requested
-    .map((key) => columns.find((column) => column.key === key))
+    .map((key) => findColumn(columns, key))
     .filter((column): column is EvaluationColumn => column !== undefined)
   const unique = [...new Map(chosen.map((column) => [column.key, column])).values()]
   if (unique.length > 0) return unique.slice(0, limit)

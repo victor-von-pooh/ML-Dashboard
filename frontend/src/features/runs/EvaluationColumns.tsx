@@ -212,18 +212,26 @@ export function EvaluationCell({
   if (value?.value == null) return <span className="text-ink-3">-</span>
   const tone = diffTone(value)
   if (!tone) {
-    return (
-      <span title={value.diff && !value.better ? '指標の向きが分からない差' : undefined}>
-        {format(value.value)}
-      </span>
-    )
+    // 相手ごとの列は, その実験の相手の名前を値の説明に出す (見出しは相手の種類の呼び方)
+    const title = value.rival_name
+      ? `相手: ${value.rival_name}`
+      : value.diff && !value.better
+        ? '指標の向きが分からない差'
+        : undefined
+    return <span title={title}>{format(value.value)}</span>
   }
   const { icon: Icon, label, className } = TONE[tone]
   const sign = value.value > 0 ? '+' : ''
   return (
     <span
       className={clsx('inline-flex items-center justify-end gap-1', className)}
-      title={value.baseline ? `${value.baseline} との差` : '比べる相手との差'}
+      title={
+        value.rival_name
+          ? `${value.rival_name} との差`
+          : value.baseline
+            ? `${value.baseline} との差`
+            : '比べる相手との差'
+      }
     >
       {sign}
       {format(value.value)}

@@ -15,7 +15,7 @@ from ml_dashboard.core.evaluation_summary import (
     metric_better,
     summarize_evaluations,
 )
-from ml_dashboard.core.models import Evaluation
+from ml_dashboard.core.models import Evaluation, EvaluationValue
 from ml_dashboard.core.results import (
     EVALUATIONS_LINK_NOTICE,
     evaluation_files,
@@ -242,13 +242,16 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
     ], baseline=None)
     evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
     values = [
-        (item["column"], item["value"], item["rival"], item["rival_index"])
+        (item["column"], item["value"], item["rival"], item["rival_key"])
         for item in evaluations["values"]
     ]
+    # trivial_kind の無い古い行は, 答えのある行を常に同じ答えを返すモデル,
+    # 今のやり方の呼び方の行を今のやり方と見なす
     assert values == [
         ("rows", 225, None, None), ("correct", 210, None, None),
-        ("trivial_correct", 171, "常に「関係しない」を返すモデル", None),
-        ("trivial_correct", 180, "今のやり方", 2),
+        ("trivial_correct", 171, "常に「…」を返すモデル",
+         "constant-常に「…」を返すモデル"),
+        ("trivial_correct", 180, "今のやり方", "current"),
         ("accuracy", 210 / 225, None, None),
     ]
 
@@ -507,14 +510,90 @@ HEAD_RIVAL = (
 )
 
 
+def rival_columns(
+    run_dir: Path, tables: dict[str, list[dict[str, Any]]]
+) -> dict[str, EvaluationValue]:
+    """
+    判定の表と損の差の表を書いて, 一覧と比較の値を列の名前で引けるように
+    返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    tables: dict[str, list[dict[str, Any]]]
+        表の名前と行
+
+    Returns
+    ----------
+    found: dict[str, EvaluationValue]
+        <評価>:<列> (相手ごとの列は後ろに @<相手の目印>) と値
+    """
+    for name, rows in tables.items():
+        write_evaluation(run_dir, name, rows, baseline=None)
+    summary_module.EVALUATION_SUMMARY_CACHE.clear()
+    summary = summarize_evaluations(run_dir, None, None)
+    assert summary is not None
+    keys = [
+        f"{item.evaluation}:{item.column}"
+        + (f"@{item.rival_key}" if item.rival_key else "")
+        for item in summary.values
+    ]
+    # 1 つの実験の中で列の名前は重ならない
+    assert len(keys) == len(set(keys))
+    found = dict(zip(keys, summary.values, strict=True))
+
+    return found
+
+
+def verdict_row(
+    kind: Optional[str], name: Optional[str], correct: int,
+    answer: Optional[str] = None
+) -> dict[str, Any]:
+    """
+    判定の表の, 1 つの相手と比べた行を作る関数
+
+    Parameters
+    ----------
+    kind: Optional[str]
+        相手の種類 (trivial_kind. None は種類の無い古い行)
+    name: Optional[str]
+        相手の名前
+    correct: int
+        相手が当てた数
+    answer: Optional[str]
+        相手がいつも返す答え
+
+    Returns
+    ----------
+    row: dict[str, Any]
+        行. モデルの行の数と当てた数はどの行も同じ
+    """
+    row: dict[str, Any] = {
+        "rows": 300, "correct": 270, "trivial_correct": correct,
+        "trivial_answer": answer, "trivial_name": name, "trivial_kind": kind,
+        "metric": None,
+    }
+
+    return row
+
+
+# 種類のある新しい行 (常に同じ答えを返すモデル, 今のやり方, 頭だけ学習した
+# モデル)
+CONSTANT_ROW = verdict_row("constant", "常に「3」を返すモデル", 30, "3")
+CURRENT_ROW = verdict_row("current", "今のやり方", 150)
+HEAD_ROW = verdict_row("head", HEAD_RIVAL, 255)
+CONSTANT_KEY = "trivial_test:trivial_correct@constant-常に「…」を返すモデル"
+
+
 @pytest.mark.parametrize("count", [1, 2, 3])
 def test_every_rival_value(
     project_dir: Path, count: int
 ) -> None:
     """
     判定の表と損の差の表の相手が 1 行, 2 行, 3 行のどれでも, 一覧と比較の
-    値に全ての相手の値が出ることを確認する関数 (一部か全体を微調整する
-    分類では, 頭だけ学習したモデルの行が最後に増えるため)
+    値に全ての相手の値が, 相手の種類で見分けた列で出ることを確認する関数
+    (一部か全体を微調整する分類では, 頭だけ学習したモデルの行が増えるため)
 
     Parameters
     ----------
@@ -528,76 +607,151 @@ def test_every_rival_value(
     None
     """
     run_dir = project_dir / "outputs" / EVALUATED_RUN
-    # 判定の表. 最頻値, 今のやり方, 頭だけ学習したモデルの順 (ML-Quest の
-    # 雛形の並び). 選んだ指標で比べた行は列にしない
-    verdict = [
-        {"rows": 300, "correct": 270, "trivial_correct": 30,
-         "trivial_answer": "3", "trivial_name": None, "metric": None},
-        {"rows": 300, "correct": 270, "trivial_correct": 150,
-         "trivial_answer": None, "trivial_name": "今のやり方",
-         "metric": None},
-        {"rows": 300, "correct": 270, "trivial_correct": 255,
-         "trivial_answer": None, "trivial_name": HEAD_RIVAL,
-         "metric": None},
-    ][:count]
-    added = {
-        "rows": 300, "correct": 270, "trivial_correct": None,
-        "trivial_answer": None, "trivial_name": HEAD_RIVAL,
-        "metric": "accuracy",
-    }
-    write_evaluation(run_dir, "trivial_test", [*verdict, added],
-                     baseline=None)
+    # 判定の表. 選んだ指標で比べた行は列にしない
+    verdict = [CONSTANT_ROW, CURRENT_ROW, HEAD_ROW][:count]
+    added = {**HEAD_ROW, "trivial_correct": None, "metric": "accuracy"}
     # 損の差の表. モデルの損は全ての行で同じ, 相手の損と差は相手ごと
     decision = [
         {"rows": 300, "value": 40.0, "trivial_name": name,
-         "trivial_value": cost, "diff_mean": (40.0 - cost) / 300,
-         "diff_sd": 0.5, "better": "lower"}
-        for name, cost in [("いつも行動する場合", 120.0),
-                           ("いつも行動しない場合", 90.0),
-                           (HEAD_RIVAL, 45.0)][:count]
+         "trivial_kind": kind, "trivial_value": cost,
+         "diff_mean": (40.0 - cost) / 300, "diff_sd": 0.5,
+         "better": "lower", "trivial_answer": answer}
+        for kind, name, cost, answer in [
+            ("constant", "いつも行動する場合", 120.0, "行動する"),
+            ("current", "今のやり方", 90.0, None),
+            ("head", HEAD_RIVAL, 45.0, None),
+        ][:count]
     ]
-    write_evaluation(run_dir, "decision_test", decision, baseline=None)
-    summary_module.EVALUATION_SUMMARY_CACHE.clear()
-    found = summarize_evaluations(run_dir, None, None)
-    assert found is not None
-    values = {
-        (item.evaluation, item.column, item.rival_index): item
-        for item in found.values
-    }
-    keys = [
-        (item.evaluation, item.column, item.rival_index)
-        for item in found.values
-    ]
-    assert len(keys) == len(set(keys))
+    found = rival_columns(run_dir, {
+        "trivial_test": [*verdict, added], "decision_test": decision,
+    })
 
     # モデルの側の列は 1 つ, 相手の側の列は相手の数だけ
-    indexes = [None, *range(2, count + 1)]
-    names = ["常に「3」を返すモデル", "今のやり方", HEAD_RIVAL][:count]
-    for evaluation, shared, own in [
-        ("trivial_test", ["rows", "correct", "accuracy"],
-         ["trivial_correct"]),
-        ("decision_test", ["rows", "value"],
-         ["trivial_value", "diff_mean", "diff_sd"]),
-    ]:
-        for column in shared:
-            assert values[(evaluation, column, None)].rival is None
-        for column in own:
-            for index in indexes:
-                assert (evaluation, column, index) in values
-            assert (evaluation, column, count + 1) not in values
-    rivals = [
-        values[("trivial_test", "trivial_correct", index)]
-        for index in indexes
-    ]
+    marks = ["constant-常に「…」を返すモデル", "current", "head"][:count]
+    labels = ["常に「…」を返すモデル", "今のやり方",
+              "既製の特徴の上に頭だけ学習したモデル"][:count]
+    for column in ["rows", "correct", "accuracy"]:
+        assert found[f"trivial_test:{column}"].rival is None
+    rivals = [found[f"trivial_test:trivial_correct@{mark}"] for mark in marks]
     assert [item.value for item in rivals] == [30, 150, 255][:count]
-    # 相手が 1 行なら今までどおり名前を添えない. 2 行以上なら相手の名前
-    if count == 1:
-        assert rivals[0].rival is None
-    else:
-        assert [item.rival for item in rivals] == names
-    # 1 行目の相手の値は, 今までどおりの名前の列
-    assert values[("decision_test", "trivial_value", None)].value == 120.0
-    assert values[("trivial_test", "accuracy", None)].value == 0.9
+    # 見出しには種類の呼び方, 値の側には実験の相手の名前
+    assert [item.rival for item in rivals] == labels
+    assert [item.rival_name for item in rivals] == [
+        "常に「3」を返すモデル", "今のやり方", HEAD_RIVAL
+    ][:count]
+    assert len([key for key in found
+                if key.startswith("trivial_test:trivial_correct")]) == count
+    for column in ["trivial_value", "diff_mean", "diff_sd"]:
+        own = [key for key in found
+               if key.startswith(f"decision_test:{column}@")]
+        assert len(own) == count
+    assert found[
+        "decision_test:trivial_value@constant-いつも行動する場合"
+    ].value == 120.0
+    assert found["decision_test:value"].value == 40.0
+    assert found["trivial_test:accuracy"].value == 0.9
+
+
+def test_rival_columns_match_between_runs(project_dir: Path) -> None:
+    """
+    実験どうしで相手の数や順が違っても, 同じ相手は同じ列の名前になることを
+    確認する関数 (列を行の番号で見分けると, 別の相手の値が混ざるため)
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+
+    def keys(rows: list[dict[str, Any]]) -> dict[str, Any]:
+        found = rival_columns(run_dir, {"trivial_test": rows})
+        return {
+            key: item.value for key, item in found.items()
+            if "@" in key
+        }
+
+    head_key = "trivial_test:trivial_correct@head"
+    current_key = "trivial_test:trivial_correct@current"
+    # 実験 A は常に同じ答えと頭だけ, 実験 B は今のやり方も持つ. 頭だけ学習
+    # したモデルの値は, どちらも頭だけの列に出る
+    first = keys([CONSTANT_ROW, HEAD_ROW])
+    second = keys([CONSTANT_ROW, CURRENT_ROW, HEAD_ROW])
+    assert first == {CONSTANT_KEY: 30, head_key: 255}
+    assert second == {CONSTANT_KEY: 30, current_key: 150, head_key: 255}
+
+    # 常に返す答えが実験で違っても (「3」と「7」), 同じ列
+    other = verdict_row("constant", "常に「7」を返すモデル", 40, "7")
+    assert keys([other, HEAD_ROW]) == {CONSTANT_KEY: 40, head_key: 255}
+
+    # 相手が 1 行の古い実験 (trivial_kind も trivial_name も無い) と, 2 行
+    # 以上の新しい実験の, 同じ相手は同じ列. 古い実験の今のやり方の行も
+    # 今のやり方の列
+    old = {"rows": 300, "correct": 270, "trivial_correct": 20,
+           "trivial_answer": "5"}
+    assert keys([old]) == {CONSTANT_KEY: 20}
+    old_current = {**old, "trivial_answer": None, "trivial_name": "今のやり方",
+                   "trivial_correct": 140}
+    assert keys([{**old, "trivial_name": None}, old_current]) == {
+        CONSTANT_KEY: 20, current_key: 140,
+    }
+
+    # 種類の分からない古い行は名前ごとの列 (頭だけの列には混ぜない)
+    old_head = {**old_current, "trivial_name": "頭だけ", "trivial_correct": 9}
+    assert keys([{**old, "trivial_name": None}, old_head]) == {
+        CONSTANT_KEY: 20, "trivial_test:trivial_correct@name-頭だけ": 9,
+    }
+
+
+def test_same_kind_rivals(project_dir: Path) -> None:
+    """
+    1 つの実験に同じ種類の相手が 2 行以上あっても, 値を混ぜずに別の列に
+    することを確認する関数 (回帰の常に平均値と中央値を返すモデルなど)
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+
+    def row(kind: Optional[str], name: str, better: int,
+            answer: Optional[float]) -> dict[str, Any]:
+        return {"rows": 120, "better_rows": better, "worse_rows": 10,
+                "trivial_answer": answer, "trivial_name": name,
+                "trivial_kind": kind}
+
+    found = rival_columns(run_dir, {"trivial_test": [
+        row(None, "常に平均値 (3.5) を返すモデル", 80, 3.5),
+        row(None, "常に中央値 (3) を返すモデル", 70, 3.0),
+        row("current", "今のやり方", 60, None),
+        row("current", "前のやり方", 50, None),
+        row("current", "前のやり方", 40, None),
+    ]})
+    rivals = {
+        key.split("@")[1]: (item.rival, item.value)
+        for key, item in found.items()
+        if key.startswith("trivial_test:better_rows@")
+    }
+    # 常に同じ答えを返すモデルは, 答えを伏せた名前で見分ける (実験で答えが
+    # 違っても同じ列). 他の種類の 2 つ目からは名前, 名前も同じなら番号
+    assert rivals == {
+        "constant-常に平均値(…)を返すモデル": (
+            "常に平均値 (…) を返すモデル", 80),
+        "constant-常に中央値(…)を返すモデル": (
+            "常に中央値 (…) を返すモデル", 70),
+        "current": ("今のやり方", 60),
+        "current-前のやり方": ("今のやり方 (前のやり方)", 50),
+        "current-前のやり方~2": ("今のやり方 (前のやり方) 2", 40),
+    }
 
 
 def test_verdict_rows_cut_table() -> None:

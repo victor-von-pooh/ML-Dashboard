@@ -204,6 +204,26 @@ describe('ColumnLabel', () => {
   })
 })
 
+describe('EvaluationCell の相手の名前', () => {
+  it('相手ごとの値は, その実験の相手の名前を値の説明に出す', () => {
+    render(
+      <EvaluationCell
+        value={{
+          evaluation: 'trivial_test',
+          column: 'trivial_correct',
+          value: 30,
+          guard: false,
+          diff: false,
+          rival: '常に「…」を返すモデル',
+          rival_key: 'constant-常に「…」を返すモデル',
+          rival_name: '常に「3」を返すモデル',
+        }}
+      />,
+    )
+    expect(screen.getByText('30')).toHaveAttribute('title', '相手: 常に「3」を返すモデル')
+  })
+})
+
 describe('ColumnLabel の相手の名前', () => {
   it('相手ごとの列は, 長い名前でも折り返して見出しに出す', () => {
     const rival = '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)'

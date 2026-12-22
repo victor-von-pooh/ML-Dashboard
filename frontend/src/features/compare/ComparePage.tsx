@@ -25,6 +25,7 @@ import {
   MAX_COMPARE_COLUMNS,
   NO_COLUMNS,
   chooseColumns,
+  findColumn,
   collectColumns,
   findValue,
   initialDesc,
@@ -591,7 +592,9 @@ function EvaluationCompare({
   // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
   const sameLabel = sameLabelKeys(shown)
   // 並べていない列での並べ替えは URL から捨てる (一覧とそろえる)
-  const stale = !loading && sort !== null && !shown.some((column) => column.key === sort.key)
+  // (@ の付かない古い列の名前は, 今の列の名前に読み替える)
+  const sortColumn = sort ? findColumn(shown, sort.key) : undefined
+  const stale = !loading && sort !== null && !sortColumn
   useEffect(() => {
     if (stale) onSortClear()
   }, [stale, onSortClear])
@@ -600,7 +603,7 @@ function EvaluationCompare({
   if (columns.length === 0 && !hasGuard && noticed.length === 0) return null
 
   // 値の無い実験は末尾. 並べ替えない場合は選んだ順
-  const active = sort && shown.some((column) => column.key === sort.key) ? sort : null
+  const active = sort && sortColumn ? { key: sortColumn.key, desc: sort.desc } : null
   const sortedRows = active
     ? [...slots].sort((a, b) => {
         const x = findValue(a.run.evaluations, active.key)?.value

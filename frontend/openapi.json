@@ -3370,16 +3370,27 @@
             ],
             "title": "Rival"
           },
-          "rival_index": {
+          "rival_key": {
             "anyOf": [
               {
-                "type": "integer"
+                "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Rival Index"
+            "title": "Rival Key"
+          },
+          "rival_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rival Name"
           }
         },
         "type": "object",

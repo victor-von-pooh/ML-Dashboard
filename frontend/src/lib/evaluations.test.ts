@@ -7,6 +7,7 @@ import {
   collectColumns,
   columnText,
   diffTone,
+  findColumn,
   findValue,
   initialDesc,
   matchesValueFilters,
@@ -65,14 +66,21 @@ describe('collectColumns', () => {
   })
 })
 
-// 判定の表の相手ごとの値 (相手の数だけ. 1 行目は番号を付けない)
-const RIVALS = [
-  '常に「関係しない」を返すモデル',
-  '今のやり方',
-  '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
-]
+// 判定の表の相手 (バックエンドが相手の種類から決めた目印と見出しの呼び方, 実験の相手の名前)
+const CONSTANT = {
+  rival_key: 'constant-常に「…」を返すモデル',
+  rival: '常に「…」を返すモデル',
+  rival_name: '常に「関係しない」を返すモデル',
+}
+const CURRENT = { rival_key: 'current', rival: '今のやり方', rival_name: '今のやり方' }
+const HEAD = {
+  rival_key: 'head',
+  rival: '既製の特徴の上に頭だけ学習したモデル',
+  rival_name: '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
+}
+type Rival = typeof CURRENT
 
-function rivalRun(count: number, names: string[] = RIVALS): RunEvaluations {
+function rivalRun(rivals: Rival[], start = 100): RunEvaluations {
   const shared = value({
     evaluation: 'trivial_test',
     column: 'rows',
@@ -80,41 +88,62 @@ function rivalRun(count: number, names: string[] = RIVALS): RunEvaluations {
     better: null,
     baseline: null,
   })
-  const rivals = names.slice(0, count).map((rival, index) =>
+  const own = rivals.map((rival, index) =>
     value({
       evaluation: 'trivial_test',
       column: 'trivial_correct',
-      value: 100 + index,
+      value: start + index,
       better: null,
       baseline: null,
-      rival: count > 1 ? rival : null,
-      rival_index: index > 0 ? index + 1 : null,
+      ...rival,
     }),
   )
-  return { values: [shared, ...rivals] }
+  return { values: [shared, ...own] }
 }
 
 describe('相手の数ごとの列', () => {
-  it.each([1, 2, 3])('相手が %i 行でも全ての値を列にし, 相手の名前を見出しに添える', (count) => {
-    const run = rivalRun(count)
+  it.each([1, 2, 3])('相手が %i 行でも全ての値を列にし, 相手の種類を見出しに添える', (count) => {
+    const rivals = [CONSTANT, CURRENT, HEAD].slice(0, count)
+    const run = rivalRun(rivals)
     const columns = collectColumns([run])
-    const keys = ['trivial_test:rows', 'trivial_test:trivial_correct']
-    for (let index = 2; index <= count; index++) keys.push(`trivial_test:trivial_correct@${index}`)
-    expect(columns.map((column) => column.key)).toEqual(keys)
+    expect(columns.map((column) => column.key)).toEqual([
+      'trivial_test:rows',
+      ...rivals.map((rival) => `trivial_test:trivial_correct@${rival.rival_key}`),
+    ])
     // 列の名前から各相手の値を引ける
     columns.slice(1).forEach((column, index) => {
       expect(findValue(run, column.key)?.value).toBe(100 + index)
-      expect(column.rival).toBe(count > 1 ? RIVALS[index] : null)
+      expect(columnText(column)).toContain(`(${rivals[index]!.rival})`)
     })
-    // 名前の長い相手も見出しに出す
-    if (count === 3) expect(columnText(columns[3]!)).toContain('openai/whisper-tiny')
-    if (count === 1) expect(columnText(columns[1]!)).not.toContain('(')
+    expect(columns[0]!.rival).toBeNull()
   })
 
-  it('実験で相手の名前が違う列は行の番号で呼ぶ', () => {
-    const other = rivalRun(2, ['常に「関係する」を返すモデル', '今のやり方'])
-    const columns = collectColumns([rivalRun(2), other])
-    expect(columns.map((column) => column.rival)).toEqual([null, '相手 1', '今のやり方'])
+  it('相手の数や順が違う実験どうしでも, 同じ相手は同じ列にする', () => {
+    // 実験 A は常に同じ答えと頭だけ, 実験 B は今のやり方も持つ
+    const a = rivalRun([CONSTANT, HEAD], 10)
+    const b = rivalRun([CONSTANT, CURRENT, HEAD], 20)
+    const columns = collectColumns([a, b])
+    const head = columns.find((column) => column.rival === HEAD.rival)!
+    expect(findValue(a, head.key)?.value).toBe(11)
+    expect(findValue(b, head.key)?.value).toBe(22)
+    const current = columns.find((column) => column.rival === CURRENT.rival)!
+    expect(findValue(a, current.key)).toBeUndefined()
+    // 相手が 1 行の古い実験の常に同じ答えの値も, 新しい実験と同じ列
+    const old = rivalRun([{ ...CONSTANT, rival_name: '常に「7」を返すモデル' }], 5)
+    expect(
+      collectColumns([old, b]).filter((column) => column.rival === CONSTANT.rival),
+    ).toHaveLength(1)
+  })
+
+  it('@ の付かない古い列の名前は, その列の最初の相手の列に読み替える', () => {
+    const columns = collectColumns([rivalRun([CONSTANT, HEAD])])
+    expect(findColumn(columns, 'trivial_test:trivial_correct')?.key).toBe(
+      `trivial_test:trivial_correct@${CONSTANT.rival_key}`,
+    )
+    expect(chooseColumns(columns, ['trivial_test:trivial_correct'], 3)[0]?.rival).toBe(
+      CONSTANT.rival,
+    )
+    expect(findColumn(columns, 'trivial_test:trivial_correct@before')).toBeUndefined()
   })
 })
 
