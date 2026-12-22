@@ -63,7 +63,8 @@
     "normalize_cloud": "点群の正規化",
     "resample": "リサンプリング",
     "mix_channels": "チャンネル数の統一",
-    "fix_length": "長さの統一"
+    "fix_length": "長さの統一",
+    "pretrained_feature_extractor": "既製のモデルの特徴の抽出"
   },
   "ends": {
     "terminated": "終了 (terminated)",
