@@ -449,9 +449,10 @@ def rival_marks(
         (rival_key), 相手の名前 (rival_name). 目印は相手の種類で決め,
         実験どうしで相手の数や順が違っても同じ相手は同じ列になる. 常に
         同じ答えを返すモデルは, 答えを伏せた名前も目印に入れる (回帰の
-        平均値と中央値のように 1 つの実験に何行もあるため). 他の種類で
-        同じ種類の行が 2 つ目からある場合と, 同じ目印の行が重なる場合は,
-        名前や番号を足して別の列にする (値を混ぜないため)
+        平均値と中央値のように 1 つの実験に何行もあるため). 種類の分から
+        ない行と, 他の種類で同じ種類の行が 2 つ目からある場合は伏せる前の
+        名前を, 同じ目印の行が重なる場合は番号を足して別の列にする (値を
+        混ぜないため)
     """
     marks: list[tuple[str, str, str]] = []
     seen: set[str] = set()
@@ -459,15 +460,18 @@ def rival_marks(
     for row in rows:
         name = rival_name(row)
         kind = rival_kind(row, name)
-        masked = ANSWER_PARTS.sub(lambda found: found[0][0] + "…"
-                                  + found[0][-1], name)
-        compact = KEY_UNSAFE.sub("", masked)
+        # 括弧の中を伏せるのは常に同じ答えを返すモデルだけ (他の相手の括弧
+        # の中は, 頭だけ学習したモデルの backbone のように相手を見分ける名前)
+        compact = KEY_UNSAFE.sub("", name)
         if kind == "constant":
-            label, key = masked, f"constant-{compact}"
+            masked = ANSWER_PARTS.sub(lambda found: found[0][0] + "…"
+                                      + found[0][-1], name)
+            label = masked
+            key = f"constant-{KEY_UNSAFE.sub('', masked)}"
         elif kind is None:
             label, key = name, f"name-{compact}"
         elif kind in kinds:
-            label = f"{RIVAL_KINDS[kind]} ({masked})"
+            label = f"{RIVAL_KINDS[kind]} ({name})"
             key = f"{kind}-{compact}"
         else:
             label, key = RIVAL_KINDS[kind], kind

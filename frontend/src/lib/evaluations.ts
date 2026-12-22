@@ -52,7 +52,7 @@ export function valueKey(
  * 最初の列 (相手ごとの列に目印を付ける前の URL の列と並べ替えを残すため. 前は相手が
  * 1 行の表だけを列にしていて, その行は ML-Quest がいつも最初に置く行だった)
  */
-export function findColumn(columns: EvaluationColumn[], key: string): EvaluationColumn | undefined {
+export function findColumn<T extends EvaluationColumn>(columns: T[], key: string): T | undefined {
   return (
     columns.find((column) => column.key === key) ??
     (key.includes('@') ? undefined : columns.find((column) => column.key.startsWith(`${key}@`)))
@@ -227,13 +227,24 @@ export function parseValueFilters(
   return { filters, words, unresolved }
 }
 
-/** 絞り込みの列の名前を, 列の名前 (<評価の名前>:<列>) にする (大文字と小文字は区別しない) */
+/**
+ * 絞り込みの列の名前を, 列の名前 (<評価の名前>:<列>) にする (大文字と小文字は区別しない).
+ * @ の付かない古い列の名前と, 相手ごとに何列もある列の名前だけの語は, findColumn と同じく
+ * その名前に @ を付けた最初の列に読み替える
+ */
 function resolveColumn(name: string, columns: EvaluationColumn[]): string | undefined {
   const lower = name.toLowerCase()
-  const exact = columns.find((column) => column.key.toLowerCase() === lower)
-  if (exact) return exact.key
+  const lowered = columns.map((column) => ({
+    ...column,
+    key: column.key.toLowerCase(),
+    original: column.key,
+  }))
+  const found = findColumn(lowered, lower)
+  if (found) return found.original
+  // 列の名前だけの語は, 1 つの評価の列 (相手ごとの列を含む) だけに当たれば, その列
   const same = columns.filter((column) => column.column.toLowerCase() === lower)
-  return same.length === 1 ? same[0]!.key : undefined
+  const bases = new Set(same.map((column) => `${column.evaluation}:${column.column}`))
+  return bases.size === 1 ? findColumn(columns, [...bases][0]!)?.key : undefined
 }
 
 /** 実験の評価の値が絞り込みに合うか. その値の無い実験は合わない */

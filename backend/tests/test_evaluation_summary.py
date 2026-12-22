@@ -700,6 +700,19 @@ def test_rival_columns_match_between_runs(project_dir: Path) -> None:
         CONSTANT_KEY: 20, current_key: 140,
     }
 
+    # 種類の分からない古い行の名前は, 括弧の中も伏せずに見分ける
+    # (backbone の違う頭だけ学習したモデルを同じ列に混ぜないため)
+    for backbone in ["whisper-tiny", "whisper-base"]:
+        name = f"既製の特徴の上に頭だけ学習したモデル (backbone: {backbone})"
+        found = rival_columns(run_dir, {"trivial_test": [
+            {**old, "trivial_name": None},
+            {**old_current, "trivial_name": name, "trivial_correct": 9},
+        ]})
+        key = ("trivial_test:trivial_correct@name-既製の特徴の上に頭だけ"
+               f"学習したモデル(backbone{backbone})")
+        assert found[key].rival == name
+        assert found[key].rival_name == name
+
     # 種類の分からない古い行は名前ごとの列 (頭だけの列には混ぜない)
     old_head = {**old_current, "trivial_name": "頭だけ", "trivial_correct": 9}
     assert keys([{**old, "trivial_name": None}, old_head]) == {
