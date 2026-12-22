@@ -48,6 +48,7 @@ import {
   MAX_LIST_COLUMNS,
   NO_COLUMNS,
   chooseColumns,
+  findColumn,
   collectColumns,
   findValue,
   initialDesc,
@@ -317,9 +318,10 @@ function RunsPage({ projectId }: { projectId: string }) {
     setParams(next, { replace: true })
   }
   // 並べている評価の列 (並べていない列の並べ替えは捨てる. 何で並んでいるか分かるように)
-  const findColumn = (key: string): EvaluationColumn | undefined =>
+  // (@ の付かない古い列の名前は, 今の列の名前に読み替える)
+  const findShownColumn = (key: string): EvaluationColumn | undefined =>
     key.startsWith(EVALUATION_SORT_PREFIX)
-      ? shownColumns.find((column) => column.key === key.slice(EVALUATION_SORT_PREFIX.length))
+      ? findColumn(shownColumns, key.slice(EVALUATION_SORT_PREFIX.length))
       : undefined
   const hasGuard = all.some((run) => run.evaluations?.guard)
   // 使ったモデルの定義の名前 (同じ名前で中身の違う定義は sha256 の先頭で見分ける)
@@ -330,9 +332,11 @@ function RunsPage({ projectId }: { projectId: string }) {
   const { filters, words, unresolved } = parseValueFilters(query, evaluationColumns)
 
   const sortParam = params.get('sort') ?? ''
-  const sortKey: SortKey =
-    SORT_KEYS.includes(sortParam as FixedSortKey) || findColumn(sortParam)
-      ? (sortParam as SortKey)
+  const sortColumn = findShownColumn(sortParam)
+  const sortKey: SortKey = SORT_KEYS.includes(sortParam as FixedSortKey)
+    ? (sortParam as SortKey)
+    : sortColumn
+      ? `${EVALUATION_SORT_PREFIX}${sortColumn.key}`
       : 'started'
   const sortDesc = params.get('desc') !== '0'
   const sort = { key: sortKey, desc: sortDesc }
@@ -471,7 +475,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const onSort = (key: SortKey) =>
     setSort((previous) => ({
       key,
-      desc: previous.key === key ? !previous.desc : initialDesc(findColumn(key)),
+      desc: previous.key === key ? !previous.desc : initialDesc(findShownColumn(key)),
     }))
 
   const toggle = (id: string) =>

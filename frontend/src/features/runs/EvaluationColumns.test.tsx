@@ -138,6 +138,7 @@ describe('ColumnLabel', () => {
       diff: true,
       better: 'higher' as const,
       baseline: '列の特徴をそのまま k-means で分けたグループ',
+      rival: null,
     }
     const { container, rerender } = render(<ColumnLabel column={column} />)
     // 評価の名前はスクリーンリーダー用の名前にだけ残す (画面には出さない)
@@ -203,6 +204,47 @@ describe('ColumnLabel', () => {
   })
 })
 
+describe('EvaluationCell の相手の名前', () => {
+  it('相手ごとの値は, その実験の相手の名前を値の説明に出す', () => {
+    render(
+      <EvaluationCell
+        value={{
+          evaluation: 'trivial_test',
+          column: 'trivial_correct',
+          value: 30,
+          guard: false,
+          diff: false,
+          rival: '常に「…」を返すモデル',
+          rival_key: 'constant-常に「…」を返すモデル',
+          rival_name: '常に「3」を返すモデル',
+        }}
+      />,
+    )
+    expect(screen.getByText('30')).toHaveAttribute('title', '相手: 常に「3」を返すモデル')
+  })
+})
+
+describe('ColumnLabel の相手の名前', () => {
+  it('相手ごとの列は, 長い名前でも折り返して見出しに出す', () => {
+    const rival = '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)'
+    render(
+      <ColumnLabel
+        column={{
+          key: 'trivial_test:trivial_correct@3',
+          evaluation: 'trivial_test',
+          column: 'trivial_correct',
+          guard: false,
+          diff: false,
+          better: null,
+          baseline: null,
+          rival,
+        }}
+      />,
+    )
+    expect(screen.getByText(rival)).toHaveClass('whitespace-normal')
+  })
+})
+
 describe('sameLabelKeys', () => {
   it('日本語の名前が他の列と同じ列だけを返す', () => {
     const base = {
@@ -210,6 +252,7 @@ describe('sameLabelKeys', () => {
       diff: false,
       better: 'higher' as const,
       baseline: null,
+      rival: null,
     }
     const keys = sameLabelKeys([
       { ...base, key: 'a_test:accuracy', evaluation: 'a_test', column: 'accuracy' },

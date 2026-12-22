@@ -441,7 +441,9 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     rows: null,
     correct: null,
     accuracy: 'モデルが当てた数を比べた行の数で割った値。学習に使っていない分割の行で測った。',
-    trivial_correct: '比べる相手 (いつも同じ答えを返す) が当てた数',
+    // 相手は行ごとに違う (いつも同じ答えを返すモデル, 今のやり方, 頭だけ学習したモデルなど)
+    // ので, どこを見れば相手が分かるかを言う文にする
+    trivial_correct: '一覧と比較では見出しに、評価のタブでは同じ行に出る相手が当てた数',
     trivial_answer: null,
     trivial_name: null,
     trivial_rate: '問題の設定に書いた、今のやり方の accuracy',

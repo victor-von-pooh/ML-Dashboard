@@ -41,9 +41,36 @@ BASELINE_SUFFIX = "_baseline"
 # 判定の表の名前 (trivial_<分割>. 分割の名前に _ は入らない)
 TRIVIAL_NAME = re.compile(r"trivial_[^_]+")
 
+# 1 行が 1 つの比べる相手の表の名前 (判定の表と損の差の表 decision_<分割>)
+RIVAL_NAME = re.compile(r"(?:trivial|decision)_[^_]+")
+
+# 相手の側の列 (相手ごとに値が違う列). 名前の始まりと, 始まりで決まらない列
+RIVAL_PREFIXES = ("trivial_", "diff_")
+RIVAL_COLUMNS = frozenset({"better_rows", "worse_rows"})
+
+# 比べる相手の種類 (ML-Quest が相手の行の trivial_kind に書く値) と, 見出し
+# に出す呼び方
+RIVAL_KINDS = {
+    "constant": "常に同じ答えを返すモデル",
+    "current": "今のやり方",
+    "before": "微調整の前のモデル",
+    "head": "既製の特徴の上に頭だけ学習したモデル",
+}
+
+# trivial_kind の無い古い行で, 今のやり方と見なす相手の名前 (ML-Quest の
+# 今のやり方の呼び方と, 値段の最適化の今のやり方の呼び方)
+CURRENT_NAMES = frozenset({"今のやり方", "今の値段のまま売る場合"})
+
+# 相手の名前のうち, 実験ごとの答えが入る括弧の中 (「」と () と （）)
+ANSWER_PARTS = re.compile(r"「[^」]*」|\([^)]*\)|（[^）]*）")
+
+# 列の名前の目印に使わない文字 (空白と, 絞り込みの語と列の名前の区切り)
+KEY_UNSAFE = re.compile(r"[\s<>=:@]")
+
 # 判定の表の列のうち, 一覧と比較の値にしない列. 比べる相手がいつも返す答え
-# (trivial_answer) はクラスの値で, 測った数ではないため
-TRIVIAL_LABEL_COLUMNS = {"trivial_answer"}
+# (trivial_answer) はクラスの値, 相手の種類 (trivial_kind) は種類の名前で,
+# 測った数ではないため
+TRIVIAL_LABEL_COLUMNS = {"trivial_answer", "trivial_kind"}
 
 # 判定の表の列. 問題の設定で選んだ指標で比べた行にだけ値が入る (ML-Quest の
 # docs/DESIGN.md の「結果の良し悪しの判定の表」). この列が null か無い行だけが
@@ -269,23 +296,18 @@ def evaluation_values(
     values: list[EvaluationValue]
         値. 1 行の表でなければ空. 差の列を持つ表では, <指標>, <指標>_diff,
         向き (better) のある他の数の列 (比べる相手の値 <指標>_baseline は
-        除く). 他の表では数の列全て. 判定の表では, 判定に使う行 (metric の
-        無い行) が 1 つのときにその行の値を出し, 比べる相手がいつも返す答えを
-        除く
+        除く). 他の表では数の列全て. 判定の表と損の差の表は, 相手が何行
+        あっても全ての値を出す (rival_values)
     """
     values: list[EvaluationValue] = []
     if evaluation.kind != "table":
         return values
-    trivial = bool(TRIVIAL_NAME.fullmatch(evaluation.name))
-    if trivial:
-        rows = verdict_rows(evaluation)
-        if rows is None or len(rows) != 1:
-            return values
-        row = rows[0]
-    else:
-        if evaluation.total_rows != 1:
-            return values
-        row = evaluation.rows[0]
+    if RIVAL_NAME.fullmatch(evaluation.name):
+        values = rival_values(evaluation, monitor, mode)
+        return values
+    if evaluation.total_rows != 1:
+        return values
+    row = evaluation.rows[0]
 
     # 差の列を持つ表は指標と差の列と, 向きのある他の数の列 (需要の MAE など.
     # 比べる相手の値は差の列で読めるので除く), それ以外は数の値を持つ列
@@ -304,11 +326,9 @@ def evaluation_values(
             )
         ]
     else:
-        labels = TRIVIAL_LABEL_COLUMNS if trivial else set()
         columns = [
             column for column in evaluation.columns
             if number_or_none(row.get(column)) is not None
-            and column not in labels
         ]
     for column in columns:
         diff = bool(metrics) and column.endswith(DIFF_SUFFIX)
@@ -324,6 +344,209 @@ def evaluation_values(
         ))
 
     return values
+
+
+def rival_values(
+    evaluation: Evaluation, monitor: Optional[str], mode: Optional[Mode]
+) -> list[EvaluationValue]:
+    """
+    1 行が 1 つの比べる相手の表 (判定の表と損の差の表) から, 一覧の列に
+    する値を, 相手が何行あっても全て集める関数
+
+    Parameters
+    ----------
+    evaluation: Evaluation
+        テスト用か全ての行の判定の表か損の差の表
+    monitor: Optional[str]
+        実験の監視する指標
+    mode: Optional[Mode]
+        監視する指標の向き
+
+    Returns
+    ----------
+    values: list[EvaluationValue]
+        値 (列の順). 相手の側の列と, 行で値の違うモデルの側の列は相手
+        ごとに出し (rival_marks の呼び方と目印を持つ), 全ての行で同じ値の
+        モデルの側の列は 1 つにする. 比べる相手がいつも返す答え
+        (trivial_answer) と相手の種類 (trivial_kind) は除く. 判定に使う
+        行を決められない表は空
+    """
+    values: list[EvaluationValue] = []
+    rows = verdict_rows(evaluation)
+    if not rows:
+        return values
+
+    # 数の値を持つ列 (相手がいつも返す答えは除く)
+    columns = [
+        column for column in evaluation.columns
+        if column not in TRIVIAL_LABEL_COLUMNS and any(
+            number_or_none(row.get(column)) is not None for row in rows
+        )
+    ]
+    many = len(rows) > 1
+    rivals = rival_marks(rows)
+    for column in columns:
+        numbers = [number_or_none(row.get(column)) for row in rows]
+        better = column_better(
+            column, column, evaluation.better, monitor, mode
+        )
+        # モデルの側の列で, 全ての行で同じ値なら 1 つ
+        if not is_rival_column(column) and (
+            not many or len(set(numbers)) == 1
+        ):
+            values.append(EvaluationValue(
+                evaluation=evaluation.name, column=column, value=numbers[0],
+                guard=evaluation.guard, better=better,
+                baseline=evaluation.baseline
+            ))
+            continue
+        for (label, key, name), number in zip(rivals, numbers, strict=True):
+            values.append(EvaluationValue(
+                evaluation=evaluation.name, column=column, value=number,
+                guard=evaluation.guard, better=better,
+                baseline=evaluation.baseline, rival=label, rival_key=key,
+                rival_name=name
+            ))
+
+    return values
+
+
+def is_rival_column(column: str) -> bool:
+    """
+    判定の表か損の差の表の列が, 相手ごとに値の違う相手の側の列かを返す関数
+
+    Parameters
+    ----------
+    column: str
+        列の名前
+
+    Returns
+    ----------
+    rival: bool
+        trivial_ か diff_ で始まる列か, 良かった行と悪かった行の数の列
+    """
+    rival = column.startswith(RIVAL_PREFIXES) or column in RIVAL_COLUMNS
+
+    return rival
+
+
+def rival_marks(
+    rows: list[dict[str, Any]]
+) -> list[tuple[str, str, str]]:
+    """
+    判定の表か損の差の表の相手の行ごとに, 見出しの呼び方と列の目印と名前を
+    決める関数
+
+    Parameters
+    ----------
+    rows: list[dict[str, Any]]
+        判定に使う行 (1 行が 1 つの相手)
+
+    Returns
+    ----------
+    marks: list[tuple[str, str, str]]
+        行ごとの, 見出しの呼び方 (rival), 列の名前に @ で付ける目印
+        (rival_key), 相手の名前 (rival_name). 目印は相手の種類で決め,
+        実験どうしで相手の数や順が違っても同じ相手は同じ列になる. 常に
+        同じ答えを返すモデルは, 答えを伏せた名前も目印に入れる (回帰の
+        平均値と中央値のように 1 つの実験に何行もあるため). 種類の分から
+        ない行と, 他の種類で同じ種類の行が 2 つ目からある場合は伏せる前の
+        名前を, 同じ目印の行が重なる場合は番号を足して別の列にする (値を
+        混ぜないため)
+    """
+    marks: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    kinds: set[str] = set()
+    for row in rows:
+        name = rival_name(row)
+        kind = rival_kind(row, name)
+        # 括弧の中を伏せるのは常に同じ答えを返すモデルだけ (他の相手の括弧
+        # の中は, 頭だけ学習したモデルの backbone のように相手を見分ける名前)
+        compact = KEY_UNSAFE.sub("", name)
+        if kind == "constant":
+            masked = ANSWER_PARTS.sub(lambda found: found[0][0] + "…"
+                                      + found[0][-1], name)
+            label = masked
+            key = f"constant-{KEY_UNSAFE.sub('', masked)}"
+        elif kind is None:
+            label, key = name, f"name-{compact}"
+        elif kind in kinds:
+            label = f"{RIVAL_KINDS[kind]} ({name})"
+            key = f"{kind}-{compact}"
+        else:
+            label, key = RIVAL_KINDS[kind], kind
+        if kind is not None:
+            kinds.add(kind)
+        # 同じ目印の行が重なれば, 2 つ目から番号を足す
+        number = 1
+        unique = key
+        while unique in seen:
+            number += 1
+            unique = f"{key}~{number}"
+        seen.add(unique)
+        if number > 1:
+            label = f"{label} {number}"
+        marks.append((label, unique, name))
+
+    return marks
+
+
+def rival_kind(row: dict[str, Any], name: str) -> Optional[str]:
+    """
+    判定の表か損の差の表の 1 行の, 相手の種類を返す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        表の行
+    name: str
+        相手の名前 (rival_name)
+
+    Returns
+    ----------
+    kind: Optional[str]
+        trivial_kind が知っている種類ならその値. 無い古い行は, いつも返す
+        答え (trivial_answer) があれば constant, 名前が今のやり方の呼び方
+        なら current. 他は None (名前ごとに別の列にする)
+    """
+    value = row.get("trivial_kind")
+    kind: Optional[str] = None
+    if isinstance(value, str) and value in RIVAL_KINDS:
+        kind = value
+    elif row.get("trivial_answer") is not None:
+        kind = "constant"
+    elif name in CURRENT_NAMES:
+        kind = "current"
+
+    return kind
+
+
+def rival_name(row: dict[str, Any]) -> str:
+    """
+    判定の表か損の差の表の 1 行の, 相手の名前を返す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        表の行
+
+    Returns
+    ----------
+    name: str
+        相手の名前 (trivial_name). 無ければ, いつも返す答え (trivial_answer)
+        のある行は「常に「<答え>」を返すモデル」(ML-Quest の判定の表の相手の
+        言い方), 他は「名前の無い相手」
+    """
+    value = row.get("trivial_name")
+    answer = row.get("trivial_answer")
+    if isinstance(value, str) and value:
+        name = value
+    elif answer is not None and not isinstance(answer, (dict, list)):
+        name = f"常に「{answer}」を返すモデル"
+    else:
+        name = "名前の無い相手"
+
+    return name
 
 
 def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:

@@ -5,7 +5,10 @@ import {
   NO_COLUMNS,
   chooseColumns,
   collectColumns,
+  columnText,
   diffTone,
+  findColumn,
+  findValue,
   initialDesc,
   matchesValueFilters,
   parseValueFilters,
@@ -60,6 +63,105 @@ describe('collectColumns', () => {
     const flipped: RunEvaluations = { values: [value({ better: 'higher' })] }
     const [column] = collectColumns([first, flipped])
     expect(column!.better).toBeNull()
+  })
+})
+
+// 判定の表の相手 (バックエンドが相手の種類から決めた目印と見出しの呼び方, 実験の相手の名前)
+const CONSTANT = {
+  rival_key: 'constant-常に「…」を返すモデル',
+  rival: '常に「…」を返すモデル',
+  rival_name: '常に「関係しない」を返すモデル',
+}
+const CURRENT = { rival_key: 'current', rival: '今のやり方', rival_name: '今のやり方' }
+const HEAD = {
+  rival_key: 'head',
+  rival: '既製の特徴の上に頭だけ学習したモデル',
+  rival_name: '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
+}
+type Rival = typeof CURRENT
+
+function rivalRun(rivals: Rival[], start = 100): RunEvaluations {
+  const shared = value({
+    evaluation: 'trivial_test',
+    column: 'rows',
+    value: 300,
+    better: null,
+    baseline: null,
+  })
+  const own = rivals.map((rival, index) =>
+    value({
+      evaluation: 'trivial_test',
+      column: 'trivial_correct',
+      value: start + index,
+      better: null,
+      baseline: null,
+      ...rival,
+    }),
+  )
+  return { values: [shared, ...own] }
+}
+
+describe('相手の数ごとの列', () => {
+  it.each([1, 2, 3])('相手が %i 行でも全ての値を列にし, 相手の種類を見出しに添える', (count) => {
+    const rivals = [CONSTANT, CURRENT, HEAD].slice(0, count)
+    const run = rivalRun(rivals)
+    const columns = collectColumns([run])
+    expect(columns.map((column) => column.key)).toEqual([
+      'trivial_test:rows',
+      ...rivals.map((rival) => `trivial_test:trivial_correct@${rival.rival_key}`),
+    ])
+    // 列の名前から各相手の値を引ける
+    columns.slice(1).forEach((column, index) => {
+      expect(findValue(run, column.key)?.value).toBe(100 + index)
+      expect(columnText(column)).toContain(`(${rivals[index]!.rival})`)
+    })
+    expect(columns[0]!.rival).toBeNull()
+  })
+
+  it('相手の数や順が違う実験どうしでも, 同じ相手は同じ列にする', () => {
+    // 実験 A は常に同じ答えと頭だけ, 実験 B は今のやり方も持つ
+    const a = rivalRun([CONSTANT, HEAD], 10)
+    const b = rivalRun([CONSTANT, CURRENT, HEAD], 20)
+    const columns = collectColumns([a, b])
+    const head = columns.find((column) => column.rival === HEAD.rival)!
+    expect(findValue(a, head.key)?.value).toBe(11)
+    expect(findValue(b, head.key)?.value).toBe(22)
+    const current = columns.find((column) => column.rival === CURRENT.rival)!
+    expect(findValue(a, current.key)).toBeUndefined()
+    // 相手が 1 行の古い実験の常に同じ答えの値も, 新しい実験と同じ列
+    const old = rivalRun([{ ...CONSTANT, rival_name: '常に「7」を返すモデル' }], 5)
+    expect(
+      collectColumns([old, b]).filter((column) => column.rival === CONSTANT.rival),
+    ).toHaveLength(1)
+  })
+
+  it('@ の付かない古い列の名前は, その列の最初の相手の列に読み替える', () => {
+    const columns = collectColumns([rivalRun([CONSTANT, HEAD])])
+    expect(findColumn(columns, 'trivial_test:trivial_correct')?.key).toBe(
+      `trivial_test:trivial_correct@${CONSTANT.rival_key}`,
+    )
+    expect(chooseColumns(columns, ['trivial_test:trivial_correct'], 3)[0]?.rival).toBe(
+      CONSTANT.rival,
+    )
+    expect(findColumn(columns, 'trivial_test:trivial_correct@before')).toBeUndefined()
+  })
+
+  it('絞り込みでも, 古い列の名前と列の名前だけの語を最初の相手の列に読み替える', () => {
+    const run = rivalRun([CONSTANT, CURRENT, HEAD])
+    const columns = collectColumns([run])
+    const constant = `trivial_test:trivial_correct@${CONSTANT.rival_key}`
+    for (const word of ['trivial_test:trivial_correct>5', 'TRIVIAL_CORRECT>5']) {
+      const { filters, unresolved } = parseValueFilters(word, columns)
+      expect(unresolved).toEqual([])
+      expect(filters).toEqual([{ key: constant, op: '>', threshold: 5 }])
+      expect(matchesValueFilters(run, filters)).toBe(true)
+    }
+    // 目印まで書いた語はその相手の列
+    const { filters } = parseValueFilters('trivial_test:trivial_correct@head<=101', columns)
+    expect(filters).toEqual([
+      { key: 'trivial_test:trivial_correct@head', op: '<=', threshold: 101 },
+    ])
+    expect(matchesValueFilters(run, filters)).toBe(false)
   })
 })
 

@@ -19,7 +19,7 @@ export const NO_COLUMNS = ''
 
 /** テスト用の評価の 1 つの列 (全ての実験を合わせたもの) */
 export interface EvaluationColumn {
-  /** <評価の名前>:<列> */
+  /** <評価の名前>:<列> (判定の表と損の差の表の相手ごとの列は後ろに @<相手の目印>) */
   key: string
   evaluation: string
   column: string
@@ -28,11 +28,41 @@ export interface EvaluationColumn {
   /** 指標の向き (実験で違う場合や分からない場合は null) */
   better: EvaluationValue['better']
   baseline: string | null
+  /**
+   * 判定の表と損の差の表の相手ごとの列の, 相手の種類の呼び方 (見出しに添える. 実験ごとの
+   * 相手の名前は値の側に出す). 相手ごとの列でなければ null
+   */
+  rival: string | null
 }
 
-/** 評価の値の列の名前 (評価の名前に : は入らない) */
-export function valueKey(value: Pick<EvaluationValue, 'evaluation' | 'column'>): string {
-  return `${value.evaluation}:${value.column}`
+/**
+ * 評価の値の列の名前 (評価の名前に : は入らない). 判定の表と損の差の表の相手ごとの値は,
+ * 相手の種類から決めた目印を @ の後に付ける (実験どうしで相手の数や順が違っても,
+ * 同じ相手を同じ列にするため)
+ */
+export function valueKey(
+  value: Pick<EvaluationValue, 'evaluation' | 'column' | 'rival_key'>,
+): string {
+  const rival = value.rival_key ? `@${value.rival_key}` : ''
+  return `${value.evaluation}:${value.column}${rival}`
+}
+
+/**
+ * 列の名前に当たる列. 無ければ, @ の付かない古い名前として, その名前に @ を付けた
+ * 最初の列 (相手ごとの列に目印を付ける前の URL の列と並べ替えを残すため. 前は相手が
+ * 1 行の表だけを列にしていて, その行は ML-Quest がいつも最初に置く行だった)
+ */
+export function findColumn<T extends EvaluationColumn>(columns: T[], key: string): T | undefined {
+  return (
+    columns.find((column) => column.key === key) ??
+    (key.includes('@') ? undefined : columns.find((column) => column.key.startsWith(`${key}@`)))
+  )
+}
+
+/** 評価の列の見出しの名前 (日本語の名前か列の名前に, 相手ごとの列は相手の名前を添える) */
+export function columnText(column: EvaluationColumn): string {
+  const label = metricLabel(column.column, column.evaluation)?.label ?? column.column
+  return column.rival ? `${label} (${column.rival})` : label
 }
 
 /** 実験の評価の値を列の名前で引く */
@@ -65,6 +95,7 @@ export function collectColumns(list: (RunEvaluations | null | undefined)[]): Eva
           diff: value.diff,
           better: value.better ?? null,
           baseline: value.baseline ?? null,
+          rival: value.rival ?? null,
         })
         return
       }
@@ -107,7 +138,7 @@ export function chooseColumns(
 ): EvaluationColumn[] {
   if (requested.length > 0 && requested.every((key) => key === NO_COLUMNS)) return []
   const chosen = requested
-    .map((key) => columns.find((column) => column.key === key))
+    .map((key) => findColumn(columns, key))
     .filter((column): column is EvaluationColumn => column !== undefined)
   const unique = [...new Map(chosen.map((column) => [column.key, column])).values()]
   if (unique.length > 0) return unique.slice(0, limit)
@@ -196,13 +227,24 @@ export function parseValueFilters(
   return { filters, words, unresolved }
 }
 
-/** 絞り込みの列の名前を, 列の名前 (<評価の名前>:<列>) にする (大文字と小文字は区別しない) */
+/**
+ * 絞り込みの列の名前を, 列の名前 (<評価の名前>:<列>) にする (大文字と小文字は区別しない).
+ * @ の付かない古い列の名前と, 相手ごとに何列もある列の名前だけの語は, findColumn と同じく
+ * その名前に @ を付けた最初の列に読み替える
+ */
 function resolveColumn(name: string, columns: EvaluationColumn[]): string | undefined {
   const lower = name.toLowerCase()
-  const exact = columns.find((column) => column.key.toLowerCase() === lower)
-  if (exact) return exact.key
+  const lowered = columns.map((column) => ({
+    ...column,
+    key: column.key.toLowerCase(),
+    original: column.key,
+  }))
+  const found = findColumn(lowered, lower)
+  if (found) return found.original
+  // 列の名前だけの語は, 1 つの評価の列 (相手ごとの列を含む) だけに当たれば, その列
   const same = columns.filter((column) => column.column.toLowerCase() === lower)
-  return same.length === 1 ? same[0]!.key : undefined
+  const bases = new Set(same.map((column) => `${column.evaluation}:${column.column}`))
+  return bases.size === 1 ? findColumn(columns, [...bases][0]!)?.key : undefined
 }
 
 /** 実験の評価の値が絞り込みに合うか. その値の無い実験は合わない */
@@ -282,7 +324,7 @@ export function diffValue(
 /** 日本語の名前が他の列と同じ列のキー (見出しに評価の名前を添えて見分ける) */
 export function sameLabelKeys(columns: EvaluationColumn[]): Set<string> {
   const text = (column: EvaluationColumn) =>
-    metricLabel(column.column, column.evaluation)?.label ?? column.key
+    column.rival || metricLabel(column.column, column.evaluation) ? columnText(column) : column.key
   const counts = new Map<string, number>()
   for (const column of columns) counts.set(text(column), (counts.get(text(column)) ?? 0) + 1)
   return new Set(
