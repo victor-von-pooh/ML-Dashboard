@@ -1007,7 +1007,7 @@ dev = [
 [[package]]
 name = "ml-eda"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#8f77059c9bd78c0e2f08a23267cff93dd72e51ac" }
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#817dbaa067595e1cd1cbceebc0162034b675d553" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1049,13 +1049,14 @@ requires-dist = [
     { name = "scikit-learn", marker = "extra == 'examples'" },
     { name = "torch", specifier = ">=2.2" },
     { name = "tqdm" },
+    { name = "transformers", marker = "extra == 'huggingface'", specifier = ">=4.40" },
 ]
-provides-extras = ["dev", "examples", "rl", "mujoco", "fid"]
+provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface"]
 
 [[package]]
 name = "ml-inference"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#f83d2a3b5554fe211846c92d122f121dc5975bc0" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#52224dae6e226454438cad32fb618ccaaf30c6cb" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
@@ -1090,7 +1091,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=8f77059" },
+    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=817dbaa" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pyyaml" },
