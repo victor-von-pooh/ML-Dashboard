@@ -3358,6 +3358,28 @@
               }
             ],
             "title": "Baseline"
+          },
+          "rival": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rival"
+          },
+          "rival_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rival Index"
           }
         },
         "type": "object",

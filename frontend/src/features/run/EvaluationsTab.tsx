@@ -108,8 +108,11 @@ function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
                   <td
                     key={column}
                     className={clsx(
-                      'px-3 py-1 whitespace-nowrap',
-                      numeric.has(column) ? 'tabular-nums text-right' : 'text-ink',
+                      'px-3 py-1',
+                      // 数は折り返さず, 文字 (相手の名前など) は折り返して表を横に伸ばさない
+                      numeric.has(column)
+                        ? 'tabular-nums text-right whitespace-nowrap'
+                        : 'text-ink',
                       value == null && 'text-ink-3',
                     )}
                   >
@@ -117,8 +120,11 @@ function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
                       <EvaluationCell value={diff} format={formatCell} />
                     ) : percent && typeof value === 'number' ? (
                       percent(value)
-                    ) : (
+                    ) : numeric.has(column) ? (
                       formatCell(value)
+                    ) : (
+                      // 表の欄は max-width が効かないので, 中の箱で幅を決めて折り返す
+                      <div className="max-w-64 min-w-24 break-words">{formatCell(value)}</div>
                     )}
                   </td>
                 )

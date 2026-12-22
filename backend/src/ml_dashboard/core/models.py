@@ -297,6 +297,11 @@ class EvaluationValue(BaseModel):
     better: Optional[Better] = None
     # 比べる相手の名前 (評価の baseline)
     baseline: Optional[str] = None
+    # 判定の表と損の差の表の相手ごとの値の, 相手の名前と行の番号 (相手が
+    # 2 行以上の表の相手の側の列だけ. 番号は 2 行目から後だけで, 列の名前に
+    # @<番号> を付けて見分ける)
+    rival: Optional[str] = None
+    rival_index: Optional[int] = None
 
 
 class GuardCheck(BaseModel):

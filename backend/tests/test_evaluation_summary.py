@@ -232,19 +232,25 @@ def test_trivial_accuracy(client: TestClient, project_dir: Path) -> None:
     None
     """
     run_dir = project_dir / "outputs" / EVALUATED_RUN
-    # 相手が 2 つの表 (2 行) でも, モデルの当てた数と行の数は同じ
+    # 相手が 2 つの表 (2 行) でも, モデルの当てた数と行の数は同じなので
+    # 1 つずつ出し, 相手が当てた数は相手ごとに出す
     write_evaluation(run_dir, "trivial_test", [
         {"rows": 225, "correct": 210, "trivial_correct": 171,
-         "trivial_answer": "関係しない"},
+         "trivial_answer": "関係しない", "trivial_name": None},
         {"rows": 225, "correct": 210, "trivial_correct": 180,
          "trivial_name": "今のやり方"},
     ], baseline=None)
     evaluations = list_summaries(client, project_dir)[EVALUATED_RUN]
     values = [
-        (item["evaluation"], item["column"], item["value"], item["better"])
+        (item["column"], item["value"], item["rival"], item["rival_index"])
         for item in evaluations["values"]
     ]
-    assert values == [("trivial_test", "accuracy", 210 / 225, "higher")]
+    assert values == [
+        ("rows", 225, None, None), ("correct", 210, None, None),
+        ("trivial_correct", 171, "常に「関係しない」を返すモデル", None),
+        ("trivial_correct", 180, "今のやり方", 2),
+        ("accuracy", 210 / 225, None, None),
+    ]
 
     # 1 行の表は数の列に accuracy を足す. 検証用の判定の表は列にしない
     write_evaluation(run_dir, "trivial_test", [
@@ -435,15 +441,19 @@ def test_metric_rows_keep_values(
     ):
         assert listed(padded([verdict, *added])) == before
 
-    # 分類で今のやり方とも比べる (判定の行が 2 つ) 表は, 足す前と同じく
-    # accuracy だけ. 今のやり方と比べた行は行の数が違っても読まない
+    # 分類で今のやり方とも比べる (判定の行が 2 つ) 表は, 同じ値のモデルの
+    # 側の列を 1 つずつ, 相手が当てた数を相手ごとに出す. 選んだ指標で
+    # 比べた行が足されても同じ
     current = {
         "rows": 200, "correct": 190, "trivial_correct": 180,
         "trivial_name": "今のやり方",
     }
     same = {**current, "rows": 225, "correct": 210}
     before = listed([verdict, same])
-    assert before == [("accuracy", 210 / 225)]
+    assert before == [
+        ("rows", 225.0), ("correct", 210.0), ("trivial_correct", 171.0),
+        ("trivial_correct", 180.0), ("accuracy", 210 / 225),
+    ]
     assert listed(padded([
         verdict, same,
         metric_row(
@@ -452,12 +462,18 @@ def test_metric_rows_keep_values(
         ),
         metric_row("accuracy", 0.95, 0.9, 200, "今のやり方", 190),
     ])) == before
-    # 判定の行の当てた数と行の数が違う表は, 足す前と同じく値を出さない
-    assert listed([verdict, current]) == []
+    # 判定の行の当てた数と行の数が違う表は, その列も相手ごとに出す (どの
+    # 行も同じではないので accuracy は足さない)
+    spread = [
+        ("rows", 225.0), ("rows", 200.0), ("correct", 210.0),
+        ("correct", 190.0), ("trivial_correct", 171.0),
+        ("trivial_correct", 180.0),
+    ]
+    assert listed([verdict, current]) == spread
     assert listed(padded([
         verdict, current,
         metric_row("accuracy", 0.95, 0.9, 200, "今のやり方", 190),
-    ])) == []
+    ])) == spread
 
     # 回帰で判定の行が 1 つの表. 列ごとの MAE の行が足されても同じ値
     regression = {
@@ -474,11 +490,114 @@ def test_metric_rows_keep_values(
         metric_row("mae", 1.2, 2.1, 120, "いつも中央値 (3.0) を返す場合"),
     ])) == before
 
-    # 判定の行が 2 つ以上の回帰の表は, 足す前と同じく値を出さない
+    # 判定の行が 2 つ以上の回帰の表は, 良かった行と悪かった行の数を
+    # 相手ごとに出す
     assert listed(padded([
         regression, {**regression, "trivial_name": "中央値"},
         metric_row("mae", 1.2, 2.3, 120, "いつも平均 (3.5) を返す場合"),
-    ])) == []
+    ])) == [
+        ("rows", 120.0), ("better_rows", 80.0), ("better_rows", 80.0),
+        ("worse_rows", 40.0), ("worse_rows", 40.0),
+    ]
+
+
+# 頭だけ学習したモデルの相手の名前 (ML-Quest の雛形が判定の表に書く名前)
+HEAD_RIVAL = (
+    "既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)"
+)
+
+
+@pytest.mark.parametrize("count", [1, 2, 3])
+def test_every_rival_value(
+    project_dir: Path, count: int
+) -> None:
+    """
+    判定の表と損の差の表の相手が 1 行, 2 行, 3 行のどれでも, 一覧と比較の
+    値に全ての相手の値が出ることを確認する関数 (一部か全体を微調整する
+    分類では, 頭だけ学習したモデルの行が最後に増えるため)
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+    count: int
+        相手の数
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / EVALUATED_RUN
+    # 判定の表. 最頻値, 今のやり方, 頭だけ学習したモデルの順 (ML-Quest の
+    # 雛形の並び). 選んだ指標で比べた行は列にしない
+    verdict = [
+        {"rows": 300, "correct": 270, "trivial_correct": 30,
+         "trivial_answer": "3", "trivial_name": None, "metric": None},
+        {"rows": 300, "correct": 270, "trivial_correct": 150,
+         "trivial_answer": None, "trivial_name": "今のやり方",
+         "metric": None},
+        {"rows": 300, "correct": 270, "trivial_correct": 255,
+         "trivial_answer": None, "trivial_name": HEAD_RIVAL,
+         "metric": None},
+    ][:count]
+    added = {
+        "rows": 300, "correct": 270, "trivial_correct": None,
+        "trivial_answer": None, "trivial_name": HEAD_RIVAL,
+        "metric": "accuracy",
+    }
+    write_evaluation(run_dir, "trivial_test", [*verdict, added],
+                     baseline=None)
+    # 損の差の表. モデルの損は全ての行で同じ, 相手の損と差は相手ごと
+    decision = [
+        {"rows": 300, "value": 40.0, "trivial_name": name,
+         "trivial_value": cost, "diff_mean": (40.0 - cost) / 300,
+         "diff_sd": 0.5, "better": "lower"}
+        for name, cost in [("いつも行動する場合", 120.0),
+                           ("いつも行動しない場合", 90.0),
+                           (HEAD_RIVAL, 45.0)][:count]
+    ]
+    write_evaluation(run_dir, "decision_test", decision, baseline=None)
+    summary_module.EVALUATION_SUMMARY_CACHE.clear()
+    found = summarize_evaluations(run_dir, None, None)
+    assert found is not None
+    values = {
+        (item.evaluation, item.column, item.rival_index): item
+        for item in found.values
+    }
+    keys = [
+        (item.evaluation, item.column, item.rival_index)
+        for item in found.values
+    ]
+    assert len(keys) == len(set(keys))
+
+    # モデルの側の列は 1 つ, 相手の側の列は相手の数だけ
+    indexes = [None, *range(2, count + 1)]
+    names = ["常に「3」を返すモデル", "今のやり方", HEAD_RIVAL][:count]
+    for evaluation, shared, own in [
+        ("trivial_test", ["rows", "correct", "accuracy"],
+         ["trivial_correct"]),
+        ("decision_test", ["rows", "value"],
+         ["trivial_value", "diff_mean", "diff_sd"]),
+    ]:
+        for column in shared:
+            assert values[(evaluation, column, None)].rival is None
+        for column in own:
+            for index in indexes:
+                assert (evaluation, column, index) in values
+            assert (evaluation, column, count + 1) not in values
+    rivals = [
+        values[("trivial_test", "trivial_correct", index)]
+        for index in indexes
+    ]
+    assert [item.value for item in rivals] == [30, 150, 255][:count]
+    # 相手が 1 行なら今までどおり名前を添えない. 2 行以上なら相手の名前
+    if count == 1:
+        assert rivals[0].rival is None
+    else:
+        assert [item.rival for item in rivals] == names
+    # 1 行目の相手の値は, 今までどおりの名前の列
+    assert values[("decision_test", "trivial_value", None)].value == 120.0
+    assert values[("trivial_test", "accuracy", None)].value == 0.9
 
 
 def test_verdict_rows_cut_table() -> None:

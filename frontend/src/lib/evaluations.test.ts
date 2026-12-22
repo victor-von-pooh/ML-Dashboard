@@ -5,7 +5,9 @@ import {
   NO_COLUMNS,
   chooseColumns,
   collectColumns,
+  columnText,
   diffTone,
+  findValue,
   initialDesc,
   matchesValueFilters,
   parseValueFilters,
@@ -60,6 +62,59 @@ describe('collectColumns', () => {
     const flipped: RunEvaluations = { values: [value({ better: 'higher' })] }
     const [column] = collectColumns([first, flipped])
     expect(column!.better).toBeNull()
+  })
+})
+
+// 判定の表の相手ごとの値 (相手の数だけ. 1 行目は番号を付けない)
+const RIVALS = [
+  '常に「関係しない」を返すモデル',
+  '今のやり方',
+  '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
+]
+
+function rivalRun(count: number, names: string[] = RIVALS): RunEvaluations {
+  const shared = value({
+    evaluation: 'trivial_test',
+    column: 'rows',
+    value: 300,
+    better: null,
+    baseline: null,
+  })
+  const rivals = names.slice(0, count).map((rival, index) =>
+    value({
+      evaluation: 'trivial_test',
+      column: 'trivial_correct',
+      value: 100 + index,
+      better: null,
+      baseline: null,
+      rival: count > 1 ? rival : null,
+      rival_index: index > 0 ? index + 1 : null,
+    }),
+  )
+  return { values: [shared, ...rivals] }
+}
+
+describe('相手の数ごとの列', () => {
+  it.each([1, 2, 3])('相手が %i 行でも全ての値を列にし, 相手の名前を見出しに添える', (count) => {
+    const run = rivalRun(count)
+    const columns = collectColumns([run])
+    const keys = ['trivial_test:rows', 'trivial_test:trivial_correct']
+    for (let index = 2; index <= count; index++) keys.push(`trivial_test:trivial_correct@${index}`)
+    expect(columns.map((column) => column.key)).toEqual(keys)
+    // 列の名前から各相手の値を引ける
+    columns.slice(1).forEach((column, index) => {
+      expect(findValue(run, column.key)?.value).toBe(100 + index)
+      expect(column.rival).toBe(count > 1 ? RIVALS[index] : null)
+    })
+    // 名前の長い相手も見出しに出す
+    if (count === 3) expect(columnText(columns[3]!)).toContain('openai/whisper-tiny')
+    if (count === 1) expect(columnText(columns[1]!)).not.toContain('(')
+  })
+
+  it('実験で相手の名前が違う列は行の番号で呼ぶ', () => {
+    const other = rivalRun(2, ['常に「関係する」を返すモデル', '今のやり方'])
+    const columns = collectColumns([rivalRun(2), other])
+    expect(columns.map((column) => column.rival)).toEqual([null, '相手 1', '今のやり方'])
   })
 })
 

@@ -19,7 +19,7 @@ export const NO_COLUMNS = ''
 
 /** テスト用の評価の 1 つの列 (全ての実験を合わせたもの) */
 export interface EvaluationColumn {
-  /** <評価の名前>:<列> */
+  /** <評価の名前>:<列> (判定の表と損の差の表の 2 行目から後の相手の列は後ろに @<行の番号>) */
   key: string
   evaluation: string
   column: string
@@ -28,11 +28,28 @@ export interface EvaluationColumn {
   /** 指標の向き (実験で違う場合や分からない場合は null) */
   better: EvaluationValue['better']
   baseline: string | null
+  /**
+   * 判定の表と損の差の表の相手ごとの列の, 相手の名前 (見出しに添える). 実験で名前が違えば
+   * 「相手 <行の番号>」. 相手ごとの列でなければ null
+   */
+  rival: string | null
 }
 
-/** 評価の値の列の名前 (評価の名前に : は入らない) */
-export function valueKey(value: Pick<EvaluationValue, 'evaluation' | 'column'>): string {
-  return `${value.evaluation}:${value.column}`
+/**
+ * 評価の値の列の名前 (評価の名前に : は入らない). 判定の表と損の差の表の 2 行目から後の
+ * 相手の値は, 相手を見分けるために @<行の番号> を付ける
+ */
+export function valueKey(
+  value: Pick<EvaluationValue, 'evaluation' | 'column' | 'rival_index'>,
+): string {
+  const rival = value.rival_index != null ? `@${value.rival_index}` : ''
+  return `${value.evaluation}:${value.column}${rival}`
+}
+
+/** 評価の列の見出しの名前 (日本語の名前か列の名前に, 相手ごとの列は相手の名前を添える) */
+export function columnText(column: EvaluationColumn): string {
+  const label = metricLabel(column.column, column.evaluation)?.label ?? column.column
+  return column.rival ? `${label} (${column.rival})` : label
 }
 
 /** 実験の評価の値を列の名前で引く */
@@ -65,11 +82,14 @@ export function collectColumns(list: (RunEvaluations | null | undefined)[]): Eva
           diff: value.diff,
           better: value.better ?? null,
           baseline: value.baseline ?? null,
+          rival: value.rival ?? null,
         })
         return
       }
       // 実験で向きが違えば分からないとする
       if (known.better !== (value.better ?? null)) known.better = null
+      // 実験で相手の名前が違えば, 行の番号で呼ぶ
+      if (known.rival !== (value.rival ?? null)) known.rival = `相手 ${value.rival_index ?? 1}`
       known.guard ||= value.guard
     })
   }
@@ -282,7 +302,7 @@ export function diffValue(
 /** 日本語の名前が他の列と同じ列のキー (見出しに評価の名前を添えて見分ける) */
 export function sameLabelKeys(columns: EvaluationColumn[]): Set<string> {
   const text = (column: EvaluationColumn) =>
-    metricLabel(column.column, column.evaluation)?.label ?? column.key
+    column.rival || metricLabel(column.column, column.evaluation) ? columnText(column) : column.key
   const counts = new Map<string, number>()
   for (const column of columns) counts.set(text(column), (counts.get(text(column)) ?? 0) + 1)
   return new Set(

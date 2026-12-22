@@ -24,7 +24,13 @@ import { useStableId } from '../../lib/a11y'
 import { formatMetric } from '../../lib/format'
 import { evaluationTitle, metricLabel } from '../../lib/metrics'
 import { outsideStage } from '../../lib/stage'
-import { GUARD_LABELS, diffTone, guardDetail, type EvaluationColumn } from '../../lib/evaluations'
+import {
+  GUARD_LABELS,
+  columnText,
+  diffTone,
+  guardDetail,
+  type EvaluationColumn,
+} from '../../lib/evaluations'
 
 const GUARD_STYLE: Record<GuardCheck['state'], { icon: LucideIcon; className: string }> = {
   dropped: { icon: ShieldAlert, className: 'text-critical-text bg-critical/10' },
@@ -231,7 +237,8 @@ export function EvaluationCell({
  * 評価の列の見出しの中身. 名前の分かる列は日本語の名前だけを出し, 向きの分かる列は良い向きを
  * 添える (並べ替える前に良い向きが分かるように). 英字の列の名前と評価の名前 (絞り込みに書く
  * `<評価の名前>:<列>`) は, 見出しに並べると読めないので, 見出しの説明 (title) に下げる.
- * 評価の名前はスクリーンリーダー用の名前にだけ残す. 日本語の名前が同じ列が並ぶとき
+ * 評価の名前はスクリーンリーダー用の名前にだけ残す. 判定の表と損の差の表の相手ごとの列は,
+ * 名前の下に相手の名前を折り返して添える (長い名前で表を横に伸ばさないため). 日本語の名前が同じ列が並ぶとき
  * (`withEvaluation`) は, 見分けるために評価の種類を日本語で添える (`evaluationKind`).
  * 名前の分からない列は, 英字の列の名前と評価の名前をそのまま出す
  */
@@ -260,6 +267,11 @@ export function ColumnLabel({
         <span className="max-w-40 text-right whitespace-normal">{name.label}</span>
       ) : (
         <span className="font-mono">{column.column}</span>
+      )}
+      {column.rival && (
+        <span className="max-w-40 text-right text-[10px] font-normal break-words whitespace-normal text-ink-2">
+          {column.rival}
+        </span>
       )}
       {kind && (
         <span className="max-w-40 text-right text-[10px] font-normal whitespace-normal text-ink-3">
@@ -375,7 +387,9 @@ export function EvaluationColumnPicker({
                   />
                   <span className="min-w-0">
                     <span className="block font-mono break-all">{column.key}</span>
-                    {name && <span className="block text-[10px] text-ink-3">{name.label}</span>}
+                    {(name || column.rival) && (
+                      <span className="block text-[10px] text-ink-3">{columnText(column)}</span>
+                    )}
                   </span>
                   {column.guard && (
                     <span className="ml-auto inline-flex shrink-0 items-center gap-0.5 text-[10px] text-accent-text">

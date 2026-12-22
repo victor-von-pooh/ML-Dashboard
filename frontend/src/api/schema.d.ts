@@ -1925,6 +1925,10 @@ export interface components {
             better?: ("lower" | "higher") | null;
             /** Baseline */
             baseline?: string | null;
+            /** Rival */
+            rival?: string | null;
+            /** Rival Index */
+            rival_index?: number | null;
         };
         /** GuardCheck */
         GuardCheck: {
