@@ -1007,7 +1007,7 @@ dev = [
 [[package]]
 name = "ml-eda"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#401e510a80a8dae2477847d730e1ed19d007a1ea" }
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#e360f0e40eb6c237fc83e1a9ea1e942f4916a4a1" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1056,7 +1056,7 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface"]
 [[package]]
 name = "ml-inference"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#32a65ca7d186b0055638185b24f9bdc6acc564fa" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#520906c6ddafd7f56596c7bdb271788616820ace" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
@@ -1071,7 +1071,7 @@ dependencies = [
 [[package]]
 name = "ml-modelcontrol"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#f5ea61fe169b3497f0c5b7e3c71e596b06bd9652" }
+source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#606fb7044b0312bd25614a52d8e3c8f00e3d64dd" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1091,7 +1091,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=401e510" },
+    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=e360f0e" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pyyaml" },
