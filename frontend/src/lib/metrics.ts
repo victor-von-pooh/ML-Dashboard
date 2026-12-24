@@ -524,16 +524,18 @@ export function evaluationTitle(evaluation: string): string | null {
 
 /**
  * 評価に固有の列の日本語の名前と説明. 名前は ML-Quest の表から引き, 名前の表を読めなかった
- * ときは列の名前のまま出す. 評価に固有でない列は undefined
+ * ときは列の名前のまま出す. 判定を件で数えた実験 (unit が件) は件で数える列の名前を引く.
+ * 評価に固有でない列は undefined
  */
 function evaluationLabel(
   evaluation: string,
   column: string,
   notes?: MetricNotes,
+  unit?: string,
 ): MetricLabel | undefined {
   const kind = evaluationKind(evaluation)
   if (kind === null) return undefined
-  const name = evaluationColumnName(kind, column)
+  const name = evaluationColumnName(kind, column, unit)
   const own = Object.hasOwn(EVALUATION_NOTES, kind) ? EVALUATION_NOTES[kind] : undefined
   const noted = own !== undefined && Object.hasOwn(own, column)
   if (name === null && !noted) return undefined
@@ -552,17 +554,19 @@ export interface MetricLabel {
 }
 
 /**
- * 指標か評価の列の名前の日本語の名前. 評価の名前を渡すと, その評価に固有の列も引く.
- * <指標>_baseline と <指標>_diff は指標の名前に「比べる相手の値」などを添える. 意味の文は
- * notes (実験にコピーした問題の設定に合う文) を先に引く. 知らない名前は null
+ * 指標か評価の列の名前の日本語の名前. 評価の名前を渡すと, その評価に固有の列も引く (unit は
+ * 実験の判定で数えた単位. 件なら件で数える列の名前). <指標>_baseline と <指標>_diff は指標の
+ * 名前に「比べる相手の値」などを添える. 意味の文は notes (実験にコピーした問題の設定に合う文)
+ * を先に引く. 知らない名前は null
  */
 export function metricLabel(
   name: string,
   evaluation?: string,
   notes?: MetricNotes,
+  unit?: string,
 ): MetricLabel | null {
   const metric = name.slice(name.lastIndexOf('/') + 1)
-  const own = evaluation ? evaluationLabel(evaluation, metric, notes) : undefined
+  const own = evaluation ? evaluationLabel(evaluation, metric, notes, unit) : undefined
   if (own) return own
   const note = noteOf(metric, notes)
   if (note !== undefined) return { label: metricName(metric), note }

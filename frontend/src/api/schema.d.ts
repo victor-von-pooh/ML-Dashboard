@@ -68,7 +68,8 @@ export interface paths {
          *         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
          *         引数), scheduler_params (Scheduler の引数), methods (作り方),
          *         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
-         *         evaluation_columns (評価の種類ごとの列の名前), decision_fields
+         *         evaluation_columns (評価の種類ごとの列の名前), item_columns (判定
+         *         の文を件で数える実験の列の名前), decision_fields
          *         (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
          *         変わる欄), level_badges (判定のバッジの語), metric_better (指標の
          *         向き), metric_notes (指標の共通の意味の文). 学習・評価の画面は
@@ -2196,6 +2197,12 @@ export interface components {
                     [key: string]: string;
                 };
             };
+            /** Item Columns */
+            item_columns: {
+                [key: string]: {
+                    [key: string]: string;
+                };
+            };
             /** Decision Fields */
             decision_fields: {
                 [key: string]: string;
@@ -3527,6 +3534,11 @@ export interface components {
             /** Outcomes */
             outcomes?: string | null;
             chain?: components["schemas"]["ChainVerdict"] | null;
+            /**
+             * Unit
+             * @default 行
+             */
+            unit: string;
         };
     };
     responses: never;

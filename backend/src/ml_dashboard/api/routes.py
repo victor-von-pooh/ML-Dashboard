@@ -353,6 +353,9 @@ class Names(BaseModel):
     evaluation_titles: dict[str, str]
     # 評価の種類ごとの列の名前 (評価の種類から, 列と名前の辞書への辞書)
     evaluation_columns: dict[str, dict[str, str]]
+    # 判定の文を件で数える実験で, evaluation_columns の代わりに使う列の
+    # 名前 (ML-Quest の ITEM_COLUMN_NAMES. 無い列は evaluation_columns)
+    item_columns: dict[str, dict[str, str]]
     # 意思決定の欄の名前 (キーは problem.yaml の decision の項目)
     decision_fields: dict[str, str]
     # 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の辞書への辞書)
@@ -393,7 +396,8 @@ def get_names() -> Names:
         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
         引数), scheduler_params (Scheduler の引数), methods (作り方),
         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
-        evaluation_columns (評価の種類ごとの列の名前), decision_fields
+        evaluation_columns (評価の種類ごとの列の名前), item_columns (判定
+        の文を件で数える実験の列の名前), decision_fields
         (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
         変わる欄), level_badges (判定のバッジの語), metric_better (指標の
         向き), metric_notes (指標の共通の意味の文). 学習・評価の画面は
@@ -418,6 +422,10 @@ def get_names() -> Names:
         evaluation_columns={
             kind: dict(columns)
             for kind, columns in ml_quest.EVALUATION_COLUMN_NAMES.items()
+        },
+        item_columns={
+            kind: dict(columns)
+            for kind, columns in ml_quest.ITEM_COLUMN_NAMES.items()
         },
         decision_fields=dict(ml_quest.DECISION_FIELD_NAMES),
         decision_type_fields={

@@ -138,6 +138,7 @@ def test_names_come_from_libraries(client: TestClient) -> None:
         "methods": ml_quest.METHOD_NAMES,
         "evaluation_titles": ml_quest.EVALUATION_TITLES,
         "evaluation_columns": ml_quest.EVALUATION_COLUMN_NAMES,
+        "item_columns": ml_quest.ITEM_COLUMN_NAMES,
         "decision_fields": ml_quest.DECISION_FIELD_NAMES,
         "decision_type_fields": ml_quest.DECISION_TYPE_FIELD_NAMES,
         "level_badges": ml_quest.verdict.LEVEL_BADGES,

@@ -431,6 +431,7 @@ describe('実験の詳細の次の段階への案内', () => {
       columns: [],
       recorded: true,
       measure: 'metric',
+      unit: '行',
     }
 
     /** ML-Studio に載せたとき判定を持つ実験の詳細を開く (見出しは段をつないだ判定があればそのラベル) */
@@ -539,6 +540,7 @@ describe('実験の詳細の次の段階への案内', () => {
         columns: [],
         recorded: false,
         measure: 'metric',
+        unit: '行',
       })
       expect(screen.getByText('この実験は判定に使う数を記録していません')).toBeInTheDocument()
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
@@ -627,6 +629,7 @@ describe('段に分けた問題の実験の詳細で同じ文を繰り返さな�
         columns: [],
         recorded: true,
         measure: 'metric',
+        unit: '行',
       },
       parts: [
         { name: '天気', state: 'done', summary: '', selectable: true },

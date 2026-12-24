@@ -1,4 +1,5 @@
 import type { History, RunDetail, Verdict } from '../api/client'
+import { ITEM_UNIT, ROW_UNIT } from './countUnit'
 import { STAGE_NAMES } from './stage'
 import { headingLevel } from './verdicts'
 
@@ -103,11 +104,21 @@ function modelItem(level: Verdict['level']): TryItem {
   return { kind: 'model', title: '別のモデルを試す', reason }
 }
 
-function dataItem(rows: number | null): TryItem {
+// ファイルのデータ (判定を件で数えた実験) で確認すること. 列を選ぶ表のデータと違い, 正解の付け方と,
+// 長さや大きさをそろえる前処理が結果を左右するため
+const ITEM_CHECK = '正解の付け方と、長さや大きさをそろえる前処理が合っているか'
+
+function dataItem(rows: number | null, unit: string): TryItem {
+  const few = rows != null && rows < FEW_ROWS
+  const count = few ? rows.toLocaleString() : ''
   const reason =
-    rows != null && rows < FEW_ROWS
-      ? `評価に使った行は ${rows.toLocaleString()} 行しかありません。行が少ないと、比べる相手との差がはっきりしません。${STAGE_NAMES.data}の段階で、行を足せないかを見て、答えの手がかりになる列を学習に使っているかを確認します。`
-      : `答えの手がかりになる列を学習に使っているかを、${STAGE_NAMES.data}の段階で確認します。`
+    unit === ITEM_UNIT
+      ? few
+        ? `評価に使ったデータは ${count} 件しかありません。件が少ないと、比べる相手との差がはっきりしません。${STAGE_NAMES.data}の段階で、データを足せないかを見て、${ITEM_CHECK}を確認します。`
+        : `${ITEM_CHECK}を、${STAGE_NAMES.data}の段階で確認します。`
+      : few
+        ? `評価に使った行は ${count} 行しかありません。行が少ないと、比べる相手との差がはっきりしません。${STAGE_NAMES.data}の段階で、行を足せないかを見て、答えの手がかりになる列を学習に使っているかを確認します。`
+        : `答えの手がかりになる列を学習に使っているかを、${STAGE_NAMES.data}の段階で確認します。`
   return { kind: 'data', title: 'データを見直す', reason }
 }
 
@@ -122,17 +133,18 @@ export function nextTries(verdict: Verdict, overfit: Overfit | null): TryItem[] 
   // 判定のカードの見出しの色 (段をつないだ判定のコピーがあればその色) で決める
   const level = headingLevel(verdict)
   const rows = verdict.rows ?? null
+  const unit = verdict.unit ?? ROW_UNIT
   const fix = overfit ? overfitItem(overfit) : null
   let items: (TryItem | null)[]
   if (level === 'good') items = [INFER, fix, modelItem(level)]
   else if (level === 'unclear')
     items = fix
-      ? [fix, modelItem(level), dataItem(rows)]
-      : [modelItem(level), dataItem(rows), SETTINGS]
+      ? [fix, modelItem(level), dataItem(rows, unit)]
+      : [modelItem(level), dataItem(rows, unit), SETTINGS]
   else if (level === 'bad')
     items = fix
-      ? [fix, dataItem(rows), modelItem(level)]
-      : [dataItem(rows), modelItem(level), SETTINGS]
+      ? [fix, dataItem(rows, unit), modelItem(level)]
+      : [dataItem(rows, unit), modelItem(level), SETTINGS]
   else items = [fix]
   return items.filter((item): item is TryItem => item !== null).slice(0, 3)
 }

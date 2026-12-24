@@ -6,6 +6,7 @@ import unicodedata
 from pathlib import Path
 from typing import Any, Literal, Optional
 
+from ml_quest import count_unit
 from ml_quest.verdict import (
     NOT_RECORDED,
     UNREADABLE,
@@ -1722,8 +1723,8 @@ def safe_verdict(
     evaluations: list[Evaluation]
         実験の評価
     problem: Optional[dict[str, Any]] = None
-        実験にコピーした問題の設定 (比べる相手を行動の言葉で書くため.
-        無ければ None)
+        実験にコピーした問題の設定 (比べる相手を行動の言葉で書くためと,
+        判定の文で数える単位を決めるため. 無ければ None で, 行で数える)
 
     Returns
     ----------
@@ -1733,7 +1734,9 @@ def safe_verdict(
     try:
         words = problem_words(problem) if problem is not None else None
         verdict = model_verdict(
-            verdict_of(named_evaluations(evaluations, words))
+            verdict_of(
+                named_evaluations(evaluations, words), count_unit(problem)
+            )
         )
     except Exception as error:
         log_caught(error, "実験の判定を求められません")

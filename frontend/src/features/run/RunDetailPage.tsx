@@ -28,6 +28,7 @@ import { tabPanelProps } from '../../components/common-utils'
 import { useStableId } from '../../lib/a11y'
 import { formatDateTime, formatDuration, formatMetric } from '../../lib/format'
 import { groupImageSeries } from '../../lib/images'
+import { CountUnitContext, ROW_UNIT } from '../../lib/countUnit'
 import { MetricNotesContext } from '../../lib/metricNotesContext'
 import { metricText, validInterval } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
@@ -573,13 +574,16 @@ export function RunDetailPage() {
             {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
             {tab === 'evaluations' &&
               (results.data ? (
-                <EvaluationsTab
-                  evaluations={evaluations}
-                  config={data.config}
-                  files={data.files}
-                  projectId={projectId}
-                  runId={data.id}
-                />
+                // 判定で数えた単位 (ファイルのデータの実験は件. 評価の表の列の名前を言い分ける)
+                <CountUnitContext.Provider value={results.data.verdict?.unit ?? ROW_UNIT}>
+                  <EvaluationsTab
+                    evaluations={evaluations}
+                    config={data.config}
+                    files={data.files}
+                    projectId={projectId}
+                    runId={data.id}
+                  />
+                </CountUnitContext.Provider>
               ) : results.error ? (
                 <ErrorBox error={results.error} live={false} />
               ) : (
