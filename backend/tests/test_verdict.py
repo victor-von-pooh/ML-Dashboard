@@ -100,6 +100,89 @@ def test_results_verdict_items(
     assert found.unit == "件" and found.text == verdict["text"]
 
 
+
+def denoise_problem() -> dict[str, Any]:
+    """
+    音声から雑音を除く問題の設定を作る関数
+
+    Returns
+    ----------
+    problem: dict[str, Any]
+        音声のフォルダを読む問題の設定 (正解の種類と出力の形は音声, 正解は
+        列 clean, 一から学習, 指標は SI-SDR)
+    """
+    problem = example_problem("話した数字の聞き分け (既製の重みを元に学ぶ)")
+    part = problem["ml"]["parts"][0]
+    part.pop("task", None)
+    part.update({
+        "output": "audio", "method": "scratch",
+        "target": {"source": "column", "kind": "audio", "column": "clean"},
+        "what": "雑音の入った録音から雑音を除く",
+        "evaluation": {"metric": "si_sdr"},
+    })
+
+    return problem
+
+
+def test_results_verdict_denoise(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    雑音の除去の実験の判定が, 件で数え, 指標を SI-SDR, 学習しない相手を
+    入力をそのまま返すモデルと日本語の名前で言うことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 学習のスクリプトが書く判定の表 (件ごとに比べた行と, SI-SDR の行. 列は
+    # ML-Found の save_evaluation と同じく, 全ての行の列を出た順に並べ, 無い
+    # 値は None で埋める)
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, denoise_problem())
+    name = "入力をそのまま返すモデル"
+    rows: list[dict[str, Any]] = [
+        {"rows": 40, "better_rows": 39, "worse_rows": 0,
+         "trivial_answer": None, "trivial_name": name,
+         "trivial_kind": "constant"},
+        {"metric": "si_sdr", "metric_name": "SI-SDR", "column": "clean",
+         "value": 8.0, "trivial_value": 5.0, "diff_mean": 3.0,
+         "diff_sd": 2.0, "rows": 40, "trivial_name": name,
+         "trivial_kind": "constant"},
+    ]
+    columns = list(dict.fromkeys(key for row in rows for key in row))
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{key: row.get(key) for key in columns} for row in rows],
+        baseline=name
+    )
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["level"] == "good"
+    assert verdict["unit"] == "件"
+    assert verdict["text"] == (
+        "テスト用の 40 件で、問題の設定で選んだ SI-SDR は 8 でした。同じ "
+        "40 件で、この値は、入力をそのまま返すモデルの 5 より良い値です。"
+    )
+    assert "常に同じ値を返すモデル" not in verdict["title"] + verdict["text"]
+
+    # 列ごとの判定も日本語の名前で返す. SI-SDR は負の値もとるので, 差の
+    # 割合は出さない
+    [column] = verdict["columns"]
+    assert column["metric_name"] == "SI-SDR"
+    assert column["trivial_name"] == name
+    assert column["skill"] is None
+    found = read_verdict(run_dir)
+    assert found.unit == "件" and found.text == verdict["text"]
+
 def test_results_verdict_errors(
     client: TestClient, project_dir: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

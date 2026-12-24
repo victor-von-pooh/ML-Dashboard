@@ -3,6 +3,7 @@ import { render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Evaluation } from '../../api/client'
+import { CountUnitContext } from '../../lib/countUnit'
 import { getNames } from '../../lib/names'
 import { EvaluationsTab } from './EvaluationsTab'
 
@@ -323,6 +324,97 @@ describe('EvaluationsTab', () => {
     const table = screen.getByRole('table')
     expect(cellAt(table, 1, /^指標の名前/).textContent).toBe('cross-entropy loss')
     expect(cellAt(table, 0, /^比べた指標/).textContent).toBe('-')
+  })
+
+  it('雑音の除去の判定の表は, 件で数えた列の名前と, SI-SDR と入力をそのまま返すモデルの名前を出す', () => {
+    // ML-Quest の部品の組の雑音の除去が書く evaluations/trivial_test.json の形. 件ごとに SI-SDR を
+    // 比べた行の後ろに, 選んだ指標 SI-SDR の行がある. 判定は件で数える (verdict.unit が件)
+    const rival = '入力をそのまま返すモデル'
+    const empty = {
+      metric: null,
+      metric_name: null,
+      column: null,
+      value: null,
+      trivial_value: null,
+      diff_mean: null,
+      diff_sd: null,
+    }
+    const trivial: Evaluation = {
+      name: 'trivial_test',
+      split: 'test',
+      kind: 'table',
+      x: null,
+      columns: [
+        'rows',
+        'better_rows',
+        'worse_rows',
+        'trivial_answer',
+        'trivial_name',
+        'trivial_kind',
+        'metric',
+        'metric_name',
+        'column',
+        'value',
+        'trivial_value',
+        'diff_mean',
+        'diff_sd',
+      ],
+      rows: [
+        {
+          ...empty,
+          rows: 40,
+          better_rows: 39,
+          worse_rows: 0,
+          trivial_answer: null,
+          trivial_name: rival,
+          trivial_kind: 'constant',
+        },
+        {
+          rows: 40,
+          better_rows: null,
+          worse_rows: null,
+          trivial_answer: null,
+          trivial_name: rival,
+          trivial_kind: 'constant',
+          metric: 'si_sdr',
+          metric_name: 'SI-SDR',
+          column: 'clean',
+          value: 8.0,
+          trivial_value: 5.0,
+          diff_mean: 3.0,
+          diff_sd: 2.0,
+        },
+      ],
+      description:
+        '指標の無い行は、SI-SDR がモデルのほうが高い件の数 (better_rows) と低い件の数 (worse_rows) です。',
+      baseline: rival,
+      guard: false,
+      better: {},
+      epoch: 3,
+      created_at: null,
+      total_rows: 2,
+    }
+    render(
+      <CountUnitContext.Provider value="件">
+        <EvaluationsTab evaluations={[trivial]} />
+      </CountUnitContext.Provider>,
+    )
+    const headers = screen.getAllByRole('columnheader').map((cell) => cell.textContent)
+    // 数える列は件で言い, 選んだ指標の行の列は行の実験と同じ名前
+    expect(headers[0]).toBe('比べた件の数rows')
+    expect(headers[4]).toBe('比べる相手trivial_name')
+    expect(headers.slice(7, 10)).toEqual([
+      '指標の名前metric_name',
+      '予測する列column',
+      'モデルの値value',
+    ])
+    // 指標と相手は, ML-Quest が書いた日本語の名前のまま出す
+    const table = screen.getByRole('table')
+    expect(cellAt(table, 1, /^指標の名前/).textContent).toBe('SI-SDR')
+    expect(cellAt(table, 0, /^比べる相手/).textContent).toBe(rival)
+    expect(cellAt(table, 1, /^比べる相手/).textContent).toBe(rival)
+    // 件で数えた行の読み方は, 表の説明に出る
+    expect(screen.getByText(/SI-SDR がモデルのほうが高い件の数/)).toBeInTheDocument()
   })
 
   it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 回せる件数の上限を出し, 評価の日本語の名前を添える', () => {

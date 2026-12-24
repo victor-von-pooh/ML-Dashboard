@@ -11,6 +11,7 @@
     "cer": "CER",
     "wer": "WER",
     "segment_error": "区間の誤り率",
+    "si_sdr": "SI-SDR",
     "bleu": "BLEU",
     "chrf": "chrF",
     "pass_rate": "要件を満たした割合",
@@ -68,7 +69,8 @@
     "fix_length": "長さの統一",
     "pretrained_feature_extractor": "既製のモデルの特徴の抽出",
     "pretrained_image_processor": "既製のモデルの画像の前処理",
-    "segment_frames": "区間を刻みごとのクラスに変換"
+    "segment_frames": "区間を刻みごとのクラスに変換",
+    "align_audio": "正解の音声を入力にそろえる"
   },
   "ends": {
     "terminated": "終了 (terminated)",
@@ -104,7 +106,8 @@
     "cluster": "グループ",
     "effect": "行動ごとの差",
     "action": "行動",
-    "segments": "時間の区間"
+    "segments": "時間の区間",
+    "audio": "音声"
   },
   "roles": {
     "predict": "予測する",
@@ -426,6 +429,9 @@
       "segment_error": "区間の誤り率",
       "segment_error_baseline": "区間の誤り率 (比べる相手の値)",
       "segment_error_diff": "区間の誤り率 (比べる相手との差)",
+      "si_sdr": "SI-SDR",
+      "si_sdr_baseline": "SI-SDR (比べる相手の値)",
+      "si_sdr_diff": "SI-SDR (比べる相手との差)",
       "bleu": "BLEU",
       "bleu_baseline": "BLEU (比べる相手の値)",
       "bleu_diff": "BLEU (比べる相手との差)",
@@ -607,6 +613,7 @@
     "mae": "lower",
     "rmse": "lower",
     "reward": "higher",
+    "si_sdr": "higher",
     "iou": "higher",
     "chamfer": "lower",
     "cer": "lower",
@@ -642,6 +649,7 @@
     "mae": "予測と正解の差の絶対値の平均。予測する値と同じ単位。",
     "rmse": "予測と正解の差の 2 乗の平均の平方根。大きく外した行ほど重く数えます。予測する値と同じ単位。",
     "reward": "評価のエピソードごとに報酬を足し、エピソードで平均した値。",
+    "si_sdr": "出力の音声を、正解の音声に比例する成分と残りの成分に分け、2 つのエネルギーの比をデシベル (dB) で表した値。音量を変えても同じ値になる。負の値もとる。",
     "iou": "予測した領域と正解の領域の重なりを、2 つを合わせた領域で割った値。背景を除くクラスで平均 (mIoU と同じ値)。0 から 1。",
     "chamfer": "2 つの点群で、各点から相手の最も近い点までの距離を両向きで平均した値。データセットの座標の単位。",
     "cer": "読み取った文を正解の文に直すのに要る文字の挿入、削除、置き換えの数を、正解の文字数で割った値。",

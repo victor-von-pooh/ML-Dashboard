@@ -312,6 +312,10 @@ describe('指標の良い向き', () => {
     expect(nameDirection('valid/reward')).toEqual({ direction: 'max', source: 'table' })
     expect(wordDirection('valid/cer')).toBeNull()
     expect(nameDirection('valid/cer')).toEqual({ direction: 'min', source: 'table' })
+    // 雑音の除去の SI-SDR も, 名前の語では決まらず, 表では大きいほど良い
+    expect(wordDirection('valid/si_sdr')).toBeNull()
+    expect(nameDirection('valid/si_sdr')).toEqual({ direction: 'max', source: 'table' })
+    expect(metricLabel('valid/si_sdr')?.label).toBe('SI-SDR')
     // 別名 (acc は accuracy) も表から引く
     expect(nameDirection('train/acc')).toEqual({ direction: 'max', source: 'table' })
     // 問題の設定で選べない指標 (上位 K 割の効果の差) も表から引く
