@@ -10,6 +10,7 @@
     "chamfer": "Chamfer 距離",
     "cer": "CER",
     "wer": "WER",
+    "segment_error": "区間の誤り率",
     "bleu": "BLEU",
     "chrf": "chrF",
     "pass_rate": "要件を満たした割合",
@@ -66,7 +67,8 @@
     "mix_channels": "チャンネル数の統一",
     "fix_length": "長さの統一",
     "pretrained_feature_extractor": "既製のモデルの特徴の抽出",
-    "pretrained_image_processor": "既製のモデルの画像の前処理"
+    "pretrained_image_processor": "既製のモデルの画像の前処理",
+    "segment_frames": "区間を刻みごとのクラスに変換"
   },
   "ends": {
     "terminated": "終了 (terminated)",
@@ -101,7 +103,8 @@
     "ranking": "順位",
     "cluster": "グループ",
     "effect": "行動ごとの差",
-    "action": "行動"
+    "action": "行動",
+    "segments": "時間の区間"
   },
   "roles": {
     "predict": "予測する",
@@ -414,6 +417,9 @@
       "wer": "WER",
       "wer_baseline": "WER (比べる相手の値)",
       "wer_diff": "WER (比べる相手との差)",
+      "segment_error": "区間の誤り率",
+      "segment_error_baseline": "区間の誤り率 (比べる相手の値)",
+      "segment_error_diff": "区間の誤り率 (比べる相手との差)",
       "bleu": "BLEU",
       "bleu_baseline": "BLEU (比べる相手の値)",
       "bleu_diff": "BLEU (比べる相手との差)",
@@ -552,6 +558,7 @@
     "iou": "higher",
     "chamfer": "lower",
     "cer": "lower",
+    "segment_error": "lower",
     "bleu": "higher",
     "chrf": "higher",
     "pass_rate": "higher",
@@ -586,6 +593,7 @@
     "iou": "予測した領域と正解の領域の重なりを、2 つを合わせた領域で割った値。背景を除くクラスで平均 (mIoU と同じ値)。0 から 1。",
     "chamfer": "2 つの点群で、各点から相手の最も近い点までの距離を両向きで平均した値。データセットの座標の単位。",
     "cer": "読み取った文を正解の文に直すのに要る文字の挿入、削除、置き換えの数を、正解の文字数で割った値。",
+    "segment_error": "クラスごとに、予測の区間と正解の区間が食い違う秒 (見逃した秒と、正解に無いのに付けた秒) を足し、正解の区間の秒の和で割った値。付けすぎると 1 を超える。",
     "bleu": "出力した文と正解の文で、1 語から 4 語の連なりが一致した割合を幾何平均し、正解より短い文を減点した値。0 から 100 (0 から 1 で書くこともある)。",
     "chrf": "出力した文と正解の文で、文字の連なりが一致した割合から求めた F 値。0 から 100 (0 から 1 で書くこともある)。",
     "pass_rate": "生成物のうち、課題で決めた要件 (構造として読めること、必要な要素と値があることなど) を全て満たしたものの割合。0 から 1。",
