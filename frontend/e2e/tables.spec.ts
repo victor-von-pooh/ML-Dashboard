@@ -44,8 +44,9 @@ test('列ごとの分布の近さの表を, 値の無い欄を「-」にして�
   await page.getByRole('tab', { name: /評価/ }).click()
   const valid = cards(page).filter({ hasText: 'column_distance_valid' })
   const table = valid.getByRole('table')
-  await expect(table.getByRole('columnheader', { name: /^distance/ })).toContainText(
-    '小さいほど良い',
+  // 列の名前は ML-Quest の名前の表の日本語の名前で, 元の名前を添える
+  await expect(table.getByRole('columnheader', { name: /^分布の距離/ })).toContainText(
+    'distance (小さいほど良い)',
   )
   const city = table.getByRole('row').filter({ hasText: 'city' })
   await expect(city.getByRole('cell')).toHaveText(['city', 'category', '0.1800', '-', '0.05000'])
