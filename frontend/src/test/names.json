@@ -237,7 +237,13 @@
     "demand": "需要の予測の誤差と発注の損",
     "baseline": "今のやり方との比較",
     "ranking": "Recall@K と NDCG",
-    "search": "Recall@K と NDCG@K"
+    "search": "Recall@K と NDCG@K",
+    "text_examples": "正解の文とモデルが出した文の例",
+    "segment_errors": "クラスごとの区間の秒",
+    "column_distance": "作った表と本物の表の列ごとの分布の近さ",
+    "test_iou": "クラスごとの IoU",
+    "test_chamfer": "Chamfer 距離",
+    "test_loss": "ノイズの予測の loss"
   },
   "evaluation_columns": {
     "group_stability": {
@@ -510,6 +516,39 @@
       "ndcg_at_k": "NDCG@K",
       "ndcg_at_k_baseline": "NDCG@K (比べる相手の値)",
       "ndcg_at_k_diff": "NDCG@K (比べる相手との差)"
+    },
+    "text_examples": {
+      "target": "正解の文",
+      "prediction": "モデルが出した文",
+      "errors": "誤った文字の数",
+      "characters": "正解の文字の数"
+    },
+    "segment_errors": {
+      "label": "クラス",
+      "target_seconds": "正解の区間の秒",
+      "predicted_seconds": "モデルが出した区間の秒",
+      "missed_seconds": "見逃した秒",
+      "extra_seconds": "余分に出した秒",
+      "error_rate": "区間の誤り率"
+    },
+    "column_distance": {
+      "column": "列",
+      "type": "列の種類",
+      "distance": "分布の距離",
+      "wasserstein": "Wasserstein 距離",
+      "train_distance": "学習用の本物との分布の距離"
+    },
+    "test_iou": {
+      "class": "クラス",
+      "iou": "IoU"
+    },
+    "test_chamfer": {
+      "answer": "答え",
+      "chamfer": "Chamfer 距離"
+    },
+    "test_loss": {
+      "loss": "loss",
+      "rows": "数えた件の数"
     }
   },
   "decision_fields": {

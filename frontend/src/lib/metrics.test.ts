@@ -483,6 +483,26 @@ describe('指標の良い向き', () => {
     expect(evaluationTitle('current_untested_test')).toBeNull()
   })
 
+  it('雛形が書く追加の評価の表 (区間の秒, 文の例, 列の分布の近さなど) にも日本語の題と列の名前を付ける', () => {
+    expect(evaluationTitle('segment_errors_test')).toBe('クラスごとの区間の秒')
+    expect(metricLabel('label', 'segment_errors_test')?.label).toBe('クラス')
+    expect(metricLabel('missed_seconds', 'segment_errors_valid')?.label).toBe('見逃した秒')
+    expect(metricLabel('error_rate', 'segment_errors_test')?.label).toBe(
+      getNames().metrics.segment_error,
+    )
+    expect(evaluationTitle('text_examples_valid')).toBe('正解の文とモデルが出した文の例')
+    expect(metricLabel('prediction', 'text_examples_test')?.label).toBe('モデルが出した文')
+    expect(evaluationTitle('column_distance_valid')).toBe(getNames().metrics.column_distance)
+    expect(metricLabel('train_distance', 'column_distance_test')?.label).toBe(
+      '学習用の本物との分布の距離',
+    )
+    // 分割の付かない名前の表は, 名前そのもので引く
+    expect(metricLabel('iou', 'test_iou')?.label).toBe(getNames().metrics.iou)
+    expect(metricLabel('answer', 'test_chamfer')?.label).toBe('答え')
+    expect(metricLabel('rows', 'test_loss')?.label).toBe('数えた件の数')
+    expect(evaluationTitle('test_loss_valid')).toBeNull()
+  })
+
   it('異常の検知の評価は, 名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
     expect(metricLabel('k', 'anomaly_test')?.label).toBe('上位の件数 K')
     expect(metricLabel('anomalies', 'anomaly_unlabeled')?.label).toBe('異常の行の数')

@@ -54,7 +54,8 @@ describe('EvaluationsTab', () => {
   })
 
   it('表を作る課題の列ごとの分布の近さは, 向きを見出しに添え, 値の無い欄を「-」にする', () => {
-    // ML-Quest の表の生成の骨組みが書く evaluations/column_distance_valid.json の形
+    // ML-Quest の表の生成の骨組みが書く evaluations/column_distance_valid.json の形.
+    // 列の名前は ML-Quest の名前の表から引き, 元の名前を小さく添える
     const distance: Evaluation = {
       name: 'column_distance_valid',
       split: 'valid',
@@ -89,11 +90,11 @@ describe('EvaluationsTab', () => {
     render(<EvaluationsTab evaluations={[distance]} />)
     const headers = within(screen.getByRole('table')).getAllByRole('columnheader')
     expect(headers.map((header) => header.textContent)).toEqual([
-      'column',
-      'type',
-      'distance(小さいほど良い)',
-      'wasserstein(小さいほど良い)',
-      'train_distance',
+      '列column',
+      '列の種類type',
+      '分布の距離distance (小さいほど良い)',
+      'Wasserstein 距離wasserstein (小さいほど良い)',
+      '学習用の本物との分布の距離train_distance',
     ])
     const rows = within(screen.getByRole('table')).getAllByRole('row')
     expect(rows).toHaveLength(4)
@@ -102,7 +103,9 @@ describe('EvaluationsTab', () => {
         .getAllByRole('cell')
         .map((cell) => cell.textContent),
     ).toEqual(['city', 'category', '0.1800', '-', '0.05000'])
-    expect(cellAt(screen.getByRole('table'), '(全ての列の平均)', /^type$/)).toHaveTextContent(/^-$/)
+    expect(cellAt(screen.getByRole('table'), '(全ての列の平均)', /^列の種類/)).toHaveTextContent(
+      /^-$/,
+    )
   })
 
   it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの目印を付ける', () => {

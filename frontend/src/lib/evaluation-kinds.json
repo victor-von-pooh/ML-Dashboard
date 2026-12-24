@@ -14,7 +14,17 @@
     "demand",
     "baseline",
     "ranking",
-    "search"
+    "search",
+    "text_examples",
+    "segment_errors",
+    "column_distance"
   ],
-  "whole": ["group_stability", "group_summary", "current_untested"]
+  "whole": [
+    "group_stability",
+    "group_summary",
+    "current_untested",
+    "test_iou",
+    "test_chamfer",
+    "test_loss"
+  ]
 }
