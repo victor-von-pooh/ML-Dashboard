@@ -5,6 +5,7 @@ import { metricLabel } from './metrics'
 import {
   decisionFieldName,
   endName,
+  evaluationColumnName,
   getNames,
   levelBadge,
   metricName,
@@ -82,4 +83,17 @@ test('判定のバッジの語は ML-Quest の表から引き, 表を読む前�
   expect(levelBadge('unknown')).toBe('判定できない')
   setNames({})
   expect(levelBadge('good')).toBe('good')
+})
+
+test('判定を件で数えた実験の評価の列は, 件で数える名前を先に引き, 無い列は行の実験と同じ名前', () => {
+  expect(evaluationColumnName('trivial', 'rows')).toBe('比べた行の数')
+  expect(evaluationColumnName('trivial', 'rows', '件')).toBe('比べた件の数')
+  expect(evaluationColumnName('trivial', 'error', '件')).toBe('モデルのエラー')
+  expect(evaluationColumnName('decision', 'rows', '件')).toBe('数えた件の数')
+  // 件で数える名前の無い列は, 行の実験と同じ名前
+  expect(evaluationColumnName('trivial', 'trivial_name', '件')).toBe('比べる相手')
+  // 評価の表の見出しも同じ名前を引く
+  expect(metricLabel('better_rows', 'trivial_test', undefined, '件')?.label).toBe(
+    'モデルのエラーが少ない件の数',
+  )
 })

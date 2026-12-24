@@ -427,7 +427,9 @@ class Verdict(BaseModel):
     # outcomes は損の差で判定した実験の, 同じ分割の見逃しと空振りの数の文
     # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None).
     # chain は段に分けた問題の最後の段の実験に並べる, 段をつないだ判定
-    # (他の実験は None)
+    # (他の実験は None). unit は判定の文で数えた単位 (表のデータは行,
+    # 音声や画像などのファイルは件. 次に試すことの文と評価の表の列の名前を
+    # 言い分けるため)
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -443,6 +445,7 @@ class Verdict(BaseModel):
     part_note: Optional[str] = None
     outcomes: Optional[str] = None
     chain: Optional[ChainVerdict] = None
+    unit: str = "行"
 
 
 class RunSummary(BaseModel):

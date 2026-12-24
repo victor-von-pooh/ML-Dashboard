@@ -551,6 +551,19 @@
       "rows": "数えた件の数"
     }
   },
+  "item_columns": {
+    "trivial": {
+      "rows": "比べた件の数",
+      "better_rows": "モデルのエラーが少ない件の数",
+      "worse_rows": "モデルのエラーが多い件の数",
+      "error": "モデルのエラー",
+      "trivial_error": "相手のエラー",
+      "error_name": "エラーの数え方"
+    },
+    "decision": {
+      "rows": "数えた件の数"
+    }
+  },
   "decision_fields": {
     "under_cost": "1 単位足りないときの損",
     "over_cost": "1 単位余ったときの損",

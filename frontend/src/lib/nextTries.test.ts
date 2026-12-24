@@ -15,8 +15,8 @@ function historyOf(values: (number | null)[]): History {
 
 const BEST: BestValue = { monitor: 'valid/loss', mode: 'min', epoch: 2, value: 0.5 }
 
-function verdictOf(level: Verdict['level'], rows: number | null = 12): Verdict {
-  return { level, title: '判定', rows, columns: [], recorded: true, measure: 'metric' }
+function verdictOf(level: Verdict['level'], rows: number | null = 12, unit = '行'): Verdict {
+  return { level, title: '判定', rows, columns: [], recorded: true, measure: 'metric', unit }
 }
 
 const OVERFIT: Overfit = { bestEpoch: 2, lastEpoch: 10, stopped: false }
@@ -90,6 +90,16 @@ describe('nextTries', () => {
     const [fix] = nextTries(verdictOf('bad'), { ...OVERFIT, stopped: true })
     expect(fix?.reason).toMatch(/エポック 2 が一番良く、その後は悪くなり、エポック 10 では/)
     expect(fix?.reason).toMatch(/学習の設定で Dropout/)
+  })
+
+  it('ファイルのデータの実験は, 件で数え, 列でなく正解の付け方と前処理の確認を勧める', () => {
+    const [few] = nextTries(verdictOf('bad', 120, '件'), null)
+    expect(few?.reason).toMatch(/^評価に使ったデータは 120 件しかありません。件が少ないと/)
+    expect(few?.reason).toMatch(/正解の付け方と、長さや大きさをそろえる前処理が合っているか/)
+    expect(few?.reason).not.toMatch(/行|列/)
+    const [many] = nextTries(verdictOf('bad', 5000, '件'), null)
+    expect(many?.reason).toMatch(/^正解の付け方と、長さや大きさをそろえる前処理が合っているか/)
+    expect(many?.reason).not.toMatch(/件が少ない|行|列/)
   })
 })
 

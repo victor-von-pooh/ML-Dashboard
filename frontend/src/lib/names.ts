@@ -1,3 +1,5 @@
+import { ITEM_UNIT, ROW_UNIT } from './countUnit'
+
 /**
  * 画面に出す名前の表 (バックエンドの `/api/names` が返す表)
  *
@@ -38,6 +40,11 @@ export interface Names {
   evaluation_titles: Record<string, string>
   /** 評価の種類ごとの列の名前 (評価の種類から, 列と名前の表への表) */
   evaluation_columns: Record<string, Record<string, string>>
+  /**
+   * 判定の文を件で数える実験 (音声や画像などのファイル) で, evaluation_columns の代わりに使う列の
+   * 名前 (ML-Quest の ITEM_COLUMN_NAMES. 無い列は evaluation_columns の名前)
+   */
+  item_columns: Record<string, Record<string, string>>
   /** 意思決定の欄の名前 (キーは problem.yaml の decision の項目) */
   decision_fields: Record<string, string>
   /** 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の表への表) */
@@ -70,6 +77,7 @@ const EMPTY: Names = {
   methods: {},
   evaluation_titles: {},
   evaluation_columns: {},
+  item_columns: {},
   decision_fields: {},
   decision_type_fields: {},
   level_badges: {},
@@ -145,8 +153,17 @@ export function evaluationKindTitle(kind: string): string | null {
   return Object.hasOwn(titles, kind) ? titles[kind]! : null
 }
 
-/** 評価の種類の列の名前 (表に無い列は null) */
-export function evaluationColumnName(kind: string, column: string): string | null {
+/**
+ * 評価の種類の列の名前 (表に無い列は null). 判定を件で数えた実験 (unit が件) は, 件で数える
+ * 列の名前 (「比べた件の数」など) を先に引く
+ */
+export function evaluationColumnName(
+  kind: string,
+  column: string,
+  unit: string = ROW_UNIT,
+): string | null {
+  const items = Object.hasOwn(current.item_columns, kind) ? current.item_columns[kind] : undefined
+  if (unit === ITEM_UNIT && items && Object.hasOwn(items, column)) return items[column]!
   const columns = Object.hasOwn(current.evaluation_columns, kind)
     ? current.evaluation_columns[kind]
     : undefined

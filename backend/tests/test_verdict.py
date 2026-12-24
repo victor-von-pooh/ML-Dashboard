@@ -4,6 +4,7 @@ from typing import Any
 import pytest
 import yaml
 from fastapi.testclient import TestClient
+from ml_quest import example_problem
 from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
 from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
@@ -60,6 +61,43 @@ def test_results_verdict(client: TestClient, project_dir: Path) -> None:
     assert verdict["split"] == "test"
     assert verdict["p_value"] == pytest.approx(0.0142527818679)
     assert read_verdict(run_dir).level == "bad"
+
+
+def test_results_verdict_items(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    音声のファイルの実験は, 実験の画面と一覧の判定がどちらも件で数え,
+    単位を返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # 話した数字の見本 (音声のフォルダ) の問題の設定のコピーと判定の数
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(
+        run_dir, example_problem("話した数字の聞き分け (既製の重みを元に学ぶ)")
+    )
+    write_evaluation(
+        run_dir, "trivial_test",
+        [{"rows": 12, "correct": 5, "trivial_correct": 9,
+          "trivial_answer": "no"}], baseline="いつも一番多い答え"
+    )
+    verdict = client.get(url).json()["verdict"]
+    assert verdict["unit"] == "件"
+    assert verdict["text"].startswith("テスト用の 12 件で、accuracy は")
+    found = read_verdict(run_dir)
+    assert found.unit == "件" and found.text == verdict["text"]
 
 
 def test_results_verdict_errors(
