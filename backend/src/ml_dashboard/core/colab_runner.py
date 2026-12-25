@@ -72,8 +72,16 @@ FETCH_TRIES = 3
 # 学習を始める CLI が先に終わったときに, 最初のまとまりを待つ秒数
 START_SEC = 30.0
 
-# 学習を始める CLI の出力を書くファイル
+# カーネルにつないだ CLI の出力を書くファイル
 EXEC_LOG = "colab_exec.log"
+
+# 学習の間に, カーネルにつなぎ直す間隔の秒数と, つないだ CLI が先に終わって
+# いた場合の間隔の秒数. Colab は, カーネルにつないだものが 20 分ほど無いと,
+# 学習の途中でも計算機を終了する (ファイルの受け取りは, つないだことに
+# ならない). PC のスリープなどで接続が切れても CLI は動いたままのことがあり,
+# 切れたかが分からないので, 動いていてもつなぎ直す
+HOLD_SEC = 300.0
+HOLD_RETRY_SEC = 30.0
 
 # 解放に失敗したときにやり直す回数と間隔の秒数
 RELEASE_TRIES = 4
@@ -193,6 +201,7 @@ class Runner:
         # 計算機のカーネルで学習を動かしている CLI のプロセスと, 最初の
         # まとまりが届いたか
         self.process: Optional[subprocess.Popen[bytes]] = None
+        self.held_at = 0.0
         self.received = False
 
         # 届いたシグナルと, 計算機に送ったシグナルの数
@@ -394,6 +403,7 @@ class Runner:
             self.process = self.machine.execute(
                 launcher, self.job_dir / EXEC_LOG
             )
+            self.held_at = time.time()
 
     def follow(self) -> int:
         """
@@ -543,6 +553,7 @@ class Runner:
             reason = None
             try:
                 self.forward()
+                self.hold()
                 action()
             except MissingFileError:
                 self.report_connection(True)
@@ -579,6 +590,41 @@ class Runner:
                     "残っています。もう一度学習を始めてください。"
                 )
             time.sleep(self.poll_sec)
+
+    def hold(self) -> None:
+        """
+        学習の間, 計算機のカーネルにつないだままにする関数
+
+        カーネルは学習が終わるまで空かないので, 何もしないスクリプトを
+        送ると, CLI はつないだまま順番を待つ
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        if not self.received or self.process is None:
+            return
+
+        # スリープの間も進む時計で数え, 戻ったらすぐにつなぎ直す処理
+        age = time.time() - self.held_at
+        ended = self.process.poll() is not None
+        if 0 <= age < (HOLD_RETRY_SEC if ended else HOLD_SEC):
+            return
+        self.held_at = time.time()
+        stop_process(self.process)
+        try:
+            script = self.job_dir / "colab_hold.py"
+            script.write_text("pass\n")
+            self.process = self.machine.execute(
+                script, self.job_dir / EXEC_LOG
+            )
+        except OSError:
+            # 記録は受け取れるので, 止めずに次の回でやり直す決まり
+            pass
 
     def check_started(self, waited: float) -> None:
         """

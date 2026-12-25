@@ -16,6 +16,7 @@ machines/<名前> のディレクトリで, そこを計算機の / とみなし
 - lost_reply: GPU の確保を頼んだ返事が届かない
 - slow_new: GPU の確保に時間がかかる (中に書いた秒数)
 - exec_fails: カーネルを動かせない
+- reclaim: カーネルにつないだものが無いと計算機を終了する (中に書いた秒数)
 - settings.json: colab_remote の定数の差し替え
 """
 
@@ -26,6 +27,7 @@ import signal
 import subprocess
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 KERNEL = """\
@@ -128,7 +130,95 @@ def run_kernel(home: Path, machine: Path) -> None:
         start_new_session=True
     )
     (home / f"{machine.name}.pid").write_text(str(kernel.pid))
-    kernel.wait()
+    stay_connected(home, lambda: kernel.poll() is None)
+
+
+def is_running(pid: int) -> bool:
+    """
+    プロセスが動いているかを判定する関数
+
+    Parameters
+    ----------
+    pid: int
+        プロセスの番号
+
+    Returns
+    ----------
+    running: bool
+        動いているかどうか
+    """
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+
+    return True
+
+
+def stay_connected(home: Path, busy: Callable[[], bool]) -> None:
+    """
+    カーネルが空くまで, つないでいることを記録しながら待つ関数
+
+    Parameters
+    ----------
+    home: Path
+        Google 側とみなすディレクトリ
+    busy: Callable[[], bool]
+        カーネルが動いているか
+
+    Returns
+    ----------
+    None
+    """
+    while busy():
+        (home / "connected").touch()
+        time.sleep(0.05)
+
+
+def remove_machine(home: Path, machine: Path) -> None:
+    """
+    計算機のカーネルを止めて, 計算機を消す関数
+
+    Parameters
+    ----------
+    home: Path
+        Google 側とみなすディレクトリ
+    machine: Path
+        計算機のディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    pid = home / f"{machine.name}.pid"
+    if pid.exists():
+        try:
+            os.killpg(int(pid.read_text()), signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            pass
+    shutil.rmtree(machine)
+
+
+def reclaim(home: Path, machine: Path) -> None:
+    """
+    カーネルにつないだものが長く無ければ, 本物と同じく計算機を終了する関数
+
+    Parameters
+    ----------
+    home: Path
+        Google 側とみなすディレクトリ
+    machine: Path
+        計算機のディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    limit, connected = home / "reclaim", home / "connected"
+    if not limit.exists() or not connected.exists():
+        return
+    if time.time() - connected.stat().st_mtime > float(limit.read_text()):
+        remove_machine(home, machine)
 
 
 def main() -> None:
@@ -176,6 +266,8 @@ def main() -> None:
         # 解放された後でも, 一度はできたことを確認できるように記録
         (home / "created.txt").write_text(machine.name)
         return
+    if machine.is_dir():
+        reclaim(home, machine)
     if not machine.is_dir():
         fail(f"Session '{machine.name}' not found.")
     if command == "upload":
@@ -195,7 +287,13 @@ def main() -> None:
     elif command == "exec":
         if (home / "exec_fails").exists():
             fail("Kernel died")
-        run_kernel(home, machine)
+        pid = home / f"{machine.name}.pid"
+        if pid.exists():
+            # カーネルが動いている間は, つないだまま順番を待つ
+            running = int(pid.read_text())
+            stay_connected(home, lambda: is_running(running))
+        else:
+            run_kernel(home, machine)
     elif command == "stop":
         # 送られたファイルを後で確認できるように, 一覧を残して削除
         files = [
@@ -203,13 +301,7 @@ def main() -> None:
             for path in machine.rglob("*") if path.is_file()
         ]
         (home / f"{machine.name}.json").write_text(json.dumps(files))
-        pid = home / f"{machine.name}.pid"
-        if pid.exists():
-            try:
-                os.killpg(int(pid.read_text()), signal.SIGKILL)
-            except (ProcessLookupError, PermissionError):
-                pass
-        shutil.rmtree(machine)
+        remove_machine(home, machine)
 
 
 if __name__ == "__main__":

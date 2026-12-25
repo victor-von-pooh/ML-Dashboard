@@ -718,6 +718,57 @@ def test_runner_reconnect(
     assert read_status(runner.job_dir) is None
 
 
+@pytest.mark.parametrize("broken", ["ended", "hung"])
+def test_runner_hold(
+    tmp_path: Path, project_dir: Path, colab: Path, broken: str,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    カーネルにつないだ CLI が終わるか, 接続が切れたまま動いている場合に,
+    つなぎ直して, 計算機が終了する前に学習を終えることを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    broken: str
+        CLI が終わる (ended) か, 接続が切れたまま動く (hung) か
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(colab_runner, "QUIET_SEC", 0.2)
+    monkeypatch.setattr(colab_runner, "HOLD_RETRY_SEC", 0.2)
+    if broken == "hung":
+        monkeypatch.setattr(colab_runner, "HOLD_SEC", 0.5)
+    (colab / "reclaim").write_text("2.5")
+    script = WAIT_TRAIN.replace("range(1200)", "range(100)")
+    runner, _ = make_runner(tmp_path, project_dir, script)
+    run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
+
+    def disconnect() -> None:
+        assert runner.process is not None
+        number = signal.SIGKILL if broken == "ended" else signal.SIGSTOP
+        os.killpg(runner.process.pid, number)
+
+    return_code = run_until(
+        runner, (run_dir / "run.json").exists, disconnect
+    )
+    assert return_code == 0
+    assert (run_dir / "history.csv").read_text() == "epoch\n1\n"
+    assert len(calls(colab, "exec")) >= 2
+    if broken == "ended":
+        # つないでいる間は, つなぎ直しを繰り返さない
+        assert len(calls(colab, "exec")) == 2
+
+
 def test_runner_failure_reason(
     tmp_path: Path, project_dir: Path, colab: Path
 ) -> None:
