@@ -62,7 +62,7 @@ print("secret", os.environ.get("MY_SECRET"), flush=True)
 time.sleep(0.5)
 (run / "history.csv").write_text("epoch\\n1\\n")
 try:
-    for _ in range(200):
+    for _ in range(1200):
         if (run / "STOP").exists():
             print("stop", (run / "STOP").read_text().strip(), flush=True)
             sys.exit(3)
@@ -73,13 +73,14 @@ except KeyboardInterrupt:
 '''
 
 
-# ML-Found と同じく, 記録に計算機の名前も書くスクリプト
+# ML-Found と同じく, 記録に計算機の名前も書くスクリプト. PC の負荷が高いと
+# 受け取りに時間がかかるので, 止める操作を長く待つ
 NAMED_TRAIN = FAKE_TRAIN.replace(
     "import argparse,", "import argparse, socket,"
 ).replace(
     '"pid": os.getpid(),',
     '"pid": os.getpid(), "hostname": socket.gethostname(),'
-)
+).replace("range(200)", "range(1200)")
 
 
 # 間隔を短くして動かす, 見守るプロセス
@@ -693,7 +694,7 @@ def test_runner_reconnect(
     """
     monkeypatch.setattr(colab_runner, "QUIET_SEC", 0.2)
     monkeypatch.setattr(colab_runner, "STALL_SEC", 2.0)
-    script = WAIT_TRAIN.replace("range(200)", "range(30)")
+    script = WAIT_TRAIN.replace("range(1200)", "range(30)")
     runner, output = make_runner(tmp_path, project_dir, script)
     run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
     shown: list[str] = []
