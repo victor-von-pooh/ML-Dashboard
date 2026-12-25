@@ -1,14 +1,18 @@
 // 学習の起動の画面で選んだものの下書き (書き換えた設定, 学習する場所と GPU)
 
 import type { ColabGpu, JobInfo, JobPlace } from '../../api/client'
-import { readDraft, writeDraft } from '../../lib/draft'
+import { readDraft, writeDraft, type Draft } from '../../lib/draft'
 
 /** 学習の起動の画面の下書き (保存していない書き換え) */
 export interface LaunchDraft {
   script: string | null
   configPath: string
-  text: string
+  /** 書き換えた中身. 書き換えずに始めた学習から戻すときは null (今のファイルの中身を使うため) */
+  text: string | null
 }
+
+/** 書き換えた中身のある下書き */
+export type EditedDraft = LaunchDraft & { text: string }
 
 /** 段階を移って戻ったときに戻す, 選んだ場所と GPU */
 export interface PlaceDraft {
@@ -28,8 +32,14 @@ export function isLaunchDraft(value: unknown): value is LaunchDraft {
   return (
     (item.script === null || typeof item.script === 'string') &&
     typeof item.configPath === 'string' &&
-    typeof item.text === 'string'
+    (item.text === null || typeof item.text === 'string')
   )
+}
+
+/** 書き換えた中身のある下書きだけを返す (選んだものだけの下書きなら null) */
+export function editedDraftOf(draft: Draft<LaunchDraft> | null): Draft<EditedDraft> | null {
+  if (draft === null || draft.value.text === null) return null
+  return { value: { ...draft.value, text: draft.value.text }, time: draft.time }
 }
 
 /** 場所の下書きの中身の形を確認する */
@@ -65,7 +75,8 @@ function launchedDraftOf(jobId: string): string {
  * Colab の学習を始めたときに選んでいたものを残す
  *
  * GPU を確保できないと実験ができる前に失敗し, 起動の画面を開き直しても書き換えた設定が残らない.
- * 別の GPU を選んで始め直せるように, ジョブごとに残す
+ * 別の GPU を選んで始め直せるように, ジョブごとに残す. 設定を書き換えていなければ, text を null に
+ * する (中身を残すと, 後から変えたファイルでなく古い中身で学習してしまうため)
  */
 export function rememberLaunch(jobId: string, launched: LaunchedDraft): void {
   writeDraft(launchedDraftOf(jobId), launched)
@@ -90,7 +101,7 @@ export function reopenLaunch(job: JobInfo): string {
     writeDraft(placeDraftOf(job.project_id), { place: 'colab', gpu: job.gpu })
   }
   const place = draftPlaceOf(job.project_id, runId)
-  if (launched && readDraft(place, isLaunchDraft) === null) {
+  if (launched && editedDraftOf(readDraft(place, isLaunchDraft)) === null) {
     const { script, configPath, text } = launched.value
     writeDraft(place, { script, configPath, text })
   }

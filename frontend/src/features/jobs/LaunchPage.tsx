@@ -50,7 +50,7 @@ import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { SleepNotice } from './KeepAwake'
-import { draftPlaceOf, isLaunchDraft, rememberLaunch } from './launchDraft'
+import { draftPlaceOf, editedDraftOf, isLaunchDraft, rememberLaunch } from './launchDraft'
 import { PlaceCard } from './PlaceCard'
 import { RunningJobs } from './RunningJobs'
 import { useColabPlace } from './useColabPlace'
@@ -169,17 +169,19 @@ function LaunchForm({
         : project.data !== undefined &&
           saved.value.configPath !== fromRun?.config_path &&
           !project.data.experiment_configs.includes(saved.value.configPath)
-  const [restored, setRestored] = useState(missing ? null : saved)
+  // 書き換えずに始めた学習から戻すときは, 選んだものだけが入っている (中身は今のファイルを読む)
+  const reopened = missing ? null : saved
+  const [restored, setRestored] = useState(() => editedDraftOf(reopened))
   // 戻さなかった下書き. 捨てるまで残す (書き換えた間だけ新しい下書きで置き換え, 元に戻すと
   // 保存し直す)
-  const [stale, setStale] = useState(missing ? saved : null)
+  const [stale, setStale] = useState(() => (missing ? editedDraftOf(saved) : null))
   // ② 調整する欄 (スクリプト, config, フォーム, 候補) を囲む要素 (たたんだ欄を開くため)
   const adjustRef = useRef<HTMLDivElement>(null)
   const [script, setScript] = useState<string | null>(
-    restored ? restored.value.script : (fromRun?.script ?? null),
+    reopened ? reopened.value.script : (fromRun?.script ?? null),
   )
   const [chosenPath, setChosenPath] = useState<string | null>(
-    restored ? restored.value.configPath : fromRun ? (fromRun.config_path ?? RUN_CONFIG) : null,
+    reopened ? reopened.value.configPath : fromRun ? (fromRun.config_path ?? RUN_CONFIG) : null,
   )
   // 書き換えた中身は, どの config を書き換えたかと組で保存
   // 実験の上書き (overrides) を重ねた中身は, 選んだ config を書き換えたものとして扱う
@@ -294,8 +296,15 @@ function LaunchForm({
     draft !== null &&
     draft.path === fromRun.config_path &&
     draft.text === runText
+  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身. only は, ほかに
+  // 書き換えが無い中身に入れたか
+  const [autoFilled, setAutoFilled] = useState<
+    (AutoFilledMonitor & { text: string; only: boolean }) | null
+  >(null)
+  // 自動で入れただけの中身も残さない (開き直すと, 今のファイルの中身にもう一度入るため)
+  const onlyFilled = autoFilled !== null && autoFilled.only && autoFilled.text === text
   // ユーザーの書き換え (下書きに残すもの)
-  const ownEdit = edited && !untouched && configPath !== null
+  const ownEdit = edited && !untouched && !onlyFilled && configPath !== null
   const discardDraft = useDraftWriter(
     draftPlace,
     ownEdit
@@ -336,8 +345,7 @@ function LaunchForm({
     return () => window.removeEventListener('beforeunload', warn)
   }, [edited])
 
-  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身
-  const [autoFilled, setAutoFilled] = useState<(AutoFilledMonitor & { text: string }) | null>(null)
+  // 自動で入れた監視する指標のうち, まだ config の中身に書いていないもの
   const autoFillPending = useRef<AutoFilledMonitor | null>(null)
   const onMonitorAutoFilled = useCallback((fill: AutoFilledMonitor) => {
     autoFillPending.current = fill
@@ -391,7 +399,7 @@ function LaunchForm({
     // (それ以外を書き換えていない間は, 要約に「書き換えた」でなく入れた指標を出すため)
     const fill = autoFillPending.current
     autoFillPending.current = null
-    setAutoFilled(fill ? { ...fill, text: value } : (current) => current)
+    setAutoFilled(fill ? { ...fill, text: value, only: !ownEdit } : (current) => current)
     setFormError(null)
     setDraft({ path: configPath, text: value })
     validate.reset()
@@ -414,7 +422,8 @@ function LaunchForm({
       !monitorCleared &&
       project.data !== undefined &&
       selectedScript !== '' &&
-      !loadingConfig &&
+      // 前に読んだ中身を読み直す間に入れると, 古い中身に書き込んでしまう
+      !config.isFetching &&
       knownEdited,
     resetKey: `${selectedScript}:${configPath ?? 'none'}`,
     onFill: (fill, write) => {
@@ -537,7 +546,8 @@ function LaunchForm({
                 placeState.forget()
                 // 実験ができる前に失敗したら, 失敗の理由の欄からこの画面に戻せるように残す
                 if (configPath !== null) {
-                  rememberLaunch(job.id, { runId, script, configPath, text })
+                  const own = ownEdit ? text : null
+                  rememberLaunch(job.id, { runId, script, configPath, text: own })
                 }
                 return job.id
               },
@@ -666,8 +676,7 @@ function LaunchForm({
         </div>
       )}
 
-      {/* 書き換えずに始めた学習から戻したときは, 選んだものが戻るだけなので出さない */}
-      {restored && (edited || config.error !== null) && (
+      {restored && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
           <Info className="size-4 shrink-0 text-accent" aria-hidden />
           <span role="status" className="min-w-0 flex-1">

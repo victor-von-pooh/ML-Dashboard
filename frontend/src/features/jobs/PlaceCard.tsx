@@ -304,7 +304,7 @@ function SendCheck({
         <Spinner label="送るファイルを確認しています" />
       )}
       {/* 設定を書き換えて送る場所が増えたときに読み上げでも伝わるように, 調べ直す間も残す */}
-      <div role="status" className="space-y-2 text-warning-text empty:hidden">
+      <div role="status" className="space-y-2 text-warning-text">
         <PlaceList
           text="プロジェクトの外にある次のファイルとフォルダも含みます。学習の設定か、プロジェクトの中のリンクが指しているものです。"
           paths={(!error && plan?.outside) || []}

@@ -233,15 +233,81 @@ describe('LaunchPage の学習する場所', () => {
     expect(startButton()).toBeDisabled()
   })
 
-  it('設定を書き換えずに始めて失敗したときは、下書きを戻したと出さない', async () => {
-    show({ createJob: async () => ({ id: 'job1' }) })
+  // 監視する指標は, 問題の設定から画面が自動で入れることがある
+  it.each([
+    { name: '書き換えずに', filled: false },
+    { name: '監視する指標が自動で入っただけで', filled: true },
+  ])('設定を $name 始めて失敗したら、今のファイルの中身で開き直す', async ({ filled }) => {
+    let epochs = 3
+    vi.spyOn(window, 'confirm').mockReturnValue(true)
+    const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job1' }))
+    show({
+      createJob,
+      getProject: async () => ({
+        ...PROJECT,
+        experiment_configs: [...PROJECT.experiment_configs, 'configs/experiment/other.yaml'],
+      }),
+      getConfig: async (_id: string, path: string) => ({
+        path,
+        text: `trainer:\n  epochs: ${epochs}\n`,
+      }),
+      validateConfig: async () => ({
+        ok: true,
+        error: null,
+        diff: {},
+        config: { trainer: {} },
+        monitor_in_default: !filled,
+        mode_in_default: !filled,
+      }),
+      problemTrainings: async () => ({
+        root: '/problems',
+        error: null,
+        problems: [
+          {
+            problem: '傘',
+            problem_path: '/problems/umbrella/problem.yaml',
+            project_path: PROJECT.path,
+            monitor: 'valid/f1',
+            mode: 'max',
+          },
+        ],
+      }),
+    })
+    const body = () =>
+      screen.getByRole<HTMLTextAreaElement>('textbox', { name: '学習の設定の中身' })
+    const openAdjust = async () =>
+      fireEvent.click(await screen.findByRole('button', { name: /調整する/ }))
+    const waitBody = async () => {
+      await waitFor(() => expect(body().value).toContain(`epochs: ${epochs}\n`))
+      if (filled) await waitFor(() => expect(body().value).toContain('monitor: valid/f1'))
+    }
+    const start = async () => {
+      await waitFor(() =>
+        expect(startButton()).toHaveAccessibleDescription(/チェックを入れると押せます。/),
+      )
+      fireEvent.click(screen.getByRole('checkbox', { name: /送るものを確認しました/ }))
+      fireEvent.click(startButton())
+      return screen.findByRole('button', { name: '学習を起動する画面を開く' })
+    }
     await chooseColab()
-    fireEvent.click(await screen.findByRole('checkbox', { name: /送るものを確認しました/ }))
-    fireEvent.click(startButton())
-    fireEvent.click(await screen.findByRole('button', { name: '学習を起動する画面を開く' }))
+    await openAdjust()
+    fireEvent.change(await screen.findByRole('combobox', { name: '実験用の学習の設定' }), {
+      target: { value: 'configs/experiment/other.yaml' },
+    })
+    await waitBody()
+    const reopen = await start()
+    // 失敗した後に, ファイルが変わる
+    epochs = 100
+    fireEvent.click(reopen)
+
     expect(await screen.findByRole('radio', { name: 'Google Colab の GPU' })).toBeChecked()
-    expect(await screen.findByText(/14 ファイル/)).toBeInTheDocument()
+    await openAdjust()
+    await waitBody()
     expect(screen.queryByText(/下書きから戻しました/)).not.toBeInTheDocument()
+    await start()
+    const sent = createJob.mock.calls[1]?.[1]
+    if (filled) expect(sent).toMatchObject({ config_text: expect.stringContaining('epochs: 100') })
+    else expect(sent).toMatchObject({ config_path: 'configs/experiment/other.yaml' })
   })
 
   it('この PC の環境を作っている間は、Colab でも理由を出して待つ', async () => {

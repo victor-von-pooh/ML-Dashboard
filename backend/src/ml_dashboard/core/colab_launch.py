@@ -61,8 +61,8 @@ def colab_device(name: Any) -> tuple[Optional[str], Optional[str]]:
     if device is not None:
         return device, None
     error = (
-        f"experiment.device のエラー: デバイス {name} は Colab では"
-        "使えません。auto か cuda に替えてください。"
+        f"学習の設定のデバイス {name} は、Colab では使えません。"
+        "「調整する」の「デバイス」を auto か cuda に替えてください。"
     )
 
     return None, error

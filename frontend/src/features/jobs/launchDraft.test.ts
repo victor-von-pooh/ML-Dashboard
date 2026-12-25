@@ -5,6 +5,7 @@ import { readDraft, writeDraft } from '../../lib/draft'
 import {
   carryLaunch,
   draftPlaceOf,
+  editedDraftOf,
   isLaunchDraft,
   isPlaceDraft,
   placeDraftOf,
@@ -50,6 +51,18 @@ it('起動の画面に別の書きかけがあれば、上書きしない', () =
   writeDraft(draftPlaceOf('demo', null), writing)
   reopenLaunch(job())
   expect(draftOf(null)?.value).toEqual(writing)
+})
+
+it('書き換えずに始めたら中身は残さず、選んだものだけを戻す', () => {
+  const chosen = { ...CONFIG, script: 'train_b.py', text: null }
+  rememberLaunch('job1', { ...chosen, runId: null })
+  reopenLaunch(job())
+  expect(draftOf(null)?.value).toEqual(chosen)
+  expect(editedDraftOf(draftOf(null))).toBeNull()
+  // 選んだものだけの下書きは書きかけではないので, 書き換えた中身で置き換える
+  rememberLaunch('job2', { ...CONFIG, runId: null })
+  reopenLaunch(job({ id: 'job2' }))
+  expect(editedDraftOf(draftOf(null))?.value).toEqual(CONFIG)
 })
 
 it('実験があれば、その実験の設定で開き、場所と GPU だけを戻す', () => {
