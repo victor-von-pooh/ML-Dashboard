@@ -553,15 +553,16 @@ class Runner:
             reason = None
             try:
                 self.forward()
-                self.hold()
                 action()
             except MissingFileError:
                 self.report_connection(True)
+                self.hold()
                 self.check_started(waited)
             except ColabError as error:
                 reason = str(error)
             else:
                 self.report_connection(True)
+                self.hold()
                 return
 
             # 接続が切れて 1 回の送受信が長く待たされることがある. 学習が
@@ -596,7 +597,9 @@ class Runner:
         学習の間, 計算機のカーネルにつないだままにする関数
 
         カーネルは学習が終わるまで空かないので, 何もしないスクリプトを
-        送ると, CLI はつないだまま順番を待つ
+        送ると, CLI はつないだまま順番を待つ. 呼ぶのは送受信が通った直後
+        だけにする. 接続が切れている間に起動すると, CLI が計算機を無くなった
+        と取り違えて, 手元の記録を消すことがあるため
 
         Parameters
         ----------
@@ -622,7 +625,7 @@ class Runner:
             self.process = self.machine.execute(
                 script, self.job_dir / EXEC_LOG
             )
-        except OSError:
+        except (ColabError, OSError):
             # 記録は受け取れるので, 止めずに次の回でやり直す決まり
             pass
 

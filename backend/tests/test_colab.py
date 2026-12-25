@@ -3,6 +3,7 @@ import json
 import os
 import signal
 import socket
+import subprocess
 import sys
 import tarfile
 import threading
@@ -702,7 +703,10 @@ def test_runner_reconnect(
     def disconnect() -> None:
         # 学習が終わるより長く, 接続を切る. その間は画面の状態にも出す
         (colab / flag).touch()
-        time.sleep(3)
+        time.sleep(0.5)
+        # つなぎ直す時刻を過ぎても, 切れている間はカーネルにつながない
+        monkeypatch.setattr(colab_runner, "HOLD_SEC", 0.5)
+        time.sleep(2.5)
         shown.append(read_status(runner.job_dir) or "")
         (colab / flag).unlink()
 
@@ -753,8 +757,11 @@ def test_runner_hold(
     runner, _ = make_runner(tmp_path, project_dir, script)
     run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
 
+    first: list[subprocess.Popen[bytes]] = []
+
     def disconnect() -> None:
         assert runner.process is not None
+        first.append(runner.process)
         number = signal.SIGKILL if broken == "ended" else signal.SIGSTOP
         os.killpg(runner.process.pid, number)
 
@@ -764,6 +771,7 @@ def test_runner_hold(
     assert return_code == 0
     assert (run_dir / "history.csv").read_text() == "epoch\n1\n"
     assert len(calls(colab, "exec")) >= 2
+    assert first[0].poll() is not None
     if broken == "ended":
         # つないでいる間は, つなぎ直しを繰り返さない
         assert len(calls(colab, "exec")) == 2

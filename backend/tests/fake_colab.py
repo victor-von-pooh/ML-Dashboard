@@ -238,6 +238,10 @@ def main() -> None:
     with (home / "calls.txt").open("a") as file:
         file.write(" ".join([command, *arguments]) + "\n")
     if (home / "offline").exists():
+        if command == "exec":
+            # 本物は, つなげなかったエラーの文によっては, 計算機が無くなった
+            # とみなして手元の記録を消す
+            (home / "forgotten").touch()
         fail("Connection error")
     login(home)
     if command == "usage":
@@ -246,8 +250,9 @@ def main() -> None:
         return
     machines = home / "machines"
     if command == "sessions":
+        forgotten = (home / "forgotten").exists()
         for path in sorted(machines.iterdir()):
-            print(f"{path.name}  GPU  IDLE")
+            print(f"{'?' if forgotten else path.name}  GPU  IDLE")
         return
 
     machine = machines / arguments[arguments.index("-s") + 1]
@@ -268,7 +273,7 @@ def main() -> None:
         return
     if machine.is_dir():
         reclaim(home, machine)
-    if not machine.is_dir():
+    if not machine.is_dir() or (home / "forgotten").exists():
         fail(f"Session '{machine.name}' not found.")
     if command == "upload":
         target = machine / arguments[3].lstrip("/")
