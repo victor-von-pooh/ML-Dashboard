@@ -1,7 +1,8 @@
+import clsx from 'clsx'
 import { ExternalLink, Info, LogIn, RefreshCw, TriangleAlert } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 
-import type { ColabGpu, ColabPlan, ColabStatus, JobPlace } from '../../api/client'
+import type { ColabGpu, ColabStatus, JobPlace } from '../../api/client'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { formatBytes, formatDuration } from '../../lib/format'
 import type { ColabPlaceState } from './useColabPlace'
@@ -81,12 +82,8 @@ export function PlaceCard({ state, starting }: { state: ColabPlaceState; startin
                 warnings={plan.data?.warnings ?? []}
                 focus={loggedInHere}
               />
-              {state.unreadable ? null : plan.error ? (
-                <ErrorBox error={plan.error} />
-              ) : plan.data ? (
-                <SendCheck plan={plan.data} checked={state.sendOk} onChange={state.setSendOk} />
-              ) : (
-                <Spinner label="送るファイルを確認しています" />
+              {state.planned && (
+                <SendCheck plan={plan} checked={state.sendOk} onChange={state.setSendOk} />
               )}
             </>
           ) : (
@@ -110,7 +107,13 @@ function ColabLoginSteps({
   const { start, finish, code, setCode } = login
   const codeId = useId()
   const startId = useId()
+  const page = useRef<HTMLAnchorElement>(null)
+  const started = start.data !== undefined
   const failed = finish.error !== null
+  useEffect(() => {
+    // 始めると押したボタンごと手順に替わるので, 初めの手順に移る
+    if (started && document.activeElement === document.body) page.current?.focus()
+  }, [started])
   useEffect(() => {
     // 失敗すると押したボタンごとコードの欄が消えるので, 初めのボタンに移る (ほかの所を
     // 操作している途中なら動かさない)
@@ -143,6 +146,7 @@ function ColabLoginSteps({
             Google のページで、Colab を使うアカウントを選んで許可してください。
             <a
               href={start.data.url}
+              ref={page}
               target="_blank"
               rel="noreferrer"
               className="mt-1 flex w-fit items-center gap-1.5 text-accent-text hover:underline"
@@ -173,7 +177,8 @@ function ColabLoginSteps({
                 onChange={(event) => setCode(event.target.value)}
                 autoComplete="off"
                 spellCheck={false}
-                className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 font-mono text-sm"
+                // 狭い画面では 1 行に広げ, 写したコードの全体を見やすくする
+                className="h-9 min-w-0 grow basis-60 rounded-lg border border-line bg-bg px-2 font-mono text-sm"
               />
               <Button type="submit" disabled={code.trim() === '' || finish.isPending}>
                 {finish.isPending ? '確認しています' : 'このコードでログイン'}
@@ -264,50 +269,69 @@ function GpuField({
 
 /** 送るものと, 送ってよいかの確認 */
 function SendCheck({
-  plan,
+  plan: { data: plan, error, isFetching, refetch },
   checked,
   onChange,
 }: {
-  plan: ColabPlan
+  plan: ColabPlaceState['plan']
   checked: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
-    <div className="space-y-2 rounded-lg border border-line p-3">
-      <p className="text-ink">
-        プロジェクトのフォルダにあるファイル (
-        <span className="tabular-nums">
-          {plan.files} ファイル、{formatBytes(plan.size)}
-        </span>
-        ) を Google
-        の計算機に送ります。学習のスクリプト、設定、データのほか、フォルダに置いたメモなども含みます。
-        {plan.seconds >= LONG_SEND && `送るのに ${formatDuration(plan.seconds)}ほどかかります。`}
-      </p>
-      {/* 設定を書き換えて送る場所が増えたときに, 読み上げでも伝える */}
+    <div className={clsx('space-y-2', !error && 'rounded-lg border border-line p-3')}>
+      {error ? (
+        <ErrorBox error={error}>
+          <Button
+            icon={RefreshCw}
+            className="mt-2"
+            disabled={isFetching}
+            onClick={() => void refetch()}
+          >
+            再確認
+          </Button>
+        </ErrorBox>
+      ) : plan ? (
+        <p className="text-ink">
+          全部で{' '}
+          <span className="tabular-nums">
+            {plan.files} ファイル ({formatBytes(plan.size)})
+          </span>{' '}
+          を Google
+          の計算機に送ります。プロジェクトのフォルダにある学習のスクリプト、設定、データのほか、フォルダに置いたメモなども含みます。
+          {plan.seconds >= LONG_SEND && `送るのに ${formatDuration(plan.seconds)}ほどかかります。`}
+        </p>
+      ) : (
+        <Spinner label="送るファイルを確認しています" />
+      )}
+      {/* 設定を書き換えて送る場所が増えたときに読み上げでも伝わるように, 調べ直す間も残す */}
       <div role="status" className="space-y-2 text-warning-text empty:hidden">
         <PlaceList
-          text="プロジェクトの外にある次のファイルとフォルダも送ります。学習の設定か、プロジェクトの中のリンクが指しているものです。"
-          paths={plan.outside}
+          text="プロジェクトの外にある次のファイルとフォルダも含みます。学習の設定か、プロジェクトの中のリンクが指しているものです。"
+          paths={(!error && plan?.outside) || []}
         />
         <PlaceList
-          text="前の実験の記録も送ります。学習の設定が、再開元などに指しているものです。"
-          paths={plan.runs}
+          text="前の実験の記録も含みます。学習の設定で、再開元などに指定しているものです。"
+          paths={(!error && plan?.runs) || []}
         />
       </div>
-      <p className="flex items-start gap-1.5 text-xs text-ink-3">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        名前が「.」で始まるファイル (.env など)、Python の環境、この PC
-        の環境変数は送りません。前の実験の記録は、学習の設定が指すものだけを送ります。
-      </p>
-      <label className="flex items-start gap-2 font-medium text-ink">
-        <input
-          type="checkbox"
-          checked={checked}
-          onChange={(event) => onChange(event.target.checked)}
-          className="mt-1"
-        />
-        送るものを確認しました。Google の計算機に送ってかまいません
-      </label>
+      {!error && plan && (
+        <>
+          <p className="flex items-start gap-1.5 text-xs text-ink-3">
+            <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            名前が「.」で始まるファイル (.env など)、Python の環境、この PC
+            の環境変数は送りません。前の実験の記録は、学習の設定で指定しているものだけを送ります。
+          </p>
+          <label className="flex items-start gap-2 font-medium text-ink">
+            <input
+              type="checkbox"
+              checked={checked}
+              onChange={(event) => onChange(event.target.checked)}
+              className="mt-1"
+            />
+            送るものを確認しました。Google の計算機に送ってかまいません
+          </label>
+        </>
+      )}
     </div>
   )
 }

@@ -2,6 +2,7 @@
 学習を Colab で始める前に, 学習の設定を確認して, 送る物を決めるモジュール
 """
 
+import os
 from pathlib import Path
 from typing import Any, Optional
 
@@ -20,7 +21,11 @@ from ml_dashboard.core.environment import (
 )
 from ml_dashboard.core.libraries import library_revisions
 from ml_dashboard.core.loader import import_ml_found
-from ml_dashboard.core.projects import Project, get_output_dirs
+from ml_dashboard.core.projects import (
+    Project,
+    get_output_dirs,
+    list_output_values,
+)
 from ml_dashboard.core.requirements import read_requires
 from ml_dashboard.core.runs import find_run_dirs
 
@@ -29,8 +34,8 @@ PROVIDED = frozenset({"cuda"})
 
 # 設定で CPU を選んでいるときの注意 (画面の文)
 CPU_WARNING = (
-    "experiment.device が cpu なので、Colab の GPU を使わずに学習します。"
-    "GPU を使う場合は auto に替えてください。"
+    "学習の設定のデバイスが cpu なので、Colab の GPU を使わずに学習します。"
+    "GPU を使う場合は、「調整する」の「デバイス」を auto に替えてください。"
 )
 
 
@@ -163,6 +168,34 @@ def load_launch_config(default_path: Path, config_path: Path) -> Any:
     return cfg
 
 
+def written_output_dirs(project_dir: Path) -> list[str]:
+    """
+    学習が実験を書く場所の候補を, リンクを解決する前のパスでも返す関数
+
+    出力先が外付けのディスクなどへのリンクでも, Colab の計算機ではリンクでは
+    ないディレクトリになる. 学習は config に書いたとおりの場所に書くので,
+    解決したパスだけを探すと記録を見つけられない
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    output_dirs: list[str]
+        絶対パス (重複なし)
+    """
+    written = [
+        os.path.normpath(project_dir / value)
+        for value in list_output_values(project_dir)
+    ]
+    resolved = [str(path) for path in get_output_dirs(project_dir)]
+    output_dirs = list(dict.fromkeys(written + resolved))
+
+    return output_dirs
+
+
 def plan_send(
     project: Project, cfg: Any, config_path: Optional[Path] = None
 ) -> SendPlan:
@@ -233,7 +266,7 @@ def build_spec(
         job_id=job_id, project=str(project_dir), script=script,
         config=str(config_path), gpu=gpu,
         files=[str(path) for path in plan.files],
-        output_dirs=[str(path) for path in get_output_dirs(project_dir)],
+        output_dirs=written_output_dirs(project_dir),
         packages=colab_packages(cfg, project_dir), confirmed=confirmed
     )
 

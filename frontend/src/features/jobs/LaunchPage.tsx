@@ -50,6 +50,7 @@ import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { SleepNotice } from './KeepAwake'
+import { draftPlaceOf, isLaunchDraft, rememberLaunch } from './launchDraft'
 import { PlaceCard } from './PlaceCard'
 import { RunningJobs } from './RunningJobs'
 import { useColabPlace } from './useColabPlace'
@@ -61,24 +62,6 @@ import { useShortPath } from '../../lib/useShortPath'
 // 実験の config の中身 (プロジェクトの experiment の config の一覧に無いもの) を
 // 選んでいることを表す, config の選択の値
 const RUN_CONFIG = 'run:'
-
-/** 学習の起動の画面の下書き (保存していない書き換え) */
-interface LaunchDraft {
-  script: string | null
-  configPath: string
-  text: string
-}
-
-/** 下書きの中身の形を確かめる */
-function isLaunchDraft(value: unknown): value is LaunchDraft {
-  if (!value || typeof value !== 'object') return false
-  const item = value as Partial<LaunchDraft>
-  return (
-    (item.script === null || typeof item.script === 'string') &&
-    typeof item.configPath === 'string' &&
-    typeof item.text === 'string'
-  )
-}
 
 /**
  * 学習を起動する画面. URL に ?run=<実験の ID> があれば, その実験の起動のしかた
@@ -123,11 +106,6 @@ function LaunchLoading({ projectId }: { projectId: string }) {
       <Spinner />
     </>
   )
-}
-
-/** 学習の起動の画面の下書きの場所 (プロジェクトと元にした実験ごと) */
-function draftPlaceOf(projectId: string, runId: string | null): string {
-  return `launch:${projectId}:${runId ?? ''}`
 }
 
 /**
@@ -554,10 +532,21 @@ function LaunchForm({
     startWith(
       () =>
         onColab
-          ? create.mutateAsync(jobBody).then((job) => {
-              placeState.forget()
-              return job.id
-            })
+          ? create.mutateAsync(jobBody).then(
+              (job) => {
+                placeState.forget()
+                // 実験ができる前に失敗したら, 失敗の理由の欄からこの画面に戻せるように残す
+                if (configPath !== null) {
+                  rememberLaunch(job.id, { runId, script, configPath, text })
+                }
+                return job.id
+              },
+              (error: unknown) => {
+                // 確認した後に送るものが増えて断られることがあるので, 一覧を読み直す
+                placeState.recheckPlan()
+                throw error
+              },
+            )
           : environment.launch(() => create.mutateAsync(jobBody).then((job) => job.id), {
               then_job: jobBody,
             }),
@@ -677,7 +666,8 @@ function LaunchForm({
         </div>
       )}
 
-      {restored && (
+      {/* 書き換えずに始めた学習から戻したときは, 選んだものが戻るだけなので出さない */}
+      {restored && (edited || config.error !== null) && (
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 text-sm">
           <Info className="size-4 shrink-0 text-accent" aria-hidden />
           <span role="status" className="min-w-0 flex-1">
@@ -738,7 +728,12 @@ function LaunchForm({
       />
 
       <PlaceCard
-        starting={create.isPending}
+        // 環境ができるとこの PC で学習が始まるので, それを待つ間も選び直せなくする
+        starting={
+          create.isPending ||
+          environment.state.ours ||
+          (environment.state.launches && environment.busy)
+        }
         state={{
           ...placeState,
           setPlace: (next) => {

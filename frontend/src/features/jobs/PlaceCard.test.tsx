@@ -26,11 +26,19 @@ const PLAN: ColabPlan = {
 }
 
 /** 起動の画面と同じつなぎ方で, 場所の選択と「学習を開始」を押せない理由を描く */
-function Harness({ text, unreadable }: { text: string; unreadable: boolean }) {
+function Harness({
+  text,
+  unreadable,
+  script,
+}: {
+  text: string
+  unreadable: boolean
+  script: string
+}) {
   const state = useColabPlace({
     projectId: 'demo',
     text,
-    script: 'train.py',
+    script,
     defaultConfig: undefined,
     loading: false,
     unreadable,
@@ -46,12 +54,12 @@ function Harness({ text, unreadable }: { text: string; unreadable: boolean }) {
   )
 }
 
-function show(api: Partial<Record<keyof Api, unknown>>, unreadable = false) {
+function show(api: Partial<Record<keyof Api, unknown>>, unreadable = false, script = 'train.py') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const wrap = (text: string) => (
     <QueryClientProvider client={client}>
       <ApiContext.Provider value={api as unknown as Api}>
-        <Harness text={text} unreadable={unreadable} />
+        <Harness text={text} unreadable={unreadable} script={script} />
       </ApiContext.Provider>
     </QueryClientProvider>
   )
@@ -79,7 +87,7 @@ describe('PlaceCard', () => {
     show({ getColab: async () => STATUS, planColab: async () => PLAN })
     chooseColab()
     expect(await screen.findByText('80.00 コンピューティング ユニット')).toBeInTheDocument()
-    expect(await screen.findByText(/14 ファイル、102 KB/)).toBeInTheDocument()
+    expect(await screen.findByText(/14 ファイル \(102 KB\)/)).toBeInTheDocument()
     expect(reason()).toMatch(/チェックを入れると押せます。$/)
 
     expect(confirmed()).toBe('')
@@ -103,11 +111,14 @@ describe('PlaceCard', () => {
     chooseColab()
     fireEvent.click(await screen.findByRole('checkbox'))
     expect(reason()).toBe('押せる')
+    // 増えた場所を読み上げる要素は, 調べ直す間も残す (作り直すと読み上げられないため)
+    const [region] = screen.getAllByRole('status')
 
     edit('data:\n  dir: /data/private\n')
     expect(reason()).toMatch(/^送るファイルを確認しています。/)
     expect(await screen.findByText('/data/private')).toBeInTheDocument()
-    expect(screen.getByText('/p/outputs/r1')).toBeInTheDocument()
+    expect(region).toContainElement(screen.getByText('/data/private'))
+    expect(region).toContainElement(screen.getByText('/p/outputs/r1'))
     expect(screen.getByRole('checkbox')).not.toBeChecked()
     expect(reason()).toMatch(/チェックを入れると押せます。$/)
     expect(confirmed()).toBe('')
@@ -156,16 +167,33 @@ describe('PlaceCard', () => {
     expect(screen.getByRole('radio', { name: 'この PC' })).toBeChecked()
   })
 
-  it('送れない設定では、理由を出して始めない', async () => {
+  it('送れないときは理由を出して始めず、直した後に再確認できる', async () => {
+    let large = true
     show({
       getColab: async () => STATUS,
       planColab: async () => {
-        throw new Error('送るファイルが大きすぎます (9.0 GB)。')
+        if (large) throw new Error('送るファイルが大きすぎます (9.0 GB)。')
+        return PLAN
       },
     })
     chooseColab()
     expect(await screen.findByText(/送るファイルが大きすぎます/)).toBeInTheDocument()
-    expect(reason()).toMatch(/^送るファイルを決められませんでした。/)
+    expect(reason()).toMatch(/^このままでは始められません。/)
+
+    large = false
+    fireEvent.click(screen.getByRole('button', { name: '再確認' }))
+    expect(await screen.findByRole('checkbox')).not.toBeChecked()
+    expect(screen.queryByText(/送るファイルが大きすぎます/)).not.toBeInTheDocument()
+  })
+
+  it('学習のスクリプトが無ければ、確認の途中のままにせずに理由を出す', async () => {
+    const planColab = vi.fn(async () => PLAN)
+    show({ getColab: async () => STATUS, planColab }, false, '')
+    chooseColab()
+    await screen.findByText('80.00 コンピューティング ユニット')
+    expect(reason()).toBe('学習のスクリプトが見つからないので、始められません。')
+    expect(screen.queryByText(/送るファイルを確認しています/)).not.toBeInTheDocument()
+    expect(planColab).not.toHaveBeenCalled()
   })
 
   it('ログインしていなければ、Google のページとコードの欄を順に出す', async () => {

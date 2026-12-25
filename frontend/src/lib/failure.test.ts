@@ -30,6 +30,11 @@ describe('Colab の学習の failureCause', () => {
     expect(missing.rerun).toBe(false)
     const disk = onColab('OSError: [Errno 28] No space left on device')
     expect(disk.title).toMatch(/^Colab の計算機のディスク/)
+    // GPU か設定を変えないと同じ失敗をするものは, 起動の画面へのボタンを先に出す
+    for (const cause of [memory, killed, missing, disk]) {
+      expect(cause).toMatchObject({ rerun: false, relaunch: true })
+    }
+    expect(fromOutput('torch.OutOfMemoryError: CUDA out of memory.').relaunch).toBeFalsy()
     const network = onColab('URLError: <urlopen error timed out>')
     for (const cause of [memory, killed, missing, disk, network]) {
       expect(cause.fix).not.toMatch(/ほかのアプリ|右上|つながっているかを確認/)

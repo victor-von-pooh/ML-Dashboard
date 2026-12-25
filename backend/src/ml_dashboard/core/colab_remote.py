@@ -55,9 +55,12 @@ BEAT_SEC = 30.0
 # 学習のプロセスを見る間隔の秒数
 TICK_SEC = 1.0
 
-# 最後のまとまりが受け取られるのを待つ秒数の上限. 手元の PC が止まっていても
-# 結果を受け取れるように待ち, 過ぎたら計算機を Colab に返す
+# 学習が終わった後に, 手元からの反応を待つ秒数の上限. 手元の PC が止まって
+# いても結果を受け取れるように待ち, 過ぎたら計算機を Colab に返す
 PICKUP_SEC = 3600.0
+
+# 大きいまとまりを受け取っている途中に, 手元が置き直すファイル
+TAKEN_FILE = "taken"
 
 # 手元の見守るプロセスが計算機を解放するのを待つ秒数. 過ぎたら自分で返す
 LEAVE_SEC = 60.0
@@ -152,6 +155,28 @@ class Courier:
         ready = self.received == self.sequence
 
         return ready
+
+    def heard(self) -> tuple[int, int]:
+        """
+        手元が受け取りをどこまで進めたかを調べる関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        progress: tuple[int, int]
+            受け取られた番号と, 受け取りの途中の印が置かれた時刻 (前と
+            違えば, 手元は動いている)
+        """
+        self.ready()
+        try:
+            taken = (self.base / TAKEN_FILE).stat().st_mtime_ns
+        except OSError:
+            taken = 0
+
+        return self.received, taken
 
     def publish(
         self, state: str, return_code: Optional[int] = None
@@ -471,7 +496,8 @@ def forward_signals(
         courier.interrupted = SIGNALS[name]
         try:
             os.killpg(process.pid, SIGNALS[name])
-        except ProcessLookupError:
+        except (ProcessLookupError, PermissionError):
+            # 既に終わったプロセス (macOS では PermissionError になる)
             pass
 
 
@@ -574,6 +600,9 @@ def deliver(courier: Courier, return_code: int) -> None:
     """
     最後のまとまりを返し, 受け取られるのを待つ関数
 
+    手元が受け取りを進めている間は, 待つ上限を数え直す. 大きい重みの受け取りに
+    時間がかかっても, 途中で計算機を返して結果を失わないようにするため
+
     Parameters
     ----------
     courier: Courier
@@ -586,16 +615,24 @@ def deliver(courier: Courier, return_code: int) -> None:
     None
     """
     limit = time.monotonic() + PICKUP_SEC
-
-    # 出力の残りが長い場合は, 全て返し終えてから最後のまとまりを作成
+    heard = courier.heard()
+    published = False
     while time.monotonic() < limit:
-        rest = (courier.base / "output.log").stat().st_size - courier.offset
-        if rest > INLINE_BYTES // 2:
+        progress = courier.heard()
+        if progress != heard:
+            heard = progress
+            limit = time.monotonic() + PICKUP_SEC
+        if published:
+            if courier.ready():
+                return
+        elif (
+            (courier.base / "output.log").stat().st_size - courier.offset
+            > INLINE_BYTES // 2
+        ):
+            # 出力の残りが長い場合は, 全て返してから最後のまとまりを作成
             courier.try_publish("training")
-        elif courier.try_publish("finished", return_code):
-            break
-        time.sleep(TICK_SEC)
-    while time.monotonic() < limit and not courier.ready():
+        else:
+            published = courier.try_publish("finished", return_code)
         time.sleep(TICK_SEC)
 
 

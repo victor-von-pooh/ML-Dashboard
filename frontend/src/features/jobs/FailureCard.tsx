@@ -7,6 +7,7 @@ import { Button, Card, ErrorBox } from '../../components/ui'
 import { failureCause, rerunLabel } from '../../lib/failure'
 import { lastLines } from '../../lib/output'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
+import { carryLaunch, reopenLaunch } from './launchDraft'
 
 // 「エラーの文」に出す標準出力の末尾の行の数
 const FAILURE_LINES = 10
@@ -94,11 +95,8 @@ export function FailureCard({
             <Button
               variant={mainVariant}
               onClick={() =>
-                // 実験があれば, その設定を入れた状態で開く
-                void navigate(
-                  `/projects/${job.project_id}/launch` +
-                    (job.run_id ? `?${new URLSearchParams({ run: job.run_id }).toString()}` : ''),
-                )
+                // 実験があればその設定を, 無ければ始めたときに選んでいたものを入れた状態で開く
+                void navigate(reopenLaunch(job))
               }
             >
               学習を起動する画面を開く
@@ -109,7 +107,12 @@ export function FailureCard({
             icon={RotateCcw}
             disabled={rerun.isPending}
             onClick={() =>
-              rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
+              rerun.mutate(job.id, {
+                onSuccess: (next) => {
+                  carryLaunch(job.id, next.id)
+                  void navigate(`/jobs/${next.id}`)
+                },
+              })
             }
           >
             {label}

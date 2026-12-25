@@ -775,6 +775,31 @@ def get_output_dirs(project_dir: Path) -> list[Path]:
     ----------
     output_dirs: list[Path]
         各 default と各 experiment の config の experiment.output_dir
+        (リンクを解決したパス)
+    """
+    output_dirs = []
+    for value in list_output_values(project_dir):
+        output_dir = (project_dir / value).resolve()
+        if output_dir not in output_dirs:
+            output_dirs.append(output_dir)
+
+    return output_dirs
+
+
+def list_output_values(project_dir: Path) -> list[str]:
+    """
+    プロジェクトの config に書いた, 実験の出力先の値を集める関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    values: list[str]
+        各 default と各 experiment の config の experiment.output_dir (書いた
+        ままの値. 重複を含む)
     """
     if not is_project_dir(project_dir):
         raise ProjectError(
@@ -798,13 +823,8 @@ def get_output_dirs(project_dir: Path) -> list[Path]:
         )
         if value
     )
-    output_dirs = []
-    for value in values:
-        output_dir = (project_dir / value).resolve()
-        if output_dir not in output_dirs:
-            output_dirs.append(output_dir)
 
-    return output_dirs
+    return values
 
 
 def list_scripts(project_dir: Path) -> list[str]:

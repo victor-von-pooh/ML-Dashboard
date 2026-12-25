@@ -609,7 +609,11 @@ class JobManager:
             process, started = self.releases[job.id]
             if process.poll() is None or now - started < RELEASE_RETRY_SEC:
                 return
-        process = start_release(self.job_dir(job.id), project_env())
+        try:
+            process = start_release(self.job_dir(job.id), project_env())
+        except OSError:
+            # ディスクの空きが無いなど. 記録は残るので, 次に調べる回に任せる
+            return
         self.releases[job.id] = (process, now)
 
     def holds_colab(self, job_id: str) -> bool:

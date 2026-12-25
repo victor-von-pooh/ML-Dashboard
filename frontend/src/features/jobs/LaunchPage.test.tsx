@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { ApiContext, type Api, type ColabPlan, type JobInfo } from '../../api/client'
+import { FailureCard } from './FailureCard'
 import { LaunchPage } from './LaunchPage'
 
 const PROJECT = {
@@ -41,6 +42,17 @@ const PLAN: ColabPlan = {
   warnings: [],
 }
 
+// GPU を確保できず, 実験ができる前に失敗したジョブ
+const FAILED = {
+  id: 'job1',
+  project_id: 'demo',
+  place: 'colab',
+  gpu: 'L4',
+  run_id: null,
+  run: null,
+  return_code: 1,
+} as unknown as JobInfo
+
 function show(extra: Partial<Record<keyof Api, unknown>> = {}) {
   const given: Partial<Record<keyof Api, unknown>> = {
     getProject: async () => PROJECT,
@@ -74,7 +86,21 @@ function show(extra: Partial<Record<keyof Api, unknown>> = {}) {
         <MemoryRouter initialEntries={['/projects/demo/launch']}>
           <Routes>
             <Route path="/projects/:projectId/launch" element={<LaunchPage />} />
-            <Route path="/jobs/:jobId" element={<h1>ジョブの画面</h1>} />
+            <Route
+              path="/jobs/job1"
+              element={
+                <>
+                  <h1>ジョブの画面</h1>
+                  <FailureCard
+                    job={FAILED}
+                    output="[Colab] 失敗: Colab で GPU を確保できませんでした。"
+                    loading={false}
+                    outputError={false}
+                  />
+                </>
+              }
+            />
+            <Route path="/jobs/job2" element={<h1>やり直したジョブの画面</h1>} />
           </Routes>
         </MemoryRouter>
       </ApiContext.Provider>
@@ -136,6 +162,8 @@ describe('LaunchPage の学習する場所', () => {
     expect(startEnvironmentJob.mock.calls[0]?.[2]).toMatchObject({
       then_job: { script: 'train.py', place: 'local' },
     })
+    // 環境ができるとこの PC で始まるので, 待つ間は選び直せない
+    expect(screen.getByRole('radio', { name: 'Google Colab の GPU' })).toBeDisabled()
     expect(createJob).not.toHaveBeenCalled()
     expect(getColab).not.toHaveBeenCalled()
   })
@@ -159,6 +187,61 @@ describe('LaunchPage の学習する場所', () => {
     expect(await screen.findByText('/data/private')).toBeInTheDocument()
     expect(startButton()).toBeDisabled()
     expect(createJob).not.toHaveBeenCalled()
+  })
+
+  it('確認した後に送る場所が増えて断られたら、一覧を読み直して確認し直してもらう', async () => {
+    let outside = PLAN.outside
+    const createJob = vi.fn(async () => {
+      outside = [...outside, '/data/new.csv']
+      throw new Error('確認した後で、Colab に送る場所が増えています: /data/new.csv')
+    })
+    show({ createJob, planColab: async () => ({ ...PLAN, outside }) })
+    await chooseColab()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /送るものを確認しました/ }))
+    fireEvent.click(startButton())
+    expect(await screen.findByText('/data/new.csv')).toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: /送るものを確認しました/ })).not.toBeChecked()
+    expect(startButton()).toBeDisabled()
+    expect(createJob).toHaveBeenCalledTimes(1)
+  })
+
+  it('GPU を確保できずに失敗しても、書き換えた設定と場所を起動の画面に戻す', async () => {
+    const createJob = vi.fn(async () => ({ id: 'job1' }))
+    show({ createJob, rerunJob: async () => ({ id: 'job2' }) })
+    await chooseColab()
+    await screen.findByRole('checkbox', { name: /送るものを確認しました/ })
+    fireEvent.click(screen.getByRole('button', { name: /調整する/ }))
+    fireEvent.change(screen.getByRole('textbox', { name: '学習の設定の中身' }), {
+      target: { value: 'trainer:\n  epochs: 7\n' },
+    })
+    fireEvent.change(screen.getByRole('combobox', { name: 'GPU' }), { target: { value: 'L4' } })
+    await waitFor(() =>
+      expect(startButton()).toHaveAccessibleDescription(/チェックを入れると押せます。/),
+    )
+    fireEvent.click(screen.getByRole('checkbox', { name: /送るものを確認しました/ }))
+    fireEvent.click(startButton())
+
+    fireEvent.click(await screen.findByRole('button', { name: '学習を起動する画面を開く' }))
+    expect(await screen.findByRole('radio', { name: 'Google Colab の GPU' })).toBeChecked()
+    expect(await screen.findByRole('combobox', { name: 'GPU' })).toHaveValue('L4')
+    expect(screen.getByText(/保存していない書き換えを下書きから戻しました/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /調整する/ }))
+    expect(screen.getByRole('textbox', { name: '学習の設定の中身' })).toHaveValue(
+      'trainer:\n  epochs: 7\n',
+    )
+    // 送ってよいかは, もう一度確認してもらう
+    expect(startButton()).toBeDisabled()
+  })
+
+  it('設定を書き換えずに始めて失敗したときは、下書きを戻したと出さない', async () => {
+    show({ createJob: async () => ({ id: 'job1' }) })
+    await chooseColab()
+    fireEvent.click(await screen.findByRole('checkbox', { name: /送るものを確認しました/ }))
+    fireEvent.click(startButton())
+    fireEvent.click(await screen.findByRole('button', { name: '学習を起動する画面を開く' }))
+    expect(await screen.findByRole('radio', { name: 'Google Colab の GPU' })).toBeChecked()
+    expect(await screen.findByText(/14 ファイル/)).toBeInTheDocument()
+    expect(screen.queryByText(/下書きから戻しました/)).not.toBeInTheDocument()
   })
 
   it('この PC の環境を作っている間は、Colab でも理由を出して待つ', async () => {

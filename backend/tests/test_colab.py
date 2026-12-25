@@ -73,6 +73,15 @@ except KeyboardInterrupt:
 '''
 
 
+# ML-Found と同じく, 記録に計算機の名前も書くスクリプト
+NAMED_TRAIN = FAKE_TRAIN.replace(
+    "import argparse,", "import argparse, socket,"
+).replace(
+    '"pid": os.getpid(),',
+    '"pid": os.getpid(), "hostname": socket.gethostname(),'
+)
+
+
 # 間隔を短くして動かす, 見守るプロセス
 FAST_RUNNER = """\
 import sys
@@ -264,14 +273,7 @@ def test_colab_job(
     ----------
     None
     """
-    # ML-Found と同じく, 記録に計算機の名前も書くスクリプト
-    (project_dir / "train.py").write_text(
-        FAKE_TRAIN.replace("import argparse,", "import argparse, socket,")
-        .replace(
-            '"pid": os.getpid(),',
-            '"pid": os.getpid(), "hostname": socket.gethostname(),'
-        )
-    )
+    (project_dir / "train.py").write_text(NAMED_TRAIN)
     (project_dir / ".env").write_text("TOKEN=secret")
     (project_dir / ".venv").mkdir()
     (project_dir / ".venv" / "lib.py").write_text("")
@@ -328,6 +330,172 @@ def test_colab_job(
     job = wait_for(client, again_id, "status", "finished")
     assert (job["return_code"], job["state"]) == (-signal.SIGINT, "stopped")
     assert list((colab / "machines").iterdir()) == []
+
+
+def test_colab_linked_outputs(
+    client: TestClient, project_dir: Path, colab: Path, tmp_path: Path
+) -> None:
+    """
+    出力先が別のディスクなどへのリンクでも, 進み具合と結果が手元に届き,
+    止められることを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    disk = tmp_path / "disk"
+    (project_dir / "outputs").rename(disk)
+    (project_dir / "outputs").symlink_to(disk)
+    (project_dir / "train.py").write_text(NAMED_TRAIN)
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}"
+    text = "trainer:\n  epochs: 1\n"
+    plan = client.post(f"{url}/colab-plan", json={"text": text}).json()
+    created = client.post(f"{url}/jobs", json={
+        "script": "train.py", "config_text": text, "place": "colab",
+        "confirmed_places": plan["outside"] + plan["runs"]
+    })
+    assert created.status_code == 201, created.text
+    job_id = created.json()["id"]
+    run_id = wait_for(client, job_id, "run_id", ...)["run_id"]
+    client.post(f"/api/jobs/{job_id}/stop", json={"now": True})
+    job = wait_for(client, job_id, "status", "finished")
+    assert (job["return_code"], job["state"]) == (0, "stopped")
+    record = json.loads((disk / run_id / "run.json").read_text())
+    assert record["status"] == "stopped"
+
+
+def test_runner_slow_download(
+    tmp_path: Path, project_dir: Path, colab: Path
+) -> None:
+    """
+    大きいまとまりは, 分けた 1 つごとに受け取りの途中の印を送ることを確認する
+    関数 (計算機が, 受け取りの途中で自分を返さないようにするため)
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (colab / "settings.json").write_text(json.dumps({
+        "INLINE_BYTES": 2000, "PART_BYTES": 8000
+    }))
+    runner, _ = make_runner(tmp_path, project_dir, (
+        "import os\nfrom pathlib import Path\n"
+        "run = Path('outputs/demo/2099-01-01/00-00-00')\n"
+        "run.mkdir(parents=True)\n"
+        "(run / 'best.pt').write_bytes(os.urandom(20000))\n"
+    ))
+    assert runner.run() == 0
+    run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
+    assert (run_dir / "best.pt").stat().st_size == 20000
+    parts = [
+        line for line in calls(colab, "download") if ".part-" in line
+    ]
+    taken = [
+        line for line in calls(colab, "upload")
+        if line.endswith(f"/{colab_remote.TAKEN_FILE}")
+    ]
+    assert len(taken) == len(parts) >= 3
+
+
+def test_runner_long_transfer(
+    tmp_path: Path, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    1 回の送受信が長く待たされただけでは, 学習が止まったとみなさないことを
+    確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        時計の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    runner, _ = make_runner(tmp_path, project_dir)
+    monkeypatch.setattr(runner.machine, "exists", lambda: True)
+    now = [0.0]
+    monkeypatch.setattr(colab_runner.time, "monotonic", lambda: now[0])
+    monkeypatch.setattr(colab_runner.time, "sleep", lambda _: None)
+    tried: list[float] = []
+
+    def slow() -> None:
+        # 1 回で, 止まったとみなす長さの 10 倍を経過
+        tried.append(now[0])
+        now[0] += colab_runner.STALL_SEC * 10
+        if len(tried) < 3:
+            raise ColabError("timeout")
+
+    runner.wait(slow)
+    assert len(tried) == 3
+
+
+def test_runner_stop_changed(
+    tmp_path: Path, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    エポックの区切りで止める要求の後に, 途中で止める要求に替えたら, STOP を
+    送り直すことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        送信の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    runner, _ = make_runner(tmp_path, project_dir)
+    sent: list[str] = []
+    monkeypatch.setattr(
+        runner.machine, "upload",
+        lambda local, remote: sent.append(Path(local).read_text())
+    )
+    run_dir = tmp_path / "run"
+    run_dir.mkdir()
+    runner.run_dirs = {run_dir}
+    runner.forward()
+    for text in ("", "", "now", "now"):
+        (run_dir / "STOP").write_text(text)
+        runner.forward()
+    assert sent == ["", "now"]
 
 
 def test_runner_result(
@@ -912,6 +1080,55 @@ def test_release_without_screen(
     assert client.get(f"/api/jobs/{job_id}").json()["colab_status"] is None
 
 
+def test_release_only_leftover(
+    client: TestClient, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    残った GPU を調べる間も, 動いている学習の GPU は解放しないことと, 解放の
+    プロセスを起動できなくても, 後の回で解放することを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数と, 解放のプロセスの起動の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(core_jobs, "RELEASE_CHECK_SEC", 0.05)
+    monkeypatch.setattr(core_jobs, "RELEASE_RETRY_SEC", 0.05)
+    start_release = core_jobs.start_release
+    failed: list[Path] = []
+
+    def flaky(job_dir: Path, env: dict[str, str]) -> Any:
+        if len(failed) < 2:
+            failed.append(job_dir)
+            raise OSError(24, "Too many open files")
+        return start_release(job_dir, env)
+
+    monkeypatch.setattr(core_jobs, "start_release", flaky)
+    jobs, job_id = start_job(client, project_dir)
+    wait_until((colab / f"ml-dashboard-{job_id}.pid").exists)
+    time.sleep(1)
+    assert failed == []
+    assert calls(colab, "stop") == []
+
+    job = jobs.load(job_id)
+    assert job is not None and job.pid is not None
+    os.kill(job.pid, signal.SIGKILL)
+    wait_until(lambda: not jobs.holds_colab(job_id))
+    assert len(failed) == 2
+    assert list((colab / "machines").iterdir()) == []
+
+
 def test_release_after_restart(
     client: TestClient, project_dir: Path, colab: Path, tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch
@@ -1232,14 +1449,61 @@ def test_remote_leave(
         ("TICK_SEC", 0.05), ("PICKUP_SEC", 0.5), ("LEAVE_SEC", 0.0)
     ):
         monkeypatch.setattr(colab_remote, name, value)
+    began = time.monotonic()
     try:
         colab_remote.main()
     finally:
         server.shutdown()
         server.server_close()
 
+    # 待つ時間が過ぎるまでは返さない
+    assert time.monotonic() - began >= 0.5
     assert asked == ["/unassign", "/unassign"]
     assert "trained" in (base / "output.log").read_text()
+
+
+def test_remote_waits_for_pickup(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    手元が最後のまとまりを受け取っている間は, 待つ上限を過ぎても計算機を
+    返さず, 受け取り終えたらすぐに進むことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(colab_remote, "TICK_SEC", 0.02)
+    monkeypatch.setattr(colab_remote, "PICKUP_SEC", 1.0)
+    base = tmp_path / colab_remote.BASE_DIR
+    base.mkdir()
+    (base / "output.log").touch()
+    taken = base / colab_remote.TAKEN_FILE
+
+    def pick_up() -> None:
+        # 上限より長くかけて受け取り, 終わったら受け取った印を配置
+        wait_until((base / "snap-1.json").exists)
+        for _ in range(6):
+            time.sleep(0.3)
+            taken.write_text("ok")
+        (base / "ack-1").write_text("ok")
+
+    thread = threading.Thread(target=pick_up)
+    courier = colab_remote.Courier(tmp_path, base, [])
+    began = time.monotonic()
+    thread.start()
+    colab_remote.deliver(courier, 0)
+    spent = time.monotonic() - began
+    thread.join()
+    assert spent >= 1.8
+    assert courier.ready()
 
 
 def test_remote_stop_while_installing(
@@ -1265,8 +1529,11 @@ def test_remote_stop_while_installing(
     base.mkdir()
     tools = tmp_path / "tools"
     tools.mkdir()
+    # 中断が届いても止まらず, 届いたことを書いてから最後まで動いて終わる
     (tools / "uv").write_text(
-        f'#!/bin/sh\ntrap "" INT\ntouch "{base}/ready"\nsleep 0.5\n'
+        f'#!/bin/sh\ntrap \'touch "{base}/got"\' INT\n'
+        f'touch "{base}/signal-0" "{base}/ready"\n'
+        f'while [ ! -e "{base}/got" ]; do sleep 0.05; done\n'
     )
     (tools / "uv").chmod(0o755)
     monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
@@ -1276,8 +1543,7 @@ def test_remote_stop_while_installing(
 
     def interrupt() -> None:
         wait_until((base / "ready").exists)
-        # 書きかけのファイルは, 書き終わるまで残して待つ決まり
-        (base / "signal-0").touch()
+        # 書きかけ (空) のファイルは, 書き終わるまで残して待つ決まり
         time.sleep(0.2)
         (base / "signal-0").write_text("INT")
 
@@ -1507,6 +1773,90 @@ def test_make_plan_links(
     ):
         with pytest.raises(ColabFilesError, match=message):
             plan_for(project, {"data": {"dir": place}})
+
+
+def test_make_plan_real_places(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    設定がリンクの名前で場所を指していても, 送ってよいかをリンクの先の場所で
+    判断することを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ホームの差し替え
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "home"
+    project = home / "work" / "project"
+    project.mkdir(parents=True)
+    monkeypatch.setenv("HOME", str(home))
+    for name in ("public", "private", ".ssh"):
+        (home / name).mkdir()
+        (home / name / f"{name}.csv").write_text("x")
+    link = home / "current"
+    link.symlink_to(home / "public")
+    cfg = OmegaConf.create({"data": {"dir": str(link)}})
+    first = make_plan(project, cfg, [])
+    assert first.outside == [str(home / "public")]
+    assert first.files == [link / "public.csv"]
+
+    # 確認した後にリンクの先が替わったら, 確認していない場所として断る
+    link.unlink()
+    link.symlink_to(home / "private")
+    with pytest.raises(ColabFilesError, match="増えています"):
+        check_confirmed(make_plan(project, cfg, []), first.outside)
+
+    # 段階のアプリの保存場所の名前でも, 先が外なら見せ, 隠しフォルダなら断る
+    store = project / ".ml-fathom"
+    store.symlink_to(home / "private")
+    cfg = OmegaConf.create({"data": {"dir": ".ml-fathom/"}})
+    plan = make_plan(project, cfg, [])
+    assert plan.outside == [str(home / "private")]
+    assert plan.files == [store / "private.csv"]
+    store.unlink()
+    store.symlink_to(home / ".ssh")
+    with pytest.raises(ColabFilesError, match="名前が"):
+        make_plan(project, cfg, [])
+
+
+def test_make_plan_run_links(tmp_path: Path) -> None:
+    """
+    前の実験を指すリンクは, 設定が指すときだけ, 実験の一覧に出して送ること
+    と, 先が無いリンクを無視することを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project = tmp_path / "project"
+    run = project / "outputs" / "demo" / "r1"
+    (run / "checkpoints").mkdir(parents=True)
+    (run / "checkpoints" / "last.pt").write_text("w")
+    (project / "latest").symlink_to(run)
+    (project / "weights").symlink_to(run / "checkpoints")
+    (project / "best.pt").symlink_to(run / "checkpoints" / "last.pt")
+    (project / "loop").symlink_to(project / "loop")
+    (project / "gone").symlink_to("/nonexistent/place")
+
+    plan = make_plan(project, OmegaConf.create({}), [run])
+    assert (plan.files, plan.outside, plan.runs) == ([], [], [])
+
+    cfg = {"trainer": {"resume_from": "latest/checkpoints/last.pt"}}
+    plan = make_plan(project, OmegaConf.create(cfg), [run])
+    assert project / "latest" / "checkpoints" / "last.pt" in plan.files
+    assert plan.runs == [str(run)]
 
 
 def test_check_confirmed(tmp_path: Path) -> None:
@@ -1776,6 +2126,16 @@ def test_colab_plan(
     assert "広すぎる" in refused.json()["detail"]
     broken = client.post(url, json={"text": "trainer:\n  epoch: 1\n"})
     assert broken.status_code == 400
+
+    # 起動でも断る設定は, 送ってよいかを確認してもらう前に断る
+    for text, reason in (
+        ("experiment:\n  name: ${oc.env:HOME}\n", "環境変数"),
+        ("experiment:\n  device: mps\n", "Colab では使えません"),
+        ("requires: [ros2]\n", "Colab に入れられません"),
+    ):
+        refused = client.post(url, json={"text": text})
+        assert refused.status_code == 400
+        assert reason in refused.json()["detail"]
 
 
 def test_confirmed_places(

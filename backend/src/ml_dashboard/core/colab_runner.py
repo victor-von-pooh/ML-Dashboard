@@ -369,7 +369,7 @@ class Runner:
                 json.dumps({
                     "project": self.spec.project, "script": self.spec.script,
                     "config": self.spec.config,
-                    "output_dirs": [str(path) for path in self.output_dirs],
+                    "output_dirs": self.spec.output_dirs,
                     "packages": self.spec.packages, "parts": len(parts),
                     "env": training_env(self.spec.job_id)
                 }), encoding="utf-8"
@@ -495,8 +495,15 @@ class Runner:
         if meta["inline"] is not None:
             archive.write_bytes(base64.b64decode(meta["inline"]))
         else:
+            taken = archive.with_name("taken")
+            taken.write_text("ok")
             with archive.open("wb") as file:
                 for index in range(meta["parts"]):
+                    # 受け取りの途中で, 計算機が自分を返さないように通知
+                    self.wait(partial(
+                        self.machine.upload, taken,
+                        f"{REMOTE_DIR}/{colab_remote.TAKEN_FILE}"
+                    ))
                     part = archive.with_name("part")
                     remote = f"{REMOTE_DIR}/snap-{sequence}.part-{index}"
                     self.wait(partial(self.machine.download, remote, part))

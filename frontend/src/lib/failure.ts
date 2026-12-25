@@ -374,6 +374,7 @@ export function failureCause({
       fix: fixMemory,
       stage: null,
       rerun: false,
+      relaunch: onColab,
     }
   }
   if (KILLED_TEXT.some((pattern) => pattern.test(text))) {
@@ -384,6 +385,7 @@ export function failureCause({
       fix: fixKilled,
       stage: null,
       rerun: false,
+      relaunch: onColab,
     }
   }
   if (isNonfiniteLoss(error)) {
@@ -497,9 +499,10 @@ export function failureCause({
     return {
       kind: 'disk',
       title: 'Colab の計算機のディスクの空きが無くなって止まりました。',
-      fix: '学習に使わない大きいファイルがプロジェクトにあれば、別のフォルダに移してください。学習の設定で、保存する重みの数を減らすのも効きます。',
+      fix: '学習に使わない大きいファイルがプロジェクトにあれば、別のフォルダに移してください。それでも足りなければ、学習を起動する画面で、保存する重みの数を減らしてください。',
       stage: null,
-      rerun: true,
+      rerun: false,
+      relaunch: true,
     }
   }
   if (DISK.test(text)) {
@@ -590,6 +593,7 @@ export function failureCause({
       fix: fixKilled,
       stage: null,
       rerun: false,
+      relaunch: onColab,
     }
   }
   const message = scriptMessage(error, output, returnCode)

@@ -430,7 +430,7 @@ export function useColabPlan(
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
-  return { ...query, pending: enabled && (query.isPending || debounced !== text) }
+  return { ...query, pending: enabled && script !== '' && (query.isPending || debounced !== text) }
 }
 
 export function useCreateJob(projectId: string) {

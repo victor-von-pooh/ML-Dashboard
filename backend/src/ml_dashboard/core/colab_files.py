@@ -155,7 +155,7 @@ def walk_files(
         yield top
         return
 
-    # リンクの循環で終わらなくならないように, 上のディレクトリの実体を
+    # リンクの循環で調べ終わらなくなるのを防ぐために, 上のディレクトリの実体を
     # 一緒に記録し, 同じ実体に戻ったら中を見ない処理
     root = project_dir.resolve()
     stack: list[tuple[Path, frozenset[Path]]] = [(top, frozenset())]
@@ -170,7 +170,13 @@ def walk_files(
             if is_skipped(entry.name):
                 continue
             if entry.is_symlink():
+                # 先が無いリンクと, 自分を指すリンクは, 送るものが無い
+                if not entry.exists():
+                    continue
                 target = entry.resolve()
+                if excluded & {target, *target.parents}:
+                    # 前の実験を, 別の名前で送らない処理
+                    continue
                 if not target.is_relative_to(root):
                     check_outside(target, root)
                     outside.append(str(target))
@@ -232,9 +238,9 @@ def check_outside(path: Path, project_dir: Path) -> None:
             or Path.home().is_relative_to(place)
         ):
             raise ColabFilesError(
-                "学習の設定が指す場所が広すぎるので、Colab に送れません: "
-                f"{path}。学習に使うデータのフォルダを指すように直して"
-                "ください。"
+                "学習の設定か、プロジェクトの中のリンクが指す場所が広すぎる"
+                f"ので、Colab に送れません: {path}。学習に使うデータの"
+                "フォルダだけを指すように直してください。"
             )
         # 隠しフォルダの中 (.ssh など) は, 設定が指していても送らない
         check_hidden(place, Path.home())
@@ -308,31 +314,48 @@ def make_plan(
     Returns
     ----------
     plan: SendPlan
-        送るファイル, 大きさ, プロジェクトの外の場所, 送る前の実験
+        送るファイル, 大きさ, プロジェクトの外の場所 (リンクを解決した
+        パス), 送る前の実験
     """
     outside: list[str] = []
     runs: list[str] = []
-    excluded = {run_dir.resolve() for run_dir in run_dirs}
+    real_runs = {run_dir.resolve(): run_dir for run_dir in run_dirs}
+    excluded = set(real_runs)
+    root = project_dir.resolve()
     tops = [project_dir]
     for path in config_paths(cfg, project_dir):
-        run_dir = next(
-            (item for item in run_dirs if path.is_relative_to(item)), None
+        # リンクの名前で書いた場所は, 先が替わると送るものも変わる. 送って
+        # よいかは, 必ずリンクを解決した場所で判断
+        real = path.resolve()
+        within = path.is_relative_to(project_dir)
+        # プロジェクトのファイルを集めるだけでは入らない場所
+        apart = not within or any(
+            map(is_skipped, path.relative_to(project_dir).parts)
         )
-        if run_dir is not None:
+        run = next(
+            (item for item in (real, *real.parents) if item in real_runs),
+            None
+        )
+        if run is not None:
             # 再開では同じ実験の履歴も読むので, 実験ごと送信
-            excluded.discard(run_dir.resolve())
+            excluded.discard(run)
+            run_dir = real_runs[run]
             runs.append(str(run_dir))
             if not run_dir.is_relative_to(project_dir):
                 check_outside(run_dir, project_dir)
                 tops.append(run_dir)
-        elif path.is_relative_to(project_dir):
+            if apart and not path.is_relative_to(run_dir):
+                tops.append(path)
+            continue
+        if within:
             # 隠しファイルは送らないので, 学習が途中で失敗する前に通知
             check_hidden(path, project_dir)
-            if any(map(is_skipped, path.relative_to(project_dir).parts)):
-                tops.append(path)
+        if real.is_relative_to(root):
+            check_hidden(real, root)
         else:
             check_outside(path, project_dir)
-            outside.append(str(path))
+            outside.append(str(real))
+        if apart:
             tops.append(path)
 
     # 同じファイルを 2 回送らないように, 書いた順に 1 つずつ収集

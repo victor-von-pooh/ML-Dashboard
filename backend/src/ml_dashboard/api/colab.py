@@ -3,7 +3,6 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
-from omegaconf import OmegaConf
 from pydantic import BaseModel
 
 from ml_dashboard.api.jobs import (
@@ -27,6 +26,7 @@ from ml_dashboard.core.colab_files import (
 )
 from ml_dashboard.core.colab_launch import (
     CPU_WARNING,
+    check_colab_config,
     colab_device,
     load_launch_config,
     plan_send,
@@ -217,6 +217,12 @@ def plan_colab(
         path.write_text(body.text, encoding="utf-8")
         try:
             cfg = load_launch_config(default_path, path)
+            refused = check_colab_config(cfg)
+            if refused is None:
+                device, refused = colab_device(cfg.experiment.device)
+            # 起動でも断るものは, 送ってよいかを確認してもらう前に断る
+            if refused is not None:
+                raise ColabFilesError(refused)
             plan = plan_send(project, cfg)
         except ColabFilesError as error:
             raise HTTPException(400, str(error)) from error
@@ -226,7 +232,6 @@ def plan_colab(
             raise mark_user_code(HTTPException(
                 400, f"学習の設定にエラーがあります: {message}"
             )) from error
-    device, _ = colab_device(OmegaConf.select(cfg, "experiment.device"))
     result = ColabPlan(
         files=len(plan.files), size=plan.size,
         seconds=plan.size / SEND_BYTES_PER_SEC, outside=plan.outside,

@@ -3,27 +3,16 @@ import { useState } from 'react'
 import type { ColabGpu, JobPlace } from '../../api/client'
 import { useColab, useColabPlan, useFinishColabLogin, useStartColabLogin } from '../../api/hooks'
 import { clearDraft, readDraft, writeDraft } from '../../lib/draft'
-
-/** 段階を移って戻ったときに戻す, 選んだ場所と GPU */
-interface PlaceDraft {
-  place: JobPlace
-  gpu: ColabGpu
-}
+import { isPlaceDraft, type PlaceDraft, placeDraftOf } from './launchDraft'
 
 /** 既定の選択 (Colab は残高が減り, データを Google に送るので, ユーザーが選んだときだけ使う) */
 const DEFAULT_PLACE: PlaceDraft = { place: 'local', gpu: 'T4' }
-
-/** 下書きの中身の形を確認する */
-function isPlaceDraft(value: unknown): value is PlaceDraft {
-  if (!value || typeof value !== 'object') return false
-  const item = value as Partial<PlaceDraft>
-  return (item.place === 'local' || item.place === 'colab') && typeof item.gpu === 'string'
-}
 
 /** 「学習を開始」を押せない理由 (押せれば null) */
 function waitReasonOf({
   loggedIn,
   checking,
+  noScript,
   unreadable,
   planning,
   planFailed,
@@ -31,6 +20,7 @@ function waitReasonOf({
 }: {
   loggedIn: boolean | null
   checking: boolean
+  noScript: boolean
   unreadable: boolean
   planning: boolean
   planFailed: boolean
@@ -40,11 +30,12 @@ function waitReasonOf({
   if (loggedIn === null)
     return 'Colab を使えるかを確認できませんでした。上の「学習する場所」に出ている理由を確認してください。'
   if (!loggedIn) return '上の「学習する場所」で Google アカウントにログインすると押せます。'
+  if (noScript) return '学習のスクリプトが見つからないので、始められません。'
   if (unreadable)
     return '学習の設定を読めないので、送るファイルを決められません。下の「調整する」で、別の学習の設定を選んでください。'
   if (planning) return '送るファイルを確認しています。終わると押せます。'
   if (planFailed)
-    return '送るファイルを決められませんでした。上の「学習する場所」に出ている理由を確認してください。'
+    return 'このままでは始められません。上の「学習する場所」に出ている理由を確認してください。'
   if (!sendOk) return '上の「学習する場所」で、送るものを確認してチェックを入れると押せます。'
   return null
 }
@@ -72,7 +63,7 @@ export function useColabPlace({
   unreadable: boolean
 }) {
   // 学習を始めるまでは, 段階を移って戻っても選び直さずに済むように下書きに残す
-  const draftKey = `launch-place:${projectId}`
+  const draftKey = placeDraftOf(projectId)
   const [choice, setChoice] = useState(
     () => readDraft(draftKey, isPlaceDraft)?.value ?? DEFAULT_PLACE,
   )
@@ -107,6 +98,7 @@ export function useColabPlace({
     ? waitReasonOf({
         loggedIn,
         checking: colab.isPending,
+        noScript: script === '',
         unreadable,
         planning: plan.pending,
         planFailed: plan.error !== null,
@@ -121,7 +113,8 @@ export function useColabPlace({
     setGpu: (next: ColabGpu) => choose({ ...choice, gpu: next }),
     colab,
     plan,
-    unreadable,
+    /** 送るファイルを調べられるか (学習のスクリプトがあり, 設定を読めたか) */
+    planned: script !== '' && !unreadable,
     login,
     sendOk,
     setSendOk: (ok: boolean) => setAgreed(ok ? sending : null),
@@ -130,6 +123,8 @@ export function useColabPlace({
     waitReason,
     /** 待てば押せるようになる確認の途中か (ユーザーがすることは無い) */
     checking: onColab && (colab.isPending || plan.pending),
+    /** 送るものを調べ直す (増えていれば, 確認のチェックは外れる) */
+    recheckPlan: () => void plan.refetch(),
     /** 学習を始めた後に, 選んだ場所の下書きを消す (次の学習は既定の場所に戻す) */
     forget: () => clearDraft(draftKey),
   }

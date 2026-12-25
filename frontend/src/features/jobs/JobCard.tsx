@@ -33,6 +33,7 @@ import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
 import { KeepAwakeNote } from './KeepAwake'
+import { carryLaunch } from './launchDraft'
 import { earlyStopText } from '../../lib/earlyStop'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
@@ -336,7 +337,12 @@ export function JobCard({
               icon={RotateCcw}
               disabled={rerun.isPending}
               onClick={() =>
-                rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
+                rerun.mutate(job.id, {
+                  onSuccess: (next) => {
+                    carryLaunch(job.id, next.id)
+                    void navigate(`/jobs/${next.id}`)
+                  },
+                })
               }
               title="同じスクリプトと学習の設定で、もう一度学習を起動する (モデルは学習の設定の model.spec が指す定義で組み立てる。models/ なら今の中身)"
             >
