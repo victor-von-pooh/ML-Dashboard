@@ -330,7 +330,7 @@ def blocked_progress(
     progress: Optional[StageProgress]
         足りなければ blocked (back は最も前の段階), 足りなければ None
     """
-    # 12 の節の学習の準備と同じ条件 (config に場所を書いたときだけ確認)
+    # 学習の準備と同じ条件 (config に場所を書いたときだけ確認)
     if place is None:
         return StageProgress(
             state="blocked", back="problem",

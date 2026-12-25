@@ -541,7 +541,7 @@ def describe_next_step(requirement: Requirement) -> str:
         )
     else:
         step = (
-            f"{requirement.name}: 入れ方が登録されていないので、"
+            f"{requirement.name}: ここでは入れ方を案内できないので、"
             "公式の手順で入れてください"
         )
 

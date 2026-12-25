@@ -17,7 +17,7 @@ ML-Found で行った実験の結果を確認し, 学習を起動するローカ
 - 画面の色は `src/index.css` の役割ごとの変数を使う. グラフの系列の色は `--series-1` から固定の順で使い, 状態の色 (`--good` など) は系列に使わない. 状態は色だけでなくアイコンと文字も付ける
 - ドキュメントとコードのコメントでは, 「機械学習を全て GUI 上で行う」という目的のために開発しているリポジトリ (今は ML-Found, ML-Dashboard, ML-ModelControl, ML-CreateArchitecture, ML-EDA, ML-Fathom, ML-Inference, ML-Provide, ML-Quest, ML-Pathfinder, ML-Studio, ML-Mobile) 以外に触れない. ローカルのディレクトリ構成やパスも書かない
 - してはいけないこと (使わない機能, 断る入力など) は, テストで確かめる
-- わざとそうしている所は, 理由をその所のコメントに書く
+- わざとそうしている所は, そこのコメントに理由を書く
 
 ## 日本語の書き方
 

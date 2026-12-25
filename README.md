@@ -102,7 +102,7 @@ make screenshots    # README の画面の写真 (7 枚) と, 操作ガイドに�
 | `demo/` | 動作の確認と e2e テストに使う ML-Found のプロジェクト |
 | `ML-Found/` | submodule (学習のライブラリ) |
 | `ML-Quest/` | submodule (問題の設定のライブラリ. 結果の良し悪しの判定と, 学習で監視する指標と向きを受け取るのに使う) |
-| `docs/` | 操作ガイド, 設計, README の画面の例 (`images/`) |
+| `docs/` | 操作ガイド, README の画面の例 (`images/`) |
 
 ## ライセンス
 

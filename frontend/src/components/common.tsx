@@ -497,8 +497,8 @@ export function PageHeader({
  * する. Esc, 外 (背景), 閉じるのボタンで閉じ, 閉じたら開く前の所へ focus を戻す.
  * busy の間は閉じない (処理の結果を見せるため). 最初の focus は initialFocus の
  * 要素, 無ければブラウザの決まり (autoFocus の要素, 無ければ最初の focus できる
- * 要素). 部品の木の中に置き, portal に出さない (data-stage-root の外に出すと,
- * 部品の外のキーを扱わない決まりで, 中のキーも扱えなくなるため)
+ * 要素). 部品の木の中に置き, portal に出さない (段階の画面は data-stage-root の中のキーしか
+ * 扱わないので, 外に出すとダイアログの中のキーも扱えなくなるため)
  */
 export function Dialog({
   title,
@@ -738,7 +738,7 @@ function menuAlign(trigger: DOMRect, width: number, height: number): MenuAlign {
  * もう一度「…」を押す, Tab で離れる, のどれでも閉じる. 閉じるときは「…」の
  * ボタンへ focus を戻し, 選んだときはその後に操作を呼ぶ (操作が開くダイアログが,
  * 閉じた後にそこへ戻せるように). 画面からはみ出すときは反対の端と向きに開く.
- * 部品の木の中に置き, portal に出さない (部品の外のキーを扱わない決まりのため)
+ * 部品の木の中に置き, portal に出さない (段階の画面は data-stage-root の中のキーしか扱わないため)
  */
 export function MoreMenu({
   actions,
