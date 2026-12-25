@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# README と操作ガイドの画面の図 (docs/images の README の 7 枚と,
-# docs/images/guide/ の scan.jpg, runs.jpg, run_charts.jpg, run_images.jpg, run_config.jpg, job_stopped.jpg) を撮り直す. make demo と同じ 4 つの実験と,
+# README の画面の図 (docs/images の 7 枚) を撮り直す. make demo と同じ 4 つの実験と,
 # 画面の E2E テストの強化学習の実験を作業用のディレクトリに置き,
 # ダッシュボードを起動して e2e/screenshots.ts で撮る. 画面は pnpm build で作っておく
 set -euo pipefail

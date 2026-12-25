@@ -74,13 +74,13 @@ make demo    # demo のプロジェクトで config を変えた 4 つの実験�
 make serve   # 画面をビルドして http://127.0.0.1:8765 で起動 (Ctrl-C で止める)
 ```
 
-起動すると, 起動ごとに作るトークンを付けた URL (`http://127.0.0.1:8765/api/auth?token=...`) が表示されるので, それを開く. ダッシュボードは学習のプロセスを起動できるため, トークンを Cookie に保存したブラウザからの API の呼び出しだけを受け付ける.
+起動すると, 起動ごとに作るトークンを付けた URL (`http://127.0.0.1:8765/api/auth?token=...`) が表示されるので, それを開く. ダッシュボードは学習のプロセスを起動できるため, トークンを Cookie に保存したブラウザからの API の呼び出しだけを受け付ける. 毎回同じトークンを使う場合は, 環境変数 `ML_DASHBOARD_TOKEN` で指定する. ポートは `make serve PORT=8800` のように変えられる.
 
-開いたら「プロジェクトを登録」から, clone したフォルダの中の `demo` を登録する. パスは絶対パスか, `~` から始まるパス (例: `~/ML-Dashboard/demo`) で書く. 問題の設定の段階で書き出したプロジェクトは, 同じダイアログの一覧から選ぶだけで登録できる. 自分のプロジェクトを登録する方法と, ポートやデータの保存先を変える方法は, [docs/GUIDE.md](docs/GUIDE.md) の 1 章と 2 章にある.
+登録したプロジェクトと学習のジョブの記録は `~/.ml-dashboard/` に置く. 場所は環境変数 `ML_DASHBOARD_HOME` で変えられる. 問題の設定の段階で書き出したプロジェクトの一覧は, ML-Pathfinder の保存場所 `~/.ml-pathfinder/` から読む. この場所は, ML-Pathfinder と同じ環境変数 `ML_PATHFINDER_HOME` で変えられる.
 
-## 文書
+試すときは, `make demo` で実験を作った `demo` を登録する. 登録するパスは絶対パスか, `~` から始まるパス (例: `~/ML-Dashboard/demo`) で書く.
 
-- [操作ガイド](docs/GUIDE.md): 画面の順に沿った操作ガイド. `demo` だけで試せる「やってみる」が付く. 最後の章は「困ったとき」
+画面から起動した学習はダッシュボードとは別のプロセスで動くので, ダッシュボードを止めても学習は止まらない. 学習を止めるときは画面で止める.
 
 ## 開発
 
@@ -90,7 +90,7 @@ make dev-frontend   # 画面 (http://localhost:5173, API に転送. ポートを
 make check          # lint, 型検査, テスト
 make e2e            # e2e テスト (Playwright). デモの実験を作り, ダッシュボードを起動して画面を操作する
 make api            # バックエンドの API を変えたら, 画面の型を作り直す
-make screenshots    # README の画面の写真 (7 枚) と, 操作ガイドにあるプロジェクトの登録, 実験の一覧, 実験の詳細, 止めたジョブの写真を撮り直す. 手元の Chrome を使い, git に入っている docs/images の写真を上書きする
+make screenshots    # README の画面の写真 (7 枚) を撮り直す. 手元の Chrome を使い, git に入っている docs/images の写真を上書きする
 ```
 
 `make dev-frontend` で起動する画面のサーバーは, `/api` への要求を Host を変えずに転送する (`frontend/vite.config.ts` の `changeOrigin: false`). バックエンドは Origin と Host が一致しない書き込みを拒否する. そのため, Host を転送先に書き換えると, 画面からの書き込みが全て 403 になる.
@@ -102,7 +102,7 @@ make screenshots    # README の画面の写真 (7 枚) と, 操作ガイドに�
 | `demo/` | 動作の確認と e2e テストに使う ML-Found のプロジェクト |
 | `ML-Found/` | submodule (学習のライブラリ) |
 | `ML-Quest/` | submodule (問題の設定のライブラリ. 結果の良し悪しの判定と, 学習で監視する指標と向きを受け取るのに使う) |
-| `docs/` | 操作ガイド, README の画面の例 (`images/`) |
+| `docs/` | README の画面の例 (`images/`) |
 
 ## ライセンス
 

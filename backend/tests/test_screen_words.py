@@ -4,7 +4,7 @@
 使わない語の表は同じフォルダの screen_words.json で, ML-Studio の
 parts/screen-words.json の写し. 写しを直さず, 語を足すときは ML-Studio の
 正を直してから写す. 画面に出る文は, backend の文字列 (docstring とコメントを
-除く) と, README と GUIDE. frontend の文字列は frontend/src/screenWords.test.ts
+除く) と README. frontend の文字列は frontend/src/screenWords.test.ts
 が見る (同じ表の写しを読む)
 """
 
@@ -169,7 +169,7 @@ def test_backend_strings() -> None:
 
 def test_documents() -> None:
     """
-    README と GUIDE に使わない語と関数の名前が無いことを確認する関数
+    README に使わない語と関数の名前が無いことを確認する関数
 
     コードの例 (``` で囲んだ所) の中は関数の名前を見ない
 
@@ -178,18 +178,15 @@ def test_documents() -> None:
     None
     """
     problems = []
-    for path in (ROOT / "README.md", ROOT / "docs" / "GUIDE.md"):
-        if not path.exists():
-            continue
-        lines = path.read_text(encoding="utf-8").splitlines()
-        code = False
-        for number, text in enumerate(lines, 1):
-            if text.lstrip().startswith("```"):
-                code = not code
-            name = path.relative_to(ROOT).as_posix()
-            problems += [f"{name}:{number}: {word}"
-                         for word in found_words(text, not code)
-                         if (name, word.split(" ")[0]) not in ALLOWED]
+    name = "README.md"
+    lines = (ROOT / name).read_text(encoding="utf-8").splitlines()
+    code = False
+    for number, text in enumerate(lines, 1):
+        if text.lstrip().startswith("```"):
+            code = not code
+        problems += [f"{name}:{number}: {word}"
+                     for word in found_words(text, not code)
+                     if (name, word.split(" ")[0]) not in ALLOWED]
     assert problems == []
 
 

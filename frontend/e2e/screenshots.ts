@@ -1,11 +1,11 @@
-// README の画面の図 7 枚 (1600x900 のウィンドウ) と操作ガイドの実験の一覧の図を撮る.
+// README の画面の図 7 枚 (1600x900 のウィンドウ) を撮る.
 // e2e/screenshots.sh がデモの実験を作ってダッシュボードを起動してから, node で動かす
 import os from 'node:os'
 import path from 'node:path'
 
 import { chromium, type APIRequestContext, type Page } from '@playwright/test'
 
-import { openLaunchDetails, openRunDetails } from './details.ts'
+import { openLaunchDetails } from './details.ts'
 
 const baseURL = process.env.SHOTS_URL ?? 'http://127.0.0.1:8792'
 const token = process.env.SHOTS_TOKEN ?? 'shots-token'
@@ -58,19 +58,7 @@ async function settle(page: Page): Promise<void> {
   )
 }
 
-/**
- * 画面の中で縦に流れる部分ごと写るように, ウィンドウの高さを中身に合わせる (画面は
- * ウィンドウの高さに収め, 中の部分を流すので, fullPage では下が写らないため)
- */
-async function fitHeight(page: Page, width: number): Promise<void> {
-  const height = (await page.evaluate(
-    `Math.max(...[...document.querySelectorAll('*')].map((element) => element.scrollHeight))`,
-  )) as number
-  await page.setViewportSize({ width, height: Math.max(900, height) })
-  await settle(page)
-}
-
-/** ウィンドウの大きさを README の図に戻して, 見えている範囲を撮る */
+/** README の図の大きさのウィンドウで, 見えている範囲を撮る */
 async function shoot(page: Page, name: string): Promise<void> {
   await assertNoNotice(page)
   await hidePaths(page)
@@ -111,23 +99,6 @@ try {
   })
   const page = await context.newPage()
 
-  // 操作ガイドの「プロジェクトを登録」で探した場面 (登録する前に撮る). 前に撮った図と同じ 1440x900 の JPEG.
-  // 探すのはデモのプロジェクトで, 欄の値は図に出す場所 (~/ML-Dashboard) に置き換える
-  await page.setViewportSize({ width: 1440, height: HEIGHT })
-  await page.goto('/')
-  await page.getByRole('button', { name: 'プロジェクトを登録' }).first().click()
-  const pathField = page.getByLabel('探すフォルダのパス')
-  await pathField.fill(demoDir)
-  await page.getByRole('button', { name: '探す', exact: true }).click()
-  await page.getByText('1 件中 1 件を選択').waitFor()
-  await pathField.evaluate((field, shown) => {
-    ;(field as unknown as { value: string }).value = shown
-  }, '~/ML-Dashboard')
-  await hidePaths(page)
-  await settle(page)
-  await page.screenshot({ path: path.join(imagesDir, 'guide', 'scan.jpg'), quality: 85 })
-  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
-
   const projectId = await register(context.request, demoDir)
   const rlId = await register(context.request, rlDir)
   const runs = (await (
@@ -135,32 +106,6 @@ try {
   ).json()) as Run[]
   const spiral = runs.find((run) => run.name === 'spiral')
   if (!spiral) throw new Error('spiral の実験がありません')
-
-  // 操作ガイドの実験の一覧 (評価の列と守る指標の状態の表示. 落ちた実験の状態の表示は説明を開く).
-  // 評価の列が収まる幅にし, 高さは中身に合わせる
-  const listWidth = 1680
-  await page.setViewportSize({ width: listWidth, height: 900 })
-  await page.goto(`/projects/${projectId}`)
-  await page.getByRole('columnheader', { name: 'ガードレール指標' }).waitFor()
-  await page.getByText('学習の準備を確認しています').waitFor({ state: 'hidden' })
-  await assertNoNotice(page)
-  await hidePaths(page)
-  await fitHeight(page, listWidth)
-  // ウィンドウの大きさを変えると説明は閉じるので, 合わせた後に開く
-  const dropped = page.getByRole('button', { name: 'ガードレール指標: 低下' })
-  if ((await dropped.count()) === 0) throw new Error('「低下」の目印のある実験がありません')
-  await dropped.first().click()
-  await page.getByText(/^低下: /).waitFor()
-  // 見出しの「学習を起動」から, たたんだ「詳しく見る」までの画面の全体を写す
-  const main = await page.getByRole('main').boundingBox()
-  if (!main) throw new Error('一覧の画面が見つかりません')
-  const top = main.y
-  await page.screenshot({
-    path: path.join(imagesDir, 'guide', 'runs.jpg'),
-    quality: 85,
-    clip: { x: main.x, y: top, width: main.width, height: main.y + main.height - top },
-  })
-  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
 
   // 比較 (spiral, spiral_sgd, spiral_small の最新の実験)
   const picked = ['spiral', 'spiral_sgd', 'spiral_small'].map(
@@ -188,38 +133,6 @@ try {
   await page.getByRole('img', { name: 'points の点群を上から見た図' }).waitFor()
   await showTabs(page)
   await shoot(page, 'samples.png')
-
-  // 操作ガイドの実験の詳細 (学習曲線, 画像の推移, config のタブ). 前に撮った図と同じ幅で, 高さは中身に合わせる
-  const sgd = runs.find((run) => run.name === 'spiral_sgd')
-  if (!sgd) throw new Error('spiral_sgd の実験がありません')
-  const detailWidth = 1440
-  const guideShot = async (name: string) => {
-    await assertNoNotice(page)
-    await hidePaths(page)
-    await fitHeight(page, detailWidth)
-    await page.screenshot({ path: path.join(imagesDir, 'guide', name), quality: 85 })
-    await page.setViewportSize({ width: detailWidth, height: HEIGHT })
-  }
-  await page.setViewportSize({ width: detailWidth, height: HEIGHT })
-  await page.goto(`/projects/${projectId}/runs/${spiral.id}`)
-  await openRunDetails(page)
-  await page.getByRole('tab', { name: /学習曲線/ }).waitFor()
-  await guideShot('run_charts.jpg')
-  await page.goto(`/projects/${projectId}/runs/${sgd.id}`)
-  await openRunDetails(page)
-  await page.getByRole('tab', { name: /画像の推移/ }).click()
-  await settle(page)
-  // 一覧の小さな画像が全て読み終わるのを待つ
-  await page.waitForFunction(
-    `[...document.querySelectorAll('main img')].every((image) => image.complete && image.naturalWidth > 0)`,
-    undefined,
-    { timeout: 30_000 },
-  )
-  await guideShot('run_images.jpg')
-  await page.getByRole('tab', { name: /学習の設定/ }).click()
-  await page.getByText('学習の設定の全体').waitFor()
-  await guideShot('run_config.jpg')
-  await page.setViewportSize({ width: WIDTH, height: HEIGHT })
 
   // 学習の起動 (T_max: auto と warmup を書いて確かめ, 補う値の通知を出す)
   await page.goto(`/projects/${projectId}/launch`)
@@ -253,28 +166,20 @@ try {
       .first()
       .waitFor({ timeout: 120_000 })
     await shoot(page, 'jobs.png')
-
-    // 操作ガイドの 9 章: エポックの区切りで止めたジョブ (状態は中断で, 同じ設定でやり直せる)
-    const stopped = await context.request.post(`/api/jobs/${job.id}/stop`, { data: {} })
-    if (!stopped.ok()) throw new Error(`学習を止められません: ${await stopped.text()}`)
-    await page.getByRole('button', { name: '同じ設定でやり直す' }).waitFor({ timeout: 120_000 })
-    // 前に撮った図と同じ幅にする
-    await page.setViewportSize({ width: 1440, height: HEIGHT })
-    await assertNoNotice(page)
-    await hidePaths(page)
-    await settle(page)
-    await page.screenshot({
-      path: path.join(imagesDir, 'guide', 'job_stopped.jpg'),
-      type: 'jpeg',
-      quality: 90,
-      clip: { x: 0, y: 0, width: 1440, height: 332 },
-    })
-    await page.setViewportSize({ width: WIDTH, height: HEIGHT })
   } finally {
     await context.request.post(`/api/jobs/${job.id}/stop`, {
       data: { force: true },
     })
   }
+  // 止める API は学習のプロセスが終わるのを待たずに返る. 動いたまま次の画面を撮ると,
+  // 左の「ジョブ」に実行中の数が写るので, 終わるまで待つ
+  let running = true
+  for (let tries = 0; tries < 60 && running; tries += 1) {
+    const response = await context.request.get(`/api/jobs/${job.id}`)
+    running = ((await response.json()) as { status: string }).status === 'running'
+    if (running) await page.waitForTimeout(500)
+  }
+  if (running) throw new Error('止めた学習が 30 秒たっても終わりません')
 
   // 強化学習の実験の方策のタブと, 追加の依存
   const rlRun = 'cartpole/2026-11-20/10-00-00'
