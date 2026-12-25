@@ -422,8 +422,8 @@ def test_stale_copy(
     実験の評価のファイルがコピーの確かめた時刻より新しければ, 推論の段階で
     今の判定になると伝える文を添えることを確かめる関数
 
-    比べ方は ML-Provide の docs/DESIGN.md の「15. 段に分けた問題の推論」と
-    同じ (evaluations/ の直下の .json の, リンクをたどらない更新時刻)
+    比べ方は ML-Provide と同じ
+    (evaluations/ の直下の .json の, リンクをたどらない更新時刻)
 
     Parameters
     ----------

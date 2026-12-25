@@ -81,7 +81,6 @@ make serve   # 画面をビルドして http://127.0.0.1:8765 で起動 (Ctrl-C 
 ## 文書
 
 - [操作ガイド](docs/GUIDE.md): 画面の順に沿った操作ガイド. `demo` だけで試せる「やってみる」が付く. 最後の章は「困ったとき」
-- [設計](docs/DESIGN.md): 今の設計と決まり (ML-Found との約束, 画面, API, 用語, 保存場所, 安全)
 
 ## 開発
 
@@ -103,7 +102,7 @@ make screenshots    # README の画面の写真 (7 枚) と, 操作ガイドに�
 | `demo/` | 動作の確認と e2e テストに使う ML-Found のプロジェクト |
 | `ML-Found/` | submodule (学習のライブラリ) |
 | `ML-Quest/` | submodule (問題の設定のライブラリ. 結果の良し悪しの判定と, 学習で監視する指標と向きを受け取るのに使う) |
-| `docs/` | 操作ガイド, 設計, README の画面の例 (`images/`) |
+| `docs/` | 操作ガイド, README の画面の例 (`images/`) |
 
 ## ライセンス
 

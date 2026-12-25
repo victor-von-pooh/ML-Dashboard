@@ -1,5 +1,5 @@
 /**
- * 5 つの段階の画面で共通に使う部品が呼ぶ, 部品でない関数 (ML-Studio の docs/DESIGN.md の R12).
+ * 5 つの段階の画面で共通に使う部品が呼ぶ, 部品でない関数.
  *
  * ML-Studio の parts/common-utils.ts が正で, 各アプリは frontend/src/components/common-utils.ts
  * にそのままコピーする (1 字でも違うと ML-Studio の CI が差を検出する). 部品と分けるのは, 部品の
@@ -57,7 +57,7 @@ export async function fetchApi(input: RequestInfo | URL, init?: RequestInit): Pr
  * 既定の 404 の Not Found はエンドポイントが無いと言い換える), 画面の文 (message) を持つ
  * 形ならその文, 入力の検証のエラー (422 の配列) なら 1 件ずつ「欄: 理由」を 1 行に
  * して改行でつなぐ. 他は状態の番号と文. ただし 500 以上で文を作れないときは, 英語の状態の
- * 文ではなく, 日本語の文 (ML-Studio の docs/DESIGN.md の「想定外のエラー」) を返す
+ * 文ではなく, 日本語の文を返す
  *
  * @param status - 応答の状態の番号
  * @param statusText - 応答の状態の文

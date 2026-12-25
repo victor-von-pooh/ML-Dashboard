@@ -906,7 +906,7 @@ function LaunchForm({
         </div>
       </div>
 
-      {/* ② 調整する欄. 既定のままで学習を始められるので, たたんで置く (R32) */}
+      {/* ② 調整する欄. 既定のままで学習を始められるので, たたんで置く */}
       <div ref={adjustRef} className="mt-6">
         <Fold title="調整する" summary={adjustSummary}>
           <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

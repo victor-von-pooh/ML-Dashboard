@@ -5,7 +5,7 @@
 保存場所の results/<id>/result.yaml の chain_verdict に残す. ここでは, 実験の
 問題と段を元の問題の設定から確認し, その実験を最後の段に使った結果のうち
 一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
-作らない (ML-Studio の docs/DESIGN.md の R33). コピーは ML-Provide が起動の
+作らない. コピーは ML-Provide が起動の
 後と読むたびに今の判定に保つ. まだ決め直していないコピーは, 実験の評価の
 ファイルとコピーで判定を確かめた時刻 (written_at) を比べて見分け, 文を添える
 """
@@ -25,12 +25,11 @@ from ml_dashboard.core.models import ChainVerdict
 from ml_dashboard.core.settings import get_provide_results_dir
 from ml_dashboard.unexpected import log_caught
 
-# コピーが無いときの文 (ML-Provide の docs/DESIGN.md の「15. 段に分けた
-# 問題の推論」と同じ文)
+# コピーが無いときの文 (ML-Provide と同じ文)
 CHAIN_MISSING = "段をつないだ判定は、推論の段階で段を順に推論すると出ます。"
 
 # 元の実験の評価がコピーで判定を確かめた時刻より後に変わったときの文
-# (ML-Provide の docs/DESIGN.md の「15. 段に分けた問題の推論」と同じ文)
+# (ML-Provide と同じ文)
 CHAIN_STALE = (
     "推論の後に元の実験の評価が変わりました。"
     "推論の段階で結果を開くと今の判定になります。"
@@ -219,9 +218,8 @@ def evaluation_time(run_dir: Path) -> Optional[float]:
     実験の評価のファイルのうち, 最も新しい更新時刻を返す関数
 
     ML-Provide がコピーで判定を確かめた時刻 (written_at) と比べるファイルと
-    同じものを, 同じ方法で見る (ML-Provide の docs/DESIGN.md の「15. 段に
-    分けた問題の推論」. 比べ方が違うと, ML-Provide が書き直さないのに文が
-    出続けるか, 出るべき文が出ないため)
+    同じものを, 同じ方法で見る (比べ方が違うと, ML-Provide が書き直さないのに
+    文が出続けるか, 出るべき文が出ないため)
 
     Parameters
     ----------

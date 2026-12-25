@@ -1,5 +1,5 @@
 /**
- * 5 つの段階の画面で共通に使う部品 (ML-Studio の docs/DESIGN.md の R12).
+ * 5 つの段階の画面で共通に使う部品.
  *
  * ML-Studio の parts/common.tsx が正で, 各アプリは frontend/src/components/common.tsx に
  * そのままコピーする (1 字でも違うと ML-Studio の CI が差を検出する). 部品でない関数は
@@ -497,8 +497,8 @@ export function PageHeader({
  * する. Esc, 外 (背景), 閉じるのボタンで閉じ, 閉じたら開く前の所へ focus を戻す.
  * busy の間は閉じない (処理の結果を見せるため). 最初の focus は initialFocus の
  * 要素, 無ければブラウザの決まり (autoFocus の要素, 無ければ最初の focus できる
- * 要素). 部品の木の中に置き, portal に出さない (data-stage-root の外に出すと,
- * R9 で中のキーを扱えなくなるため)
+ * 要素). 部品の木の中に置き, portal に出さない (段階の画面は data-stage-root の中のキーしか
+ * 扱わないので, 外に出すとダイアログの中のキーも扱えなくなるため)
  */
 export function Dialog({
   title,
@@ -738,7 +738,7 @@ function menuAlign(trigger: DOMRect, width: number, height: number): MenuAlign {
  * もう一度「…」を押す, Tab で離れる, のどれでも閉じる. 閉じるときは「…」の
  * ボタンへ focus を戻し, 選んだときはその後に操作を呼ぶ (操作が開くダイアログが,
  * 閉じた後にそこへ戻せるように). 画面からはみ出すときは反対の端と向きに開く.
- * 部品の木の中に置き, portal に出さない (R9)
+ * 部品の木の中に置き, portal に出さない (段階の画面は data-stage-root の中のキーしか扱わないため)
  */
 export function MoreMenu({
   actions,
@@ -902,7 +902,7 @@ export function MoreMenu({
 }
 
 /**
- * 見出しの行を押して開け閉めする欄 (R32 の ② 調整する欄と ③ 詳しく見る欄). 初めは
+ * 見出しの行を押して開け閉めする欄 (段階の画面の ② 調整する欄と ③ 詳しく見る欄). 初めは
  * たたみ, 見出しの行のボタン (aria-expanded, aria-controls) を押すか Enter, Space で
  * 開け閉めする. 見出しの行には, たたんでいても読める短い要約 (summary) を出す
  * (ボタンの名前は「見出し、要約」, 区域の名前は見出しだけ).

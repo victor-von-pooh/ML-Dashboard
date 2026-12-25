@@ -1,8 +1,8 @@
 import type { Verdict } from '../api/client'
 
-// 判定のカードの見出しにする判定を決める (docs/DESIGN.md の「9. 実験の読み込み」の「結果の良し悪しの判定」).
+// 判定のカードの見出しにする判定を決める.
 // 段に分けた問題の最後の段で, 推論の段階が数えた段をつないだ判定のコピーがあれば, それを見出しにする
-// (結論の画面と同じ判定. ML-Studio の docs/DESIGN.md の R33)
+// (結論の画面と同じ判定)
 
 type Chain = NonNullable<Verdict['chain']>
 

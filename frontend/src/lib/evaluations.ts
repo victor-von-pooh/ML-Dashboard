@@ -7,7 +7,7 @@ import type {
 } from '../api/client'
 import { metricLabel } from './metrics'
 
-// 一覧と比較に並べる評価の列の上限 (表の幅を保つため. docs/DESIGN.md の「一覧と比較の評価」)
+// 一覧と比較に並べる評価の列の上限 (表の幅を保つため)
 export const MAX_LIST_COLUMNS = 3
 export const MAX_COMPARE_COLUMNS = 6
 

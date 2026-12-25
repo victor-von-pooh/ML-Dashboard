@@ -6,10 +6,8 @@
 それぞれのパッケージの情報 (direct_url.json) から読む. git の URL で入って
 いれば記録されたコミット, ディレクトリから入っていれば (submodule の
 editable など) そのディレクトリの git の HEAD を使う. ML-Studio の中では
-ML-Studio が submodule で持つライブラリ (docs/DESIGN.md の 8 の節の表の
-バージョン), 単独の起動では ML-Dashboard の submodule と uv.lock が決める
-コミットになる (docs/DESIGN.md の「学習の環境に入れるライブラリの
-バージョン」)
+ML-Studio が submodule で持つライブラリ, 単独の起動では ML-Dashboard の
+submodule と uv.lock が決めるコミットになる
 """
 
 import importlib.metadata

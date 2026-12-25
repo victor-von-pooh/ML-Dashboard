@@ -196,7 +196,7 @@ class RunDatasetMark(BaseModel):
 
 
 class RunModel(BaseModel):
-    # 実験が使ったモデルの定義の名前 (DESIGN.md の「実験のモデルの定義」).
+    # 実験が使ったモデルの定義の名前.
     # path は元の定義の場所 (コピーから起動し直した実験は辿った場所),
     # origin_known は元の場所が分かったか
     name: str

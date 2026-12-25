@@ -493,7 +493,7 @@ export function RunDetailPage() {
         </p>
       ))}
 
-      {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く (R32).
+      {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く.
           URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
       <Fold key={`fold:${data.id}`} title="詳しく見る" defaultOpen={params.has('tab')}>
         {results.data?.task && (

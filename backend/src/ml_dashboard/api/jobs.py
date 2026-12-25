@@ -1693,7 +1693,6 @@ def create_job(
         raise
     except Exception as error:
         # ユーザーのコードを動かす確認なので, 種類と文をそのまま出す
-        # (ML-Studio の DESIGN の「想定外のエラー」)
         raise mark_user_code(HTTPException(
             400, f"学習の設定にエラーがあります: {describe(error)}"
         )) from error
