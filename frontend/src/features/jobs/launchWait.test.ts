@@ -6,6 +6,7 @@ const idle: LaunchWait = {
   running: false,
   checkingEnvironment: false,
   recheckingEnvironment: false,
+  buildingEnvironment: false,
   loadingConfig: false,
   colab: null,
 }
@@ -21,6 +22,9 @@ describe('launchWaitReason', () => {
     )
     expect(launchWaitReason({ ...idle, recheckingEnvironment: true })).toMatch(
       /^学習に使う環境を確認し直しています。/,
+    )
+    expect(launchWaitReason({ ...idle, buildingEnvironment: true })).toMatch(
+      /^この PC の学習に使う環境を作っています。/,
     )
     expect(launchWaitReason({ ...idle, loadingConfig: true })).toMatch(
       /^学習の設定を読み込んでいます。/,

@@ -18,10 +18,12 @@ from ml_dashboard.api.routes import (
 from ml_dashboard.core.colab_cli import ColabGpu
 from ml_dashboard.core.colab_files import ColabFilesError
 from ml_dashboard.core.colab_launch import (
+    CPU_WARNING,
     build_spec,
     check_colab_config,
     colab_device,
 )
+from ml_dashboard.core.colab_spec import read_spec, read_status
 from ml_dashboard.core.device_check import (
     check_device,
     is_dashboard_python,
@@ -228,9 +230,10 @@ class JobCreate(BaseModel):
     # 学習する場所と, Colab の GPU の種類
     place: JobPlace = "local"
     gpu: ColabGpu = "T4"
-    # プロジェクトとデータを Google の計算機に送ることを, ユーザーが
-    # 承知したか (Colab で学習する場合だけ必要)
-    send_ok: bool = False
+    # Google の計算機に送ってよいとユーザーが画面で確認した, プロジェクトの
+    # 外の場所と前の実験 (ColabPlan の outside と runs). None は, 送ることを
+    # まだ確認していない (Colab で学習する場合だけ必要)
+    confirmed_places: Optional[list[str]] = None
 
     @model_validator(mode="after")
     def check_one_config(self) -> "JobCreate":
@@ -305,6 +308,9 @@ class JobInfo(BaseModel):
     # 学習する場所と, Colab の GPU の種類 (この PC の学習は None)
     place: JobPlace = "local"
     gpu: Optional[str] = None
+    # Colab の学習で, 学習が始まる前にしていることか, 接続が切れていることの
+    # 文 (無ければ None)
+    colab_status: Optional[str] = None
 
 
 class JobOutput(BaseModel):
@@ -1097,10 +1103,7 @@ def check_loaded(
     if place == "colab":
         device, device_error = colab_device(cfg.experiment.device)
         if device == "cpu":
-            device_warning = (
-                "experiment.device が cpu なので、Colab の GPU を使わずに"
-                "学習します。GPU を使う場合は auto に替えてください。"
-            )
+            device_warning = CPU_WARNING
     else:
         device, device_error, device_warning, device_note = select_device(
             cfg.experiment.device, project_dir, python
@@ -1581,7 +1584,11 @@ def to_job_info(
         may_stop_early=stops_early,
         remaining_after=remaining_after(progress, every) if progress else None,
         problem_id=problem_id, part=part,
-        keep_awake=jobs.keep_awake_state(job)
+        keep_awake=jobs.keep_awake_state(job),
+        colab_status=(
+            read_status(jobs.job_dir(job.id))
+            if job.place == "colab" and job.status == "running" else None
+        )
     )
 
     return info
@@ -1717,7 +1724,7 @@ def create_job(
             400, f"学習のスクリプトが見つかりません: {body.script}"
         )
 
-    if body.place == "colab" and not body.send_ok:
+    if body.place == "colab" and body.confirmed_places is None:
         raise HTTPException(
             400,
             "Colab で学習すると、プロジェクトとデータを Google の計算機に"
@@ -1781,7 +1788,7 @@ def create_job(
                 default or default_config_for(
                     Path(project.path), body.script
                 ),
-                config_path, body.gpu
+                config_path, body.gpu, body.confirmed_places or []
             )
         # 確認の後に環境のジョブが始まった場合は起動しない. 確認と
         # 起動は, 環境のジョブの開始と共有するロックの中で行う
@@ -1962,10 +1969,19 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     default_config = job.default_config
     if default_config not in list_default_configs(Path(project.path)):
         default_config = None
-    # 学習する場所も同じにする. Colab に送ることは, 元の起動で承知済み
+    # 学習する場所も同じにする. Colab に送る場所は, 元の起動で確認した
+    # ものに限定 (設定のファイルが書き換わって増えていれば断る)
     place: dict[str, Any] = {"place": job.place}
     if job.place == "colab":
-        place |= {"gpu": job.gpu, "send_ok": True}
+        try:
+            spec = read_spec(get_jobs(request).job_dir(job_id))
+        except (OSError, ValueError, TypeError) as error:
+            raise HTTPException(
+                400,
+                "前の学習で送ったものの記録を読めません。学習を起動する"
+                "画面から始めてください。"
+            ) from error
+        place |= {"gpu": job.gpu, "confirmed_places": spec.confirmed}
     config = Path(job.config)
     if config.is_relative_to(get_jobs(request).job_dir(job_id)):
         if not config.is_file():

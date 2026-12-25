@@ -62,15 +62,26 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
-  it('Colab の学習は、場所と GPU と、計算機を準備していることを出す', () => {
+  it('Colab の学習は、場所と GPU と、始める前にしていることを出す', () => {
     const colab = job({ place: 'colab', gpu: 'T4', state: 'running', run: null, progress: null })
-    const { rerender } = render(wrap(<JobCard job={{ ...colab, run_id: null }} />))
+    const status = 'GPU (T4) を確保しています。'
+    const { rerender } = render(
+      wrap(<JobCard job={{ ...colab, run_id: null, colab_status: status }} />),
+    )
     expect(screen.getByText('Google Colab (T4)')).toBeInTheDocument()
-    expect(screen.getByText(/Colab の GPU を確保し/)).toBeInTheDocument()
+    expect(screen.getByText(status)).toBeInTheDocument()
+    // 計算機の準備は長いので, この PC の学習に出す「10 分たっても」の案内は出さない
+    expect(screen.queryByText(/10 分/)).not.toBeInTheDocument()
 
-    // 実験ができた後は, 手元の学習と同じ文
-    rerender(wrap(<JobCard job={colab} />))
+    // 実験ができた後は, 手元の学習と同じ文. 接続が切れている間は, その文を足す
+    const offline = 'Colab に接続できません。学習は Colab で続いています。'
+    rerender(wrap(<JobCard job={{ ...colab, colab_status: offline }} />))
     expect(screen.getByText(/データを読み込んでいます/)).toBeInTheDocument()
+    expect(screen.getByText(offline)).toBeInTheDocument()
+
+    // やり直すと残高が減るので, 場所をボタンにも書く
+    rerender(wrap(<JobCard job={{ ...colab, status: 'finished', state: 'stopped' }} />))
+    expect(screen.getByRole('button', { name: '同じ設定でやり直す (Colab)' })).toBeEnabled()
 
     rerender(wrap(<JobCard job={{ ...colab, place: 'local', gpu: null }} />))
     expect(screen.queryByText(/Google Colab/)).not.toBeInTheDocument()

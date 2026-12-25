@@ -21,6 +21,7 @@ export type FailureKind =
   | 'device'
   | 'disk'
   | 'script'
+  | 'colab'
   | 'unknown'
 
 /** 失敗の原因を使う人の言葉で書いたもの */
@@ -37,6 +38,8 @@ export interface FailureCause {
    * 画面は true のときだけ, やり直すボタンの案内を直し方に続ける)
    */
   rerun: boolean
+  /** 学習を起動する画面で場所や GPU を選び直すと直ることがあるか (その画面へのボタンを先に出す) */
+  relaunch?: boolean
 }
 
 // 原因を探す出力の末尾の行の数. 学習の途中の警告 (再試行した接続など) を, 最後のエラーの
@@ -167,15 +170,32 @@ export type FailurePlace = 'job' | 'run'
 
 // メモリを空ける案内 (どの直し方にも添える)
 const FREE_MEMORY = 'ほかのアプリを閉じてメモリを空けるのも効きます。'
+// Colab の計算機では, ほかのアプリの代わりに GPU を選び直せる
+const BIGGER_GPU = '学習を起動する画面で、メモリの大きい GPU を選ぶのも効きます。'
+
+// Colab の学習を見守るプロセスが, 続けられなかった理由を書く行 (core/colab_runner.py の
+// FAILED_PREFIX)
+const COLAB_FAILED = /^\[Colab\] 失敗: (.+)$/
+
+/** 同じ設定でやり直すボタンの名前 (Colab では残高が減るので, 場所も書く) */
+export function rerunLabel(onColab: boolean): string {
+  return onColab ? '同じ設定でやり直す (Colab)' : '同じ設定でやり直す'
+}
 
 /**
  * メモリが足りないときの直し方 (設定を変えるので, 同じ設定でやり直すボタンは案内しない)
  *
  * @param advice - 下げるバッチサイズの様子
  * @param place - 直し方を出す画面
+ * @param onColab - Colab で学習したか
  * @returns 「。」で閉じた直し方
  */
-export function memoryFix(advice: BatchAdvice, place: FailurePlace = 'job'): string {
+export function memoryFix(
+  advice: BatchAdvice,
+  place: FailurePlace = 'job',
+  onColab = false,
+): string {
+  const free = onColab ? BIGGER_GPU : FREE_MEMORY
   // 実験の詳細からは, 実験の設定のまま値だけを変えて学習し直せる
   const lead =
     place === 'run'
@@ -183,13 +203,15 @@ export function memoryFix(advice: BatchAdvice, place: FailurePlace = 'job'): str
       : '学習を起動する画面の「調整する」で'
   switch (advice.kind) {
     case 'lower':
-      return `${lead}「バッチサイズ」を ${advice.from} から ${advice.to} に下げて、「学習を開始」を押してください。${FREE_MEMORY}`
+      return `${lead}「バッチサイズ」を ${advice.from} から ${advice.to} に下げて、「学習を開始」を押してください。${free}`
     case 'minimum':
-      return 'バッチサイズは 1 なので、これ以上は下げられません。モデルを小さくするか、ほかのアプリを閉じてメモリを空けてから、もう一度学習してください。'
+      return onColab
+        ? 'バッチサイズは 1 なので、これ以上は下げられません。モデルを小さくするか、学習を起動する画面でメモリの大きい GPU を選んでください。'
+        : 'バッチサイズは 1 なので、これ以上は下げられません。モデルを小さくするか、ほかのアプリを閉じてメモリを空けてから、もう一度学習してください。'
     case 'absent':
-      return `${lead}「学習の設定の中身」を開き、学習のスクリプトのバッチサイズにあたる値を小さくして、「学習を開始」を押してください。${FREE_MEMORY}`
+      return `${lead}「学習の設定の中身」を開き、学習のスクリプトのバッチサイズにあたる値を小さくして、「学習を開始」を押してください。${free}`
     case 'unknown':
-      return `${lead}「バッチサイズ」を小さく (半分が目安) して、「学習を開始」を押してください。モデルを小さくするか、${FREE_MEMORY}`
+      return `${lead}「バッチサイズ」を小さく (半分が目安) して、「学習を開始」を押してください。モデルを小さくするか、${free}`
   }
 }
 
@@ -304,6 +326,7 @@ export function environmentFailureCause(output: string): FailureCause {
  * @param returnCode - 終了コード (無ければ null)
  * @param config - 実験の config (メモリが足りないときの下げる値に使う. 分からなければ undefined)
  * @param place - 直し方を出す画面 (既定はジョブの詳細)
+ * @param onColab - Colab で学習したか (既定はこの PC)
  * @returns 原因と直し方
  */
 export function failureCause({
@@ -312,23 +335,38 @@ export function failureCause({
   returnCode,
   config,
   place = 'job',
+  onColab = false,
 }: {
   error: string | null | undefined
   output: string
   returnCode: number | null | undefined
   config?: unknown
   place?: FailurePlace
+  onColab?: boolean
 }): FailureCause {
+  // Colab で続けられなかった理由は, 必ず最後の行に出る. 学習の出力から決める原因より確か
+  const colabReason = onColab ? COLAB_FAILED.exec(tailOf(output, 1))?.[1] : undefined
+  if (colabReason) {
+    return {
+      kind: 'colab',
+      title: 'Colab で学習を続けられませんでした。',
+      fix: colabReason,
+      stage: null,
+      rerun: false,
+      relaunch: true,
+    }
+  }
   const text = `${error ?? ''}\n${tailOf(output, TAIL_LINES)}`
   const advice = batchAdvice(config)
-  const fixMemory = memoryFix(advice, place)
+  const fixMemory = memoryFix(advice, place, onColab)
   // 強制終了は, メモリを空けて試した後にバッチサイズを下げる (値が 1 なら下げられないので,
   // メモリを空ける案内を重ねずにモデルを小さくする)
-  const fixKilled =
-    'ほかのアプリを閉じてメモリを空けてから、もう一度試してください。' +
-    (advice.kind === 'minimum'
-      ? 'それでも止まるなら、バッチサイズは 1 で下げられないので、モデルを小さくしてください。'
-      : `それでも止まるなら、${fixMemory}`)
+  const fixKilled = onColab
+    ? fixMemory
+    : 'ほかのアプリを閉じてメモリを空けてから、もう一度試してください。' +
+      (advice.kind === 'minimum'
+        ? 'それでも止まるなら、バッチサイズは 1 で下げられないので、モデルを小さくしてください。'
+        : `それでも止まるなら、${fixMemory}`)
   if (MEMORY.some((pattern) => pattern.test(text))) {
     return {
       kind: 'memory',
@@ -435,11 +473,31 @@ export function failureCause({
     }
   }
   const missing = PACKAGE.exec(text)
+  if (missing && onColab) {
+    // 「追加の依存」はこの PC の環境に入れるので, Colab では案内しない
+    return {
+      kind: 'package',
+      title: `学習に使うパッケージ「${missing[1] ?? ''}」が、Colab の計算機に入っていません。`,
+      fix: 'Colab に入れるのは、ML-Found と、学習の設定の requires に書いた追加の依存だけです。ほかのパッケージを使う学習は、学習を起動する画面で、学習する場所を「この PC」にしてください。',
+      stage: null,
+      rerun: false,
+      relaunch: true,
+    }
+  }
   if (missing) {
     return {
       kind: 'package',
       title: `学習に使うパッケージ「${missing[1] ?? ''}」が入っていません。`,
       fix: '学習を起動する画面の右上にある「追加の依存」で、このパッケージを入れてください。',
+      stage: null,
+      rerun: true,
+    }
+  }
+  if (DISK.test(text) && onColab) {
+    return {
+      kind: 'disk',
+      title: 'Colab の計算機のディスクの空きが無くなって止まりました。',
+      fix: '学習に使わない大きいファイルがプロジェクトにあれば、別のフォルダに移してください。学習の設定で、保存する重みの数を減らすのも効きます。',
       stage: null,
       rerun: true,
     }
@@ -516,15 +574,19 @@ export function failureCause({
     return {
       kind: 'network',
       title: 'ネットワークにつながらず、必要なファイルをダウンロードできませんでした。',
-      fix: 'ネットワークにつながっているかを確認してください。',
+      fix: onColab
+        ? `Colab の計算機からの接続なので、この PC のネットワークは関係しません。少し待ってから「${rerunLabel(true)}」を押してください。`
+        : 'ネットワークにつながっているかを確認してください。',
       stage: null,
-      rerun: true,
+      rerun: !onColab,
     }
   }
   if (returnCode != null && KILLED.has(returnCode)) {
     return {
       kind: 'killed',
-      title: '学習のプロセスが OS に強制終了されました。メモリが足りなかったのかもしれません。',
+      title: onColab
+        ? '学習のプロセスが強制終了されました。Colab の計算機のメモリが足りなかったのかもしれません。'
+        : '学習のプロセスが OS に強制終了されました。メモリが足りなかったのかもしれません。',
       fix: fixKilled,
       stage: null,
       rerun: false,

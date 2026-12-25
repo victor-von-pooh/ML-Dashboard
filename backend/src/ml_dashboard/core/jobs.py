@@ -115,8 +115,10 @@ HEARTBEAT_MIN_INTERVAL = 1.0
 # この状態で終えたときに心拍を書き始める)
 POST_STATES = ("completed", "stopped")
 
-# 終わった Colab のジョブの GPU を解放できなかったときに, やり直すまでの秒数
+# 終わった Colab のジョブの GPU を解放できなかったときに, やり直すまでの秒数と,
+# 残っている GPU が無いかを調べる間隔の秒数
 RELEASE_RETRY_SEC = 300.0
+RELEASE_CHECK_SEC = 60.0
 
 JobStatus = Literal["running", "finished"]
 
@@ -381,6 +383,13 @@ class JobManager:
             str, tuple[subprocess.Popen[bytes], float]
         ] = {}
 
+        # このプロセスで起動した, Colab の学習を見守るプロセスと, 残った GPU が
+        # 無いかを調べるスレッド. 前に閉じたときに残った GPU があれば,
+        # 画面を開かなくても解放するために, ここで開始
+        self.runners: dict[str, subprocess.Popen[bytes]] = {}
+        self.watcher: Optional[threading.Thread] = None
+        self.watch_releases()
+
     def job_dir(self, job_id: str) -> Path:
         """
         ジョブのディレクトリを取得する関数
@@ -514,10 +523,10 @@ class JobManager:
         created_at = now_iso()
 
         # ダッシュボードの Python の設定は引き継がず, 出力はバッファしない設定.
-        # 実験とジョブを結び付けるために, ジョブの ID は学習のプロセスにだけ
-        # 渡す (依存の確認とインストールには渡さない)
         job_dir = self.job_dir(job_id)
         if colab is None:
+            # 実験とジョブを結び付けるために, ジョブの ID は学習のプロセスに
+            # だけ渡す (依存の確認とインストールには渡さない)
             command = [
                 project.python, script, "--experiment", str(config_path)
             ]
@@ -555,6 +564,9 @@ class JobManager:
         with self.lock:
             self.processes[job_id] = process
             self.launched[job_id] = self.clock()
+            if colab is not None:
+                self.runners[job_id] = process
+                self.watch_releases()
             if awake_process is not None:
                 self.awake[job_id] = awake_process
             self.save(job)
@@ -577,9 +589,19 @@ class JobManager:
         ----------
         None
         """
-        if (
-            job.place != "colab" or job.hostname != socket.gethostname()
-            or not (self.job_dir(job.id) / MACHINE_FILE).exists()
+        if job.place != "colab" or not self.holds_colab(job.id):
+            return
+
+        # 見守るプロセスが動いていれば任せる. PC の名前はネットワークを
+        # 替えると変わることがあるので, 名前では判断しない
+        process = self.runners.get(job.id)
+        if process is not None:
+            if process.poll() is None:
+                return
+        elif (
+            job.pid is not None and pid_alive(job.pid)
+            and started_by(process_started(job.pid), job.created_at)
+            is not False
         ):
             return
         now = self.clock()
@@ -589,6 +611,92 @@ class JobManager:
                 return
         process = start_release(self.job_dir(job.id), project_env())
         self.releases[job.id] = (process, now)
+
+    def holds_colab(self, job_id: str) -> bool:
+        """
+        ジョブが Colab の GPU をまだ解放していないかを確認する関数
+
+        Parameters
+        ----------
+        job_id: str
+            ジョブの ID
+
+        Returns
+        ----------
+        holds: bool
+            確保の記録が残っているかどうか
+        """
+        holds = (self.job_dir(job_id) / MACHINE_FILE).exists()
+
+        return holds
+
+    def watch_releases(self) -> None:
+        """
+        Colab の GPU が残っていないかを調べるスレッドを, 必要なら始める関数
+
+        スレッドは, 見守るプロセスも残った GPU も無くなると自分で終わる
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        if self.watcher is None and self.release_leftovers():
+            self.watcher = threading.Thread(
+                target=self.keep_releasing, daemon=True
+            )
+            self.watcher.start()
+
+    def keep_releasing(self) -> None:
+        """
+        残った GPU を, 無くなるまで一定の間隔で調べて解放する関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        while True:
+            time.sleep(RELEASE_CHECK_SEC)
+            with self.lock:
+                if not self.release_leftovers():
+                    self.watcher = None
+                    return
+
+    def release_leftovers(self) -> bool:
+        """
+        見守るプロセスが居なくなったジョブの, 残った GPU の解放を始める関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        remaining: bool
+            動いている見守るプロセスか, 解放していない GPU があるかどうか
+        """
+        self.runners = {
+            job_id: process for job_id, process in self.runners.items()
+            if process.poll() is None
+        }
+        held = [
+            path.parent.name
+            for path in self.jobs_dir.glob(f"*/{MACHINE_FILE}")
+        ]
+        for job_id in held:
+            job = self.load(job_id)
+            if job is not None:
+                self.release_colab(job)
+        remaining = bool(self.runners or held)
+
+        return remaining
 
     def reap_awake(self) -> None:
         """
@@ -1360,9 +1468,12 @@ class JobManager:
             このサーバーが起動したプロセスか, 起動し直した後でも実験の
             run.json の pid とホスト名がジョブと同じで, プロセスが動いていて,
             次のどちらかかどうか. 同じプロセスと確かめられた. run.json が
-            実行中で, 確かめられず, 前に使い回しと読んでいない
+            実行中で, 確かめられず, 前に使い回しと読んでいない. Colab の
+            学習は, 実験の記録が届く前でも, 同じプロセスと確認できれば True
         """
         if job.id in self.processes:
+            return True
+        if job.place == "colab" and same_process(job) is True:
             return True
         if run_dir is None or job.pid is None:
             return False

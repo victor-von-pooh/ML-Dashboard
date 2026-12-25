@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router'
 import { isCopyRefused, type JobInfo } from '../../api/client'
 import { useRerunJob, useRun } from '../../api/hooks'
 import { Button, Card, ErrorBox } from '../../components/ui'
-import { failureCause } from '../../lib/failure'
+import { failureCause, rerunLabel } from '../../lib/failure'
 import { lastLines } from '../../lib/output'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 
@@ -36,7 +36,9 @@ export function FailureCard({
   const rerun = useRerunJob()
   const navigate = useNavigate()
   const error = job.run?.error ?? null
-  const found = failureCause({ error, output, returnCode: job.return_code })
+  const onColab = job.place === 'colab'
+  const label = rerunLabel(onColab)
+  const found = failureCause({ error, output, returnCode: job.return_code, onColab })
   // メモリが足りないときは, 実験の config のバッチサイズから下げる値を出す (実験の詳細を読む)
   const needsConfig =
     !loading && (found.kind === 'memory' || found.kind === 'killed') && !!job.run_id
@@ -49,6 +51,7 @@ export function FailureCard({
         output,
         returnCode: job.return_code,
         config: run.data?.config,
+        onColab,
       })
     : found
   const unknown = cause.kind === 'unknown'
@@ -73,9 +76,9 @@ export function FailureCard({
               <p className="font-semibold text-critical-text">{cause.title}</p>
               <p className="text-ink">
                 {unknown
-                  ? '下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「同じ設定でやり直す」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。'
+                  ? `下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「${label}」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。`
                   : cause.rerun
-                    ? `${cause.fix}直したら「同じ設定でやり直す」を押すと、同じ設定で学習し直します。`
+                    ? `${cause.fix}直したら「${label}」を押すと、同じ設定で学習し直します。`
                     : cause.fix}
               </p>
             </>
@@ -87,15 +90,29 @@ export function FailureCard({
               {STAGE_NAMES[stage]}の段階へ
             </Button>
           )}
+          {cause.relaunch && (
+            <Button
+              variant={mainVariant}
+              onClick={() =>
+                // 実験があれば, その設定を入れた状態で開く
+                void navigate(
+                  `/projects/${job.project_id}/launch` +
+                    (job.run_id ? `?${new URLSearchParams({ run: job.run_id }).toString()}` : ''),
+                )
+              }
+            >
+              学習を起動する画面を開く
+            </Button>
+          )}
           <Button
-            variant={stage && onStageChange ? 'secondary' : mainVariant}
+            variant={(stage && onStageChange) || cause.relaunch ? 'secondary' : mainVariant}
             icon={RotateCcw}
             disabled={rerun.isPending}
             onClick={() =>
               rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
             }
           >
-            同じ設定でやり直す
+            {label}
           </Button>
         </div>
         {rerun.error && (

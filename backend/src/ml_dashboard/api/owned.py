@@ -29,6 +29,9 @@ LABELS = (PROJECT_LABEL, JOB_LABEL, BATCH_LABEL, NOTE_LABEL, ENVIRONMENT_LABEL)
 JOB_BUSY = (
     "学習のジョブが実行中です。止めて、終わってから消してください。"
 )
+COLAB_BUSY = (
+    "Colab の GPU を解放している途中です。解放が終わってから消してください。"
+)
 BATCH_BUSY = (
     "候補のまとまりを進めている途中です。取りやめてから消してください。"
 )
@@ -113,6 +116,12 @@ def collect_project(app: Any, project: Project, shared: bool) -> ProjectOwned:
         running = job.status == "running" and jobs.is_active(job, project)
         if running and JOB_BUSY not in item.busy:
             item.busy.append(JOB_BUSY)
+        # 記録を消すと, 残った GPU を解放できなくなる
+        if (
+            not running and jobs.holds_colab(job.id)
+            and COLAB_BUSY not in item.busy
+        ):
+            item.busy.append(COLAB_BUSY)
 
     # 候補のまとまり
     # 消す所 (BatchManager.remove) は保存された記録で終わったかを見るので,

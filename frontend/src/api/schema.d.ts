@@ -1904,6 +1904,10 @@ export interface components {
             seconds: number;
             /** Outside */
             outside: string[];
+            /** Runs */
+            runs: string[];
+            /** Warnings */
+            warnings: string[];
         };
         /** ColabPlanRequest */
         ColabPlanRequest: {
@@ -2181,11 +2185,8 @@ export interface components {
              * @enum {string}
              */
             gpu: "T4" | "L4" | "A100" | "H100";
-            /**
-             * Send Ok
-             * @default false
-             */
-            send_ok: boolean;
+            /** Confirmed Places */
+            confirmed_places?: string[] | null;
         };
         /** JobInfo */
         JobInfo: {
@@ -2254,6 +2255,8 @@ export interface components {
             place: "local" | "colab";
             /** Gpu */
             gpu?: string | null;
+            /** Colab Status */
+            colab_status?: string | null;
         };
         /** JobOutput */
         JobOutput: {

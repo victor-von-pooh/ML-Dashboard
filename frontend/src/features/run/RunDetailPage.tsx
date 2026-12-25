@@ -402,11 +402,22 @@ export function RunDetailPage() {
       {data.error ? (
         <ErrorBox error={data.error} live={false}>
           <LossGuide error={data.error} />
-          <MemoryGuide error={data.error} returnCode={killedCode} config={data.config} inline />
+          <MemoryGuide
+            error={data.error}
+            returnCode={killedCode}
+            config={data.config}
+            onColab={ownJob?.place === 'colab'}
+            inline
+          />
         </ErrorBox>
       ) : (
         // 強制終了は実験のエラーが残らないので, 学習したジョブの終了コードで見分ける
-        <MemoryGuide error={null} returnCode={killedCode} config={data.config} />
+        <MemoryGuide
+          error={null}
+          returnCode={killedCode}
+          config={data.config}
+          onColab={ownJob?.place === 'colab'}
+        />
       )}
       {data.notices.map((notice) => (
         <p key={notice} className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">

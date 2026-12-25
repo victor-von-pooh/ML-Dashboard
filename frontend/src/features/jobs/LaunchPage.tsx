@@ -285,13 +285,14 @@ function LaunchForm({
       : []
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
-  // 学習する場所. Colab では Colab の計算機に環境を作るので, この PC の環境は確かめない
+  // 学習する場所. Colab では Colab の計算機に環境を作るので, この PC の環境は確認しない
   const placeState = useColabPlace({
     projectId,
     text,
     script: selectedScript,
     defaultConfig,
     loading: loadingConfig,
+    unreadable: config.error !== null,
   })
   const onColab = placeState.onColab
   // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る)
@@ -299,8 +300,8 @@ function LaunchForm({
   const blockedByRequires =
     (!installsLater && missingRequirements.length > 0) ||
     ((onColab || !environment.state.needed) && requiresError !== null)
-  // 環境のジョブの間と, 環境が必要かを読む前は始めない
-  const waitingEnvironment = !onColab && (environment.busy || environment.loading)
+  // 環境のジョブの間と, 環境が必要かを読む前は始めない (Colab でも, 環境のジョブの間は起動の API が断る)
+  const waitingEnvironment = environment.busy || (!onColab && environment.loading)
   // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず通知だけ出す.
   // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に再確認が始まり, ボタンを止めると
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
@@ -490,7 +491,7 @@ function LaunchForm({
     ...launchBody,
     place: placeState.place,
     gpu: placeState.gpu,
-    send_ok: placeState.sendOk,
+    confirmed_places: placeState.confirmedPlaces,
   }
 
   // フォームにエラーのある欄があれば, 知らせて止める (使えない欄は除く)
@@ -553,7 +554,10 @@ function LaunchForm({
     startWith(
       () =>
         onColab
-          ? create.mutateAsync(jobBody).then((job) => job.id)
+          ? create.mutateAsync(jobBody).then((job) => {
+              placeState.forget()
+              return job.id
+            })
           : environment.launch(() => create.mutateAsync(jobBody).then((job) => job.id), {
               then_job: jobBody,
             }),
@@ -591,6 +595,8 @@ function LaunchForm({
     running: runningJobs.length > 0,
     checkingEnvironment: !onColab && environment.loading,
     recheckingEnvironment: !onColab && environment.busy && !environmentShown,
+    // この PC では, 環境のジョブの進み具合を環境のパネルが出す
+    buildingEnvironment: onColab && environment.busy,
     loadingConfig,
     colab: placeState.waitReason,
   })
@@ -732,10 +738,11 @@ function LaunchForm({
       />
 
       <PlaceCard
+        starting={create.isPending}
         state={{
           ...placeState,
           setPlace: (next) => {
-            // 前の場所で確かめた結果を, 選び直した場所の結果と取り違えないため
+            // 前の場所で確認した結果を, 選び直した場所の結果と取り違えないため
             validate.reset()
             create.reset()
             placeState.setPlace(next)
@@ -847,8 +854,12 @@ function LaunchForm({
           {usingCandidates && onColab && (
             <p className="flex items-start gap-1.5 text-xs text-ink-2">
               <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-              選んだ {chosenSpecs.length} 個の候補を順に学習するときは、学習する場所を「この
-              PC」にしてください。Colab では、学習を 1 つずつ始めます。
+              <span id={singleNoteId}>
+                Colab では、選んだ {chosenSpecs.length}{' '}
+                個の候補をまとめて学習できません。「学習を開始」を押すと、候補を使わず、今の設定で 1
+                回だけ学習します。候補を順に学習するときは、学習する場所を「この
+                PC」にしてください。
+              </span>
             </p>
           )}
           {usingCandidates && !onColab && (
@@ -885,7 +896,7 @@ function LaunchForm({
           <p className="sr-only" aria-live="polite">
             {createBatch.isPending ? '候補のまとまりを作っています' : ''}
           </p>
-          {usingCandidates && (
+          {usingCandidates && !onColab && (
             <p id={singleNoteId} className="text-xs text-ink-3">
               「学習を開始」は選んだ候補を使わず、今の学習の設定で 1 つだけ学習します。
             </p>
@@ -922,7 +933,7 @@ function LaunchForm({
           </Button>
           {waitReason !== null && (
             <p id={waitReasonId} className="flex items-start gap-1.5 text-xs text-ink-2">
-              {runningJobs.length > 0 || (onColab && !placeState.checking) ? (
+              {runningJobs.length > 0 || (onColab && !placeState.checking && !environment.busy) ? (
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               ) : (
                 <Loader2

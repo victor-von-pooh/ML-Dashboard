@@ -148,6 +148,8 @@ try {
   )
   await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await page.getByText(/読み込めました/).waitFor()
+  // ボタンを押すときに流れた画面を戻し, 題から写す
+  await page.evaluate('window.scrollTo(0, 0)')
   await shoot(page, 'launch.png')
 
   // 実行中のジョブ (長い学習を起動し, 数エポック進んだところを撮ってすぐに止める)

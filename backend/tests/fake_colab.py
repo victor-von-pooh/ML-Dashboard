@@ -5,10 +5,18 @@ Colab CLI の代わりに動く, テスト用のコマンド
 machines/<名前> のディレクトリで, そこを計算機の / とみなして送受信する.
 カーネルは, 計算機に送られた colab_remote.py を別のプロセスで動かす
 
-次のファイルを置くと, その状態になる: offline (接続できない), logged_out
-(ログインが要る), no_gpu (GPU を確保できない), no_right (選んだ GPU を使え
-ない), busy (GPU の空きが無い), exec_fails (カーネルを動かせない),
-settings.json (colab_remote の定数の差し替え)
+次のファイルを置くと, その状態になる
+
+- offline: 接続できない
+- logged_out: ログインが必要
+- keyring: ログインの情報を読めない (中に書いた数の回数だけ)
+- no_gpu: GPU を確保できない
+- no_right: 選んだ GPU を使えない
+- busy: GPU の空きが無い
+- lost_reply: GPU の確保を頼んだ返事が届かない
+- slow_new: GPU の確保に時間がかかる (中に書いた秒数)
+- exec_fails: カーネルを動かせない
+- settings.json: colab_remote の定数の差し替え
 """
 
 import json
@@ -17,6 +25,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 KERNEL = """\
@@ -27,7 +36,7 @@ spec = importlib.util.spec_from_file_location("remote", sys.argv[1])
 remote = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(remote)
 settings = Path(sys.argv[2])
-values = {"TICK_SEC": 0.05}
+values = {"TICK_SEC": 0.05, "LEAVE_SEC": 0.05}
 if settings.exists():
     values |= json.loads(settings.read_text())
 for name, value in values.items():
@@ -67,6 +76,13 @@ def login(home: Path) -> None:
     ----------
     None
     """
+    keyring = home / "keyring"
+    if keyring.exists():
+        left = int(keyring.read_text())
+        if left > 0:
+            keyring.write_text(str(left - 1))
+            print("Warning: Could not read the OAuth token from the OS")
+            input("Enter the authorization code: ")
     if not (home / "logged_out").exists():
         return
     print("https://accounts.google.com/o/oauth2/auth?x=1", file=sys.stderr)
@@ -152,7 +168,13 @@ def main() -> None:
             fail("Backend rejected accelerator 'T4'. Try a different one.")
         if (home / "busy").exists():
             fail("Backend returned HTTP 503 while allocating T4. Wait.")
+        if (home / "lost_reply").exists():
+            fail("Allocation request for T4 timed out. Run `colab sessions`.")
+        if (home / "slow_new").exists():
+            time.sleep(float((home / "slow_new").read_text()))
         (machine / "content").mkdir(parents=True)
+        # 解放された後でも, 一度はできたことを確認できるように記録
+        (home / "created.txt").write_text(machine.name)
         return
     if not machine.is_dir():
         fail(f"Session '{machine.name}' not found.")

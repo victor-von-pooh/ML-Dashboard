@@ -50,7 +50,7 @@ describe('KeepAwakeNote', () => {
   it('Colab の学習では、蓋を閉じても続くことと、結果を受け取る期限を伝える', () => {
     render(<KeepAwakeNote state="on" place="colab" />)
     expect(screen.getByText(/学習は Colab で続きます。/)).toBeInTheDocument()
-    expect(screen.getByText(/1 時間以内に PC を開いて/)).toBeInTheDocument()
+    expect(screen.getByText(/1 時間以内に PC のスリープを解除/)).toBeInTheDocument()
     expect(screen.queryByText(/蓋を閉じると学習が止まります/)).not.toBeInTheDocument()
   })
 

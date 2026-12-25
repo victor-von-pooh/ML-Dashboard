@@ -27,10 +27,11 @@ from typing import IO, Any, Optional
 
 from ml_dashboard.core import colab_remote
 from ml_dashboard.core.colab_cli import (
+    TRANSFER_TIMEOUT,
     ColabError,
-    LoginRequiredError,
     Machine,
     MissingFileError,
+    NoMachineError,
     last_line,
     stop_process,
 )
@@ -40,7 +41,15 @@ from ml_dashboard.core.colab_files import (
     apply_snapshot,
     write_bundle,
 )
-from ml_dashboard.core.colab_spec import MACHINE_FILE, ColabSpec, read_spec
+from ml_dashboard.core.colab_spec import (
+    MACHINE_FILE,
+    MACHINE_LIFE_SEC,
+    ColabSpec,
+    read_machine,
+    read_spec,
+    write_machine,
+    write_status,
+)
 from ml_dashboard.core.jobs import JOB_ENV, TELEMETRY_ENV
 from ml_dashboard.core.run_files import RunFileError, read_plain
 
@@ -53,9 +62,12 @@ POLL_SEC = 3.0
 # まとまりが届かないときに, 計算機がまだあるかを確認するまでの秒数
 QUIET_SEC = 90.0
 
-# 計算機はあるのにまとまりが届かず, 学習が止まったとみなす秒数 (計算機は
+# 計算機はあるのにまとまりを受け取れず, 学習が止まったとみなす秒数 (計算機は
 # 変わったものが無くても 30 秒ごとに返す)
 STALL_SEC = 600.0
+
+# 届いたまとまりが壊れていたときに, 受け取り直す回数
+FETCH_TRIES = 3
 
 # 学習を始める CLI が先に終わったときに, 最初のまとまりを待つ秒数
 START_SEC = 30.0
@@ -66,6 +78,10 @@ EXEC_LOG = "colab_exec.log"
 # 解放に失敗したときにやり直す回数と間隔の秒数
 RELEASE_TRIES = 4
 RELEASE_WAIT_SEC = 3.0
+
+# 学習を続けられなかった理由の行の頭. 画面 (lib/failure.ts) が, 学習の
+# スクリプトが書いた理由と区別するのに使用
+FAILED_PREFIX = "失敗: "
 
 # STOP のファイルの大きさの上限 (now と書くだけの小さいファイル)
 STOP_BYTES = 1024
@@ -191,9 +207,15 @@ class Runner:
         self.disconnected = False
         self.quiet = False
 
+        # 学習が始まるまでの間に, 今していること (始まった後は None)
+        self.stage: Optional[str] = None
+
     def say(self, text: str) -> None:
         """
         していることを標準出力に書く関数
+
+        書けなくても止まらない. ディスクの空きが無いときに, 書けないことが
+        原因で GPU の解放まで進めなくなるのを防ぐため
 
         Parameters
         ----------
@@ -206,8 +228,47 @@ class Runner:
         """
         if self.quiet:
             return
-        self.output.write(f"[Colab] {text}\n".encode())
-        self.output.flush()
+        try:
+            self.output.write(f"[Colab] {text}\n".encode())
+            self.output.flush()
+        except OSError:
+            pass
+
+    def show(self, text: Optional[str]) -> None:
+        """
+        今していることを, 画面のジョブの状態に出す関数
+
+        Parameters
+        ----------
+        text: Optional[str]
+            画面で読む文, 出すことが無くなった場合は None
+
+        Returns
+        ----------
+        None
+        """
+        try:
+            write_status(self.job_dir, text)
+        except OSError:
+            # say と同じく, 書けなくても止まらない決まり
+            pass
+
+    def enter(self, stage: str) -> None:
+        """
+        学習を始める前の, 次の作業に移ったことを伝える関数
+
+        Parameters
+        ----------
+        stage: str
+            今していること
+
+        Returns
+        ----------
+        None
+        """
+        self.stage = stage
+        self.show(stage)
+        self.say(stage)
 
     def on_signal(self, number: int, _frame: object) -> None:
         """
@@ -275,29 +336,29 @@ class Runner:
         None
         """
         with tempfile.TemporaryDirectory() as directory:
-            self.say("送るファイルをまとめています。")
+            self.enter("送るファイルをまとめています。")
             parts = write_bundle(
                 [Path(path) for path in self.spec.files], Path(directory)
             )
             self.check_stopped()
 
-            # 確保の途中で止まっても解放できるように, 名前を先に記録
-            self.say(f"GPU ({self.spec.gpu}) を確保しています。")
-            (self.job_dir / MACHINE_FILE).write_text(self.machine.name)
+            # 確保の途中で止まっても解放できるように, 頼む前に記録
+            self.enter(f"GPU ({self.spec.gpu}) を確保しています。")
+            write_machine(self.job_dir, "allocating")
             try:
                 self.machine.allocate(self.spec.gpu)
-            except LoginRequiredError:
-                # ログインの前なので, 解放するものは無い
-                (self.job_dir / MACHINE_FILE).unlink()
-                raise
-            except ColabError:
+            except ColabError as error:
+                # 断られた場合は, 解放するものは無い
+                if isinstance(error, NoMachineError):
+                    (self.job_dir / MACHINE_FILE).unlink()
                 # 待っている間に中断を要求されていれば, 失敗ではなく中断
                 self.check_stopped()
                 raise
+            write_machine(self.job_dir, "allocated")
             self.check_stopped()
 
             size = sum(part.stat().st_size for part in parts)
-            self.say(
+            self.enter(
                 f"プロジェクトとデータを送っています ({size_text(size)})。"
             )
             for index, part in enumerate(parts):
@@ -326,7 +387,10 @@ class Runner:
                 f'runpy.run_path("{REMOTE_DIR}/remote.py", '
                 'run_name="__main__")\n'
             )
-            self.say("学習に使うライブラリを入れて、学習を始めます。")
+            self.enter(
+                "学習に使うライブラリを Colab に入れています。終わると学習が"
+                "始まります。"
+            )
             self.process = self.machine.execute(
                 launcher, self.job_dir / EXEC_LOG
             )
@@ -348,6 +412,9 @@ class Runner:
         while True:
             meta = self.receive(sequence)
             self.received = True
+            if self.stage is not None and meta["state"] != "installing":
+                self.stage = None
+                self.show(None)
             if meta["state"] == "finished":
                 # 失敗した学習では, 画面が出力の最後の行から理由を読む.
                 # 後片付けの行を続けて書かない
@@ -373,14 +440,16 @@ class Runner:
         """
         with tempfile.TemporaryDirectory() as directory:
             place = Path(directory)
-            meta_path = place / "meta.json"
-            self.wait(partial(
-                self.machine.download, f"{REMOTE_DIR}/snap-{sequence}.json",
-                meta_path
-            ))
-            meta: dict[str, Any] = json.loads(meta_path.read_bytes())
             archive = place / "snap.tar"
-            self.fetch(meta, sequence, archive)
+            for _ in range(FETCH_TRIES):
+                meta = self.fetch(sequence, archive)
+                if meta is not None:
+                    break
+            else:
+                raise ColabError(
+                    f"Colab から届いた記録が、{FETCH_TRIES} 回続けて壊れて"
+                    "いました。受け取った所までの記録は残っています。"
+                )
             placed = apply_snapshot(
                 archive, meta["removed"], meta["hostname"], self.output_dirs,
                 self.output
@@ -397,15 +466,13 @@ class Runner:
         return meta
 
     def fetch(
-        self, meta: dict[str, Any], sequence: int, archive: Path
-    ) -> None:
+        self, sequence: int, archive: Path
+    ) -> Optional[dict[str, Any]]:
         """
-        まとまりの中身を受け取り, 壊れていないかを確認する関数
+        まとまりを受け取り, 壊れていないかを確認する関数
 
         Parameters
         ----------
-        meta: dict[str, Any]
-            まとまりの説明
         sequence: int
             まとまりの番号
         archive: Path
@@ -413,8 +480,18 @@ class Runner:
 
         Returns
         ----------
-        None
+        meta: Optional[dict[str, Any]]
+            まとまりの説明, 壊れていた場合は None
         """
+        meta_path = archive.with_name("meta.json")
+        self.wait(partial(
+            self.machine.download, f"{REMOTE_DIR}/snap-{sequence}.json",
+            meta_path
+        ))
+        try:
+            meta: dict[str, Any] = json.loads(meta_path.read_bytes())
+        except ValueError:
+            return None
         if meta["inline"] is not None:
             archive.write_bytes(base64.b64decode(meta["inline"]))
         else:
@@ -428,14 +505,18 @@ class Runner:
         with archive.open("rb") as file:
             digest = hashlib.file_digest(file, "sha256").hexdigest()
         if digest != meta["sha256"]:
-            raise ColabError("Colab から届いた記録が壊れています。")
+            return None
+
+        return meta
 
     def wait(self, action: Callable[[], None]) -> None:
         """
         送受信が通るまで, 中断の要求を送りながら繰り返す関数
 
         接続できない間は待ち続ける. PC がスリープしていても学習は Colab で
-        続くので, 接続が戻れば続きを受け取れるため
+        続くので, 接続が戻れば続きを受け取れるため. ログインを求められた
+        場合も待つ. CLI は, スリープから戻った直後などにログインの更新に
+        1 回失敗しただけでも, ログインを求めるため
 
         Parameters
         ----------
@@ -446,40 +527,51 @@ class Runner:
         ----------
         None
         """
-        # 計算機に届いていてファイルだけが無い間の長さと, 計算機があるかを
-        # 前に確認した時刻
-        missing_since = time.monotonic()
-        checked = time.monotonic()
+        # 計算機はあるのに受け取れない間の長さ, 前の回の時刻, 計算機が
+        # あるかを前に確認した時刻
+        waited = 0.0
+        before = time.monotonic()
+        checked = before
         while True:
+            reason = None
             try:
                 self.forward()
                 action()
             except MissingFileError:
                 self.report_connection(True)
-                self.check_started(time.monotonic() - missing_since)
-            except LoginRequiredError:
-                raise
-            except ColabError:
-                missing_since = time.monotonic()
+                self.check_started(waited)
+            except ColabError as error:
+                reason = str(error)
             else:
                 self.report_connection(True)
                 return
-            if time.monotonic() - missing_since >= STALL_SEC:
-                raise ColabError(
-                    "Colab からの記録が届かなくなりました。学習が途中で"
-                    "止まった可能性があります。"
-                )
-            if time.monotonic() - checked >= QUIET_SEC:
-                checked = time.monotonic()
+
+            # 接続が切れて 1 回の送受信が長く待たされることがある. 学習が
+            # 止まったとみなさないように, 1 回で数える長さを制限
+            now = time.monotonic()
+            waited += min(now - before, QUIET_SEC)
+            before = now
+            if now - checked >= QUIET_SEC:
                 exists = self.machine.exists()
+                checked = time.monotonic()
                 if exists is False:
                     raise ColabError(
-                        "Colab の計算機が回収されました。残高と、続けて"
-                        "使える時間を確認してください。受け取った所までの記録は"
+                        "Colab の計算機が無くなりました。学習が終わってから"
+                        " 1 時間以上この PC がスリープしていたか、Colab の"
+                        "残高が無くなったか、Colab を続けて使える時間の上限を"
+                        "超えた可能性があります。受け取った所までの記録は"
                         "残っています。"
                     )
                 if exists is None:
                     self.report_connection(False)
+                    waited = 0.0
+            if waited >= STALL_SEC:
+                detail = f" ({reason})" if reason else ""
+                raise ColabError(
+                    f"Colab からの記録が届かなくなりました{detail}。学習が"
+                    "途中で止まった可能性があります。受け取った所までの記録は"
+                    "残っています。もう一度学習を始めてください。"
+                )
             time.sleep(self.poll_sec)
 
     def check_started(self, waited: float) -> None:
@@ -525,11 +617,18 @@ class Runner:
         if connected == (not self.disconnected):
             return
         self.disconnected = not connected
-        self.say(
-            "Colab に接続できました。続きを受け取ります。" if connected else
+        if connected:
+            self.show(self.stage)
+            self.say("Colab に接続できました。続きを受け取ります。")
+            return
+        text = (
             "Colab に接続できません。学習は Colab で続いています。接続が"
-            "戻るまで待ちます。"
+            "戻るまで待ちます。長く続く場合は、学習を起動する画面で"
+            "「Google Colab の GPU」を選び、ログインしているかを確認して"
+            "ください。"
         )
+        self.show(text)
+        self.say(text)
 
     def forward(self) -> None:
         """
@@ -577,21 +676,32 @@ class Runner:
         ----------
         None
         """
-        if not (self.job_dir / MACHINE_FILE).exists():
+        state, _ = read_machine(self.job_dir)
+        if state is None:
+            self.show(None)
             return
+        self.show("GPU を解放しています。")
         self.say("GPU を解放しています。")
         released = release_machine(self.job_dir, self.machine)
         if self.process is not None:
             stop_process(self.process)
+        self.show(None)
         if released:
             self.say("GPU を解放しました。")
-        else:
-            self.quiet = False
-            self.say(
-                "GPU を解放できませんでした。このアプリがもう一度"
-                "解放します。残高が減り続ける場合は、Colab のページで"
-                "ランタイムを削除してください。"
+            return
+        self.quiet = False
+        self.say(
+            (
+                "GPU を確保できたかを確認できませんでした。確保されていれば、"
+                "このアプリを開いている間に解放します。"
+                if state == "allocating" else
+                "GPU を解放できませんでした。このアプリを開いている間に、"
+                "もう一度解放します。"
             )
+            + "残高が減り続ける場合は、Colab のページの「ランタイム」から"
+            "「セッションの管理」を開き、残っているセッションを終了して"
+            "ください。"
+        )
 
 
 def release_machine(job_dir: Path, machine: Machine) -> bool:
@@ -610,6 +720,7 @@ def release_machine(job_dir: Path, machine: Machine) -> bool:
     released: bool
         解放したか, もう無いことを確認できたかどうか
     """
+    state, age = read_machine(job_dir)
     for index in range(RELEASE_TRIES):
         if index > 0:
             time.sleep(RELEASE_WAIT_SEC)
@@ -619,10 +730,17 @@ def release_machine(job_dir: Path, machine: Machine) -> bool:
             # 既に回収されていれば, 解放の失敗ではない
             if machine.exists() is not False:
                 continue
+            # 確保を頼んでいる途中なら, 後から計算機ができることがある.
+            # 記録を残し, ジョブの管理が後でもう一度確認
+            if state == "allocating" and age < TRANSFER_TIMEOUT:
+                return False
         (job_dir / MACHINE_FILE).unlink(missing_ok=True)
         return True
+    if age < MACHINE_LIFE_SEC:
+        return False
+    (job_dir / MACHINE_FILE).unlink(missing_ok=True)
 
-    return False
+    return True
 
 
 def end_by_signal(number: int) -> None:
@@ -673,11 +791,17 @@ def main() -> int:
         runner.say(str(error))
         return_code = -signal.SIGINT
     except (ColabError, ColabFilesError) as error:
-        # 失敗の理由は, 学習のスクリプトが理由を書くときと同じ形で最後に出力
-        print(error, flush=True)
+        # 画面が最後の行から理由を読むので, 後片付けの後に出力
+        runner.say(FAILED_PREFIX + str(error))
+        return_code = 1
+    except OSError as error:
+        runner.say(
+            f"{FAILED_PREFIX}この PC のファイルを読み書きできませんでした: "
+            f"{error}"
+        )
         return_code = 1
 
-    # シグナルで終わった学習は, 手元の学習と同じ終わり方に統一
+    # シグナルで終わった学習は, 手元の学習と同じ終わり方に変更
     if return_code < 0:
         end_by_signal(-return_code)
 

@@ -21,6 +21,13 @@ from omegaconf import OmegaConf
 # 仮想環境, git の履歴, .env のような秘密のファイルが入るため)
 SKIPPED_DIRS = frozenset({"__pycache__", "node_modules"})
 
+# Python の仮想環境のディレクトリの目印 (名前が . で始まらないものも送らない)
+VENV_FILE = "pyvenv.cfg"
+
+# 段階のアプリの保存場所の頭 (.ml-fathom など). データを置くので, 名前が
+# . で始まっていても, 設定が指していれば送信可能
+STORE_PREFIX = ".ml-"
+
 # 送れる大きさの上限 (送る速さは 1 秒に 3 MB ほどで, 上限でも 30 分ほど)
 MAX_SEND_BYTES = 5_000_000_000
 
@@ -50,8 +57,9 @@ class SendPlan:
     # Colab に送るファイル (手元の絶対パス) と, 大きさの合計
     files: list[Path]
     size: int
-    # プロジェクトの外から送る場所 (画面でユーザーに見せる)
+    # プロジェクトの外から送る場所と, 送る前の実験 (画面でユーザーに見せる)
     outside: list[str]
+    runs: list[str]
 
 
 def config_paths(cfg: Any, project_dir: Path) -> list[Path]:
@@ -132,7 +140,7 @@ def walk_files(
     top: Path
         探すディレクトリかファイル
     excluded: set[Path]
-        送らないディレクトリ (前の実験)
+        送らないディレクトリ (前の実験. リンクを解決したパス)
     outside: list[str]
         プロジェクトの外を指すリンクの先を足すリスト
     project_dir: Path
@@ -147,16 +155,17 @@ def walk_files(
         yield top
         return
 
-    # リンクの輪で終わらなくならないように, 通った実体を記録
+    # リンクの循環で終わらなくならないように, 上のディレクトリの実体を
+    # 一緒に記録し, 同じ実体に戻ったら中を見ない処理
     root = project_dir.resolve()
-    seen: set[Path] = set()
-    stack = [top]
+    stack: list[tuple[Path, frozenset[Path]]] = [(top, frozenset())]
     while stack:
-        directory = stack.pop()
+        directory, above = stack.pop()
         real = directory.resolve()
-        if real in seen or directory in excluded:
+        if real in above or real in excluded or (
+            directory != top and (directory / VENV_FILE).is_file()
+        ):
             continue
-        seen.add(real)
         for entry in sorted(directory.iterdir(), reverse=True):
             if is_skipped(entry.name):
                 continue
@@ -165,10 +174,39 @@ def walk_files(
                 if not target.is_relative_to(root):
                     check_outside(target, root)
                     outside.append(str(target))
+                elif any(map(is_skipped, target.relative_to(root).parts)):
+                    # 送らないもの (.env など) を, 別の名前で送らない処理
+                    continue
             if entry.is_dir():
-                stack.append(entry)
+                stack.append((entry, above | {real}))
             elif entry.is_file():
                 yield entry
+
+
+def check_hidden(path: Path, top: Path) -> None:
+    """
+    隠しファイルか, 隠しフォルダの中ではないことを確認する関数
+
+    Parameters
+    ----------
+    path: Path
+        送る場所
+    top: Path
+        ここより下の名前だけを見るディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    inside = path.relative_to(top) if path.is_relative_to(top) else path
+    if any(
+        part.startswith(".") and not part.startswith(STORE_PREFIX)
+        for part in inside.parts
+    ):
+        raise ColabFilesError(
+            "名前が「.」で始まるフォルダやファイルは、Colab に送れません: "
+            f"{path}"
+        )
 
 
 def check_outside(path: Path, project_dir: Path) -> None:
@@ -186,24 +224,63 @@ def check_outside(path: Path, project_dir: Path) -> None:
     ----------
     None
     """
-    # ホームやその上のディレクトリを送ると, 関係のないファイルまで外に出る
-    if project_dir.is_relative_to(path) or Path.home().is_relative_to(path):
-        raise ColabFilesError(
-            f"学習の設定が指す場所が広すぎるので、Colab に送れません: {path}。"
-            "学習に使うデータのフォルダを指すように直してください。"
-        )
-    # 隠しフォルダの中 (.ssh など) は, 設定が指していても送らない. 段階の
-    # アプリの保存場所 (.ml-fathom など) はデータを置くので送信可能
-    home = Path.home()
-    inside = path.relative_to(home) if path.is_relative_to(home) else path
-    if any(
-        part.startswith(".") and not part.startswith(".ml-")
-        for part in inside.parts
-    ):
-        raise ColabFilesError(
-            "名前が . で始まるフォルダやファイルは、Colab に送れません: "
-            f"{path}"
-        )
+    # 書いたパスがリンクの場合は, 先の場所も同じように確認. ホームやその上の
+    # ディレクトリを送ると, 関係のないファイルまで外に出る
+    for place in (path, path.resolve()):
+        if (
+            project_dir.is_relative_to(place)
+            or Path.home().is_relative_to(place)
+        ):
+            raise ColabFilesError(
+                "学習の設定が指す場所が広すぎるので、Colab に送れません: "
+                f"{path}。学習に使うデータのフォルダを指すように直して"
+                "ください。"
+            )
+        # 隠しフォルダの中 (.ssh など) は, 設定が指していても送らない
+        check_hidden(place, Path.home())
+
+
+def outermost(places: list[str]) -> list[str]:
+    """
+    場所の一覧から, 別の場所の中にあるものを除く関数
+
+    Parameters
+    ----------
+    places: list[str]
+        絶対パス
+
+    Returns
+    ----------
+    outer: list[str]
+        名前の順の絶対パス
+    """
+    outer: list[str] = []
+    for place in sorted(set(places), key=lambda item: Path(item).parts):
+        if not is_inside(place, outer):
+            outer.append(place)
+
+    return outer
+
+
+def is_inside(place: str, tops: list[str]) -> bool:
+    """
+    場所が, 一覧のどれかと同じか, その中にあるかを判定する関数
+
+    Parameters
+    ----------
+    place: str
+        絶対パス
+    tops: list[str]
+        絶対パスの一覧
+
+    Returns
+    ----------
+    inside: bool
+        同じか中にあるかどうか
+    """
+    inside = any(Path(place).is_relative_to(top) for top in tops)
+
+    return inside
 
 
 def make_plan(
@@ -231,10 +308,11 @@ def make_plan(
     Returns
     ----------
     plan: SendPlan
-        送るファイル, 大きさ, プロジェクトの外の場所
+        送るファイル, 大きさ, プロジェクトの外の場所, 送る前の実験
     """
     outside: list[str] = []
-    excluded = set(run_dirs)
+    runs: list[str] = []
+    excluded = {run_dir.resolve() for run_dir in run_dirs}
     tops = [project_dir]
     for path in config_paths(cfg, project_dir):
         run_dir = next(
@@ -242,8 +320,17 @@ def make_plan(
         )
         if run_dir is not None:
             # 再開では同じ実験の履歴も読むので, 実験ごと送信
-            excluded.discard(run_dir)
-        elif not path.is_relative_to(project_dir):
+            excluded.discard(run_dir.resolve())
+            runs.append(str(run_dir))
+            if not run_dir.is_relative_to(project_dir):
+                check_outside(run_dir, project_dir)
+                tops.append(run_dir)
+        elif path.is_relative_to(project_dir):
+            # 隠しファイルは送らないので, 学習が途中で失敗する前に通知
+            check_hidden(path, project_dir)
+            if any(map(is_skipped, path.relative_to(project_dir).parts)):
+                tops.append(path)
+        else:
             check_outside(path, project_dir)
             outside.append(str(path))
             tops.append(path)
@@ -262,10 +349,41 @@ def make_plan(
             f"送れるのは {MAX_SEND_BYTES / 1e9:.0f} GB までです。"
         )
     plan = SendPlan(
-        files=list(files), size=size, outside=sorted(set(outside))
+        files=list(files), size=size, outside=outermost(outside),
+        runs=sorted(set(runs))
     )
 
     return plan
+
+
+def check_confirmed(plan: SendPlan, confirmed: list[str]) -> None:
+    """
+    送る場所が, ユーザーが画面で確認したものだけであることを確認する関数
+
+    画面で確認した後に, 設定やリンクが変わって送る場所が増えることがある.
+    前の学習をやり直す場合も, 設定のファイルが書き換わっていることがある
+
+    Parameters
+    ----------
+    plan: SendPlan
+        これから送るもの
+    confirmed: list[str]
+        ユーザーが確認した, プロジェクトの外の場所と前の実験
+
+    Returns
+    ----------
+    None
+    """
+    added = [
+        place for place in plan.outside + plan.runs
+        if not is_inside(place, confirmed)
+    ]
+    if added:
+        raise ColabFilesError(
+            "確認した後で、Colab に送る場所が増えています: "
+            f"{'、'.join(added)}。学習を起動する画面で、送るものを確認して"
+            "から始めてください。"
+        )
 
 
 def write_bundle(files: list[Path], directory: Path) -> list[Path]:

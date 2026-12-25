@@ -1,8 +1,7 @@
 import { ExternalLink, Info, LogIn, RefreshCw, TriangleAlert } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import type { ColabGpu, ColabPlan, ColabStatus, JobPlace } from '../../api/client'
-import { useFinishColabLogin, useStartColabLogin } from '../../api/hooks'
 import { Button, Card, ErrorBox, Spinner } from '../../components/ui'
 import { formatBytes, formatDuration } from '../../lib/format'
 import type { ColabPlaceState } from './useColabPlace'
@@ -21,12 +20,15 @@ const PLACES: { value: JobPlace; label: string; text: string }[] = [
 const LONG_SEND = 20
 
 /** 学習する場所を選ぶカード. Colab を選ぶと, ログイン, GPU, 送るものの確認を続けて出す */
-export function PlaceCard({ state }: { state: ColabPlaceState }) {
+export function PlaceCard({ state, starting }: { state: ColabPlaceState; starting: boolean }) {
   const name = useId()
   const { colab, plan } = state
+  // ログインが終わると押したボタンごと欄が消えるので, 続きの GPU の欄に移る
+  const [loggedInHere, setLoggedInHere] = useState(false)
   return (
     <Card title="学習する場所" className="mb-4">
-      <fieldset>
+      {/* 学習を始めている途中で選び直すと, 押したときと違う場所が画面に残るので止める */}
+      <fieldset disabled={starting}>
         <legend className="sr-only">学習する場所</legend>
         <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {PLACES.map((item) => (
@@ -55,7 +57,8 @@ export function PlaceCard({ state }: { state: ColabPlaceState }) {
         </div>
       </fieldset>
       {state.onColab && (
-        <div className="mt-4 space-y-4 text-sm">
+        <fieldset disabled={starting} className="mt-4 min-w-0 space-y-4 text-sm">
+          <legend className="sr-only">Google Colab の設定</legend>
           {colab.isPending ? (
             <Spinner label="Colab を使えるかを確認しています" />
           ) : colab.error || colab.data?.logged_in == null ? (
@@ -71,8 +74,14 @@ export function PlaceCard({ state }: { state: ColabPlaceState }) {
             </ErrorBox>
           ) : colab.data.logged_in ? (
             <>
-              <GpuField status={colab.data} gpu={state.gpu} onChange={state.setGpu} />
-              {plan.error ? (
+              <GpuField
+                status={colab.data}
+                gpu={state.gpu}
+                onChange={state.setGpu}
+                warnings={plan.data?.warnings ?? []}
+                focus={loggedInHere}
+              />
+              {state.unreadable ? null : plan.error ? (
                 <ErrorBox error={plan.error} />
               ) : plan.data ? (
                 <SendCheck plan={plan.data} checked={state.sendOk} onChange={state.setSendOk} />
@@ -81,20 +90,34 @@ export function PlaceCard({ state }: { state: ColabPlaceState }) {
               )}
             </>
           ) : (
-            <ColabLoginSteps />
+            <ColabLoginSteps login={state.login} onDone={() => setLoggedInHere(true)} />
           )}
-        </div>
+        </fieldset>
       )}
     </Card>
   )
 }
 
 /** Google アカウントでログインする手順 (ページを開いて許可し, 出たコードを貼り付ける) */
-function ColabLoginSteps() {
-  const start = useStartColabLogin()
-  const finish = useFinishColabLogin()
-  const [code, setCode] = useState('')
+function ColabLoginSteps({
+  login,
+  onDone,
+}: {
+  login: ColabPlaceState['login']
+  /** ログインできたとき */
+  onDone: () => void
+}) {
+  const { start, finish, code, setCode } = login
   const codeId = useId()
+  const startId = useId()
+  const failed = finish.error !== null
+  useEffect(() => {
+    // 失敗すると押したボタンごとコードの欄が消えるので, 初めのボタンに移る (ほかの所を
+    // 操作している途中なら動かさない)
+    if (failed && document.activeElement === document.body) {
+      document.getElementById(startId)?.focus()
+    }
+  }, [failed, startId])
   return (
     <div className="space-y-3">
       <p className="text-ink-2">
@@ -102,7 +125,16 @@ function ColabLoginSteps() {
         CLI がこの PC に保存します。次からはログインせずに使えます。
       </p>
       {start.data === undefined ? (
-        <Button icon={LogIn} disabled={start.isPending} onClick={() => start.mutate()}>
+        <Button
+          id={startId}
+          icon={LogIn}
+          disabled={start.isPending}
+          onClick={() => {
+            // 前に失敗した理由は, 押し直したら出さない
+            finish.reset()
+            start.mutate()
+          }}
+        >
           {start.isPending ? '準備しています' : 'Google アカウントでログイン'}
         </Button>
       ) : (
@@ -126,8 +158,9 @@ function ColabLoginSteps() {
               onSubmit={(event) => {
                 event.preventDefault()
                 finish.mutate(code, {
-                  onError: () => {
-                    // 1 つのページのコードは 1 回しか使えないので, 初めからやり直してもらう
+                  onSuccess: onDone,
+                  // 1 つのページのコードは 1 回しか使えないので, 次は初めからやり直してもらう
+                  onSettled: () => {
                     setCode('')
                     start.reset()
                   },
@@ -143,7 +176,7 @@ function ColabLoginSteps() {
                 className="h-9 min-w-0 flex-1 rounded-lg border border-line bg-bg px-2 font-mono text-sm"
               />
               <Button type="submit" disabled={code.trim() === '' || finish.isPending}>
-                {finish.isPending ? '確認しています' : 'ログインを終える'}
+                {finish.isPending ? '確認しています' : 'このコードでログイン'}
               </Button>
             </form>
           </li>
@@ -159,12 +192,22 @@ function GpuField({
   status,
   gpu,
   onChange,
+  warnings,
+  focus,
 }: {
   status: ColabStatus
   gpu: ColabGpu
   onChange: (gpu: ColabGpu) => void
+  /** 学習の設定が GPU を使わないなど, 選ぶ前に知ってほしいこと */
+  warnings: string[]
+  /** 開いたときにこの欄へ移るか (ログインした直後) */
+  focus: boolean
 }) {
   const id = useId()
+  const select = useRef<HTMLSelectElement>(null)
+  useEffect(() => {
+    if (focus && document.activeElement === document.body) select.current?.focus()
+  }, [focus])
   const balance = status.balance
   return (
     <div className="space-y-2">
@@ -175,6 +218,7 @@ function GpuField({
           </label>
           <select
             id={id}
+            ref={select}
             value={gpu}
             onChange={(event) => onChange(event.target.value as ColabGpu)}
             className="h-9 rounded-lg border border-line bg-bg px-2 text-sm"
@@ -188,19 +232,30 @@ function GpuField({
         </div>
         {balance != null && (
           <p className="text-ink-2">
-            残高{' '}
-            <span className="font-medium text-ink tabular-nums">{balance.toFixed(2)} ユニット</span>
+            Colab の残高{' '}
+            <span className="font-medium text-ink tabular-nums">
+              {balance.toFixed(2)} コンピューティング ユニット
+            </span>
           </p>
         )}
       </div>
       <p className="text-xs text-ink-3">
-        GPU を確保している間だけ残高が減ります。性能の高い GPU
-        ほど早く減ります。学習が終わると、このアプリが GPU を解放します。
+        GPU を確保してから解放するまで、Colab の残高が減ります。性能の高い GPU
+        ほど早く減ります。学習の結果を受け取ると、このアプリが GPU を解放します。PC
+        がスリープしていて受け取れないときは、学習が終わってから 1 時間後に自動で解放します。
       </p>
+      {warnings.map((warning) => (
+        <p key={warning} className="flex items-start gap-1.5 text-xs text-warning-text">
+          <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+          {warning}
+        </p>
+      ))}
       {balance != null && balance <= 0 && (
         <p className="flex items-start gap-1.5 text-xs text-warning-text">
           <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-          残高がありません。無料の枠では、Colab のページを開かない使い方が制限されることがあります。
+          残高がありません。無料の枠では、Colab
+          のページを開かない使い方が制限されることがあります。始められないときは、Colab
+          のページで残高を足すか、学習する場所を「この PC」にしてください。
         </p>
       )}
     </div>
@@ -220,30 +275,29 @@ function SendCheck({
   return (
     <div className="space-y-2 rounded-lg border border-line p-3">
       <p className="text-ink">
-        プロジェクトの学習のスクリプト、設定、データ (
+        プロジェクトのフォルダにあるファイル (
         <span className="tabular-nums">
           {plan.files} ファイル、{formatBytes(plan.size)}
         </span>
-        ) を Google の計算機に送ります。
+        ) を Google
+        の計算機に送ります。学習のスクリプト、設定、データのほか、フォルダに置いたメモなども含みます。
         {plan.seconds >= LONG_SEND && `送るのに ${formatDuration(plan.seconds)}ほどかかります。`}
       </p>
-      {plan.outside.length > 0 && (
-        <div className="text-warning-text">
-          <p className="flex items-start gap-1.5">
-            <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-            学習の設定が指す、プロジェクトの外の次の場所も送ります。
-          </p>
-          <ul className="mt-1 list-disc pl-9 font-mono text-xs break-all">
-            {plan.outside.map((path) => (
-              <li key={path}>{path}</li>
-            ))}
-          </ul>
-        </div>
-      )}
+      {/* 設定を書き換えて送る場所が増えたときに, 読み上げでも伝える */}
+      <div role="status" className="space-y-2 text-warning-text empty:hidden">
+        <PlaceList
+          text="プロジェクトの外にある次のファイルとフォルダも送ります。学習の設定か、プロジェクトの中のリンクが指しているものです。"
+          paths={plan.outside}
+        />
+        <PlaceList
+          text="前の実験の記録も送ります。学習の設定が、再開元などに指しているものです。"
+          paths={plan.runs}
+        />
+      </div>
       <p className="flex items-start gap-1.5 text-xs text-ink-3">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        名前が「.」で始まるファイル (.env など)、Python の環境、前の実験の記録、この PC
-        の環境変数は送りません。
+        名前が「.」で始まるファイル (.env など)、Python の環境、この PC
+        の環境変数は送りません。前の実験の記録は、学習の設定が指すものだけを送ります。
       </p>
       <label className="flex items-start gap-2 font-medium text-ink">
         <input
@@ -254,6 +308,24 @@ function SendCheck({
         />
         送るものを確認しました。Google の計算機に送ってかまいません
       </label>
+    </div>
+  )
+}
+
+/** 送る場所の一覧 (無ければ何も出さない) */
+function PlaceList({ text, paths }: { text: string; paths: string[] }) {
+  if (paths.length === 0) return null
+  return (
+    <div>
+      <p className="flex items-start gap-1.5">
+        <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+        {text}
+      </p>
+      <ul className="mt-1 list-disc pl-9 font-mono text-xs break-all">
+        {paths.map((path) => (
+          <li key={path}>{path}</li>
+        ))}
+      </ul>
     </div>
   )
 }

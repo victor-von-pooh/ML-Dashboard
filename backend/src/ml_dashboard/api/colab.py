@@ -3,6 +3,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import APIRouter, HTTPException, Request
+from omegaconf import OmegaConf
 from pydantic import BaseModel
 
 from ml_dashboard.api.jobs import (
@@ -24,7 +25,12 @@ from ml_dashboard.core.colab_files import (
     SEND_BYTES_PER_SEC,
     ColabFilesError,
 )
-from ml_dashboard.core.colab_launch import load_launch_config, plan_send
+from ml_dashboard.core.colab_launch import (
+    CPU_WARNING,
+    colab_device,
+    load_launch_config,
+    plan_send,
+)
 from ml_dashboard.core.projects import default_config_for
 from ml_dashboard.unexpected import mark_user_code
 
@@ -70,8 +76,12 @@ class ColabPlan(BaseModel):
     files: int
     size: int
     seconds: float
-    # 送るもののうち, プロジェクトの外にある場所
+    # 送るもののうち, プロジェクトの外にある場所と, 前の実験 (再開元など).
+    # 起動のときに, 画面で確認した場所として JobCreate に渡す
     outside: list[str]
+    runs: list[str]
+    # 学習の設定についての注意 (CPU を選んでいる場合など)
+    warnings: list[str]
 
 
 def get_login(request: Request) -> LoginFlow:
@@ -206,7 +216,8 @@ def plan_colab(
         path = Path(directory) / "experiment.yaml"
         path.write_text(body.text, encoding="utf-8")
         try:
-            plan = plan_send(project, load_launch_config(default_path, path))
+            cfg = load_launch_config(default_path, path)
+            plan = plan_send(project, cfg)
         except ColabFilesError as error:
             raise HTTPException(400, str(error)) from error
         except Exception as error:
@@ -215,9 +226,11 @@ def plan_colab(
             raise mark_user_code(HTTPException(
                 400, f"学習の設定にエラーがあります: {message}"
             )) from error
+    device, _ = colab_device(OmegaConf.select(cfg, "experiment.device"))
     result = ColabPlan(
         files=len(plan.files), size=plan.size,
-        seconds=plan.size / SEND_BYTES_PER_SEC, outside=plan.outside
+        seconds=plan.size / SEND_BYTES_PER_SEC, outside=plan.outside,
+        runs=plan.runs, warnings=[CPU_WARNING] if device == "cpu" else []
     )
 
     return result

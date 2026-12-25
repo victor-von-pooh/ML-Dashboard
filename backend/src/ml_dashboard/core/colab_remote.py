@@ -23,6 +23,7 @@ import sys
 import tarfile
 import time
 import traceback
+import urllib.request
 from pathlib import Path
 from typing import Any, Optional
 
@@ -55,8 +56,18 @@ BEAT_SEC = 30.0
 TICK_SEC = 1.0
 
 # 最後のまとまりが受け取られるのを待つ秒数の上限. 手元の PC が止まっていても
-# 結果を受け取れるように待ち, 過ぎたらカーネルを空けて Colab に回収させる
+# 結果を受け取れるように待ち, 過ぎたら計算機を Colab に返す
 PICKUP_SEC = 3600.0
+
+# 手元の見守るプロセスが計算機を解放するのを待つ秒数. 過ぎたら自分で返す
+LEAVE_SEC = 60.0
+
+# 計算機の中から Colab の管理のサーバーに頼むための, アドレスの環境変数
+RUNTIME_ENV = "TBE_RUNTIME_ADDR"
+
+# 計算機を返すのに失敗したときにやり直す回数と, 1 回に待つ秒数の上限
+LEAVE_TRIES = 5
+LEAVE_TIMEOUT = 30.0
 
 # 手元から届くシグナルの名前
 SIGNALS = {"INT": signal.SIGINT, "TERM": signal.SIGTERM}
@@ -83,6 +94,10 @@ class Courier:
         self.large_at = -LARGE_INTERVAL_SEC
         self.beat_at = -BEAT_SEC
         self.state = ""
+
+        # 手元から最後に届いたシグナル (ライブラリを入れている間に届いた
+        # 場合に, 学習を始めないために使用)
+        self.interrupted: Optional[signal.Signals] = None
 
     def scan(self) -> dict[str, Stamp]:
         """
@@ -128,7 +143,7 @@ class Courier:
         ready: bool
             前のまとまりを受け取った印が届いているかどうか
         """
-        # 受け取られた印を見つけたら番号を記録し, 要らなくなったファイルを削除
+        # 受け取られた印を見つけたら番号を記録し, 不要になったファイルを削除
         if self.received < self.sequence and (
             self.base / f"ack-{self.sequence}"
         ).exists():
@@ -205,6 +220,33 @@ class Courier:
             self.stamps.pop(key, None)
 
         return True
+
+    def try_publish(
+        self, state: str, return_code: Optional[int] = None
+    ) -> bool:
+        """
+        まとまりを書き出し, 書けなければ次の回に任せる関数
+
+        ディスクの空きが一時的に無いだけで, 学習を止めないようにするため
+
+        Parameters
+        ----------
+        state: str
+            今していること (publish と同じ)
+        return_code: Optional[int] = None
+            学習のプロセスの終了コード (publish と同じ)
+
+        Returns
+        ----------
+        published: bool
+            書き出したかどうか
+        """
+        try:
+            published = self.publish(state, return_code)
+        except OSError:
+            published = False
+
+        return published
 
     def read_output(self) -> bytes:
         """
@@ -399,14 +441,16 @@ def install_command(packages: list[str]) -> list[str]:
     return command
 
 
-def forward_signals(base: Path, process: "subprocess.Popen[bytes]") -> None:
+def forward_signals(
+    courier: Courier, process: "subprocess.Popen[bytes]"
+) -> None:
     """
     手元から届いたシグナルを, 届いた順に学習のプロセスへ送る関数
 
     Parameters
     ----------
-    base: Path
-        やり取りのファイルのディレクトリ
+    courier: Courier
+        記録を返すもの
     process: subprocess.Popen[bytes]
         学習のプロセス
 
@@ -415,16 +459,20 @@ def forward_signals(base: Path, process: "subprocess.Popen[bytes]") -> None:
     None
     """
     requests = sorted(
-        base.glob("signal-*"), key=lambda path: int(path.name.split("-")[1])
+        courier.base.glob("signal-*"),
+        key=lambda path: int(path.name.split("-")[1])
     )
     for path in requests:
         name = path.read_text().strip()
+        if name not in SIGNALS:
+            # 届いている途中のファイル. 次の回に読むので残す決まり
+            break
         path.unlink()
-        if name in SIGNALS:
-            try:
-                os.killpg(process.pid, SIGNALS[name])
-            except ProcessLookupError:
-                pass
+        courier.interrupted = SIGNALS[name]
+        try:
+            os.killpg(process.pid, SIGNALS[name])
+        except ProcessLookupError:
+            pass
 
 
 def watch(
@@ -460,11 +508,11 @@ def watch(
         )
     try:
         while process.poll() is None:
-            forward_signals(courier.base, process)
-            courier.publish(state)
+            forward_signals(courier, process)
+            courier.try_publish(state)
             time.sleep(TICK_SEC)
     finally:
-        # 記録を返せずにエラーで抜けるときに, 学習だけを残さない処理
+        # エラーで抜けるときに, 学習だけを残さない処理
         if process.poll() is None:
             os.killpg(process.pid, signal.SIGKILL)
             process.wait()
@@ -491,7 +539,8 @@ def train(
     Returns
     ----------
     return_code: int
-        ライブラリを入れるコマンドか学習の終了コード
+        ライブラリを入れるコマンドか学習の終了コード. ライブラリを入れて
+        いる間に中断された場合は, シグナルで終わったときの値
     """
     unpack(root, courier.base, job["parts"])
 
@@ -507,6 +556,8 @@ def train(
     if job["packages"]:
         command = install_command(job["packages"])
         return_code = watch(command, project, env, courier, "installing")
+        if courier.interrupted is not None:
+            return -courier.interrupted
         if return_code != 0:
             return return_code
 
@@ -540,12 +591,44 @@ def deliver(courier: Courier, return_code: int) -> None:
     while time.monotonic() < limit:
         rest = (courier.base / "output.log").stat().st_size - courier.offset
         if rest > INLINE_BYTES // 2:
-            courier.publish("training")
-        elif courier.publish("finished", return_code):
+            courier.try_publish("training")
+        elif courier.try_publish("finished", return_code):
             break
         time.sleep(TICK_SEC)
     while time.monotonic() < limit and not courier.ready():
         time.sleep(TICK_SEC)
+
+
+def leave() -> None:
+    """
+    手元から解放されずに残った計算機を, Colab に返す関数
+
+    計算機は手元の見守るプロセスが解放する. PC がスリープしたままだと解放
+    できず, 学習が終わった後も残高が減り続けるので, 自分でも返す. 頼み方は
+    Colab の google.colab.runtime.unassign と同じ
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    time.sleep(LEAVE_SEC)
+    address = os.environ.get(RUNTIME_ENV)
+    if address is None:
+        return
+    request = urllib.request.Request(
+        f"http://{address}/unassign", method="POST"
+    )
+    for _ in range(LEAVE_TRIES):
+        try:
+            urllib.request.urlopen(request, timeout=LEAVE_TIMEOUT).close()
+        except OSError:
+            time.sleep(TICK_SEC)
+        else:
+            return
 
 
 def main() -> None:
@@ -561,7 +644,7 @@ def main() -> None:
     None
     """
     # 割り込みを無視する設定は子のプロセスに引き継がれ, 中断が学習に
-    # 届かなくなるので, 受け付ける設定に統一
+    # 届かなくなるので, 受け付ける設定に変更
     signal.signal(signal.SIGINT, signal.default_int_handler)
 
     root = Path(os.environ.get(ROOT_ENV, "/"))
@@ -576,7 +659,10 @@ def main() -> None:
         with (base / "output.log").open("a", encoding="utf-8") as output:
             output.write(traceback.format_exc())
         return_code = 1
-    deliver(courier, return_code)
+    try:
+        deliver(courier, return_code)
+    finally:
+        leave()
 
 
 if __name__ == "__main__":

@@ -2,7 +2,7 @@
 Google 公式の Colab CLI (google-colab-cli) を呼び出すモジュール
 
 ログイン, GPU の確保と解放, ファイルの送受信, 実行を, CLI のコマンドで
-行う. CLI は Python 3.12 以上が要るので, ダッシュボードの依存には入れず,
+行う. CLI は Python 3.12 以上が必要なので, ダッシュボードの依存には入れず,
 uv が用意する別の環境で決めたバージョンを動かす
 """
 
@@ -10,6 +10,7 @@ import os
 import re
 import select
 import shutil
+import signal
 import subprocess
 import threading
 import time
@@ -55,7 +56,21 @@ RATE = re.compile(r"Usage rate:\s*([\d.,]+)")
 # ログインしていないときに CLI が出す文
 LOGIN_PROMPT = "authorization code"
 
-# 計算機を確保できないときに CLI が出す文と, 画面に出す理由
+# 保存したログインの情報を, OS から読めなかったときに CLI が出す文. 読めないと
+# CLI はログインしていない場合と同じようにコードを求めるので, 区別に使用
+KEYRING_ERROR = "Could not read the OAuth token"
+
+# ログインの情報を読めなかったときに, コマンドを動かす回数
+KEYRING_TRIES = 2
+
+# 出力のうち, 画面とログに出さない値. CLI は失敗した要求の URL をそのまま
+# 出すことがあり, URL には計算機に入るためのトークンが入る
+SECRET = re.compile(
+    r"((?:token|secret|key|state|(?<![a-z_])code)=|bearer\s+)[^\s&'\")]+",
+    re.IGNORECASE
+)
+
+# 計算機の確保を断られたときに CLI が出す文と, 画面に出す理由
 ALLOCATION_ERRORS = {
     "Allocation refused": (
         "Colab で GPU を確保できませんでした。同時に使える GPU の数の"
@@ -74,13 +89,28 @@ ALLOCATION_ERRORS = {
     ),
 }
 
+# 確保の要求への返事が届かなかったときに CLI が出す文と, 画面に出す理由.
+# 計算機ができている場合があり, CLI は名前を知らないので解放できない
+ALLOCATION_TIMEOUT = "Allocation request for"
+ALLOCATION_TIMEOUT_REASON = (
+    "GPU の確保を頼みましたが、Colab から返事が届きませんでした。GPU だけが"
+    "確保されている場合があります。Colab のページの「ランタイム」から"
+    "「セッションの管理」を開き、使っていないセッションがあれば終了して"
+    "ください。その後で、もう一度始めてください。"
+)
+
 
 class ColabError(Exception):
     # Colab CLI のコマンドが失敗したエラー (文は画面とログに出す)
     pass
 
 
-class LoginRequiredError(ColabError):
+class NoMachineError(ColabError):
+    # 計算機を確保するときに起きたなら, 計算機は残っていないと分かるエラー
+    pass
+
+
+class LoginRequiredError(NoMachineError):
     # ログインが必要なエラー
     pass
 
@@ -150,7 +180,7 @@ def run_colab(
     ----------
     arguments: list[str]
         colab の後ろの引数
-    timeout: float
+    timeout: float = COMMAND_TIMEOUT
         待つ秒数の上限
 
     Returns
@@ -158,37 +188,79 @@ def run_colab(
     output: str
         標準出力と標準エラー出力
     """
-    # ログインしていないと CLI はコードの入力を待つので, 入力は閉じて起動.
-    # 中断のシグナルが CLI に届いて途中で止まらないように, 別のグループで起動
-    try:
-        done = subprocess.run(
-            require_command() + arguments, stdin=subprocess.DEVNULL,
-            stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-            errors="replace", timeout=timeout, env=child_env(),
-            start_new_session=True
+    for _ in range(KEYRING_TRIES):
+        done = start_colab(arguments, timeout)
+        if done.returncode == 0:
+            return done.stdout
+        if KEYRING_ERROR not in done.stdout:
+            break
+    else:
+        raise NoMachineError(
+            "この PC に保存したログインの情報を読めませんでした。許可を"
+            "求めるダイアログが出ていれば、許可してください。その後で、"
+            "もう一度試してください。"
         )
-    except subprocess.TimeoutExpired:
-        raise ColabError(
-            f"Colab の応答が {timeout:.0f} 秒以内にありませんでした。"
-        ) from None
-    except OSError as error:
-        raise ColabError(f"Colab CLI を動かせません: {error}") from error
-    if done.returncode == 0:
-        return done.stdout
     if LOGIN_PROMPT in done.stdout:
         raise LoginRequiredError("Google アカウントでのログインが必要です。")
     if "not found:" in done.stdout:
         raise MissingFileError(last_line(done.stdout))
     for text, reason in ALLOCATION_ERRORS.items():
         if text in done.stdout:
-            raise ColabError(reason)
+            raise NoMachineError(reason)
+    if ALLOCATION_TIMEOUT in done.stdout:
+        raise ColabError(ALLOCATION_TIMEOUT_REASON)
 
     raise ColabError(f"Colab のエラー: {last_line(done.stdout)}")
 
 
+def start_colab(
+    arguments: list[str], timeout: float
+) -> "subprocess.CompletedProcess[str]":
+    """
+    Colab CLI のコマンドを 1 回動かし, 終わるのを待つ関数
+
+    Parameters
+    ----------
+    arguments: list[str]
+        colab の後ろの引数
+    timeout: float
+        待つ秒数の上限
+
+    Returns
+    ----------
+    done: subprocess.CompletedProcess[str]
+        終了コードと, 標準出力と標準エラー出力をまとめた出力
+    """
+    # ログインしていないと CLI はコードの入力を待つので, 入力は閉じて起動.
+    # 中断のシグナルが CLI に届いて途中で止まらないように, 別のグループで起動
+    try:
+        process = subprocess.Popen(
+            require_command() + arguments, stdin=subprocess.DEVNULL,
+            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+            env=child_env(), start_new_session=True
+        )
+    except OSError as error:
+        raise ColabError(f"Colab CLI を動かせません: {error}") from error
+    with process:
+        try:
+            output, _ = process.communicate(timeout=timeout)
+        except subprocess.TimeoutExpired:
+            raise ColabError(
+                f"{timeout:.0f} 秒待っても、Colab から応答がありません"
+                "でした。"
+            ) from None
+        finally:
+            stop_process(process)
+    done = subprocess.CompletedProcess(
+        process.args, process.returncode, output.decode(errors="replace")
+    )
+
+    return done
+
+
 def last_line(output: str) -> str:
     """
-    コマンドの出力の最後の行を返す関数
+    コマンドの出力の最後の行を, 秘密の値を伏せて返す関数
 
     Parameters
     ----------
@@ -202,6 +274,7 @@ def last_line(output: str) -> str:
     """
     lines = [line.strip() for line in output.splitlines() if line.strip()]
     line = lines[-1].removeprefix("[colab] ") if lines else "出力がありません"
+    line = SECRET.sub(r"\1***", line)
 
     return line
 
@@ -525,6 +598,9 @@ def stop_process(process: "subprocess.Popen[bytes]") -> None:
     """
     動いていればプロセスを止める関数
 
+    CLI は uv の子のプロセスで動くので, uv だけを止めると残る. 別のグループで
+    起動しているので, グループごと止める
+
     Parameters
     ----------
     process: subprocess.Popen[bytes]
@@ -535,5 +611,8 @@ def stop_process(process: "subprocess.Popen[bytes]") -> None:
     None
     """
     if process.poll() is None:
-        process.kill()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except (ProcessLookupError, PermissionError):
+            process.kill()
         process.wait()

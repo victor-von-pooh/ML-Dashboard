@@ -403,7 +403,7 @@ def test_environment_running(
     waiting = get(client)["next"]
     assert waiting["detail"] == (
         "学習に使う環境がまだありません。"
-        "「学習を開始」で環境を作ってから始めます。"
+        "この PC で学習する場合は、「学習を開始」で環境を作ってから始めます。"
     )
 
     # 起動の画面の「学習を開始」から始めた環境のジョブが動いている間は,
@@ -637,7 +637,7 @@ def test_next(
     assert (step["label"], step["path"]) == ("学習を開始", launch)
     assert step["detail"] == (
         "学習に使う環境がまだありません。"
-        "「学習を開始」で環境を作ってから始めます。"
+        "この PC で学習する場合は、「学習を開始」で環境を作ってから始めます。"
     )
     assert ".venv" not in step["detail"]
 

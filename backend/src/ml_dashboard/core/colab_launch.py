@@ -7,7 +7,11 @@ from typing import Any, Optional
 
 from omegaconf import OmegaConf
 
-from ml_dashboard.core.colab_files import SendPlan, make_plan
+from ml_dashboard.core.colab_files import (
+    SendPlan,
+    check_confirmed,
+    make_plan,
+)
 from ml_dashboard.core.colab_spec import ColabSpec
 from ml_dashboard.core.env_refs import has_mark, mask_env
 from ml_dashboard.core.environment import (
@@ -22,6 +26,12 @@ from ml_dashboard.core.runs import find_run_dirs
 
 # Colab に初めから入っている追加の依存 (入れなくても使えるもの)
 PROVIDED = frozenset({"cuda"})
+
+# 設定で CPU を選んでいるときの注意 (画面の文)
+CPU_WARNING = (
+    "experiment.device が cpu なので、Colab の GPU を使わずに学習します。"
+    "GPU を使う場合は auto に替えてください。"
+)
 
 
 def colab_device(name: Any) -> tuple[Optional[str], Optional[str]]:
@@ -188,7 +198,7 @@ def plan_send(
 
 def build_spec(
     job_id: str, project: Project, script: str, default_path: Path,
-    config_path: Path, gpu: str
+    config_path: Path, gpu: str, confirmed: list[str]
 ) -> ColabSpec:
     """
     Colab での学習の指定を作る関数
@@ -207,6 +217,8 @@ def build_spec(
         experiment の config
     gpu: str
         GPU の種類
+    confirmed: list[str]
+        送ってよいとユーザーが確認した, プロジェクトの外の場所と前の実験
 
     Returns
     ----------
@@ -216,12 +228,13 @@ def build_spec(
     cfg = load_launch_config(default_path, config_path)
     project_dir = Path(project.path)
     plan = plan_send(project, cfg, config_path)
+    check_confirmed(plan, confirmed)
     spec = ColabSpec(
         job_id=job_id, project=str(project_dir), script=script,
         config=str(config_path), gpu=gpu,
         files=[str(path) for path in plan.files],
         output_dirs=[str(path) for path in get_output_dirs(project_dir)],
-        packages=colab_packages(cfg, project_dir)
+        packages=colab_packages(cfg, project_dir), confirmed=confirmed
     )
 
     return spec

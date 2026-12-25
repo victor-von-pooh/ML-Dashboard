@@ -8,6 +8,7 @@ import tarfile
 import threading
 import time
 from collections.abc import Callable
+from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 from typing import Any, Optional
 
@@ -16,6 +17,7 @@ from fastapi.testclient import TestClient
 from omegaconf import OmegaConf
 from test_jobs import FAKE_TRAIN, wait_for
 
+from ml_dashboard.api.owned import COLAB_BUSY, collect_project
 from ml_dashboard.core import (
     colab_cli,
     colab_files,
@@ -27,10 +29,19 @@ from ml_dashboard.core.colab_cli import ColabError, Machine
 from ml_dashboard.core.colab_files import (
     ColabFilesError,
     apply_snapshot,
+    check_confirmed,
     make_plan,
+    write_bundle,
 )
 from ml_dashboard.core.colab_runner import Runner, StoppedError
-from ml_dashboard.core.colab_spec import MACHINE_FILE, ColabSpec
+from ml_dashboard.core.colab_spec import (
+    MACHINE_FILE,
+    ColabSpec,
+    read_machine,
+    read_status,
+    write_machine,
+)
+from ml_dashboard.core.jobs import JobManager
 
 from conftest import api_app
 from test_api import register
@@ -159,7 +170,8 @@ def make_runner(
         job_id="0123456789ab", project=str(project_dir), script="train.py",
         config=str(config), gpu="T4",
         files=[str(project_dir / "train.py"), str(config)],
-        output_dirs=[str(project_dir / "outputs")], packages=["ml-found"]
+        output_dirs=[str(project_dir / "outputs")], packages=["ml-found"],
+        confirmed=[]
     )
     output = io.BytesIO()
     runner = Runner(
@@ -272,13 +284,13 @@ def test_colab_job(
         "place": "colab", "gpu": "L4"
     }
 
-    # 送ることを承知していない起動は断り, 何も呼ばない
+    # 送ることを確認していない起動は断り, 何も呼ばない
     refused = client.post(url, json=body)
     assert refused.status_code == 400
     assert "Google" in refused.json()["detail"]
     assert not (colab / "calls.txt").exists()
 
-    created = client.post(url, json=body | {"send_ok": True})
+    created = client.post(url, json=body | {"confirmed_places": []})
     assert created.status_code == 201, created.text
     assert (created.json()["place"], created.json()["gpu"]) == ("colab", "L4")
     job_id = created.json()["id"]
@@ -431,7 +443,9 @@ def test_runner_stop_before_training(
     runner.machine.allocate = stop_after_allocate  # type: ignore[method-assign]
     with pytest.raises(StoppedError):
         runner.run()
-    assert calls(colab, "stop")
+
+    # 断られた場合は, 解放するものが無いので頼まない
+    assert bool(calls(colab, "stop")) is not refused
     assert not calls(colab, "exec")
     assert not (runner.job_dir / MACHINE_FILE).exists()
     assert list((colab / "machines").iterdir()) == []
@@ -483,13 +497,94 @@ def test_runner_cannot_start(
     assert list((colab / "machines").iterdir()) == []
 
 
+@pytest.mark.parametrize("flag", ["offline", "logged_out"])
 def test_runner_reconnect(
-    tmp_path: Path, project_dir: Path, colab: Path,
+    tmp_path: Path, project_dir: Path, colab: Path, flag: str,
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
     接続が切れている間も学習は続き, 戻った後に続きを受け取ることを確認する
-    関数
+    関数. ログインの更新に失敗して, ログインを求められた場合も同じ
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    flag: str
+        偽のコマンドの状態
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(colab_runner, "QUIET_SEC", 0.2)
+    monkeypatch.setattr(colab_runner, "STALL_SEC", 2.0)
+    script = WAIT_TRAIN.replace("range(200)", "range(30)")
+    runner, output = make_runner(tmp_path, project_dir, script)
+    run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
+    shown: list[str] = []
+
+    def disconnect() -> None:
+        # 学習が終わるより長く, 接続を切る. その間は画面の状態にも出す
+        (colab / flag).touch()
+        time.sleep(3)
+        shown.append(read_status(runner.job_dir) or "")
+        (colab / flag).unlink()
+
+    return_code = run_until(
+        runner, (run_dir / "run.json").exists, disconnect
+    )
+    assert return_code == 0
+    assert (run_dir / "history.csv").read_text() == "epoch\n1\n"
+    text = output.getvalue().decode()
+    assert text.count("Colab に接続できません。") == 1
+    assert text.count("Colab に接続できました。") == 1
+    assert "Colab に接続できません。" in shown[0]
+    assert read_status(runner.job_dir) is None
+
+
+def test_runner_failure_reason(
+    tmp_path: Path, project_dir: Path, colab: Path
+) -> None:
+    """
+    学習が失敗したときは, 画面が理由として読む出力の最後の行に, 後片付けの
+    行を書かないことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    runner, output = make_runner(
+        tmp_path, project_dir, "raise ValueError('batch_size のエラー')\n"
+    )
+    assert runner.run() == 1
+    lines = output.getvalue().decode().splitlines()
+    assert lines[-1] == "ValueError: batch_size のエラー"
+    assert list((colab / "machines").iterdir()) == []
+
+
+def test_runner_unreadable(
+    tmp_path: Path, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    計算機はあるのに受け取りの失敗が続く場合は, 待ち続けずに理由を付けて
+    失敗し, GPU を解放することを確認する関数
 
     Parameters
     ----------
@@ -507,25 +602,92 @@ def test_runner_reconnect(
     None
     """
     monkeypatch.setattr(colab_runner, "QUIET_SEC", 0.2)
-    monkeypatch.setattr(colab_runner, "STALL_SEC", 5.0)
-    script = WAIT_TRAIN.replace("range(200)", "range(30)")
-    runner, output = make_runner(tmp_path, project_dir, script)
-    run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
+    monkeypatch.setattr(colab_runner, "STALL_SEC", 0.6)
+    runner, _ = make_runner(tmp_path, project_dir)
 
-    def disconnect() -> None:
-        # 学習が終わるより長く, 接続を切る
-        (colab / "offline").touch()
-        time.sleep(3)
-        (colab / "offline").unlink()
+    def broken(remote: str, local: Path) -> None:
+        raise ColabError("Colab のエラー: No space left on device")
 
-    return_code = run_until(
-        runner, (run_dir / "run.json").exists, disconnect
-    )
-    assert return_code == 0
-    assert (run_dir / "history.csv").read_text() == "epoch\n1\n"
-    text = output.getvalue().decode()
-    assert text.count("Colab に接続できません。") == 1
-    assert text.count("Colab に接続できました。") == 1
+    runner.machine.download = broken  # type: ignore[method-assign]
+    with pytest.raises(ColabError, match="No space left on device"):
+        runner.run()
+    assert list((colab / "machines").iterdir()) == []
+
+
+@pytest.mark.parametrize("times", [1, 9])
+def test_runner_broken_snapshot(
+    tmp_path: Path, project_dir: Path, colab: Path, times: int
+) -> None:
+    """
+    届いた記録が壊れていたら受け取り直し, 続けて壊れている場合だけ失敗する
+    ことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    times: int
+        壊れて届く回数
+
+    Returns
+    ----------
+    None
+    """
+    # 記録を別のファイルに分けて返させ, その 1 つを途中で切断
+    (colab / "settings.json").write_text(json.dumps({"INLINE_BYTES": 100}))
+    runner, _ = make_runner(tmp_path, project_dir, "print('trained')\n")
+    download = runner.machine.download
+    cut: list[str] = []
+
+    def damage(remote: str, local: Path) -> None:
+        download(remote, local)
+        if ".part-" in remote and len(cut) < times:
+            cut.append(remote)
+            local.write_bytes(local.read_bytes()[:-1])
+
+    runner.machine.download = damage  # type: ignore[method-assign]
+    if times == 1:
+        assert runner.run() == 0
+    else:
+        with pytest.raises(ColabError, match="続けて壊れて"):
+            runner.run()
+    assert list((colab / "machines").iterdir()) == []
+
+
+def test_runner_full_disk(
+    tmp_path: Path, project_dir: Path, colab: Path
+) -> None:
+    """
+    この PC のディスクの空きが無くて書けなくても, GPU を解放することを
+    確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    class FullDisk(io.BytesIO):
+        def write(self, data: Any) -> int:
+            raise OSError(28, "No space left on device")
+
+    runner, _ = make_runner(tmp_path, project_dir)
+    runner.output = FullDisk()
+    with pytest.raises(OSError, match="No space left"):
+        runner.run()
+    assert calls(colab, "exec")
+    assert list((colab / "machines").iterdir()) == []
 
 
 def test_runner_machine_gone(
@@ -553,7 +715,7 @@ def test_runner_machine_gone(
     monkeypatch.setattr(colab_runner, "QUIET_SEC", 0.2)
     runner, _ = make_runner(tmp_path, project_dir)
     run_dir = project_dir / "outputs" / "demo" / "2099-01-01" / "00-00-00"
-    with pytest.raises(ColabError, match="回収されました"):
+    with pytest.raises(ColabError, match="計算機が無くなりました"):
         run_until(
             runner, (run_dir / "run.json").exists, runner.machine.release
         )
@@ -584,7 +746,8 @@ def test_release_leftover(
     project_id = register(client, project_dir)
     created = client.post(
         f"/api/projects/{project_id}/jobs", json={
-            "script": "train.py", "place": "colab", "send_ok": True
+            "script": "train.py", "place": "colab",
+            "confirmed_places": []
         }
     )
     job_id = created.json()["id"]
@@ -632,7 +795,7 @@ def test_release_failure(
     """
     runner, output = make_runner(tmp_path, project_dir)
     runner.machine.allocate("T4")
-    (runner.job_dir / MACHINE_FILE).write_text(runner.machine.name)
+    write_machine(runner.job_dir, "allocated")
     (colab / "offline").touch()
     runner.release()
     assert (runner.job_dir / MACHINE_FILE).exists()
@@ -642,6 +805,534 @@ def test_release_failure(
     runner.release()
     assert not (runner.job_dir / MACHINE_FILE).exists()
     assert list((colab / "machines").iterdir()) == []
+
+
+def start_job(
+    client: TestClient, project_dir: Path
+) -> tuple[JobManager, str]:
+    """
+    最後まで待つスクリプトの学習を, API から Colab で始める関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    jobs: JobManager
+        ジョブの管理
+    job_id: str
+        ジョブの ID
+    """
+    (project_dir / "train.py").write_text(WAIT_TRAIN)
+    project_id = register(client, project_dir)
+    created = client.post(
+        f"/api/projects/{project_id}/jobs", json={
+            "script": "train.py", "place": "colab", "confirmed_places": []
+        }
+    )
+    assert created.status_code == 201, created.text
+    jobs: JobManager = api_app(client).state.jobs
+    job_id: str = created.json()["id"]
+
+    return jobs, job_id
+
+
+def wait_until(ready: Callable[[], bool]) -> None:
+    """
+    条件を満たすまで, 最大 20 秒待つ関数
+
+    Parameters
+    ----------
+    ready: Callable[[], bool]
+        条件
+
+    Returns
+    ----------
+    None
+    """
+    for _ in range(400):
+        if ready():
+            return
+        time.sleep(0.05)
+
+    raise AssertionError("待っても条件を満たさない")
+
+
+def test_release_without_screen(
+    client: TestClient, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    GPU を確保している途中で見守るプロセスが強制終了されても, 後からできた
+    計算機を, 画面を開かなくても解放することを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(core_jobs, "RELEASE_CHECK_SEC", 0.1)
+    monkeypatch.setattr(core_jobs, "RELEASE_RETRY_SEC", 0.1)
+    (colab / "slow_new").write_text("1.5")
+    jobs, job_id = start_job(client, project_dir)
+    wait_until(lambda: "new" in (
+        (colab / "calls.txt").read_text()
+        if (colab / "calls.txt").exists() else ""
+    ))
+    job = jobs.load(job_id)
+    assert job is not None and job.pid is not None
+    assert read_status(jobs.job_dir(job_id)) == "GPU (T4) を確保しています。"
+    os.kill(job.pid, signal.SIGKILL)
+
+    # この後は API を呼ばない. できる前の解放では, 記録を消さない決まり
+    wait_until((colab / "created.txt").exists)
+    wait_until(lambda: not jobs.holds_colab(job_id))
+    assert list((colab / "machines").iterdir()) == []
+
+    # 残るものが無くなれば, 調べるスレッドも終わる
+    wait_until(lambda: jobs.watcher is None)
+
+    # 解放の様子は学習の出力に足さず, 画面にも前の状態を残さない
+    output = client.get(f"/api/jobs/{job_id}/output").json()["text"]
+    assert "解放" not in output
+    assert client.get(f"/api/jobs/{job_id}").json()["colab_status"] is None
+
+
+def test_release_after_restart(
+    client: TestClient, project_dir: Path, colab: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ダッシュボードを起動し直すと, 動いている学習はそのままにし, 残った GPU は
+    PC の名前が変わっていても解放することを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        PC の名前の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    jobs, job_id = start_job(client, project_dir)
+    wait_until((colab / f"ml-dashboard-{job_id}.pid").exists)
+    monkeypatch.setattr(core_jobs.socket, "gethostname", lambda: "renamed")
+    JobManager(jobs.jobs_dir.parent)
+    time.sleep(0.5)
+    assert calls(colab, "stop") == []
+
+    process = jobs.processes[job_id]
+    process.kill()
+    process.wait()
+    JobManager(jobs.jobs_dir.parent)
+    wait_until(lambda: not jobs.holds_colab(job_id))
+    assert list((colab / "machines").iterdir()) == []
+
+
+def test_stop_after_restart(
+    client: TestClient, project_dir: Path, colab: Path
+) -> None:
+    """
+    実験の記録が届く前にダッシュボードを起動し直しても, 学習を止められる
+    ことを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (colab / "slow_new").write_text("1")
+    jobs, job_id = start_job(client, project_dir)
+    wait_until(lambda: jobs.holds_colab(job_id))
+
+    # 起動し直した後と同じく, 起動したプロセスの記録を消去
+    process = jobs.processes.pop(job_id)
+    stopped = client.post(f"/api/jobs/{job_id}/stop", json={"now": True})
+    assert stopped.json()["attached"] is True
+    assert process.wait(20) == -signal.SIGINT
+    assert calls(colab, "exec") == []
+    assert list((colab / "machines").iterdir()) == []
+
+
+def test_owned_waits_for_release(
+    client: TestClient, project_dir: Path, colab: Path
+) -> None:
+    """
+    GPU を解放していないジョブがある間は, 問題と一緒に記録を消さないことを
+    確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    jobs, job_id = start_job(client, project_dir)
+    wait_until((colab / f"ml-dashboard-{job_id}.pid").exists)
+    (colab / "offline").touch()
+    jobs.processes[job_id].kill()
+    wait_for(client, job_id, "status", "finished")
+    app = api_app(client)
+    [project] = app.state.store.load()
+    assert collect_project(app, project, False).busy == [COLAB_BUSY]
+
+    # 接続が戻って解放できれば, 消せる
+    (colab / "offline").unlink()
+    jobs.releases[job_id][0].wait(20)
+    jobs.releases.clear()
+    client.get("/api/jobs")
+    wait_until(lambda: not jobs.holds_colab(job_id))
+    assert collect_project(app, project, False).busy == []
+
+
+def test_failure_line(
+    client: TestClient, project_dir: Path, colab: Path
+) -> None:
+    """
+    学習を始められなかったジョブの出力の最後の行が, 画面が見分ける形の理由に
+    なることを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (colab / "no_gpu").touch()
+    _, job_id = start_job(client, project_dir)
+    job = wait_for(client, job_id, "status", "finished")
+    assert (job["state"], job["return_code"]) == ("failed", 1)
+    output = client.get(f"/api/jobs/{job_id}/output").json()["text"]
+    assert output.splitlines()[-1].startswith(
+        "[Colab] 失敗: Colab で GPU を確保できませんでした。"
+    )
+
+
+def test_release_uncertain(
+    tmp_path: Path, project_dir: Path, colab: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    GPU を確保できたかが分からない場合は, 解放したと伝えずに記録を残し, 後で
+    確認できたら消すことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    (colab / "lost_reply").touch()
+    runner, output = make_runner(tmp_path, project_dir)
+    with pytest.raises(ColabError, match="返事が届きませんでした"):
+        runner.run()
+    assert read_machine(runner.job_dir)[0] == "allocating"
+    text = output.getvalue().decode()
+    assert "確保できたかを確認できませんでした" in text
+    assert "解放しました" not in text
+
+    # 確保の待ち時間が過ぎても計算機が無ければ, 残っていない
+    monkeypatch.setattr(colab_runner, "TRANSFER_TIMEOUT", 0.0)
+    runner.release()
+    assert read_machine(runner.job_dir)[0] is None
+
+    # Colab を続けて使える時間を過ぎたものは, 確認できなくても残さない
+    write_machine(runner.job_dir, "allocated")
+    (colab / "offline").touch()
+    runner.release()
+    assert read_machine(runner.job_dir)[0] == "allocated"
+    monkeypatch.setattr(colab_runner, "MACHINE_LIFE_SEC", 0.0)
+    runner.release()
+    assert read_machine(runner.job_dir)[0] is None
+
+
+def test_command_timeout(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    待つ時間が過ぎた CLI を, CLI が起動した子のプロセスごと止めることを
+    確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        コマンドの差し替え
+
+    Returns
+    ----------
+    None
+    """
+    command = tmp_path / "colab"
+    pid_path = tmp_path / "pid"
+    command.write_text(
+        f'#!/bin/sh\nsleep 60 &\necho $! > "{pid_path}"\nwait\n'
+    )
+    command.chmod(0o755)
+    monkeypatch.setenv(colab_cli.CLI_ENV, str(command))
+    with pytest.raises(ColabError, match="応答がありません"):
+        colab_cli.run_colab(["usage"], timeout=1.0)
+
+    def stopped() -> bool:
+        try:
+            os.kill(int(pid_path.read_text()), 0)
+        except ProcessLookupError:
+            return True
+        return False
+
+    wait_until(stopped)
+
+
+def test_last_line_secret() -> None:
+    """
+    CLI の失敗の文に入ったトークンを, 理由の文に出さないことを確認する関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    line = colab_cli.last_line(
+        "[colab] Upload failed: /api/contents/a?authuser=0"
+        "&colab-runtime-proxy-token=eyJhbGci (Caused by NewConnectionError)\n"
+    )
+    assert "eyJhbGci" not in line
+    assert line.endswith("token=*** (Caused by NewConnectionError)")
+    assert colab_cli.last_line("status_code=503") == "status_code=503"
+
+
+def test_keyring(colab: Path) -> None:
+    """
+    ログインの情報を 1 回だけ読めなかった場合はやり直し, 続けて読めない場合は
+    ログインしていない場合と分けて理由を出すことを確認する関数
+
+    Parameters
+    ----------
+    colab: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (colab / "keyring").write_text("1")
+    assert colab_cli.read_usage() == (1080.5, 1.76)
+
+    (colab / "keyring").write_text("9")
+    with pytest.raises(ColabError, match="読めませんでした") as caught:
+        colab_cli.read_usage()
+    assert not isinstance(caught.value, colab_cli.LoginRequiredError)
+
+
+def test_remote_leave(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    手元が結果を受け取らないままでも, 待つ時間が過ぎたら, 計算機が自分を
+    Colab に返すことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数と環境変数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    asked: list[str] = []
+
+    class Manager(BaseHTTPRequestHandler):
+        def do_POST(self) -> None:  # noqa: N802
+            # 1 回目は失敗を返し, やり直すことも確認
+            asked.append(self.path)
+            self.send_response(500 if len(asked) == 1 else 200)
+            self.end_headers()
+
+    server = HTTPServer(("127.0.0.1", 0), Manager)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+
+    # 計算機の中とみなすディレクトリに, 送ったものを配置
+    script = tmp_path / "project" / "train.py"
+    script.parent.mkdir()
+    script.write_text("print('trained')")
+    base = tmp_path / "root" / colab_remote.BASE_DIR
+    base.mkdir(parents=True)
+    parts = write_bundle([script], base)
+    (base / "job.json").write_text(json.dumps({
+        "project": str(script.parent), "script": "train.py",
+        "config": str(script), "output_dirs": [], "packages": [],
+        "parts": len(parts), "env": {}
+    }))
+    monkeypatch.setenv(colab_remote.ROOT_ENV, str(tmp_path / "root"))
+    monkeypatch.setenv(
+        colab_remote.RUNTIME_ENV, f"127.0.0.1:{server.server_port}"
+    )
+    for name, value in (
+        ("TICK_SEC", 0.05), ("PICKUP_SEC", 0.5), ("LEAVE_SEC", 0.0)
+    ):
+        monkeypatch.setattr(colab_remote, name, value)
+    try:
+        colab_remote.main()
+    finally:
+        server.shutdown()
+        server.server_close()
+
+    assert asked == ["/unassign", "/unassign"]
+    assert "trained" in (base / "output.log").read_text()
+
+
+def test_remote_stop_while_installing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    ライブラリを入れている間に届いた中断では, 学習を始めないことを確認する
+    関数. 入れるコマンドが中断を無視して最後まで動いた場合も同じ
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数と環境変数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    base = tmp_path / colab_remote.BASE_DIR
+    (tmp_path / "work").mkdir()
+    base.mkdir()
+    tools = tmp_path / "tools"
+    tools.mkdir()
+    (tools / "uv").write_text(
+        f'#!/bin/sh\ntrap "" INT\ntouch "{base}/ready"\nsleep 0.5\n'
+    )
+    (tools / "uv").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tools}:{os.environ['PATH']}")
+    monkeypatch.setattr(colab_remote, "TICK_SEC", 0.05)
+    with tarfile.open(base / "bundle.part-0", "w:gz"):
+        pass
+
+    def interrupt() -> None:
+        wait_until((base / "ready").exists)
+        # 書きかけのファイルは, 書き終わるまで残して待つ決まり
+        (base / "signal-0").touch()
+        time.sleep(0.2)
+        (base / "signal-0").write_text("INT")
+
+    thread = threading.Thread(target=interrupt)
+    thread.start()
+    courier = colab_remote.Courier(tmp_path, base, [])
+    return_code = colab_remote.train(
+        {
+            "parts": 1, "project": "/work", "packages": ["ml-found"],
+            "script": "train.py", "config": "/work/a.yaml", "env": {}
+        }, tmp_path, courier
+    )
+    thread.join()
+    assert return_code == -signal.SIGINT
+    assert (base / "output.log").read_text() == ""
+
+
+def test_remote_full_disk(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    計算機で記録のまとまりを書けなくても, 学習を止めずに次の回でやり直す
+    ことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        定数の差し替え
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setattr(colab_remote, "TICK_SEC", 0.05)
+    base = tmp_path / colab_remote.BASE_DIR
+    base.mkdir()
+    courier = colab_remote.Courier(tmp_path, base, [])
+    split = courier.split
+    failed: list[int] = []
+
+    def full(archive: Path, number: int) -> dict[str, Any]:
+        if not failed:
+            failed.append(number)
+            raise OSError(28, "No space left on device")
+        return split(archive, number)
+
+    monkeypatch.setattr(courier, "split", full)
+    return_code = colab_remote.watch(
+        [sys.executable, "-c", "import time; time.sleep(0.5)"], tmp_path,
+        dict(os.environ), courier, "training"
+    )
+    assert (return_code, failed) == (0, [1])
+    assert (base / "snap-1.json").exists()
 
 
 def test_courier(tmp_path: Path) -> None:
@@ -767,6 +1458,91 @@ def test_make_plan(tmp_path: Path) -> None:
         "outputs/demo/r2/checkpoints/last.pt"
     }
     assert outside == sorted([str(data), str(linked.resolve())])
+
+
+def test_make_plan_links(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    リンクの先が隠しファイルか広すぎる場所なら送らず, 同じデータを 2 つの
+    名前で使う場合は両方送ることを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        ホームの差し替え
+
+    Returns
+    ----------
+    None
+    """
+    home = tmp_path / "home"
+    project = home / "work" / "project"
+    (project / "data").mkdir(parents=True)
+    (project / "data" / "a.csv").write_text("x")
+    (project / "alias").symlink_to(project / "data")
+    (project / ".env").write_text("TOKEN=secret")
+    (project / "settings").symlink_to(project / ".env")
+    (project / "venv" / "lib").mkdir(parents=True)
+    (project / "venv" / "pyvenv.cfg").write_text("")
+    (project / "venv" / "lib" / "torch.py").write_text("")
+    run = project / "outputs" / "demo" / "r1"
+    run.mkdir(parents=True)
+    (run / "history.csv").write_text("x")
+    (project / "latest").symlink_to(run)
+    (home / ".ssh").mkdir()
+    (home / ".ssh" / "id").write_text("x")
+    (home / "keys").symlink_to(home / ".ssh")
+    (home / "everything").symlink_to(home)
+    monkeypatch.setenv("HOME", str(home))
+
+    files, outside = plan_for(project, {}, [run])
+    assert files == {"data/a.csv", "alias/a.csv"}
+    assert outside == []
+    for place, message in (
+        ("~/keys/", "名前が"), ("~/everything/", "広すぎる"),
+        ("./.env", "名前が")
+    ):
+        with pytest.raises(ColabFilesError, match=message):
+            plan_for(project, {"data": {"dir": place}})
+
+
+def test_check_confirmed(tmp_path: Path) -> None:
+    """
+    ユーザーが確認していない場所が増えていたら断り, 確認した場所の中と,
+    減った場合は通すことを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project = tmp_path / "project"
+    run = project / "outputs" / "demo" / "r1"
+    run.mkdir(parents=True)
+    (run / "last.pt").write_text("w")
+    data = tmp_path / "data"
+    (data / "images").mkdir(parents=True)
+    (data / "images" / "a.png").write_text("x")
+    plan = make_plan(project, OmegaConf.create({
+        "data": {"dir": f"{data}/", "images": str(data / "images")},
+        "trainer": {"resume_from": "outputs/demo/r1/last.pt"}
+    }), [run])
+
+    # 中にある場所は, 外側の 1 つにまとめて表示
+    assert (plan.outside, plan.runs) == ([str(data)], [str(run)])
+    check_confirmed(plan, [str(data), str(run), "/other"])
+    check_confirmed(plan, [str(tmp_path)])
+    with pytest.raises(ColabFilesError, match="増えています") as caught:
+        check_confirmed(plan, [str(data)])
+    assert str(run) in str(caught.value)
+    assert str(data) not in str(caught.value)
 
 
 def test_make_plan_refused(
@@ -906,7 +1682,7 @@ def test_colab_config_refused(
     created = client.post(
         f"/api/projects/{project_id}/jobs", json={
             "script": "train.py", "config_text": text, "place": "colab",
-            "send_ok": True
+            "confirmed_places": []
         }
     )
     assert created.status_code == 400
@@ -980,16 +1756,82 @@ def test_colab_plan(
     project_id = register(client, project_dir)
     url = f"/api/projects/{project_id}/colab-plan"
     plan = client.post(url, json={"text": f"data:\n  path: {data}\n"}).json()
-    assert plan["outside"] == [str(data)]
+    assert (plan["outside"], plan["runs"]) == ([str(data)], [])
+    assert plan["warnings"] == []
     assert plan["size"] >= 3000
     # 設定 3 つ, スクリプト, 外のデータ (前の実験は送らない)
     assert plan["files"] == 5
+
+    # 再開元の実験は送るので一覧に入れ, CPU を選んだ設定には注意を返却
+    day = project_dir / "outputs" / "demo" / "2026-11-08"
+    run = sorted(day.iterdir())[0]
+    plan = client.post(url, json={
+        "text": f"data:\n  path: {run}\nexperiment:\n  device: cpu\n"
+    }).json()
+    assert (plan["outside"], plan["runs"]) == ([], [str(run)])
+    assert "GPU を使わずに" in plan["warnings"][0]
 
     refused = client.post(url, json={"text": "data:\n  path: /\n"})
     assert refused.status_code == 400
     assert "広すぎる" in refused.json()["detail"]
     broken = client.post(url, json={"text": "trainer:\n  epoch: 1\n"})
     assert broken.status_code == 400
+
+
+def test_confirmed_places(
+    client: TestClient, project_dir: Path, colab: Path, tmp_path: Path
+) -> None:
+    """
+    画面で確認していない場所を送る起動と, 確認した後に設定が指す場所を増やした
+    やり直しを断ることを確認する関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    colab: Path
+        Google 側とみなすディレクトリ
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    (project_dir / "train.py").write_text("print('trained')\n")
+    data = tmp_path / "data.csv"
+    data.write_text("x")
+    config = project_dir / "configs" / "experiment" / "train.yaml"
+    config.write_text(f"data:\n  path: {data}\n")
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/jobs"
+    body = {
+        "script": "train.py", "config_path": "configs/experiment/train.yaml",
+        "place": "colab"
+    }
+    refused = client.post(url, json=body | {"confirmed_places": []})
+    assert refused.status_code == 400
+    assert str(data) in refused.json()["detail"]
+    assert client.get("/api/jobs").json() == []
+
+    created = client.post(url, json=body | {"confirmed_places": [str(data)]})
+    assert created.status_code == 201, created.text
+    job_id = created.json()["id"]
+    wait_for(client, job_id, "status", "finished")
+    again = client.post(f"/api/jobs/{job_id}/rerun")
+    assert again.status_code == 201, again.text
+    wait_for(client, again.json()["id"], "status", "finished")
+
+    private = tmp_path / "private.csv"
+    private.write_text("x")
+    config.write_text(f"data:\n  path: {private}\n")
+    sent = len(calls(colab, "new"))
+    refused = client.post(f"/api/jobs/{job_id}/rerun")
+    assert refused.status_code == 400
+    assert str(private) in refused.json()["detail"]
+    assert len(calls(colab, "new")) == sent
 
 
 def test_colab_login(client: TestClient, colab: Path) -> None:

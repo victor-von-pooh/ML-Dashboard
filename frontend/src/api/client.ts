@@ -258,7 +258,7 @@ export function createApi(base: string, part: string | null = null) {
       ),
     // script は元にする default の config を選ぶのに使う (train_hf.py なら configs/default/hf.yaml)
     // defaultConfig を渡すと, スクリプトから選ばずにその default で確かめる
-    // place は学習する場所 (Colab では, この PC でなく Colab で使えるかを確かめる)
+    // place は学習する場所 (Colab では, この PC でなく Colab で使えるかを確認する)
     validateConfig: (
       projectId: string,
       text: string,

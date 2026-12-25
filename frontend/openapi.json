@@ -2992,6 +2992,20 @@
             },
             "type": "array",
             "title": "Outside"
+          },
+          "runs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Runs"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
           }
         },
         "type": "object",
@@ -2999,7 +3013,9 @@
           "files",
           "size",
           "seconds",
-          "outside"
+          "outside",
+          "runs",
+          "warnings"
         ],
         "title": "ColabPlan"
       },
@@ -3877,10 +3893,19 @@
             "title": "Gpu",
             "default": "T4"
           },
-          "send_ok": {
-            "type": "boolean",
-            "title": "Send Ok",
-            "default": false
+          "confirmed_places": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Confirmed Places"
           }
         },
         "type": "object",
@@ -4121,6 +4146,17 @@
               }
             ],
             "title": "Gpu"
+          },
+          "colab_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Colab Status"
           }
         },
         "type": "object",

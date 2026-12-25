@@ -426,7 +426,7 @@ export function useColabPlan(
   const query = useQuery({
     queryKey: keys.colabPlan(projectId, debounced, script, defaultConfig ?? ''),
     queryFn: () => api.planColab(projectId, debounced, script, defaultConfig),
-    enabled: enabled && script !== '',
+    enabled: enabled && script !== '' && debounced === text,
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
