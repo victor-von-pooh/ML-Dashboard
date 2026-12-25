@@ -246,8 +246,7 @@ function GpuField({
       </div>
       <p className="text-xs text-ink-3">
         GPU を確保してから解放するまで、Colab の残高が減ります。性能の高い GPU
-        ほど早く減ります。学習の結果を受け取ると、このアプリが GPU を解放します。PC
-        がスリープしていて受け取れないときは、学習が終わってから 1 時間後に自動で解放します。
+        ほど早く減ります。学習の結果を受け取ると、このアプリが GPU を解放します。
       </p>
       {warnings.map((warning) => (
         <p key={warning} className="flex items-start gap-1.5 text-xs text-warning-text">

@@ -19,10 +19,11 @@ function showNotice(keepAwake: boolean, place: JobPlace = 'local') {
 }
 
 describe('SleepNotice', () => {
-  it('Colab を選んだら、この PC のスリープで学習が止まらないことを伝える', () => {
+  it('Colab を選んだら、スリープを止めることと、接続が長く切れると止まることを伝える', async () => {
     showNotice(true, 'colab')
-    expect(screen.getByText(/学習は Colab で続きます。/)).toBeInTheDocument()
-    expect(screen.queryByText(/蓋を閉じると学習が止まる/)).not.toBeInTheDocument()
+    const text = await screen.findByText(/学習の間は、このアプリが PC のスリープを止めます。/)
+    expect(text).toHaveTextContent(/20 分ほど接続できないと、Colab が計算機を終了し/)
+    expect(text).not.toHaveTextContent(/開けたままに/)
   })
 
   it('止められる PC では、スリープを止めることと蓋と通知の遅れを伝える', async () => {
@@ -47,12 +48,18 @@ describe('SleepNotice', () => {
 })
 
 describe('KeepAwakeNote', () => {
-  it('Colab の学習では、蓋を閉じても続くことと、結果を受け取る期限を伝える', () => {
-    render(<KeepAwakeNote state="on" place="colab" />)
-    expect(screen.getByText(/学習は Colab で続きます。/)).toBeInTheDocument()
-    expect(screen.getByText(/1 時間以内に PC のスリープを解除/)).toBeInTheDocument()
-    expect(screen.queryByText(/蓋を閉じると学習が止まります/)).not.toBeInTheDocument()
-  })
+  it.each([
+    { state: 'on', awake: /学習が終わるまで、この PC はスリープしません。/ },
+    { state: 'off', awake: /OS の設定でスリープしないようにしてください。/ },
+  ] as const)(
+    'Colab の学習では、接続が長く切れると止まることも伝える ($state)',
+    ({ state, awake }) => {
+      render(<KeepAwakeNote state={state} place="colab" />)
+      const text = screen.getByText(awake)
+      expect(text).toHaveTextContent(/20 分ほど接続できないと、Colab が計算機を終了し/)
+      expect(text).not.toHaveTextContent(/蓋を閉じると学習が止まります/)
+    },
+  )
 
   it('止めている間は、スリープしないことと蓋を伝える', () => {
     render(<KeepAwakeNote state="on" place="local" />)

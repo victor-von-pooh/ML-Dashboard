@@ -10,11 +10,12 @@ const SET_BY_OS = '離れる間は、OS の設定でスリープしないよう�
 const UNSUPPORTED = `この PC では、学習の間にスリープを止められません。${SET_BY_OS}`
 
 /**
- * Colab の学習と, この PC のスリープの関係 (起動の画面とジョブの詳細で同じ文にする. 計算機は
- * 終わってから 1 時間, 結果が受け取られるのを待つ)
+ * Colab の学習で, この PC の接続が切れたときに起きること (起動の画面とジョブの詳細で同じ文に
+ * する). Colab は, 学習の途中でも, 接続の無い計算機を終了する. 20 分ほどという長さは, 本物の
+ * Colab で測ったもの
  */
-const COLAB_SLEEP =
-  '学習が始まって進み具合が出るまでは、PC をスリープさせず、ノート PC の蓋も閉じないでください。その後は、スリープしても蓋を閉じても、学習は Colab で続きます。学習が終わってから 1 時間以内に PC のスリープを解除すると、結果を受け取れます。それより遅れると、受け取っていない結果は消えます。PC の電源を切ったり再起動したりすると、結果を受け取れなくなります。'
+const COLAB_LOST =
+  'ノート PC の蓋を閉じたり、ネットワークが切れたりして、Colab に 20 分ほど接続できないと、Colab が計算機を終了し、学習が途中で止まります。届いた所までの記録は残ります。PC の電源を切ったり再起動したりすると、続きを受け取れなくなります。'
 
 /**
  * この PC で学習の間のスリープを止められるか (`/api/info` の `keep_awake`. ホームと同じ
@@ -33,23 +34,18 @@ function useKeepAwakeAvailable(): boolean | undefined {
  */
 export function SleepNotice({ place }: { place: JobPlace }) {
   const available = useKeepAwakeAvailable()
-  if (place === 'colab') {
-    return (
-      <p className="flex items-start gap-1.5 text-xs text-ink-3">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        <span>{COLAB_SLEEP}</span>
-      </p>
-    )
-  }
   // 受け取るまでは, 止められると言い切らずに何も出さない
   if (available === undefined) return null
   return (
     <p className="flex items-start gap-1.5 text-xs text-ink-3">
       <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <span>
-        {available
-          ? '学習の間は、このアプリが PC のスリープを止めます。ノート PC の蓋を閉じると学習が止まるので、開けたままにしてください。'
-          : `${UNSUPPORTED}ノート PC の蓋を閉じると学習が止まります。`}
+        {available ? '学習の間は、このアプリが PC のスリープを止めます。' : UNSUPPORTED}
+        {place === 'colab'
+          ? COLAB_LOST
+          : available
+            ? 'ノート PC の蓋を閉じると学習が止まるので、開けたままにしてください。'
+            : 'ノート PC の蓋を閉じると学習が止まります。'}
         スマホの画面を消して置いていると、学習の終わりの通知が数分から十数分遅れることがあります。
       </span>
     </p>
@@ -58,19 +54,13 @@ export function SleepNotice({ place }: { place: JobPlace }) {
 
 /** ジョブの詳細で, 動いている学習が PC のスリープを止めているかを伝える文 */
 export function KeepAwakeNote({ state, place }: { state: JobInfo['keep_awake']; place: JobPlace }) {
-  if (place === 'colab') {
-    return (
-      <p className="flex items-start gap-1.5 text-xs text-ink-2">
-        <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        {COLAB_SLEEP}
-      </p>
-    )
-  }
+  const lost = place === 'colab' ? COLAB_LOST : null
   if (state === 'on') {
     return (
       <p className="flex items-start gap-1.5 text-xs text-ink-2">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        学習が終わるまで、この PC はスリープしません。ノート PC の蓋を閉じると学習が止まります。
+        学習が終わるまで、この PC はスリープしません。
+        {lost ?? 'ノート PC の蓋を閉じると学習が止まります。'}
       </p>
     )
   }
@@ -79,6 +69,7 @@ export function KeepAwakeNote({ state, place }: { state: JobInfo['keep_awake']; 
       <p className="flex items-start gap-1.5 text-xs text-warning-text">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         {state === 'off' ? `この PC のスリープを止められませんでした。${SET_BY_OS}` : UNSUPPORTED}
+        {lost}
       </p>
     )
   }
