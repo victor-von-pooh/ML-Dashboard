@@ -5,7 +5,7 @@ import screenWords from './screenWords.json'
 // 画面に出る文に, 使わない語と関数の名前が入っていないことを確認する. 使わない語の表は同じフォルダの
 // screenWords.json で, ML-Studio の parts/screen-words.json の写し. 写しを直さず, 語を足すときは
 // ML-Studio の正を直してから写す. 見るのは frontend の文字列と JSX の文字のうち日本語を含むもので,
-// コメントとテストは除く. backend の文字列と README, GUIDE は backend の tests/test_screen_words.py
+// コメントとテストは除く. backend の文字列と README は backend の tests/test_screen_words.py
 // が見る (同じ表の写しを読む)
 
 /** 使わない語と, 代わりに使う語 (screenWords.json から読む). 動詞の「確かめる」「知らせる」と, 「文字の誤り率」「窓口」「お知らせ」は通す */

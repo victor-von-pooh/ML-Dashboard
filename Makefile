@@ -50,6 +50,6 @@ demo:
 e2e: build
 	cd frontend && pnpm e2e
 
-# README の画面の図 (7 枚) と操作ガイドのプロジェクトの登録, 実験の一覧, 実験の詳細, 止めたジョブの図を撮り直す
+# README の画面の図 (7 枚) を撮り直す
 screenshots: build
 	cd frontend && bash e2e/screenshots.sh
