@@ -1813,6 +1813,15 @@ def test_make_plan_real_places(
     with pytest.raises(ColabFilesError, match="増えています"):
         check_confirmed(make_plan(project, cfg, []), first.outside)
 
+    # プロジェクトが隠しフォルダの下にあっても, 中のリンクの先は送れる
+    hidden = home / ".work" / "project"
+    hidden.mkdir(parents=True)
+    (hidden / "data").symlink_to(home / "public")
+    cfg = OmegaConf.create({"data": {"file": "data/public.csv"}})
+    plan = make_plan(hidden, cfg, [])
+    assert plan.files == [hidden / "data" / "public.csv"]
+    assert plan.outside == [str(home / "public")]
+
     # 段階のアプリの保存場所の名前でも, 先が外なら見せ, 隠しフォルダなら断る
     store = project / ".ml-fathom"
     store.symlink_to(home / "private")
@@ -1857,6 +1866,56 @@ def test_make_plan_run_links(tmp_path: Path) -> None:
     plan = make_plan(project, OmegaConf.create(cfg), [run])
     assert project / "latest" / "checkpoints" / "last.pt" in plan.files
     assert plan.runs == [str(run)]
+
+    # プロジェクトの外に置いたリンクで前の実験を指しても, 書いた名前で送る
+    link = tmp_path / "best.pt"
+    link.symlink_to(run / "checkpoints" / "last.pt")
+    cfg = {"trainer": {"resume_from": str(link)}}
+    plan = make_plan(project, OmegaConf.create(cfg), [run])
+    assert link in plan.files
+    assert plan.runs == [str(run)]
+
+    # 区切りの無い名前でも, 前の実験を指すリンクなら場所とみなす
+    cfg = {"model": {"name": "best.pt", "weights": "best"}}
+    plan = make_plan(project, OmegaConf.create(cfg), [run])
+    assert project / "best.pt" in plan.files
+    assert plan.runs == [str(run)]
+
+
+def test_make_plan_moved_weights(tmp_path: Path) -> None:
+    """
+    設定が指す前の実験の重みがリンクで, 先が別の場所でも, 設定に書いた名前で
+    送ることを確認する関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project = tmp_path / "project"
+    first, second = (project / "outputs" / "demo" / n for n in ("r1", "r2"))
+    disk = tmp_path / "disk"
+    for directory in (first, second, disk):
+        directory.mkdir(parents=True)
+        (directory / "epoch3.pt").write_text("w")
+    (first / "last.pt").symlink_to(disk / "epoch3.pt")
+    (first / "checkpoints").symlink_to(disk)
+    (first / "init.pt").symlink_to(second / "epoch3.pt")
+
+    for name, runs in (
+        ("last.pt", [first]), ("checkpoints/epoch3.pt", [first]),
+        ("init.pt", [first, second])
+    ):
+        cfg = {"trainer": {"resume_from": f"outputs/demo/r1/{name}"}}
+        plan = make_plan(project, OmegaConf.create(cfg), [first, second])
+        assert first / name in plan.files
+        assert plan.runs == [str(run) for run in runs]
+        # 実験ごと送るので, 中のほかのリンクの先 (disk) も一覧に出る
+        assert plan.outside == [str(disk)]
 
 
 def test_check_confirmed(tmp_path: Path) -> None:

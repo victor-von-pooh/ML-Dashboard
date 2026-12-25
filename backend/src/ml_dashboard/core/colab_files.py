@@ -93,14 +93,18 @@ def config_paths(cfg: Any, project_dir: Path) -> list[Path]:
             stack.extend((name, value) for value in node)
             continue
         if (
-            not isinstance(node, str) or os.sep not in node
-            or "${" in node or "://" in node or name == OUTPUT_KEY
+            not isinstance(node, str) or not node or "${" in node
+            or "://" in node or name == OUTPUT_KEY
         ):
             continue
         try:
             path = Path(os.path.normpath(
                 project_dir / Path(node).expanduser()
             ))
+            # 区切りの無い値は名前や選択肢が多い. 直下のファイルは設定が
+            # 指さなくても送るので, 前の実験を指しうるリンクだけを拾う
+            if os.sep not in node and not path.is_symlink():
+                continue
             if path.exists() and path not in paths:
                 paths.append(path)
         except (OSError, RuntimeError, ValueError):
@@ -332,11 +336,11 @@ def make_plan(
         apart = not within or any(
             map(is_skipped, path.relative_to(project_dir).parts)
         )
-        run = next(
-            (item for item in (real, *real.parents) if item in real_runs),
-            None
-        )
-        if run is not None:
+        # 前の実験の中かは, 書いた場所とリンクの先の両方で判断 (実験の中の
+        # 重みを別の場所に移し, リンクを置いていることがある)
+        places = {real, *real.parents, *(up.resolve() for up in path.parents)}
+        used = [run for run in real_runs if run in places]
+        for run in used:
             # 再開では同じ実験の履歴も読むので, 実験ごと送信
             excluded.discard(run)
             run_dir = real_runs[run]
@@ -344,7 +348,11 @@ def make_plan(
             if not run_dir.is_relative_to(project_dir):
                 check_outside(run_dir, project_dir)
                 tops.append(run_dir)
-            if apart and not path.is_relative_to(run_dir):
+        if any(map(real.is_relative_to, used)):
+            # 実験の外の名前で書いた場所は, 実験を集めるだけでは入らない
+            if apart and not any(
+                path.is_relative_to(real_runs[run]) for run in used
+            ):
                 tops.append(path)
             continue
         if within:
@@ -353,7 +361,9 @@ def make_plan(
         if real.is_relative_to(root):
             check_hidden(real, root)
         else:
-            check_outside(path, project_dir)
+            # プロジェクトの中の名前は確認済み. プロジェクト自体が隠し
+            # フォルダの下にあっても断らないように, リンクの先だけを確認
+            check_outside(real if within else path, project_dir)
             outside.append(str(real))
         if apart:
             tops.append(path)
