@@ -6,7 +6,9 @@ const idle: LaunchWait = {
   running: false,
   checkingEnvironment: false,
   recheckingEnvironment: false,
+  buildingEnvironment: false,
   loadingConfig: false,
+  colab: null,
 }
 
 describe('launchWaitReason', () => {
@@ -21,6 +23,9 @@ describe('launchWaitReason', () => {
     expect(launchWaitReason({ ...idle, recheckingEnvironment: true })).toMatch(
       /^学習に使う環境を確認し直しています。/,
     )
+    expect(launchWaitReason({ ...idle, buildingEnvironment: true })).toMatch(
+      /^この PC の学習に使う環境を作っています。/,
+    )
     expect(launchWaitReason({ ...idle, loadingConfig: true })).toMatch(
       /^学習の設定を読み込んでいます。/,
     )
@@ -30,6 +35,14 @@ describe('launchWaitReason', () => {
     expect(
       launchWaitReason({ ...idle, running: true, checkingEnvironment: true, loadingConfig: true }),
     ).toMatch(/^学習が動いています。/)
+  })
+
+  it('Colab で押せない理由は, 待てば終わる確認の後に出す', () => {
+    const colab = '上の「学習する場所」で Google アカウントにログインすると押せます。'
+    expect(launchWaitReason({ ...idle, colab })).toBe(colab)
+    expect(launchWaitReason({ ...idle, colab, loadingConfig: true })).toMatch(
+      /^学習の設定を読み込んでいます。/,
+    )
   })
 
   it('画面の文は「。」で閉じる', () => {

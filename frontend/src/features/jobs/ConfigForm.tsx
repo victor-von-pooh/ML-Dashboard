@@ -2,7 +2,13 @@ import { useQuery } from '@tanstack/react-query'
 import { ChevronDown, ChevronRight, Info, TriangleAlert } from 'lucide-react'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import { useApi, type ClassSpec, type ParamSpec, type RunSummary } from '../../api/client'
+import {
+  useApi,
+  type ClassSpec,
+  type JobPlace,
+  type ParamSpec,
+  type RunSummary,
+} from '../../api/client'
 import { useRuns } from '../../api/hooks'
 import { describedBy } from '../../components/common-utils'
 import { Card, ErrorBox, FieldError, Spinner } from '../../components/ui'
@@ -16,6 +22,7 @@ import {
   setYamlValue,
 } from '../../lib/yamlEdit'
 import { stateName } from '../../lib/names'
+import { useDebounced } from '../../lib/useDebounced'
 import { MonitorSection } from './MonitorSection'
 import type { AutoFilledMonitor } from './useMonitorAutoFill'
 
@@ -37,16 +44,6 @@ function namedOptimizers(config: Config): string[] {
   const named = config.optimizers
   if (!named || typeof named !== 'object' || Array.isArray(named)) return []
   return Object.keys(named)
-}
-
-/** 書き換えている途中の文字が落ち着いてから値を使う (読み込みの回数を抑える) */
-function useDebounced<T>(value: T, delay: number): T {
-  const [current, setCurrent] = useState(value)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setCurrent(value), delay)
-    return () => window.clearTimeout(timer)
-  }, [value, delay])
-  return current
 }
 
 /**
@@ -597,6 +594,7 @@ export function ConfigForm({
   projectId,
   projectPath,
   script,
+  place,
   text,
   autoFillMonitor,
   monitorFilledFrom,
@@ -609,6 +607,8 @@ export function ConfigForm({
   projectPath: string
   /** 学習のスクリプト (元にする default の config を選ぶのに使う) */
   script: string
+  /** 学習する場所 (使えるデバイスが違う) */
+  place: JobPlace
   text: string
   /** 問題の設定の監視する指標と向きを初めに入れるか */
   autoFillMonitor: boolean
@@ -632,8 +632,11 @@ export function ConfigForm({
 
   // default と合わせた今の config (フォームの初期値と, 書いていない項目の値)
   const resolved = useQuery({
-    queryKey: ['projects', projectId, 'resolve', script, debounced],
-    queryFn: () => api.validateConfig(projectId, debounced, script),
+    queryKey: [
+      ...['projects', projectId, 'resolve', script, debounced],
+      ...(place === 'local' ? [] : [place]),
+    ],
+    queryFn: () => api.validateConfig(projectId, debounced, script, undefined, place),
     placeholderData: (previous) => previous,
   })
 

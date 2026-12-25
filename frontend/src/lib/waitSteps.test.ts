@@ -68,8 +68,13 @@ describe('waitSteps', () => {
   })
 
   it('学習のジョブの段階を, 進み具合と状態から決める', () => {
-    expect(jobWaitStep({ state: 'running', progress: null })).toBe('data')
-    expect(jobWaitStep({ state: 'finishing', progress: null })).toBe('finish')
+    const local = { progress: null, place: 'local', run_id: null } as const
+    expect(jobWaitStep({ ...local, state: 'running' })).toBe('data')
+    expect(jobWaitStep({ ...local, state: 'finishing' })).toBe('finish')
+    // Colab では, 実験ができるまでは計算機の環境を作っている
+    const colab = { ...local, place: 'colab', state: 'running' } as const
+    expect(jobWaitStep(colab)).toBe('environment')
+    expect(jobWaitStep({ ...colab, run_id: 'demo/2026-11-28/10-00-00' })).toBe('data')
   })
 
   it('残り時間は分までで書き, 1 秒より短ければまもなくと書く', () => {

@@ -442,6 +442,7 @@ describe('ConfigForm (バッチサイズと再開の欄)', () => {
           projectId="own"
           projectPath="/work/own"
           script="train.py"
+          place="local"
           text=""
           autoFillMonitor={false}
           onMonitorCleared={() => {}}

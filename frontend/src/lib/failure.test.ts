@@ -6,6 +6,42 @@ import { batchAdvice, environmentFailureCause, failureCause, memoryFix } from '.
 const fromOutput = (output: string, returnCode: number | null = 1) =>
   failureCause({ error: null, output, returnCode })
 
+describe('Colab の学習の failureCause', () => {
+  const onColab = (output: string, returnCode = 1) =>
+    failureCause({ error: null, output, returnCode, onColab: true })
+
+  it('続けられなかった理由の行を, スクリプトの文と取り違えずに出す', () => {
+    const line = '[Colab] 失敗: Colab で GPU を確保できませんでした。別の GPU を選んでください。'
+    const cause = onColab(`[Colab] GPU (T4) を確保しています。\n${line}\n`)
+    expect(cause).toMatchObject({ kind: 'colab', rerun: false, relaunch: true })
+    expect(cause.fix).toBe('Colab で GPU を確保できませんでした。別の GPU を選んでください。')
+    // この PC の学習と, 最後の行でない場合は当てはめない
+    expect(fromOutput(line).kind).not.toBe('colab')
+    expect(onColab(`${line}\nMemoryError`).kind).toBe('memory')
+  })
+
+  it('この PC でだけ効く直し方を出さない', () => {
+    const memory = onColab('torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 2 GiB')
+    expect(memory.fix).toMatch(/メモリの大きい GPU を選ぶ/)
+    const killed = onColab('epoch 3', -9)
+    expect(killed.title).toMatch(/Colab の計算機のメモリ/)
+    const missing = onColab("ModuleNotFoundError: No module named 'lightgbm'")
+    expect(missing.title).toMatch(/「lightgbm」が、Colab の計算機に入っていません。$/)
+    expect(missing.rerun).toBe(false)
+    const disk = onColab('OSError: [Errno 28] No space left on device')
+    expect(disk.title).toMatch(/^Colab の計算機のディスク/)
+    // GPU か設定を変えないと同じ失敗をするものは, 起動の画面へのボタンを先に出す
+    for (const cause of [memory, killed, missing, disk]) {
+      expect(cause).toMatchObject({ rerun: false, relaunch: true })
+    }
+    expect(fromOutput('torch.OutOfMemoryError: CUDA out of memory.').relaunch).toBeFalsy()
+    const network = onColab('URLError: <urlopen error timed out>')
+    for (const cause of [memory, killed, missing, disk, network]) {
+      expect(cause.fix).not.toMatch(/ほかのアプリ|右上|つながっているかを確認/)
+    }
+  })
+})
+
 describe('failureCause', () => {
   it('pandas の列が無いエラーから, 無い列の名前を出してデータの分析の段階へ案内する', () => {
     const cause = fromOutput(

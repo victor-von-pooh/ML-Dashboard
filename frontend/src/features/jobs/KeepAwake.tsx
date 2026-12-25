@@ -1,13 +1,21 @@
 import { useQuery } from '@tanstack/react-query'
 import { Info, TriangleAlert } from 'lucide-react'
 
-import { type JobInfo, useApi } from '../../api/client'
+import { type JobInfo, type JobPlace, useApi } from '../../api/client'
 
 /** スリープを止められないときにユーザーがすること */
 const SET_BY_OS = '離れる間は、OS の設定でスリープしないようにしてください。'
 
 /** 仕組みの無い PC の文 (起動の画面とジョブの詳細で同じ言い方にする) */
 const UNSUPPORTED = `この PC では、学習の間にスリープを止められません。${SET_BY_OS}`
+
+/**
+ * Colab の学習で, この PC の接続が切れたときに起きること (起動の画面とジョブの詳細で同じ文に
+ * する). Colab は, 学習の途中でも, 接続の無い計算機を終了する. 20 分ほどという長さは, 本物の
+ * Colab で測ったもの
+ */
+const COLAB_LOST =
+  'ノート PC の蓋を閉じたり、ネットワークが切れたりして、Colab に 20 分ほど接続できないと、Colab が計算機を終了し、学習が途中で止まります。届いた所までの記録は残ります。PC の電源を切ったり再起動したりすると、続きを受け取れなくなります。'
 
 /**
  * この PC で学習の間のスリープを止められるか (`/api/info` の `keep_awake`. ホームと同じ
@@ -24,7 +32,7 @@ function useKeepAwakeAvailable(): boolean | undefined {
  *
  * 学習を始める前に知れば, 蓋を開けたまま離れられ, 通知が遅れても学習が止まったと取り違えない
  */
-export function SleepNotice() {
+export function SleepNotice({ place }: { place: JobPlace }) {
   const available = useKeepAwakeAvailable()
   // 受け取るまでは, 止められると言い切らずに何も出さない
   if (available === undefined) return null
@@ -32,9 +40,12 @@ export function SleepNotice() {
     <p className="flex items-start gap-1.5 text-xs text-ink-3">
       <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
       <span>
-        {available
-          ? '学習の間は、このアプリが PC のスリープを止めます。ノート PC の蓋を閉じると学習が止まるので、開けたままにしてください。'
-          : `${UNSUPPORTED}ノート PC の蓋を閉じると学習が止まります。`}
+        {available ? '学習の間は、このアプリが PC のスリープを止めます。' : UNSUPPORTED}
+        {place === 'colab'
+          ? COLAB_LOST
+          : available
+            ? 'ノート PC の蓋を閉じると学習が止まるので、開けたままにしてください。'
+            : 'ノート PC の蓋を閉じると学習が止まります。'}
         スマホの画面を消して置いていると、学習の終わりの通知が数分から十数分遅れることがあります。
       </span>
     </p>
@@ -42,12 +53,14 @@ export function SleepNotice() {
 }
 
 /** ジョブの詳細で, 動いている学習が PC のスリープを止めているかを伝える文 */
-export function KeepAwakeNote({ state }: { state: JobInfo['keep_awake'] }) {
+export function KeepAwakeNote({ state, place }: { state: JobInfo['keep_awake']; place: JobPlace }) {
+  const lost = place === 'colab' ? COLAB_LOST : null
   if (state === 'on') {
     return (
       <p className="flex items-start gap-1.5 text-xs text-ink-2">
         <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
-        学習が終わるまで、この PC はスリープしません。ノート PC の蓋を閉じると学習が止まります。
+        学習が終わるまで、この PC はスリープしません。
+        {lost ?? 'ノート PC の蓋を閉じると学習が止まります。'}
       </p>
     )
   }
@@ -56,6 +69,7 @@ export function KeepAwakeNote({ state }: { state: JobInfo['keep_awake'] }) {
       <p className="flex items-start gap-1.5 text-xs text-warning-text">
         <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
         {state === 'off' ? `この PC のスリープを止められませんでした。${SET_BY_OS}` : UNSUPPORTED}
+        {lost}
       </p>
     )
   }

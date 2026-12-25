@@ -6,6 +6,9 @@ import type { components } from './schema'
 // API の型 (バックエンドの OpenAPI から生成)
 type Schemas = components['schemas']
 export type AppInfo = Schemas['AppInfo']
+export type ColabStatus = Schemas['ColabStatus']
+export type ColabLogin = Schemas['ColabLogin']
+export type ColabPlan = Schemas['ColabPlan']
 export type Names = Schemas['Names']
 export type ProjectInfo = Schemas['ProjectInfo']
 export type ProjectDetail = Schemas['ProjectDetail']
@@ -73,6 +76,10 @@ export type RunNote = Required<Schemas['RunNote']>
 export type RunParams = Schemas['RunParams']
 type ProjectCreate = Schemas['ProjectCreate']
 export type JobInfo = Schemas['JobInfo']
+/** 学習する場所 (この PC か Google Colab) */
+export type JobPlace = JobInfo['place']
+/** Colab で選べる GPU */
+export type ColabGpu = Schemas['ColabGpuInfo']['name']
 export type ValidateResult = Schemas['ValidateResult']
 export type ConfigText = Schemas['ConfigText']
 export type RelaunchPlan = Schemas['RelaunchPlan']
@@ -251,14 +258,35 @@ export function createApi(base: string, part: string | null = null) {
       ),
     // script は元にする default の config を選ぶのに使う (train_hf.py なら configs/default/hf.yaml)
     // defaultConfig を渡すと, スクリプトから選ばずにその default で確かめる
-    validateConfig: (projectId: string, text: string, script?: string, defaultConfig?: string) =>
+    // place は学習する場所 (Colab では, この PC でなく Colab で使えるかを確認する)
+    validateConfig: (
+      projectId: string,
+      text: string,
+      script?: string,
+      defaultConfig?: string,
+      place: JobPlace = 'local',
+    ) =>
       call<ValidateResult>(`${base}/projects/${encodeURIComponent(projectId)}/validate`, {
         method: 'POST',
         body: JSON.stringify({
           text,
           script: script || undefined,
           default_config: defaultConfig || undefined,
+          place,
         }),
+      }),
+    /** Colab にログインしているか, 残高, 選べる GPU */
+    getColab: () => call<ColabStatus>(`${base}/colab`),
+    /** Google アカウントでのログインを始める (返る URL をユーザーがブラウザで開く) */
+    startColabLogin: () => call<ColabLogin>(`${base}/colab/login`, { method: 'POST' }),
+    /** Google のページに出たコードを渡して, ログインを終える */
+    finishColabLogin: (code: string) =>
+      call<void>(`${base}/colab/login/code`, { method: 'POST', body: JSON.stringify({ code }) }),
+    /** Colab で学習するときに送る物の数, 大きさ, プロジェクトの外の場所 */
+    planColab: (projectId: string, text: string, script: string, defaultConfig?: string) =>
+      call<ColabPlan>(`${base}/projects/${encodeURIComponent(projectId)}/colab-plan`, {
+        method: 'POST',
+        body: JSON.stringify({ text, script, default_config: defaultConfig || undefined }),
       }),
     rerunJob: (jobId: string) =>
       call<JobInfo>(`${base}/jobs/${encodeURIComponent(jobId)}/rerun`, { method: 'POST' }),

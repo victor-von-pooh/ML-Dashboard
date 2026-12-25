@@ -50,7 +50,10 @@ import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { SleepNotice } from './KeepAwake'
+import { draftPlaceOf, editedDraftOf, isLaunchDraft, rememberLaunch } from './launchDraft'
+import { PlaceCard } from './PlaceCard'
 import { RunningJobs } from './RunningJobs'
+import { useColabPlace } from './useColabPlace'
 import { useOtherRunningJobs, useRunningJobsOf } from './useRunningJobsOf'
 import { useEnvironmentFirst } from './useEnvironmentFirst'
 import { launchWaitReason } from './launchWait'
@@ -59,24 +62,6 @@ import { useShortPath } from '../../lib/useShortPath'
 // 実験の config の中身 (プロジェクトの experiment の config の一覧に無いもの) を
 // 選んでいることを表す, config の選択の値
 const RUN_CONFIG = 'run:'
-
-/** 学習の起動の画面の下書き (保存していない書き換え) */
-interface LaunchDraft {
-  script: string | null
-  configPath: string
-  text: string
-}
-
-/** 下書きの中身の形を確かめる */
-function isLaunchDraft(value: unknown): value is LaunchDraft {
-  if (!value || typeof value !== 'object') return false
-  const item = value as Partial<LaunchDraft>
-  return (
-    (item.script === null || typeof item.script === 'string') &&
-    typeof item.configPath === 'string' &&
-    typeof item.text === 'string'
-  )
-}
 
 /**
  * 学習を起動する画面. URL に ?run=<実験の ID> があれば, その実験の起動のしかた
@@ -121,11 +106,6 @@ function LaunchLoading({ projectId }: { projectId: string }) {
       <Spinner />
     </>
   )
-}
-
-/** 学習の起動の画面の下書きの場所 (プロジェクトと元にした実験ごと) */
-function draftPlaceOf(projectId: string, runId: string | null): string {
-  return `launch:${projectId}:${runId ?? ''}`
 }
 
 /**
@@ -189,24 +169,26 @@ function LaunchForm({
         : project.data !== undefined &&
           saved.value.configPath !== fromRun?.config_path &&
           !project.data.experiment_configs.includes(saved.value.configPath)
-  const [restored, setRestored] = useState(missing ? null : saved)
+  // 書き換えずに始めた学習から戻すときは, 選んだものだけが入っている (中身は今のファイルを読む)
+  const reopened = missing ? null : saved
+  const [restored, setRestored] = useState(() => editedDraftOf(reopened))
   // 戻さなかった下書き. 捨てるまで残す (書き換えた間だけ新しい下書きで置き換え, 元に戻すと
   // 保存し直す)
-  const [stale, setStale] = useState(missing ? saved : null)
+  const [stale, setStale] = useState(() => (missing ? editedDraftOf(saved) : null))
   // ② 調整する欄 (スクリプト, config, フォーム, 候補) を囲む要素 (たたんだ欄を開くため)
   const adjustRef = useRef<HTMLDivElement>(null)
   const [script, setScript] = useState<string | null>(
-    restored ? restored.value.script : (fromRun?.script ?? null),
+    reopened ? reopened.value.script : (fromRun?.script ?? null),
   )
   const [chosenPath, setChosenPath] = useState<string | null>(
-    restored ? restored.value.configPath : fromRun ? (fromRun.config_path ?? RUN_CONFIG) : null,
+    reopened ? reopened.value.configPath : fromRun ? (fromRun.config_path ?? RUN_CONFIG) : null,
   )
   // 書き換えた中身は, どの config を書き換えたかと組で保存
   // 実験の上書き (overrides) を重ねた中身は, 選んだ config を書き換えたものとして扱う
   const [draft, setDraft] = useState<{ path: string | null; text: string } | null>(
     restored
       ? { path: restored.value.configPath, text: restored.value.text }
-      : fromRun?.config_path
+      : fromRun?.config_path && (reopened === null || reopened.value.asRun)
         ? { path: fromRun.config_path, text: runText }
         : null,
   )
@@ -283,11 +265,23 @@ function LaunchForm({
       : []
   const missingRequirements = requires.data?.missing ?? []
   const requiresError = requires.data?.error ?? null
+  // 学習する場所. Colab では Colab の計算機に環境を作るので, この PC の環境は確認しない
+  const placeState = useColabPlace({
+    projectId,
+    text,
+    script: selectedScript,
+    defaultConfig,
+    loading: loadingConfig,
+    unreadable: config.error !== null,
+  })
+  const onColab = placeState.onColab
   // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る)
+  const installsLater = onColab || environment.state.needed
   const blockedByRequires =
-    !environment.state.needed && (missingRequirements.length > 0 || requiresError !== null)
-  // 環境のジョブの間と, 環境が必要かを読む前は始めない
-  const waitingEnvironment = environment.busy || environment.loading
+    (!installsLater && missingRequirements.length > 0) ||
+    ((onColab || !environment.state.needed) && requiresError !== null)
+  // 環境のジョブの間と, 環境が必要かを読む前は始めない (Colab でも, 環境のジョブの間は起動の API が断る)
+  const waitingEnvironment = environment.busy || (!onColab && environment.loading)
   // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず通知だけ出す.
   // 欄に打った直後にボタンを押すと, 欄から離れた瞬間に再確認が始まり, ボタンを止めると
   // 押した 1 回目が失われるため (足りない機能があれば起動の API が断る)
@@ -302,8 +296,15 @@ function LaunchForm({
     draft !== null &&
     draft.path === fromRun.config_path &&
     draft.text === runText
+  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身. only は, ほかに
+  // 書き換えが無い中身に入れたか
+  const [autoFilled, setAutoFilled] = useState<
+    (AutoFilledMonitor & { text: string; only: boolean }) | null
+  >(null)
+  // 自動で入れただけの中身も残さない (開き直すと, 今のファイルの中身にもう一度入るため)
+  const onlyFilled = autoFilled !== null && autoFilled.only && autoFilled.text === text
   // ユーザーの書き換え (下書きに残すもの)
-  const ownEdit = edited && !untouched && configPath !== null
+  const ownEdit = edited && !untouched && !onlyFilled && configPath !== null
   const discardDraft = useDraftWriter(
     draftPlace,
     ownEdit
@@ -344,8 +345,7 @@ function LaunchForm({
     return () => window.removeEventListener('beforeunload', warn)
   }, [edited])
 
-  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身
-  const [autoFilled, setAutoFilled] = useState<(AutoFilledMonitor & { text: string }) | null>(null)
+  // 自動で入れた監視する指標のうち, まだ config の中身に書いていないもの
   const autoFillPending = useRef<AutoFilledMonitor | null>(null)
   const onMonitorAutoFilled = useCallback((fill: AutoFilledMonitor) => {
     autoFillPending.current = fill
@@ -399,7 +399,7 @@ function LaunchForm({
     // (それ以外を書き換えていない間は, 要約に「書き換えた」でなく入れた指標を出すため)
     const fill = autoFillPending.current
     autoFillPending.current = null
-    setAutoFilled(fill ? { ...fill, text: value } : (current) => current)
+    setAutoFilled(fill ? { ...fill, text: value, only: !ownEdit } : (current) => current)
     setFormError(null)
     setDraft({ path: configPath, text: value })
     validate.reset()
@@ -422,7 +422,8 @@ function LaunchForm({
       !monitorCleared &&
       project.data !== undefined &&
       selectedScript !== '' &&
-      !loadingConfig &&
+      // 前に読んだ中身を読み直す間に入れると, 古い中身に書き込んでしまう
+      !config.isFetching &&
       knownEdited,
     resetKey: `${selectedScript}:${configPath ?? 'none'}`,
     onFill: (fill, write) => {
@@ -471,6 +472,14 @@ function LaunchForm({
     edited || !filePath
       ? { script: selectedScript, config_text: text, default_config: defaultConfig }
       : { script: selectedScript, config_path: filePath, default_config: defaultConfig }
+
+  // 1 つだけ学習するときは, 学習する場所も渡す
+  const jobBody = {
+    ...launchBody,
+    place: placeState.place,
+    gpu: placeState.gpu,
+    confirmed_places: placeState.confirmedPlaces,
+  }
 
   // フォームにエラーのある欄があれば, 知らせて止める (使えない欄は除く)
   const formInvalid = () => {
@@ -526,13 +535,32 @@ function LaunchForm({
     )
   }
 
-  // 環境が要れば, 中身を環境のジョブに預けてサーバーが起動する (画面を離れても始まる)
+  // 環境が要れば, 中身を環境のジョブに預けてサーバーが起動する (画面を離れても始まる).
+  // Colab では環境も Colab の計算機に作るので, そのまま起動する
   const launch = () => {
     startWith(
       () =>
-        environment.launch(() => create.mutateAsync(launchBody).then((job) => job.id), {
-          then_job: launchBody,
-        }),
+        onColab
+          ? create.mutateAsync(jobBody).then(
+              (job) => {
+                placeState.forget()
+                // 実験ができる前に失敗したら, 失敗の理由の欄からこの画面に戻せるように残す
+                if (configPath !== null) {
+                  const own = ownEdit ? text : null
+                  const asRun = untouched
+                  rememberLaunch(job.id, { runId, script, configPath, text: own, asRun })
+                }
+                return job.id
+              },
+              (error: unknown) => {
+                // 確認した後に送るものが増えて断られることがあるので, 一覧を読み直す
+                placeState.recheckPlan()
+                throw error
+              },
+            )
+          : environment.launch(() => create.mutateAsync(jobBody).then((job) => job.id), {
+              then_job: jobBody,
+            }),
       (id) => void navigate(`/jobs/${id}`),
     )
   }
@@ -555,7 +583,7 @@ function LaunchForm({
   const runningJobs = useRunningJobsOf(projectId)
   // ほかのプロジェクトの学習が動いていれば, GPU とメモリを取り合うことを開始のボタンの下で伝える
   // (同じプロジェクトの学習が動いている間は開始のボタンを止めるので出さない)
-  const otherJobs = useOtherRunningJobs(projectId)
+  const otherJobs = useOtherRunningJobs(projectId).filter((job) => job.place === placeState.place)
   const sharing = runningJobs.length === 0 ? otherJobs.length : 0
   // 環境のジョブの進み具合と学習を始めている途中は, 環境のパネルが出す
   const environmentShown =
@@ -565,9 +593,12 @@ function LaunchForm({
   // 開始のボタンを押せない間に, 何を待っているかをボタンのすぐ下に出す
   const waitReason = launchWaitReason({
     running: runningJobs.length > 0,
-    checkingEnvironment: environment.loading,
-    recheckingEnvironment: environment.busy && !environmentShown,
+    checkingEnvironment: !onColab && environment.loading,
+    recheckingEnvironment: !onColab && environment.busy && !environmentShown,
+    // この PC では, 環境のジョブの進み具合を環境のパネルが出す
+    buildingEnvironment: onColab && environment.busy,
     loadingConfig,
+    colab: placeState.waitReason,
   })
 
   if (project.isPending) return <LaunchLoading projectId={projectId} />
@@ -588,7 +619,7 @@ function LaunchForm({
       <PageHeader
         breadcrumb={<LaunchCrumbs projectId={projectId} name={project.data.name} />}
         title={LAUNCH_TITLE}
-        subtitle="プロジェクトの Python で学習のスクリプトを別のプロセスとして動かします"
+        subtitle="学習する場所と設定を選んで、プロジェクトの学習のスクリプトを動かします"
         actions={
           <Link
             to={`/projects/${projectId}/requirements`}
@@ -706,6 +737,24 @@ function LaunchForm({
         autoFilled={edited && autoFilled?.text === text ? autoFilled : null}
       />
 
+      <PlaceCard
+        // 環境ができるとこの PC で学習が始まるので, それを待つ間も選び直せなくする
+        starting={
+          create.isPending ||
+          environment.state.ours ||
+          (environment.state.launches && environment.busy)
+        }
+        state={{
+          ...placeState,
+          setPlace: (next) => {
+            // 前の場所で確認した結果を, 選び直した場所の結果と取り違えないため
+            validate.reset()
+            create.reset()
+            placeState.setPlace(next)
+          },
+        }}
+      />
+
       <div className="mb-4 space-y-4">
         {shapeFindings.length > 0 && (
           <ShapeNotice
@@ -722,10 +771,10 @@ function LaunchForm({
           projectId={projectId}
           requires={requires.data?.requires ?? []}
           // 環境を作る場合は, 足りない機能もその中で入れるので止める通知を出さない
-          missing={environment.state.needed ? [] : missingRequirements}
+          missing={installsLater ? [] : missingRequirements}
           error={requiresError}
           unknown={requires.data?.unknown ?? []}
-          checkError={requires.data?.check_error ?? null}
+          checkError={onColab ? null : (requires.data?.check_error ?? null)}
           onRecheck={() => recheck.mutate()}
           rechecking={recheck.isPending || requires.isFetching}
           pending={requiresPending}
@@ -739,7 +788,14 @@ function LaunchForm({
           <div className="space-y-3 text-sm">
             <Button
               icon={ShieldCheck}
-              onClick={() => validate.mutate({ text, script: selectedScript, defaultConfig })}
+              onClick={() =>
+                validate.mutate({
+                  text,
+                  script: selectedScript,
+                  defaultConfig,
+                  place: placeState.place,
+                })
+              }
               disabled={validate.isPending || loadingConfig}
             >
               {/* プロジェクトの Python でのデバイスの確認 (数秒) を待つ間の表示 */}
@@ -800,7 +856,18 @@ function LaunchForm({
           {formError && <ErrorBox error={formError} />}
           {create.error && <ErrorBox error={create.error} />}
           {createBatch.error && <ErrorBox error={createBatch.error} />}
-          {usingCandidates && (
+          {usingCandidates && onColab && (
+            <p className="flex items-start gap-1.5 text-xs text-ink-2">
+              <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+              <span id={singleNoteId}>
+                Colab では、選んだ {chosenSpecs.length}{' '}
+                個の候補をまとめて学習できません。「学習を開始」を押すと、候補を使わず、今の設定で 1
+                回だけ学習します。候補を順に学習するときは、学習する場所を「この
+                PC」にしてください。
+              </span>
+            </p>
+          )}
+          {usingCandidates && !onColab && (
             <Button
               variant="primary"
               icon={Layers}
@@ -834,13 +901,15 @@ function LaunchForm({
           <p className="sr-only" aria-live="polite">
             {createBatch.isPending ? '候補のまとまりを作っています' : ''}
           </p>
-          {usingCandidates && (
+          {usingCandidates && !onColab && (
             <p id={singleNoteId} className="text-xs text-ink-3">
               「学習を開始」は選んだ候補を使わず、今の学習の設定で 1 つだけ学習します。
             </p>
           )}
           <Button
-            variant={usingCandidates || runningJobs.length > 0 ? 'secondary' : 'primary'}
+            variant={
+              (usingCandidates && !onColab) || runningJobs.length > 0 ? 'secondary' : 'primary'
+            }
             icon={Play}
             className="h-10 w-full"
             disabled={
@@ -849,6 +918,7 @@ function LaunchForm({
               loadingConfig ||
               blockedByRequires ||
               waitingEnvironment ||
+              placeState.waitReason !== null ||
               runningJobs.length > 0
             }
             onClick={launch}
@@ -868,7 +938,7 @@ function LaunchForm({
           </Button>
           {waitReason !== null && (
             <p id={waitReasonId} className="flex items-start gap-1.5 text-xs text-ink-2">
-              {runningJobs.length > 0 ? (
+              {runningJobs.length > 0 || (onColab && !placeState.checking && !environment.busy) ? (
                 <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               ) : (
                 <Loader2
@@ -883,12 +953,13 @@ function LaunchForm({
             <p id={sharingId} className="flex items-start gap-1.5 text-xs text-warning-text">
               <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
               <span>
-                ほかのプロジェクトの学習が動いています ({sharing} 本)。同時に動かすと GPU
-                とメモリを取り合うので、メモリが足りなくなって止まるか、遅くなることがあります。
+                {onColab
+                  ? `ほかの Colab の学習が動いています (${sharing} 本)。Colab で同時に使える GPU の数には上限があるので、始められないことがあります。`
+                  : `ほかのプロジェクトの学習が動いています (${sharing} 本)。同時に動かすと GPU とメモリを取り合うので、メモリが足りなくなって止まるか、遅くなることがあります。`}
               </span>
             </p>
           )}
-          <EnvironmentPanel state={environment.state} />
+          {!onColab && <EnvironmentPanel state={environment.state} />}
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (
             <p aria-hidden className="text-xs text-ink-3">
@@ -902,7 +973,7 @@ function LaunchForm({
             </p>
           )}
           {/* 学習を任せて離れる前に, 蓋を閉じると止まることを伝える */}
-          <SleepNotice />
+          <SleepNotice place={placeState.place} />
         </div>
       </div>
 
@@ -983,6 +1054,7 @@ function LaunchForm({
                   projectId={projectId}
                   projectPath={project.data.path}
                   script={selectedScript}
+                  place={placeState.place}
                   text={text}
                   // 指標は欄をたたんだままでも入れるので, 欄の外 (useMonitorAutoFill) で入れる
                   autoFillMonitor={false}

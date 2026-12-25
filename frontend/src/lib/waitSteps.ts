@@ -25,8 +25,12 @@ export function secondsSince(startedAt: string | null | undefined, now: number):
 }
 
 /** 実行中の学習のジョブが, 待つ間の流れのどこか */
-export function jobWaitStep(job: Pick<JobInfo, 'state' | 'progress'>): WaitStep {
+export function jobWaitStep(
+  job: Pick<JobInfo, 'state' | 'progress' | 'place' | 'run_id'>,
+): WaitStep {
   if (job.state === 'finishing') return 'finish'
+  // Colab では, ジョブの初めに計算機を確保してライブラリを入れる
+  if (job.place === 'colab' && job.run_id === null) return 'environment'
   return job.progress ? 'train' : 'data'
 }
 

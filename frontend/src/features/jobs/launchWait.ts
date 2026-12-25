@@ -6,8 +6,12 @@ export type LaunchWait = {
   checkingEnvironment: boolean
   /** 環境を確認し直しているか (環境のジョブの進み具合は別のパネルが出す) */
   recheckingEnvironment: boolean
+  /** Colab を選んでいて, この PC の環境のジョブが動いている途中か */
+  buildingEnvironment: boolean
   /** 選んだ学習の設定を読み込んでいる途中か */
   loadingConfig: boolean
+  /** Colab で学習する場合に, まだ押せない理由 (押せる場合と, この PC で学習する場合は null) */
+  colab: string | null
 }
 
 /**
@@ -27,8 +31,11 @@ export function launchWaitReason(wait: LaunchWait): string | null {
   if (wait.recheckingEnvironment) {
     return '学習に使う環境を確認し直しています。終わると押せます。'
   }
+  if (wait.buildingEnvironment) {
+    return 'この PC の学習に使う環境を作っています。終わると押せます。'
+  }
   if (wait.loadingConfig) {
     return '学習の設定を読み込んでいます。終わると押せます。'
   }
-  return null
+  return wait.colab
 }

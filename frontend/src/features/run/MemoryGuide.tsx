@@ -14,6 +14,7 @@ export function MemoryGuide({
   error,
   returnCode,
   config,
+  onColab = false,
   inline = false,
 }: {
   /** 実験のエラーの文 (無ければ null) */
@@ -22,10 +23,12 @@ export function MemoryGuide({
   returnCode: number | null | undefined
   /** 実験の config (default と合わせたもの) */
   config: unknown
+  /** Colab で学習したか (分からなければ false) */
+  onColab?: boolean
   /** 実験のエラーの欄の中に出すか */
   inline?: boolean
 }) {
-  const cause = failureCause({ error, output: '', returnCode, config, place: 'run' })
+  const cause = failureCause({ error, output: '', returnCode, config, place: 'run', onColab })
   if (cause.kind !== 'memory' && cause.kind !== 'killed') return null
   if (inline) {
     return (

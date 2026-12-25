@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { ExternalLink, OctagonX, RotateCcw, SkipBack, Square, Terminal } from 'lucide-react'
+import { ExternalLink, Info, OctagonX, RotateCcw, SkipBack, Square, Terminal } from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -14,6 +14,7 @@ import {
 } from '../../api/hooks'
 import { Button, ErrorBox, StatusBadge } from '../../components/ui'
 import { formatDateTime, formatDuration } from '../../lib/format'
+import { rerunLabel } from '../../lib/failure'
 import { summarizeDiff } from '../../lib/metrics'
 import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
@@ -32,6 +33,7 @@ import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
 import { KeepAwakeNote } from './KeepAwake'
+import { carryLaunch } from './launchDraft'
 import { earlyStopText } from '../../lib/earlyStop'
 
 /** 割合の進捗バー. 読み上げ用に値も持たせる */
@@ -188,6 +190,18 @@ const LONG_WAIT = 600
 function PreparingNote({ job, onShowOutput }: { job: JobInfo; onShowOutput?: () => void }) {
   const now = useNow(true)
   const waited = secondsSince(job.created_at, now)
+  // Colab では, 実験ができるまでに計算機の準備がある. 今していることをサーバーから受け取って出す
+  if (job.place === 'colab' && job.run_id === null) {
+    return (
+      <div className="mt-3 space-y-1 text-sm text-ink">
+        <p role="status">{job.colab_status ?? 'Colab で学習を始める準備をしています。'}</p>
+        <p className="text-xs text-ink-2">
+          {waited !== null && `始めてから ${formatWait(waited)} たちました。`}
+          学習が始まると、進み具合と残り時間が出ます。
+        </p>
+      </div>
+    )
+  }
   return (
     <div className="mt-3 space-y-1 text-sm text-ink">
       <p>
@@ -253,6 +267,11 @@ export function JobCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={status} />
+            {job.place === 'colab' && (
+              <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-2">
+                Google Colab ({job.gpu})
+              </span>
+            )}
             {/* 詳細の画面では見出しと重ならないように名前を出さない */}
             {!detail && (
               <h3 className="truncate font-semibold">
@@ -318,11 +337,16 @@ export function JobCard({
               icon={RotateCcw}
               disabled={rerun.isPending}
               onClick={() =>
-                rerun.mutate(job.id, { onSuccess: (next) => navigate(`/jobs/${next.id}`) })
+                rerun.mutate(job.id, {
+                  onSuccess: (next) => {
+                    carryLaunch(job.id, next.id)
+                    void navigate(`/jobs/${next.id}`)
+                  },
+                })
               }
               title="同じスクリプトと学習の設定で、もう一度学習を起動する (モデルは学習の設定の model.spec が指す定義で組み立てる。models/ なら今の中身)"
             >
-              同じ設定でやり直す
+              {rerunLabel(job.place === 'colab')}
             </Button>
           )}
           {/* 学習を終えた終了処理の間は, エポックで止める要求を読む学習が無い */}
@@ -401,7 +425,7 @@ export function JobCard({
       {detail && running && (
         <div className="mt-3 space-y-2">
           <WaitSteps current={jobWaitStep(job)} />
-          <KeepAwakeNote state={job.keep_awake} />
+          <KeepAwakeNote state={job.keep_awake} place={job.place} />
         </div>
       )}
       {finishing && (
@@ -417,6 +441,13 @@ export function JobCard({
           ) : (
             ' 止める場合は「すぐに止める」を使います。推論パッケージは残りません。'
           )}
+        </p>
+      )}
+      {/* 学習が始まった後に, Colab に接続できない間の文 (その間は進み具合が止まって見えるため) */}
+      {running && job.run_id !== null && job.colab_status && (
+        <p role="status" className="mt-3 flex items-start gap-1.5 text-sm text-ink">
+          <Info className="mt-0.5 size-4 shrink-0" aria-hidden />
+          {job.colab_status}
         </p>
       )}
       {running && !finishing && job.progress && (

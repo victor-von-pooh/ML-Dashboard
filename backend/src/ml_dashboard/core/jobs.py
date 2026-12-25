@@ -16,6 +16,13 @@ from pathlib import Path
 from typing import Literal, Optional
 
 from ml_dashboard.core import keep_awake
+from ml_dashboard.core.colab_spec import (
+    MACHINE_FILE,
+    ColabSpec,
+    runner_command,
+    start_release,
+    write_spec,
+)
 from ml_dashboard.core.keep_awake import AwakeStart, AwakeState
 from ml_dashboard.core.projects import (
     Project,
@@ -108,7 +115,15 @@ HEARTBEAT_MIN_INTERVAL = 1.0
 # この状態で終えたときに心拍を書き始める)
 POST_STATES = ("completed", "stopped")
 
+# 終わった Colab のジョブの GPU を解放できなかったときに, やり直すまでの秒数と,
+# 残っている GPU が無いかを調べる間隔の秒数
+RELEASE_RETRY_SEC = 300.0
+RELEASE_CHECK_SEC = 60.0
+
 JobStatus = Literal["running", "finished"]
+
+# 学習する場所 (このダッシュボードの PC か, Google Colab の計算機)
+JobPlace = Literal["local", "colab"]
 
 
 @dataclass(frozen=True, eq=False)
@@ -194,6 +209,10 @@ class Job:
     # 欄より前のジョブは None. core/keep_awake.py)
     awake: Optional[AwakeStart] = None
     awake_pid: Optional[int] = None
+    # 学習する場所と, Colab の GPU の種類. Colab の学習では, pid は見守る
+    # 手元のプロセス (core/colab_runner.py)
+    place: JobPlace = "local"
+    gpu: Optional[str] = None
 
 
 def now_iso() -> str:
@@ -358,6 +377,19 @@ class JobManager:
         # (学習の終わりで自分で終わる. 起動し直した後は awake_pid で確認)
         self.awake: dict[str, subprocess.Popen[bytes]] = {}
 
+        # 見守るプロセスが強制終了されて残った Colab の GPU を, ジョブごとに
+        # 解放するプロセスと, 起動した単調な時計
+        self.releases: dict[
+            str, tuple[subprocess.Popen[bytes], float]
+        ] = {}
+
+        # このプロセスで起動した, Colab の学習を見守るプロセスと, 残った GPU が
+        # 無いかを調べるスレッド. 前に閉じたときに残った GPU があれば,
+        # 画面を開かなくても解放するために, ここで開始
+        self.runners: dict[str, subprocess.Popen[bytes]] = {}
+        self.watcher: Optional[threading.Thread] = None
+        self.watch_releases()
+
     def job_dir(self, job_id: str) -> Path:
         """
         ジョブのディレクトリを取得する関数
@@ -459,7 +491,8 @@ class JobManager:
 
     def start(
         self, job_id: str, project: Project, script: str, config_path: Path,
-        default_config: Optional[str] = None
+        default_config: Optional[str] = None,
+        colab: Optional[ColabSpec] = None
     ) -> Job:
         """
         学習のスクリプトを別のプロセスで起動する関数
@@ -477,6 +510,9 @@ class JobManager:
         default_config: Optional[str] = None
             起動の前の確認に使った default の config, None はスクリプトから
             選んだもの
+        colab: Optional[ColabSpec] = None
+            Colab で学習する場合の指定. 学習の代わりに, Colab の学習を見守る
+            プロセスを起動する
 
         Returns
         ----------
@@ -487,16 +523,28 @@ class JobManager:
         created_at = now_iso()
 
         # ダッシュボードの Python の設定は引き継がず, 出力はバッファしない設定.
-        # 実験とジョブを結び付けるために, ジョブの ID は学習のプロセスにだけ
-        # 渡す (依存の確認とインストールには渡さない)
-        env = child_env()
-        env[JOB_ENV] = job_id
+        job_dir = self.job_dir(job_id)
+        if colab is None:
+            # 実験とジョブを結び付けるために, ジョブの ID は学習のプロセスに
+            # だけ渡す (依存の確認とインストールには渡さない)
+            command = [
+                project.python, script, "--experiment", str(config_path)
+            ]
+            cwd = Path(project.path)
+            env = child_env()
+            env[JOB_ENV] = job_id
+        else:
+            # 見守るプロセスはダッシュボードの Python で動かし, プロジェクトの
+            # モジュールを読まないようにジョブのディレクトリで起動
+            write_spec(job_dir, colab)
+            command = runner_command(job_dir)
+            cwd = job_dir
+            env = project_env()
 
         # 出力はファイルに残し, Ctrl-C を送れるように別のグループで起動
-        with (self.job_dir(job_id) / "output.log").open("wb") as output:
+        with (job_dir / "output.log").open("wb") as output:
             process = subprocess.Popen(
-                [project.python, script, "--experiment", str(config_path)],
-                cwd=project.path, stdout=output, stderr=subprocess.STDOUT,
+                command, cwd=cwd, stdout=output, stderr=subprocess.STDOUT,
                 stdin=subprocess.DEVNULL, env=env, start_new_session=True
             )
 
@@ -509,16 +557,150 @@ class JobManager:
             status="running", return_code=None, run_id=None,
             finished_at=None, stop_requested=False,
             default_config=default_config, awake=awake,
-            awake_pid=awake_process.pid if awake_process else None
+            awake_pid=awake_process.pid if awake_process else None,
+            place="local" if colab is None else "colab",
+            gpu=None if colab is None else colab.gpu
         )
         with self.lock:
             self.processes[job_id] = process
             self.launched[job_id] = self.clock()
+            if colab is not None:
+                self.runners[job_id] = process
+                self.watch_releases()
             if awake_process is not None:
                 self.awake[job_id] = awake_process
             self.save(job)
 
         return job
+
+    def release_colab(self, job: Job) -> None:
+        """
+        終わった Colab のジョブの GPU が残っていれば, 解放する関数
+
+        GPU は見守るプロセスが解放する. 強制終了や PC の再起動で解放できな
+        かった場合に, 使っていない GPU で残高が減り続けないようにするため
+
+        Parameters
+        ----------
+        job: Job
+            終わったジョブ
+
+        Returns
+        ----------
+        None
+        """
+        if job.place != "colab" or not self.holds_colab(job.id):
+            return
+
+        # 見守るプロセスが動いていれば任せる. PC の名前はネットワークを
+        # 替えると変わることがあるので, 名前では判断しない
+        process = self.runners.get(job.id)
+        if process is not None:
+            if process.poll() is None:
+                return
+        elif (
+            job.pid is not None and pid_alive(job.pid)
+            and started_by(process_started(job.pid), job.created_at)
+            is not False
+        ):
+            return
+        now = self.clock()
+        if job.id in self.releases:
+            process, started = self.releases[job.id]
+            if process.poll() is None or now - started < RELEASE_RETRY_SEC:
+                return
+        try:
+            process = start_release(self.job_dir(job.id), project_env())
+        except OSError:
+            # ディスクの空きが無いなど. 記録は残るので, 次に調べる回に任せる
+            return
+        self.releases[job.id] = (process, now)
+
+    def holds_colab(self, job_id: str) -> bool:
+        """
+        ジョブが Colab の GPU をまだ解放していないかを確認する関数
+
+        Parameters
+        ----------
+        job_id: str
+            ジョブの ID
+
+        Returns
+        ----------
+        holds: bool
+            確保の記録が残っているかどうか
+        """
+        holds = (self.job_dir(job_id) / MACHINE_FILE).exists()
+
+        return holds
+
+    def watch_releases(self) -> None:
+        """
+        Colab の GPU が残っていないかを調べるスレッドを, 必要なら始める関数
+
+        スレッドは, 見守るプロセスも残った GPU も無くなると自分で終わる
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        if self.watcher is None and self.release_leftovers():
+            self.watcher = threading.Thread(
+                target=self.keep_releasing, daemon=True
+            )
+            self.watcher.start()
+
+    def keep_releasing(self) -> None:
+        """
+        残った GPU を, 無くなるまで一定の間隔で調べて解放する関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        while True:
+            time.sleep(RELEASE_CHECK_SEC)
+            with self.lock:
+                if not self.release_leftovers():
+                    self.watcher = None
+                    return
+
+    def release_leftovers(self) -> bool:
+        """
+        見守るプロセスが居なくなったジョブの, 残った GPU の解放を始める関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        remaining: bool
+            動いている見守るプロセスか, 解放していない GPU があるかどうか
+        """
+        self.runners = {
+            job_id: process for job_id, process in self.runners.items()
+            if process.poll() is None
+        }
+        held = [
+            path.parent.name
+            for path in self.jobs_dir.glob(f"*/{MACHINE_FILE}")
+        ]
+        for job_id in held:
+            job = self.load(job_id)
+            if job is not None:
+                self.release_colab(job)
+        remaining = bool(self.runners or held)
+
+        return remaining
 
     def reap_awake(self) -> None:
         """
@@ -977,6 +1159,7 @@ class JobManager:
         """
         self.reap_awake()
         if job.status != "running":
+            self.release_colab(job)
             return job
 
         before = asdict(job)
@@ -995,6 +1178,8 @@ class JobManager:
             self.beats.pop(job.id, None)
             self.interrupts.pop(job.id, None)
             self.launched.pop(job.id, None)
+
+            self.release_colab(job)
 
             # run.json を書かないバージョンの実験は終わった後に結び付け
             if project is not None and run_dir is None:
@@ -1287,9 +1472,12 @@ class JobManager:
             このサーバーが起動したプロセスか, 起動し直した後でも実験の
             run.json の pid とホスト名がジョブと同じで, プロセスが動いていて,
             次のどちらかかどうか. 同じプロセスと確かめられた. run.json が
-            実行中で, 確かめられず, 前に使い回しと読んでいない
+            実行中で, 確かめられず, 前に使い回しと読んでいない. Colab の
+            学習は, 実験の記録が届く前でも, 同じプロセスと確認できれば True
         """
         if job.id in self.processes:
+            return True
+        if job.place == "colab" and same_process(job) is True:
             return True
         if run_dir is None or job.pid is None:
             return False
