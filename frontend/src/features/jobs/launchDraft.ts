@@ -9,6 +9,8 @@ export interface LaunchDraft {
   configPath: string
   /** 書き換えた中身. 書き換えずに始めた学習から戻すときは null (今のファイルの中身を使うため) */
   text: string | null
+  /** text が null のとき, 元にした実験の設定のまま始めたか (今のファイルの中身と区別するため) */
+  asRun?: boolean
 }
 
 /** 書き換えた中身のある下書き */
@@ -102,8 +104,8 @@ export function reopenLaunch(job: JobInfo): string {
   }
   const place = draftPlaceOf(job.project_id, runId)
   if (launched && editedDraftOf(readDraft(place, isLaunchDraft)) === null) {
-    const { script, configPath, text } = launched.value
-    writeDraft(place, { script, configPath, text })
+    const { runId: _runId, ...draft } = launched.value
+    writeDraft(place, draft)
   }
   const query = runId ? `?${new URLSearchParams({ run: runId }).toString()}` : ''
   return `/projects/${job.project_id}/launch${query}`

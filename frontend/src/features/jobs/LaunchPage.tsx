@@ -188,7 +188,7 @@ function LaunchForm({
   const [draft, setDraft] = useState<{ path: string | null; text: string } | null>(
     restored
       ? { path: restored.value.configPath, text: restored.value.text }
-      : fromRun?.config_path
+      : fromRun?.config_path && (reopened === null || reopened.value.asRun)
         ? { path: fromRun.config_path, text: runText }
         : null,
   )
@@ -547,7 +547,8 @@ function LaunchForm({
                 // 実験ができる前に失敗したら, 失敗の理由の欄からこの画面に戻せるように残す
                 if (configPath !== null) {
                   const own = ownEdit ? text : null
-                  rememberLaunch(job.id, { runId, script, configPath, text: own })
+                  const asRun = untouched
+                  rememberLaunch(job.id, { runId, script, configPath, text: own, asRun })
                 }
                 return job.id
               },

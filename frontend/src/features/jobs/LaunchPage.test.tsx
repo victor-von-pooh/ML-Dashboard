@@ -53,7 +53,7 @@ const FAILED = {
   return_code: 1,
 } as unknown as JobInfo
 
-function show(extra: Partial<Record<keyof Api, unknown>> = {}) {
+function show(extra: Partial<Record<keyof Api, unknown>> = {}, path = '/projects/demo/launch') {
   const given: Partial<Record<keyof Api, unknown>> = {
     getProject: async () => PROJECT,
     getConfig: async (_id: string, path: string) => ({ path, text: 'trainer:\n  epochs: 3\n' }),
@@ -83,7 +83,7 @@ function show(extra: Partial<Record<keyof Api, unknown>> = {}) {
   render(
     <QueryClientProvider client={client}>
       <ApiContext.Provider value={api as unknown as Api}>
-        <MemoryRouter initialEntries={['/projects/demo/launch']}>
+        <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/projects/:projectId/launch" element={<LaunchPage />} />
             <Route
@@ -308,6 +308,55 @@ describe('LaunchPage の学習する場所', () => {
     const sent = createJob.mock.calls[1]?.[1]
     if (filled) expect(sent).toMatchObject({ config_text: expect.stringContaining('epochs: 100') })
     else expect(sent).toMatchObject({ config_path: 'configs/experiment/other.yaml' })
+  })
+
+  it.each([
+    { name: '実験の設定のまま', reverted: false },
+    { name: '今のファイルの中身に戻して', reverted: true },
+  ])('実験から開いて $name 始めて失敗したら、同じ中身で開き直す', async ({ reverted }) => {
+    const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job1' }))
+    show(
+      {
+        createJob,
+        getRelaunch: async () => ({
+          reason: null,
+          script: 'train.py',
+          default_config: null,
+          config_path: 'configs/experiment/train.yaml',
+          config_text: 'trainer:\n  epochs: 50\n',
+          notes: [],
+        }),
+      },
+      `/projects/demo/launch?${new URLSearchParams({ run: 'demo/2026-12-01/10-00-00' })}`,
+    )
+    const openBody = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /調整する/ }))
+      return screen.findByRole('textbox', { name: '学習の設定の中身' })
+    }
+    const start = async () => {
+      await waitFor(() =>
+        expect(startButton()).toHaveAccessibleDescription(/チェックを入れると押せます。/),
+      )
+      fireEvent.click(screen.getByRole('checkbox', { name: /送るものを確認しました/ }))
+      fireEvent.click(startButton())
+      return screen.findByRole('button', { name: '学習を起動する画面を開く' })
+    }
+    await chooseColab()
+    expect(await openBody()).toHaveValue('trainer:\n  epochs: 50\n')
+    if (reverted) fireEvent.click(await screen.findByRole('button', { name: '元に戻す' }))
+    fireEvent.click(await start())
+
+    const text = `trainer:\n  epochs: ${reverted ? 3 : 50}\n`
+    const body = await openBody()
+    await waitFor(() => expect(body).toHaveValue(text))
+    expect(screen.queryByText(/下書きから戻しました/)).not.toBeInTheDocument()
+    await start()
+    expect(createJob).toHaveBeenCalledTimes(2)
+    // 失敗したジョブの GPU (L4) のほかは, 1 回目と同じものを渡す
+    expect(createJob.mock.calls[1]?.[1]).toEqual({
+      ...(createJob.mock.calls[0]?.[1] as object),
+      gpu: 'L4',
+    })
   })
 
   it('この PC の環境を作っている間は、Colab でも理由を出して待つ', async () => {
