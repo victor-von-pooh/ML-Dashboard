@@ -171,6 +171,13 @@ try {
       data: { force: true },
     })
   }
+  // 止める API は学習のプロセスが終わるのを待たずに返る. 動いたまま次の画面を撮ると,
+  // 左の「ジョブ」に実行中の数が写るので, 終わるまで待つ
+  for (let tries = 0; tries < 60; tries += 1) {
+    const response = await context.request.get(`/api/jobs/${job.id}`)
+    if (((await response.json()) as { status: string }).status !== 'running') break
+    await page.waitForTimeout(500)
+  }
 
   // 強化学習の実験の方策のタブと, 追加の依存
   const rlRun = 'cartpole/2026-11-20/10-00-00'
