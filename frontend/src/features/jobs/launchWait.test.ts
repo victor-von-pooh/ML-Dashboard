@@ -7,6 +7,7 @@ const idle: LaunchWait = {
   checkingEnvironment: false,
   recheckingEnvironment: false,
   loadingConfig: false,
+  colab: null,
 }
 
 describe('launchWaitReason', () => {
@@ -30,6 +31,14 @@ describe('launchWaitReason', () => {
     expect(
       launchWaitReason({ ...idle, running: true, checkingEnvironment: true, loadingConfig: true }),
     ).toMatch(/^学習が動いています。/)
+  })
+
+  it('Colab で押せない理由は, 待てば終わる確認の後に出す', () => {
+    const colab = '上の「学習する場所」で Google アカウントにログインすると押せます。'
+    expect(launchWaitReason({ ...idle, colab })).toBe(colab)
+    expect(launchWaitReason({ ...idle, colab, loadingConfig: true })).toMatch(
+      /^学習の設定を読み込んでいます。/,
+    )
   })
 
   it('画面の文は「。」で閉じる', () => {

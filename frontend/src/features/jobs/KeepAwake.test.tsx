@@ -2,23 +2,29 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { ApiContext, type Api } from '../../api/client'
+import { ApiContext, type Api, type JobPlace } from '../../api/client'
 import { KeepAwakeNote, SleepNotice } from './KeepAwake'
 
 /** `/api/info` の keep_awake を替えて起動の画面の文を描く */
-function showNotice(keepAwake: boolean) {
+function showNotice(keepAwake: boolean, place: JobPlace = 'local') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   const api = { info: async () => ({ home: '/home/u', keep_awake: keepAwake }) }
   return render(
     <QueryClientProvider client={client}>
       <ApiContext.Provider value={api as unknown as Api}>
-        <SleepNotice />
+        <SleepNotice place={place} />
       </ApiContext.Provider>
     </QueryClientProvider>,
   )
 }
 
 describe('SleepNotice', () => {
+  it('Colab を選んだら、この PC のスリープで学習が止まらないことを伝える', () => {
+    showNotice(true, 'colab')
+    expect(screen.getByText(/学習は Colab で続きます。/)).toBeInTheDocument()
+    expect(screen.queryByText(/蓋を閉じると学習が止まる/)).not.toBeInTheDocument()
+  })
+
   it('止められる PC では、スリープを止めることと蓋と通知の遅れを伝える', async () => {
     showNotice(true)
     expect(
@@ -41,25 +47,32 @@ describe('SleepNotice', () => {
 })
 
 describe('KeepAwakeNote', () => {
+  it('Colab の学習では、蓋を閉じても続くことと、結果を受け取る期限を伝える', () => {
+    render(<KeepAwakeNote state="on" place="colab" />)
+    expect(screen.getByText(/学習は Colab で続きます。/)).toBeInTheDocument()
+    expect(screen.getByText(/1 時間以内に PC を開いて/)).toBeInTheDocument()
+    expect(screen.queryByText(/蓋を閉じると学習が止まります/)).not.toBeInTheDocument()
+  })
+
   it('止めている間は、スリープしないことと蓋を伝える', () => {
-    render(<KeepAwakeNote state="on" />)
+    render(<KeepAwakeNote state="on" place="local" />)
     expect(screen.getByText(/学習が終わるまで、この PC はスリープしません。/)).toBeInTheDocument()
   })
 
   it('止められなかったときは、OS の設定ですることを伝える', () => {
-    render(<KeepAwakeNote state="off" />)
+    render(<KeepAwakeNote state="off" place="local" />)
     expect(screen.getByText(/この PC のスリープを止められませんでした。/)).toBeInTheDocument()
   })
 
   it('仕組みの無い PC では、そのことを伝える', () => {
-    render(<KeepAwakeNote state="unsupported" />)
+    render(<KeepAwakeNote state="unsupported" place="local" />)
     expect(
       screen.getByText(/この PC では、学習の間にスリープを止められません。/),
     ).toBeInTheDocument()
   })
 
   it('記録の無いジョブには何も出さない', () => {
-    const { container } = render(<KeepAwakeNote state={null} />)
+    const { container } = render(<KeepAwakeNote state={null} place="local" />)
     expect(container).toBeEmptyDOMElement()
   })
 })

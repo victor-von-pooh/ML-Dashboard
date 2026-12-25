@@ -1621,6 +1621,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/colab": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Colab
+         * @description Colab にログインしているかと, 残高, 選べる GPU を返す関数
+         *
+         *     Parameters
+         *     ----------
+         *     None
+         *
+         *     Returns
+         *     ----------
+         *     status: ColabStatus
+         *         Colab の状態
+         */
+        get: operations["read_colab"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/colab/login": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Colab Login
+         * @description Google アカウントでのログインを始める関数
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *
+         *     Returns
+         *     ----------
+         *     login: ColabLogin
+         *         ユーザーがブラウザで開くページ
+         */
+        post: operations["start_colab_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/colab/login/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish Colab Login
+         * @description Google のページに出たコードを受け取り, ログインを終える関数
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     body: ColabLoginCode
+         *         コード
+         *
+         *     Returns
+         *     ----------
+         *     None
+         */
+        post: operations["finish_colab_login"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/colab-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan Colab
+         * @description Colab で学習するときに送る物の, 数と大きさと場所を返す関数
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     project_id: str
+         *         プロジェクトの ID
+         *     body: ColabPlanRequest
+         *         学習の設定
+         *
+         *     Returns
+         *     ----------
+         *     plan: ColabPlan
+         *         送る物
+         */
+        post: operations["plan_colab"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1749,6 +1873,59 @@ export interface components {
             supported: boolean;
             /** Note */
             note: string;
+        };
+        /** ColabGpuInfo */
+        ColabGpuInfo: {
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "T4" | "L4" | "A100" | "H100";
+            /** Memory Gb */
+            memory_gb: number;
+        };
+        /** ColabLogin */
+        ColabLogin: {
+            /** Url */
+            url: string;
+        };
+        /** ColabLoginCode */
+        ColabLoginCode: {
+            /** Code */
+            code: string;
+        };
+        /** ColabPlan */
+        ColabPlan: {
+            /** Files */
+            files: number;
+            /** Size */
+            size: number;
+            /** Seconds */
+            seconds: number;
+            /** Outside */
+            outside: string[];
+        };
+        /** ColabPlanRequest */
+        ColabPlanRequest: {
+            /** Text */
+            text: string;
+            /** Script */
+            script?: string | null;
+            /** Default Config */
+            default_config?: string | null;
+        };
+        /** ColabStatus */
+        ColabStatus: {
+            /** Logged In */
+            logged_in: boolean | null;
+            /** Balance */
+            balance?: number | null;
+            /** Rate */
+            rate?: number | null;
+            /** Error */
+            error?: string | null;
+            /** Gpus */
+            gpus: components["schemas"]["ColabGpuInfo"][];
         };
         /** ColumnVerdict */
         ColumnVerdict: {
@@ -1992,6 +2169,23 @@ export interface components {
             config_text?: string | null;
             /** Default Config */
             default_config?: string | null;
+            /**
+             * Place
+             * @default local
+             * @enum {string}
+             */
+            place: "local" | "colab";
+            /**
+             * Gpu
+             * @default T4
+             * @enum {string}
+             */
+            gpu: "T4" | "L4" | "A100" | "H100";
+            /**
+             * Send Ok
+             * @default false
+             */
+            send_ok: boolean;
         };
         /** JobInfo */
         JobInfo: {
@@ -2052,6 +2246,14 @@ export interface components {
             part?: string | null;
             /** Keep Awake */
             keep_awake?: ("on" | "off" | "unsupported") | null;
+            /**
+             * Place
+             * @default local
+             * @enum {string}
+             */
+            place: "local" | "colab";
+            /** Gpu */
+            gpu?: string | null;
         };
         /** JobOutput */
         JobOutput: {
@@ -3435,6 +3637,12 @@ export interface components {
             script?: string | null;
             /** Default Config */
             default_config?: string | null;
+            /**
+             * Place
+             * @default local
+             * @enum {string}
+             */
+            place: "local" | "colab";
         };
         /** ValidateResult */
         ValidateResult: {
@@ -5388,6 +5596,140 @@ export interface operations {
             };
             /** @description 途中の処理があり消せない */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_colab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColabStatus"];
+                };
+            };
+        };
+    };
+    start_colab_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColabLogin"];
+                };
+            };
+            /** @description 受け付けられないリクエスト */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    finish_colab_login: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColabLoginCode"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 受け付けられないリクエスト */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    plan_colab: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ColabPlanRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColabPlan"];
+                };
+            };
+            /** @description 受け付けられないリクエスト */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

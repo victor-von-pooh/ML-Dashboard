@@ -15,6 +15,13 @@ from ml_dashboard.api.routes import (
     get_project,
     get_run_data,
 )
+from ml_dashboard.core.colab_cli import ColabGpu
+from ml_dashboard.core.colab_files import ColabFilesError
+from ml_dashboard.core.colab_launch import (
+    build_spec,
+    check_colab_config,
+    colab_device,
+)
 from ml_dashboard.core.device_check import (
     check_device,
     is_dashboard_python,
@@ -36,7 +43,12 @@ from ml_dashboard.core.job_state import (
     remaining_after,
     valid_every,
 )
-from ml_dashboard.core.jobs import Job, JobManager, JobSignalError
+from ml_dashboard.core.jobs import (
+    Job,
+    JobManager,
+    JobPlace,
+    JobSignalError,
+)
 from ml_dashboard.core.keep_awake import AwakeState
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_spec import (
@@ -145,6 +157,8 @@ class ValidateRequest(BaseModel):
     # 元にする default の config (configs/default の中の相対パス).
     # 指定しない場合はスクリプトから選択
     default_config: Optional[str] = None
+    # 学習する場所
+    place: JobPlace = "local"
 
 
 class ValidateResult(BaseModel):
@@ -211,6 +225,12 @@ class JobCreate(BaseModel):
     # 起動の前の確認に使う default の config (configs/default の中の
     # 相対パス). 指定しない場合はスクリプトから選択
     default_config: Optional[str] = None
+    # 学習する場所と, Colab の GPU の種類
+    place: JobPlace = "local"
+    gpu: ColabGpu = "T4"
+    # プロジェクトとデータを Google の計算機に送ることを, ユーザーが
+    # 承知したか (Colab で学習する場合だけ必要)
+    send_ok: bool = False
 
     @model_validator(mode="after")
     def check_one_config(self) -> "JobCreate":
@@ -282,6 +302,9 @@ class JobInfo(BaseModel):
     # 学習の間の計算機のスリープを止めているか (動いている学習のジョブ
     # だけ. 終わったジョブと記録の無いジョブは None. core/keep_awake.py)
     keep_awake: Optional[AwakeState] = None
+    # 学習する場所と, Colab の GPU の種類 (この PC の学習は None)
+    place: JobPlace = "local"
+    gpu: Optional[str] = None
 
 
 class JobOutput(BaseModel):
@@ -760,7 +783,8 @@ def describe_missing_path(
 
 def check_config(
     project: Project, path: Path, script: Optional[str] = None,
-    default: Optional[Path] = None, refresh_requires: bool = False
+    default: Optional[Path] = None, refresh_requires: bool = False,
+    place: JobPlace = "local"
 ) -> CheckedConfig:
     """
     学習を始める前の確認をし, 環境変数の値を文から除く関数
@@ -778,6 +802,8 @@ def check_config(
     refresh_requires: bool = False
         requires の機能を, キャッシュした結果を使わずに確かめる場合は True
         (起動)
+    place: JobPlace = "local"
+        学習する場所
 
     Returns
     ----------
@@ -791,7 +817,7 @@ def check_config(
     texts = read_texts([default_path, path])
     try:
         checked, cfg = run_checks(
-            project, path, default_path, refresh_requires
+            project, path, default_path, refresh_requires, place
         )
     except Exception as error:
         # 読み込めない場合, 名前を参照で決める環境変数は安全側に全て消す
@@ -999,7 +1025,8 @@ def select_device(
 
 
 def check_loaded(
-    cfg: DictConfig, project_dir: Path, python: Optional[str] = None
+    cfg: DictConfig, project_dir: Path, python: Optional[str] = None,
+    place: JobPlace = "local"
 ) -> tuple[list[str], list[str], Optional[str]]:
     """
     読み込んだ config で, 学習を始める前の確認をする関数
@@ -1013,6 +1040,9 @@ def check_loaded(
     python: Optional[str] = None
         プロジェクトの Python (デバイスの確認に使用), None の場合は
         ダッシュボードの Python で確認
+    place: JobPlace = "local"
+        学習する場所. Colab では, この PC の Python とデバイスの代わりに
+        Colab の計算機で使えるかを確認
 
     Returns
     ----------
@@ -1062,9 +1092,19 @@ def check_loaded(
     # bf16 をデバイスで使えるかは, サーバーが GPU の文脈を持ち続けない
     # ように cpu の場合だけ確認 (cuda と mps は学習のプロセスで確認).
     # フォームで fp32 に戻せるように値のエラー
-    device, device_error, device_warning, device_note = select_device(
-        cfg.experiment.device, project_dir, python
-    )
+    device_warning: Optional[str] = None
+    device_note: Optional[str] = None
+    if place == "colab":
+        device, device_error = colab_device(cfg.experiment.device)
+        if device == "cpu":
+            device_warning = (
+                "experiment.device が cpu なので、Colab の GPU を使わずに"
+                "学習します。GPU を使う場合は auto に替えてください。"
+            )
+    else:
+        device, device_error, device_warning, device_note = select_device(
+            cfg.experiment.device, project_dir, python
+        )
     if device_error is not None and value_error is None:
         value_error = device_error
     try:
@@ -1113,7 +1153,7 @@ def check_loaded(
 
 def run_checks(
     project: Project, path: Path, default_path: Path,
-    refresh_requires: bool = False
+    refresh_requires: bool = False, place: JobPlace = "local"
 ) -> tuple[CheckedConfig, DictConfig]:
     """
     ML-Found で config を読み込み, 学習を始める前の確認をする関数
@@ -1129,6 +1169,8 @@ def run_checks(
     refresh_requires: bool = False
         requires の機能を, キャッシュした結果を使わずに確かめる場合は True
         (起動)
+    place: JobPlace = "local"
+        学習する場所
 
     Returns
     ----------
@@ -1151,20 +1193,23 @@ def run_checks(
     cfg, diff = load_config(str(default_path), str(path))
     if uses_custom_classes(cfg):
         warnings, notes, value_error = run_check_process(
-            project_dir, default_path, path, project.python
+            project_dir, default_path, path, project.python, place
         )
     else:
         warnings, notes, value_error = check_loaded(
-            cfg, project_dir, project.python
+            cfg, project_dir, project.python, place
         )
 
     # config の requires に書いた機能をプロジェクトの Python で確かめ,
     # 足りなければ次の一手を添えたエラー (起動ではキャッシュした結果を
-    # 使わない確認)
-    requires_error, requires_warnings = check_requires(
-        cfg, project, refresh_requires
-    )
-    warnings += requires_warnings
+    # 使わない確認). Colab では, 学習の前に入れられるものかだけを確認
+    if place == "colab":
+        requires_error = check_colab_config(cfg)
+    else:
+        requires_error, requires_warnings = check_requires(
+            cfg, project, refresh_requires
+        )
+        warnings += requires_warnings
     if requires_error is not None:
         value_error = (
             requires_error if value_error is None
@@ -1360,7 +1405,8 @@ def writes_monitor(path: Path) -> tuple[bool, bool]:
 
 def validate_text(
     project: Project, text: str, script: Optional[str] = None,
-    default: Optional[Path] = None, refresh_requires: bool = False
+    default: Optional[Path] = None, refresh_requires: bool = False,
+    place: JobPlace = "local"
 ) -> CheckedConfig:
     """
     書き換えた config の中身を一時ファイルに書いて確かめる関数
@@ -1378,6 +1424,8 @@ def validate_text(
     refresh_requires: bool = False
         requires の機能を, キャッシュした結果を使わずに確かめる場合は True
         (起動)
+    place: JobPlace = "local"
+        学習する場所
 
     Returns
     ----------
@@ -1403,7 +1451,7 @@ def validate_text(
         path.write_text(text, encoding="utf-8")
         try:
             checked = check_config(
-                project, path, script, default, refresh_requires
+                project, path, script, default, refresh_requires, place
             )
         except Exception as error:
             message = str(error).replace(str(path), "experiment.yaml")
@@ -1608,7 +1656,9 @@ def validate_config(
 
     # 学習と同じ方法で読み込み, 失敗した場合は理由と元にした default を返却
     try:
-        checked = validate_text(project, body.text, body.script, default)
+        checked = validate_text(
+            project, body.text, body.script, default, place=body.place
+        )
     except Exception as error:
         result = ValidateResult(
             ok=False, error=describe(error), diff={},
@@ -1667,6 +1717,13 @@ def create_job(
             400, f"学習のスクリプトが見つかりません: {body.script}"
         )
 
+    if body.place == "colab" and not body.send_ok:
+        raise HTTPException(
+            400,
+            "Colab で学習すると、プロジェクトとデータを Google の計算機に"
+            "送ります。送ってよいことを確認してから始めてください。"
+        )
+
     default = resolve_default(project, body.default_config)
 
     # 起動する前に ML-Found で config のエラーを確認
@@ -1676,7 +1733,7 @@ def create_job(
         if body.config_text is not None:
             require_valid(validate_text(
                 project, body.config_text, body.script, default,
-                refresh_requires=True
+                refresh_requires=True, place=body.place
             ))
         else:
             # config を指定しない場合は, スクリプトに対応する experiment の
@@ -1687,7 +1744,7 @@ def create_job(
             )
             require_valid(check_config(
                 project, config_path, body.script, default,
-                refresh_requires=True
+                refresh_requires=True, place=body.place
             ))
     except HTTPException:
         raise
@@ -1716,6 +1773,16 @@ def create_job(
         if config_path is None:
             config_path = jobs.job_dir(job_id) / "experiment.yaml"
             config_path.write_text(body.config_text or "", encoding="utf-8")
+        # Colab で学習する場合は, 送るファイルと入れるライブラリを決定
+        colab = None
+        if body.place == "colab":
+            colab = build_spec(
+                job_id, project, body.script,
+                default or default_config_for(
+                    Path(project.path), body.script
+                ),
+                config_path, body.gpu
+            )
         # 確認の後に環境のジョブが始まった場合は起動しない. 確認と
         # 起動は, 環境のジョブの開始と共有するロックの中で行う
         environments = request.app.state.environments
@@ -1738,8 +1805,11 @@ def create_job(
                 raise limit_error(request.app)
             job = jobs.start(
                 job_id, project, body.script, config_path,
-                body.default_config
+                body.default_config, colab
             )
+    except ColabFilesError as error:
+        jobs.discard(job_id)
+        raise HTTPException(400, str(error)) from error
     except OSError as error:
         jobs.discard(job_id)
         raise HTTPException(
@@ -1892,6 +1962,10 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     default_config = job.default_config
     if default_config not in list_default_configs(Path(project.path)):
         default_config = None
+    # 学習する場所も同じにする. Colab に送ることは, 元の起動で承知済み
+    place: dict[str, Any] = {"place": job.place}
+    if job.place == "colab":
+        place |= {"gpu": job.gpu, "send_ok": True}
     config = Path(job.config)
     if config.is_relative_to(get_jobs(request).job_dir(job_id)):
         if not config.is_file():
@@ -1899,13 +1973,13 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
         body = JobCreate(
             script=job.script,
             config_text=config.read_text(encoding="utf-8"),
-            default_config=default_config
+            default_config=default_config, **place
         )
     elif config.is_relative_to(Path(project.path)):
         body = JobCreate(
             script=job.script,
             config_path=config.relative_to(project.path).as_posix(),
-            default_config=default_config
+            default_config=default_config, **place
         )
     else:
         raise HTTPException(400, f"学習の設定の場所が分かりません: {config}")

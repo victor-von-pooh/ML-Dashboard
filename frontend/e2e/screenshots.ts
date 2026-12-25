@@ -140,6 +140,8 @@ try {
   await openLaunchDetails(page)
   await page.getByLabel('実験用の学習の設定').selectOption('configs/experiment/examples/quick.yaml')
   const editor = page.getByRole('textbox', { name: '学習の設定の中身' })
+  // 選んだ config を読み終える前に書くと, 後から届いた中身とつながるので待つ
+  await page.getByLabel('学習の設定の中身').and(page.getByText('動作の確認用に')).waitFor()
   await editor.fill(
     'trainer:\n  epochs: 3\nscheduler:\n  name: CosineAnnealingLR\n  interval: step\n' +
       '  params:\n    T_max: auto\n  warmup_ratio: 0.1\n',

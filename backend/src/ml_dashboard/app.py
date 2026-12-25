@@ -13,6 +13,7 @@ from fastapi.routing import APIRoute
 from fastapi.staticfiles import StaticFiles
 
 from ml_dashboard.api.batches import router as batches_router
+from ml_dashboard.api.colab import router as colab_router
 from ml_dashboard.api.environment import router as environment_router
 from ml_dashboard.api.jobs import router as jobs_router
 from ml_dashboard.api.notes import router as notes_router
@@ -20,6 +21,7 @@ from ml_dashboard.api.owned import router as owned_router
 from ml_dashboard.api.requirements import router as requirements_router
 from ml_dashboard.api.routes import router
 from ml_dashboard.core.batches import BatchManager
+from ml_dashboard.core.colab_cli import LoginFlow
 from ml_dashboard.core.environment import EnvironmentJobs
 from ml_dashboard.core.jobs import JobManager
 from ml_dashboard.core.model_spec import COPY_REFUSED_CODE, CopyRefusedError
@@ -57,7 +59,7 @@ VERSION = "0.1.0"
 # API だけのアプリに加える router (どれも頭なし)
 ROUTERS = [
     router, jobs_router, batches_router, notes_router, requirements_router,
-    environment_router, owned_router
+    environment_router, owned_router, colab_router
 ]
 
 
@@ -427,6 +429,7 @@ def create_api(
     app.state.notes = NoteStore(home)
     app.state.problems_dir = problems_dir or get_problems_dir()
     app.state.max_jobs = get_max_jobs()
+    app.state.colab_login = LoginFlow()
 
     # 登録簿が壊れている場合と, 写した定義を使えない場合の応答
     app.add_exception_handler(ProjectError, project_error)

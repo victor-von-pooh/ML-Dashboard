@@ -62,6 +62,20 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
+  it('Colab の学習は、場所と GPU と、計算機を準備していることを出す', () => {
+    const colab = job({ place: 'colab', gpu: 'T4', state: 'running', run: null, progress: null })
+    const { rerender } = render(wrap(<JobCard job={{ ...colab, run_id: null }} />))
+    expect(screen.getByText('Google Colab (T4)')).toBeInTheDocument()
+    expect(screen.getByText(/Colab の GPU を確保し/)).toBeInTheDocument()
+
+    // 実験ができた後は, 手元の学習と同じ文
+    rerender(wrap(<JobCard job={colab} />))
+    expect(screen.getByText(/データを読み込んでいます/)).toBeInTheDocument()
+
+    rerender(wrap(<JobCard job={{ ...colab, place: 'local', gpu: null }} />))
+    expect(screen.queryByText(/Google Colab/)).not.toBeInTheDocument()
+  })
+
   it('推論パッケージを書き出すまで「完了」を出さず, 終了処理の途中であることを出す', () => {
     const { rerender } = render(wrap(<JobCard job={job()} />))
     expect(screen.getByText('終了処理中')).toBeInTheDocument()

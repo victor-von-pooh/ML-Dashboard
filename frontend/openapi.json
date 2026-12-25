@@ -2403,6 +2403,138 @@
           }
         }
       }
+    },
+    "/api/colab": {
+      "get": {
+        "summary": "Read Colab",
+        "description": "Colab にログインしているかと, 残高, 選べる GPU を返す関数\n\nParameters\n----------\nNone\n\nReturns\n----------\nstatus: ColabStatus\n    Colab の状態",
+        "operationId": "read_colab",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColabStatus"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/colab/login": {
+      "post": {
+        "summary": "Start Colab Login",
+        "description": "Google アカウントでのログインを始める関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\n\nReturns\n----------\nlogin: ColabLogin\n    ユーザーがブラウザで開くページ",
+        "operationId": "start_colab_login",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColabLogin"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "受け付けられないリクエスト"
+          }
+        }
+      }
+    },
+    "/api/colab/login/code": {
+      "post": {
+        "summary": "Finish Colab Login",
+        "description": "Google のページに出たコードを受け取り, ログインを終える関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: ColabLoginCode\n    コード\n\nReturns\n----------\nNone",
+        "operationId": "finish_colab_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColabLoginCode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "受け付けられないリクエスト"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/colab-plan": {
+      "post": {
+        "summary": "Plan Colab",
+        "description": "Colab で学習するときに送る物の, 数と大きさと場所を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: ColabPlanRequest\n    学習の設定\n\nReturns\n----------\nplan: ColabPlan\n    送る物",
+        "operationId": "plan_colab",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ColabPlanRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ColabPlan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "400": {
+            "description": "受け付けられないリクエスト"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2789,6 +2921,183 @@
           "note"
         ],
         "title": "ClassSpec"
+      },
+      "ColabGpuInfo": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "enum": [
+              "T4",
+              "L4",
+              "A100",
+              "H100"
+            ],
+            "title": "Name"
+          },
+          "memory_gb": {
+            "type": "integer",
+            "title": "Memory Gb"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "memory_gb"
+        ],
+        "title": "ColabGpuInfo"
+      },
+      "ColabLogin": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "ColabLogin"
+      },
+      "ColabLoginCode": {
+        "properties": {
+          "code": {
+            "type": "string",
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "required": [
+          "code"
+        ],
+        "title": "ColabLoginCode"
+      },
+      "ColabPlan": {
+        "properties": {
+          "files": {
+            "type": "integer",
+            "title": "Files"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "seconds": {
+            "type": "number",
+            "title": "Seconds"
+          },
+          "outside": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Outside"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files",
+          "size",
+          "seconds",
+          "outside"
+        ],
+        "title": "ColabPlan"
+      },
+      "ColabPlanRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
+          },
+          "default_config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Config"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ColabPlanRequest"
+      },
+      "ColabStatus": {
+        "properties": {
+          "logged_in": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Logged In"
+          },
+          "balance": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balance"
+          },
+          "rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rate"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "gpus": {
+            "items": {
+              "$ref": "#/components/schemas/ColabGpuInfo"
+            },
+            "type": "array",
+            "title": "Gpus"
+          }
+        },
+        "type": "object",
+        "required": [
+          "logged_in",
+          "gpus"
+        ],
+        "title": "ColabStatus"
       },
       "ColumnVerdict": {
         "properties": {
@@ -3547,6 +3856,31 @@
               }
             ],
             "title": "Default Config"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "local",
+              "colab"
+            ],
+            "title": "Place",
+            "default": "local"
+          },
+          "gpu": {
+            "type": "string",
+            "enum": [
+              "T4",
+              "L4",
+              "A100",
+              "H100"
+            ],
+            "title": "Gpu",
+            "default": "T4"
+          },
+          "send_ok": {
+            "type": "boolean",
+            "title": "Send Ok",
+            "default": false
           }
         },
         "type": "object",
@@ -3767,6 +4101,26 @@
               }
             ],
             "title": "Keep Awake"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "local",
+              "colab"
+            ],
+            "title": "Place",
+            "default": "local"
+          },
+          "gpu": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gpu"
           }
         },
         "type": "object",
@@ -8497,6 +8851,15 @@
               }
             ],
             "title": "Default Config"
+          },
+          "place": {
+            "type": "string",
+            "enum": [
+              "local",
+              "colab"
+            ],
+            "title": "Place",
+            "default": "local"
           }
         },
         "type": "object",

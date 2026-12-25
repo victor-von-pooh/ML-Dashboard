@@ -1,0 +1,194 @@
+"""
+Colab CLI の代わりに動く, テスト用のコマンド
+
+環境変数 FAKE_COLAB_HOME のディレクトリを Google 側とみなす. 計算機は
+machines/<名前> のディレクトリで, そこを計算機の / とみなして送受信する.
+カーネルは, 計算機に送られた colab_remote.py を別のプロセスで動かす
+
+次のファイルを置くと, その状態になる: offline (接続できない), logged_out
+(ログインが要る), no_gpu (GPU を確保できない), no_right (選んだ GPU を使え
+ない), busy (GPU の空きが無い), exec_fails (カーネルを動かせない),
+settings.json (colab_remote の定数の差し替え)
+"""
+
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+from pathlib import Path
+
+KERNEL = """\
+import importlib.util, json, sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("remote", sys.argv[1])
+remote = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(remote)
+settings = Path(sys.argv[2])
+values = {"TICK_SEC": 0.05}
+if settings.exists():
+    values |= json.loads(settings.read_text())
+for name, value in values.items():
+    assert hasattr(remote, name)
+    setattr(remote, name, value)
+remote.main()
+"""
+
+
+def fail(message: str) -> None:
+    """
+    エラーの文を出して, 失敗で終わる関数
+
+    Parameters
+    ----------
+    message: str
+        エラーの文
+
+    Returns
+    ----------
+    None
+    """
+    print(f"[colab] {message}")
+    sys.exit(1)
+
+
+def login(home: Path) -> None:
+    """
+    ログインしていなければ, コードを求める関数
+
+    Parameters
+    ----------
+    home: Path
+        Google 側とみなすディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    if not (home / "logged_out").exists():
+        return
+    print("https://accounts.google.com/o/oauth2/auth?x=1", file=sys.stderr)
+    if input("Enter the authorization code: ") != "good-code":
+        fail("invalid_grant")
+    (home / "logged_out").unlink()
+
+
+def run_kernel(home: Path, machine: Path) -> None:
+    """
+    計算機のカーネルを, このコマンドが先に止まっても続くように動かす関数
+
+    Parameters
+    ----------
+    home: Path
+        Google 側とみなすディレクトリ
+    machine: Path
+        計算機のディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    # ライブラリを入れるコマンドの代わりに, 引数を書くだけの uv を用意
+    tools = home / "tools"
+    tools.mkdir(exist_ok=True)
+    (tools / "uv").write_text('#!/bin/sh\necho "installed $@"\n')
+    (tools / "uv").chmod(0o755)
+    # 手元の環境変数は, Google の計算機には無い
+    env = {
+        key: value for key, value in os.environ.items() if key != "MY_SECRET"
+    }
+    kernel = subprocess.Popen(
+        [
+            sys.executable, "-c", KERNEL,
+            str(machine / "content" / "remote.py"),
+            str(home / "settings.json")
+        ],
+        env=env | {
+            "ML_DASHBOARD_COLAB_ROOT": str(machine),
+            "PATH": f"{tools}:{os.environ['PATH']}"
+        },
+        start_new_session=True
+    )
+    (home / f"{machine.name}.pid").write_text(str(kernel.pid))
+    kernel.wait()
+
+
+def main() -> None:
+    """
+    コマンドの本体の関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    None
+    """
+    home = Path(os.environ["FAKE_COLAB_HOME"])
+    command, *arguments = sys.argv[1:]
+    with (home / "calls.txt").open("a") as file:
+        file.write(" ".join([command, *arguments]) + "\n")
+    if (home / "offline").exists():
+        fail("Connection error")
+    login(home)
+    if command == "usage":
+        print("Current balance: 1,080.50 compute units")
+        print("Usage rate: 1.76/hr")
+        return
+    machines = home / "machines"
+    if command == "sessions":
+        for path in sorted(machines.iterdir()):
+            print(f"{path.name}  GPU  IDLE")
+        return
+
+    machine = machines / arguments[arguments.index("-s") + 1]
+    if command == "new":
+        if (home / "no_gpu").exists():
+            fail("Allocation refused (precondition failed). Try later.")
+        if (home / "no_right").exists():
+            fail("Backend rejected accelerator 'T4'. Try a different one.")
+        if (home / "busy").exists():
+            fail("Backend returned HTTP 503 while allocating T4. Wait.")
+        (machine / "content").mkdir(parents=True)
+        return
+    if not machine.is_dir():
+        fail(f"Session '{machine.name}' not found.")
+    if command == "upload":
+        target = machine / arguments[3].lstrip("/")
+        if not target.parent.is_dir():
+            # 本物と同じく, 無いディレクトリには送れない
+            fail("Upload failed: 500 Server Error: Internal Server Error")
+        shutil.copyfile(arguments[2], target)
+    elif command == "download":
+        source = machine / arguments[2].lstrip("/")
+        if not source.exists():
+            fail(
+                "Download failed: File or directory not found: "
+                f"{arguments[2]}"
+            )
+        shutil.copyfile(source, arguments[3])
+    elif command == "exec":
+        if (home / "exec_fails").exists():
+            fail("Kernel died")
+        run_kernel(home, machine)
+    elif command == "stop":
+        # 送られたファイルを後で確認できるように, 一覧を残して削除
+        files = [
+            "/" + path.relative_to(machine).as_posix()
+            for path in machine.rglob("*") if path.is_file()
+        ]
+        (home / f"{machine.name}.json").write_text(json.dumps(files))
+        pid = home / f"{machine.name}.pid"
+        if pid.exists():
+            try:
+                os.killpg(int(pid.read_text()), signal.SIGKILL)
+            except (ProcessLookupError, PermissionError):
+                pass
+        shutil.rmtree(machine)
+
+
+if __name__ == "__main__":
+    main()

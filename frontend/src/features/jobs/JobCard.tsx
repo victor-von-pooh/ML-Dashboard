@@ -191,7 +191,10 @@ function PreparingNote({ job, onShowOutput }: { job: JobInfo; onShowOutput?: () 
   return (
     <div className="mt-3 space-y-1 text-sm text-ink">
       <p>
-        データを読み込んでいます{waited !== null ? ` (経過 ${formatWait(waited)})` : ''}
+        {job.place === 'colab' && job.run_id === null
+          ? 'Colab の GPU を確保し、データを送って、学習に使うライブラリを入れています'
+          : 'データを読み込んでいます'}
+        {waited !== null ? ` (経過 ${formatWait(waited)})` : ''}
         。学習が始まると、進み具合と残り時間が出ます。
       </p>
       {waited !== null && waited >= LONG_WAIT && (
@@ -253,6 +256,11 @@ export function JobCard({
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge status={status} />
+            {job.place === 'colab' && (
+              <span className="rounded-full border border-line px-2 py-0.5 text-xs text-ink-2">
+                Google Colab ({job.gpu})
+              </span>
+            )}
             {/* 詳細の画面では見出しと重ならないように名前を出さない */}
             {!detail && (
               <h3 className="truncate font-semibold">
@@ -401,7 +409,7 @@ export function JobCard({
       {detail && running && (
         <div className="mt-3 space-y-2">
           <WaitSteps current={jobWaitStep(job)} />
-          <KeepAwakeNote state={job.keep_awake} />
+          <KeepAwakeNote state={job.keep_awake} place={job.place} />
         </div>
       )}
       {finishing && (

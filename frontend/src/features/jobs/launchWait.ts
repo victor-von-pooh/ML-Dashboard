@@ -8,6 +8,8 @@ export type LaunchWait = {
   recheckingEnvironment: boolean
   /** 選んだ学習の設定を読み込んでいる途中か */
   loadingConfig: boolean
+  /** Colab で学習する場合に, まだ押せない理由 (押せる場合と, この PC で学習する場合は null) */
+  colab: string | null
 }
 
 /**
@@ -30,5 +32,5 @@ export function launchWaitReason(wait: LaunchWait): string | null {
   if (wait.loadingConfig) {
     return '学習の設定を読み込んでいます。終わると押せます。'
   }
-  return null
+  return wait.colab
 }

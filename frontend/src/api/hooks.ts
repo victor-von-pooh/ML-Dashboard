@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { asStageKey, useStage, type StageKey } from '../lib/stage'
+import { useDebounced } from '../lib/useDebounced'
 import {
   useApi,
   type BatchInfo,
@@ -10,6 +11,7 @@ import {
   type EnvironmentThen,
   type EstimateRequest,
   type JobInfo,
+  type JobPlace,
   type RunNote,
 } from './client'
 
@@ -40,6 +42,9 @@ export const keys = {
   environment: (projectId: string) => ['projects', projectId, 'environment'] as const,
   requires: (projectId: string, text: string, script: string, defaultConfig: string) =>
     ['projects', projectId, 'requires', script, defaultConfig, text] as const,
+  colab: ['colab'] as const,
+  colabPlan: (projectId: string, text: string, script: string, defaultConfig: string) =>
+    ['projects', projectId, 'colab-plan', script, defaultConfig, text] as const,
   jobs: ['jobs'] as const,
   batches: ['batches'] as const,
   modelSpecs: (projectId: string, script: string, defaultConfig: string) =>
@@ -370,12 +375,62 @@ export function useValidateConfig(projectId: string) {
       text,
       script,
       defaultConfig,
+      place,
     }: {
       text: string
       script: string
       defaultConfig?: string
-    }) => api.validateConfig(projectId, text, script, defaultConfig),
+      place?: JobPlace
+    }) => api.validateConfig(projectId, text, script, defaultConfig, place),
   })
+}
+
+/** Colab のログインと残高 (Google に問い合わせるので, Colab を選んだ間だけ読む) */
+export function useColab(enabled: boolean) {
+  const api = useApi()
+  return useQuery({
+    queryKey: keys.colab,
+    queryFn: api.getColab,
+    enabled,
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  })
+}
+
+/** Google アカウントでのログインを始める (返る URL をユーザーが開く) */
+export function useStartColabLogin() {
+  const api = useApi()
+  return useMutation({ mutationFn: api.startColabLogin })
+}
+
+/** Google のページに出たコードを渡してログインを終え, 残高を読み直す */
+export function useFinishColabLogin() {
+  const api = useApi()
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: api.finishColabLogin,
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.colab }),
+  })
+}
+
+/** Colab に送る物 (設定の書き換えが止まってから読む) */
+export function useColabPlan(
+  projectId: string,
+  text: string,
+  script: string,
+  defaultConfig: string | undefined,
+  enabled: boolean,
+) {
+  const api = useApi()
+  const debounced = useDebounced(text, 600)
+  const query = useQuery({
+    queryKey: keys.colabPlan(projectId, debounced, script, defaultConfig ?? ''),
+    queryFn: () => api.planColab(projectId, debounced, script, defaultConfig),
+    enabled: enabled && script !== '',
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  })
+  return { ...query, pending: enabled && (query.isPending || debounced !== text) }
 }
 
 export function useCreateJob(projectId: string) {
