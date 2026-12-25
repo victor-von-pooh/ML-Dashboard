@@ -83,7 +83,7 @@ export function JobsPage() {
           {lastCompleted && <LastResult job={lastCompleted} />}
         </>
       )}
-      {/* ③ 詳しく見る欄. 終わったジョブは結果を実験の一覧で読むので, 履歴としてたたんで置く (R32) */}
+      {/* ③ 詳しく見る欄. 終わったジョブは結果を実験の一覧で読むので, 履歴としてたたんで置く */}
       {finished.length > 0 && (
         <Fold title="詳しく見る" summary={`終わったジョブ ${finished.length} 件`}>
           <h3 className="mb-3 text-sm font-semibold">終了 ({finished.length})</h3>
@@ -229,7 +229,7 @@ export function JobDetailPage() {
               outputError={output.isError}
             />
           )}
-          {/* ③ 詳しく見る欄. 標準出力は見るだけなので, たたんで置く (R32). 失敗したときの末尾は
+          {/* ③ 詳しく見る欄. 標準出力は見るだけなので, たたんで置く. 失敗したときの末尾は
               ① の「失敗の理由」に出す */}
           <Fold
             key={`fold:${jobId}:${shown}`}

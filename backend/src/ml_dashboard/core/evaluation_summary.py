@@ -73,9 +73,8 @@ KEY_UNSAFE = re.compile(r"[\s<>=:@]")
 # 測った数ではないため
 TRIVIAL_LABEL_COLUMNS = {"trivial_answer", "trivial_kind"}
 
-# 判定の表の列. 問題の設定で選んだ指標で比べた行にだけ値が入る (ML-Quest の
-# docs/DESIGN.md の「結果の良し悪しの判定の表」). この列が null か無い行だけが
-# 判定に使う行
+# 判定の表の列. 問題の設定で選んだ指標で比べた行にだけ値が入る. この列が
+# null か無い行だけが判定に使う行
 TRIVIAL_METRIC_COLUMN = "metric"
 
 # 指標の名前を語に分ける区切り

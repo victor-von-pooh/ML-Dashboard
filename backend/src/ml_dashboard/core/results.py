@@ -77,7 +77,7 @@ from ml_dashboard.core.runs import (
 from ml_dashboard.unexpected import log_caught, message_of
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終わり方の並びと,
-# 守りの結果ごとの数の列 (ML-Found の docs/DESIGN.md の「守り付きの評価」)
+# 守りの結果ごとの数の列
 POLICY_ENDS: tuple[PolicyEnd, ...] = (
     "terminated", "truncated", "max_steps", "stop", "handover"
 )
@@ -1970,7 +1970,6 @@ def heading_verdict(
     画面のカードと同じく, 段に分けた問題の最後の段の実験で, 推論の段階が
     数えた段をつないだ判定のコピー (色とラベル) があれば, その判定にする.
     一覧で見た色と, 開いたカードの見出しの色を食い違わせないため
-    (ML-Studio の docs/DESIGN.md の R33)
 
     Parameters
     ----------

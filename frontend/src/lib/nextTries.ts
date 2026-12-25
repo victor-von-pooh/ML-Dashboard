@@ -3,7 +3,7 @@ import { ITEM_UNIT, ROW_UNIT } from './countUnit'
 import { STAGE_NAMES } from './stage'
 import { headingLevel } from './verdicts'
 
-// 実験の詳細の「次に試すこと」(docs/DESIGN.md の「9. 実験の読み込み」の「次に試すこと」) の候補を決める
+// 実験の詳細の「次に試すこと」の候補を決める
 
 /** 候補の種類 (行き先の違い) */
 export type TryKind = 'infer' | 'overfit' | 'settings' | 'model' | 'data'

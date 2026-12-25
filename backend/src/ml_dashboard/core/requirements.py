@@ -541,8 +541,8 @@ def describe_next_step(requirement: Requirement) -> str:
         )
     else:
         step = (
-            f"{requirement.name}: 入れ方は ML-Found の docs/DESIGN.md の"
-            "「追加の依存」を見てください"
+            f"{requirement.name}: 入れ方が登録されていないので、"
+            "公式の手順で入れてください"
         )
 
     return step
