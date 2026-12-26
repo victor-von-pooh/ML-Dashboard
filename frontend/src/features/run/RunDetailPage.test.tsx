@@ -1,7 +1,14 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { JobInfo, ProjectDetail, RunBrief, RunDetail, Verdict } from '../../api/client'
+import type {
+  JobInfo,
+  ProjectDetail,
+  RunBrief,
+  RunDetail,
+  RunResults,
+  Verdict,
+} from '../../api/client'
 import { StageApp, type StageAppProps } from '../../StageApp'
 
 const RUN_ID = 'demo/2026-11-28/10-00-00'
@@ -84,6 +91,8 @@ function jobOf(status: 'running' | 'finished', returnCode = 0): JobInfo {
   } as unknown as JobInfo
 }
 
+type ClassNote = NonNullable<RunResults['class_note']>
+
 /** 答えを変えられる API の様子 */
 interface ApiState {
   /** ジョブの一覧 (error は 500 で答える) */
@@ -96,6 +105,8 @@ interface ApiState {
   verdict?: Verdict
   /** 結果を問題の言葉で書いたもの (省くと返さない) */
   brief?: RunBrief
+  /** 問題の答えと違うクラスを数えたことの知らせ (省くと返さない) */
+  classNote?: ClassNote
   /** 結果の答えを待たせる Promise (省くと待たせない) */
   resultsGate?: Promise<void>
   /** 段ごとの進捗 (error は 500 で答える. 省くと段が 1 つの問題) */
@@ -131,6 +142,7 @@ function stubApi(base: string, state: ApiState) {
           notices: [],
           verdict: state.verdict ?? null,
           brief: state.brief ?? null,
+          class_note: state.classNote ?? null,
         })
       }
       if (path === `${run}/relaunch`) return Response.json({ reason: null })
@@ -603,6 +615,60 @@ describe('実験の詳細の次の段階への案内', () => {
       ).toBeInTheDocument()
       expect(screen.queryByText('見出しを読み込み中')).not.toBeInTheDocument()
     })
+  })
+})
+
+describe('問題の答えと違うクラスを当たりとして数えた実験の知らせ', () => {
+  const TITLE = 'この実験は「2」を当たりとして数えています'
+  const GREEN: Verdict = {
+    level: 'good',
+    title: '比べる相手を上回りました',
+    text: 'テスト用の 50 行で、accuracy は 84.0% (42/50) でした。',
+    chance: null,
+    reason: null,
+    split: 'test',
+    rows: 50,
+    p_value: 0.001,
+    columns: [],
+    recorded: true,
+    measure: 'metric',
+    unit: '行',
+  }
+
+  it('数の読み方が変わるので, 判定より先に出す', async () => {
+    stubApi('/api', {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      verdict: GREEN,
+      classNote: {
+        title: TITLE,
+        reason: '数え方の文。',
+        choices: [
+          { title: '「1」を当たりにしたい場合', text: '学習し直す文。' },
+          { title: '「2」を当たりにしたい場合', text: '答えを直す文。' },
+        ],
+      },
+    })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    const verdict = await screen.findByRole('heading', { name: GREEN.title }, SLOW)
+    const note = screen.getByRole('region', { name: TITLE })
+    expect(within(note).getByText('数え方の文。')).toBeInTheDocument()
+    const terms = within(note).getAllByRole('term')
+    const texts = within(note).getAllByRole('definition')
+    expect(terms.map((term) => term.textContent)).toEqual([
+      '「1」を当たりにしたい場合',
+      '「2」を当たりにしたい場合',
+    ])
+    expect(texts.map((text) => text.textContent)).toEqual(['学習し直す文。', '答えを直す文。'])
+    expect(note.compareDocumentPosition(verdict)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+  })
+
+  it('知らせの無い実験では何も出さない', async () => {
+    stubApi('/api', { jobs: [], bundle: true, runGate: null, verdict: GREEN })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    await screen.findByRole('heading', { name: GREEN.title }, SLOW)
+    expect(screen.queryByText(/当たりとして数えています/)).toBeNull()
   })
 })
 

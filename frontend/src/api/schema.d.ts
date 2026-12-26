@@ -1861,6 +1861,22 @@ export interface components {
             /** Stale Note */
             stale_note?: string | null;
         };
+        /** ClassChoice */
+        ClassChoice: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
+        /** ClassNote */
+        ClassNote: {
+            /** Title */
+            title: string;
+            /** Reason */
+            reason: string;
+            /** Choices */
+            choices: components["schemas"]["ClassChoice"][];
+        };
         /** ClassSpec */
         ClassSpec: {
             /** Name */
@@ -3399,6 +3415,7 @@ export interface components {
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
             brief?: components["schemas"]["RunBrief"] | null;
+            class_note?: components["schemas"]["ClassNote"] | null;
             /**
              * Metric Notes
              * @default {}

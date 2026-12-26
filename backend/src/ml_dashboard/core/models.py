@@ -860,6 +860,22 @@ class RunBrief(BaseModel):
     lines: list[str] = []
 
 
+class ClassChoice(BaseModel):
+    # 当たりにしたいクラスごとの, この実験の数の読み方と次にすること
+    title: str
+    text: str
+
+
+class ClassNote(BaseModel):
+    # 番号に変えて学習した実験で, 問題の答えと違うクラスを当たりとして数えた
+    # ことの知らせ. title は数えたクラス, reason は起きたことの文. どちらの
+    # クラスを当たりにしたいのかは分からないので, 次にすることは choices に
+    # 分けて書く
+    title: str
+    reason: str
+    choices: list[ClassChoice]
+
+
 class RunResults(BaseModel):
     # 実験の任意のファイル (task.yaml, evaluations/, samples/,
     # policy/policy.json, trajectories/). 無い実験は None と空のリスト
@@ -876,6 +892,9 @@ class RunResults(BaseModel):
     verdict: Optional[Verdict] = None
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
+    # 問題の答えと違うクラスを当たりとして数えたことの知らせ (同じか, 分から
+    # なければ None)
+    class_note: Optional[ClassNote] = None
     # 指標の意味の文のうち, 実験にコピーした問題の設定に合う文 (キーは
     # 指標の名前. loss のように役割で意味の違う指標を, その実験の役割の
     # 文で読むため. コピーが無ければ空で, 画面は /api/names の共通の文を

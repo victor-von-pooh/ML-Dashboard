@@ -30,6 +30,7 @@ import {
   secondsSince,
 } from '../../lib/waitSteps'
 import { STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
+import { ClassNoteCard } from '../run/ClassNoteCard'
 import { VerdictCard } from '../run/VerdictCard'
 import { WaitSteps } from './WaitSteps'
 import { KeepAwakeNote } from './KeepAwake'
@@ -155,6 +156,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
     nextStage({ ...run.data, job: phase }).show
   return (
     <div className="mt-3">
+      {results.data?.class_note && <ClassNoteCard note={results.data.class_note} />}
       {verdict && (
         <VerdictCard
           verdict={verdict}
