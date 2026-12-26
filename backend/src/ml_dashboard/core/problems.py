@@ -550,13 +550,18 @@ def training_of(path: Path) -> ProblemTraining:
         recorded, str
     ) else None
 
-    # 学習しない問題の設定 (異常の検知の距離に基づく異常スコア) は値が None.
+    # 学習しない問題の設定 (異常の検知の距離に基づく異常スコア) と, 学習の
+    # コードを自分で用意する問題の設定 (合う雛形が無い) は値が None.
     # 選べなくなった作り方の答えが残った古い問題は, 上の handoff が止める
     values = stages.get("training") if isinstance(stages, dict) else None
     monitor = values.get("monitor") if isinstance(values, dict) else None
     mode = values.get("mode") if isinstance(values, dict) else None
+    form = stages.get("form") if isinstance(stages, dict) else None
+    own = isinstance(form, dict) and form.get("own") is True
     if monitor is None:
         reason = (
+            "学習のコードを自分で用意する問題なので、監視する指標は自分の"
+            "コードで決めます。" if own else
             "学習しない (距離に基づく異常スコア) 問題なので、"
             "監視する指標がありません。"
         )

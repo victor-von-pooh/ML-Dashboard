@@ -236,6 +236,33 @@ def test_problem_training_distance(tmp_path: Path) -> None:
     assert "既製のモデル" not in training.reason
 
 
+def test_problem_training_own(tmp_path: Path) -> None:
+    """
+    合う雛形の無い問題の設定は値が無く, 監視する指標を自分の学習のコードで
+    決めるという理由を返すことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    problem = quest.example_problem(CLASSIFICATION_SAMPLE)
+    for key, value in {"keeps": ["representation"], "role": "own"}.items():
+        problem = quest.answer(problem, f"ml.parts.0.{key}", value)
+    path = tmp_path / "own" / "problem.yaml"
+    quest.save_problem(problem, path)
+
+    training = problems_module.training_of(path)
+    assert training.monitor is None and training.mode is None
+    assert training.reason is not None
+    assert "学習のコードを自分で用意する" in training.reason
+    assert "距離" not in training.reason
+
+
 def test_problem_project(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:

@@ -140,7 +140,9 @@ def read_progress_problem(
     return dict(problem)
 
 
-def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
+def stage_needs_of(
+    problem: dict[str, Any]
+) -> tuple[dict[str, bool], Optional[str]]:
     """
     ML-Quest の stage_needs から, データ, モデル, 学習の要否を読む関数
 
@@ -151,8 +153,9 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
 
     Returns
     ----------
-    needs: dict[str, bool]
-        data, model, train ごとの要否
+    found: tuple[dict[str, bool], Optional[str]]
+        data, model, train ごとの要否と, 学習が要らない理由の文 (ML-Quest が
+        理由を返さなければ None)
 
     Raises
     ----------
@@ -161,16 +164,17 @@ def stage_needs_of(problem: dict[str, Any]) -> dict[str, bool]:
     """
     needs = {"data": True, "model": True, "train": True}
     try:
-        found = ml_quest.stage_needs(problem)
+        given = ml_quest.stage_needs(problem)
     except ValueError as error:
         raise ProblemBrokenError(
             "問題のバージョンを読めません (学習・評価の段階のアプリを"
             "更新してください)。"
         ) from error
     for name in needs:
-        needs[name] = found[name]["needed"] is not False
+        needs[name] = given[name]["needed"] is not False
+    found = (needs, given["train"].get("reason"))
 
-    return needs
+    return found
 
 
 def recorded_place(problem: dict[str, Any]) -> Optional[Path]:
@@ -832,11 +836,11 @@ def progress_of(
         state, summary, back, next
     """
     # 要らない問題を先に判定 (前提が足りなくても進める物が無いため)
-    needs = stage_needs_of(problem)
+    needs, reason = stage_needs_of(problem)
     if not needs["train"]:
         return StageProgress(
             state="skip",
-            summary="この問題では学習・評価の段階は不要です。"
+            summary=reason or "この問題では学習・評価の段階は不要です。"
         )
 
     # 記録の場所の ML-Found のプロジェクトの有無 (登録は問わない)
