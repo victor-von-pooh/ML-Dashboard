@@ -641,13 +641,26 @@ describe('問題の答えと違うクラスを当たりとして数えた実験�
       bundle: true,
       runGate: null,
       verdict: GREEN,
-      classNote: { title: TITLE, lines: ['数え方の文。', 'することの文。'] },
+      classNote: {
+        title: TITLE,
+        reason: '数え方の文。',
+        choices: [
+          { title: '「1」を当たりにしたい場合', text: '学習し直す文。' },
+          { title: '「2」を当たりにしたい場合', text: '答えを直す文。' },
+        ],
+      },
     })
     renderAt(`/projects/p1/runs/${RUN_ID}`)
     const verdict = await screen.findByRole('heading', { name: GREEN.title }, SLOW)
     const note = screen.getByRole('region', { name: TITLE })
     expect(within(note).getByText('数え方の文。')).toBeInTheDocument()
-    expect(within(note).getByText('することの文。')).toBeInTheDocument()
+    const terms = within(note).getAllByRole('term')
+    const texts = within(note).getAllByRole('definition')
+    expect(terms.map((term) => term.textContent)).toEqual([
+      '「1」を当たりにしたい場合',
+      '「2」を当たりにしたい場合',
+    ])
+    expect(texts.map((text) => text.textContent)).toEqual(['学習し直す文。', '答えを直す文。'])
     expect(note.compareDocumentPosition(verdict)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
   })
 

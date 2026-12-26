@@ -860,11 +860,20 @@ class RunBrief(BaseModel):
     lines: list[str] = []
 
 
+class ClassChoice(BaseModel):
+    # 当たりにしたいクラスごとの, この実験の数の読み方と次にすること
+    title: str
+    text: str
+
+
 class ClassNote(BaseModel):
     # 番号に変えて学習した実験で, 問題の答えと違うクラスを当たりとして数えた
-    # ことの知らせ. title は数えたクラス, lines は起きたことと, することの文
+    # ことの知らせ. title は数えたクラス, reason は起きたことの文. どちらの
+    # クラスを当たりにしたいのかは分からないので, 次にすることは choices に
+    # 分けて書く
     title: str
-    lines: list[str]
+    reason: str
+    choices: list[ClassChoice]
 
 
 class RunResults(BaseModel):

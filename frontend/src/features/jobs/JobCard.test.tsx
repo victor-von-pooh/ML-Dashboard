@@ -427,11 +427,11 @@ describe('JobCard', () => {
       const title = 'この実験は「2」を当たりとして数えています'
       const getResults = vi.fn(async () => ({
         verdict: null,
-        class_note: { title, lines: ['することの文。'] },
+        class_note: { title, reason: '数え方の文。', choices: [] },
       }))
       render(staged({ getRun, getResults, listJobs: listJobs() }, {}))
       const note = await screen.findByRole('region', { name: title })
-      expect(note).toHaveTextContent('することの文。')
+      expect(note).toHaveTextContent('数え方の文。')
     })
 
     it('段に分けた問題で学習が済んでいない段が残れば, 推論の段階でなくその段へ案内する', async () => {

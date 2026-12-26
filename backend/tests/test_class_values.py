@@ -513,6 +513,107 @@ def test_counted_class_unknown(tmp_path: Path) -> None:
     assert note_of(tmp_path) == (None, "1")
 
 
+@pytest.mark.parametrize("values, answer, bundle, positives, positive, told", [
+    # 学習のスクリプトは, 答えの 1.0 を 1 にそろえてから番号と読む
+    (["1", "2"], "1.0", None, 60, "2", True),
+    (["1", "2"], "1.0", "0", 40, "1", False),
+    # 欠損のある列を, 文字に変えてから番号にした実験
+    (["1.0", "2.0"], "1", "1", 60, "2.0", True),
+    (["1.0", "2.0"], "1.0", None, 60, "2.0", True),
+    (["1.0", "2.0"], "1", "0", 40, "1.0", False),
+    # 0 と 1 は番号も同じ. 文字の値の番号でもある
+    (["0.0", "1.0"], "1", "1", 60, "1.0", False),
+    (["不要", "必要"], "1.0", "1", 60, "必要", False),
+])
+def test_counted_class_float_answer(
+    tmp_path: Path, values: list[str], answer: str, bundle: Optional[str],
+    positives: int, positive: str, told: bool
+) -> None:
+    """
+    小数の形で書いた答えと値も, 学習のスクリプトと同じ文字にそろえて比べる
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    values: list[str]
+        番号の順の, 番号に変える前の値
+    answer: str
+        問題の当たりのクラスの答え
+    bundle: Optional[str]
+        推論パッケージの意思決定の当たりのクラス
+    positives: int
+        当たりとして数えた行の数
+    positive: str
+        数えたクラスの値
+    told: bool
+        知らせを出すか
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", encoded_recipe(values)
+    )
+    write_trivial(tmp_path, "1")
+    # 表には, 学習のスクリプトがそろえた文字が残る
+    write_counted(tmp_path, "1", bundle, positives)
+    note, found = note_of(tmp_path, answer)
+    assert found == positive
+    assert (note is not None) == told
+    if note is not None:
+        assert f"「{positive}」" in note.title
+
+
+@pytest.mark.parametrize("recipe, answer, rival, bundle", [
+    # 番号に変えていない実験
+    (recipe_of(), "2.0", "2", "2"),
+    # 数えたクラスの値が小数の形の実験
+    (encoded_recipe(["1.0", "2.0"]), "1", "1", "1"),
+])
+def test_float_answer_words(
+    client: TestClient, project_dir: Path, recipe: dict[str, Any],
+    answer: str, rival: str, bundle: str
+) -> None:
+    """
+    答えか値を小数の形で書いた実験でも, 相手の名前と要点が合うことを
+    確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    recipe: dict[str, Any]
+        前処理のレシピ
+    answer: str
+        問題の当たりのクラスの答え
+    rival: str
+        相手がいつも返す答え
+    bundle: str
+        推論パッケージの意思決定の当たりのクラス
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    problem = umbrella_problem()
+    problem["ml"]["parts"][0]["positive"] = answer
+    write_problem(run_dir, problem)
+    write_recipe(run_dir / "inference" / "dataset", recipe)
+    write_trivial(run_dir, rival)
+    write_counted(run_dir, bundle, bundle, 60)
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    body = client.get(url).json()
+    assert "いつも傘を持っていく場合 (60.0%)" in body["verdict"]["text"]
+    assert "「2」が正解なのは 60 日" in body["brief"]["lines"][0]
+
+
 def test_class_note_error(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -592,16 +693,24 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
     body = client.get(url).json()
     assert body["class_note"] == {
         "title": "この実験は「2」を当たりとして数えています",
-        "lines": [
-            "問題の設定の当たりのクラスは「1」です。前処理の「ラベル"
-            "エンコード」は、列 umbrella の「1」を番号の 0 に、「2」を番号の "
-            "1 に変えています。学習のスクリプトは答えの「1」を番号の 1 と"
-            "読んだので、「2」を当たりとして数えました。",
-            "当たりにしたいのが「2」なら、数はこのままで合っています。「1」"
-            "なら、データの分析の段階で「ラベルエンコード」の手順から列 "
-            "umbrella を外し、データセットを書き出し直してから、もう一度学習"
-            "してください。",
-        ],
+        "reason": "問題の設定の当たりのクラスは「1」です。前処理の「ラベル"
+        "エンコード」は、列 umbrella の「1」を番号の 0 に、「2」を番号の 1 に"
+        "変えています。学習のスクリプトは答えの「1」を番号の 1 と読んだので、"
+        "「2」を当たりとして数えました。",
+        "choices": [{
+            "title": "「1」を当たりにしたい場合",
+            "text": "この実験の数は使わないでください。データの分析の段階で"
+            "「ラベルエンコード」の手順から列 umbrella を外し、データセットを"
+            "書き出し直してから、もう一度学習してください。",
+        }, {
+            "title": "「2」を当たりにしたい場合",
+            "text": "この実験の数は合っています。ただし問題の答えは「1」のまま"
+            "なので、次からの学習では「1」を数えることがあります。学習する前に、"
+            "問題の設定の段階で当たりのクラスを「2」に直し、学習のプロジェクトを"
+            "書き出し直してください。データの分析の段階では"
+            "「ラベルエンコード」の手順から列 umbrella を外し、データセットを"
+            "書き出し直してください。",
+        }],
     }
 
     # 要点, 判定の相手の名前, 表は, どれも数えたクラスのことを言う

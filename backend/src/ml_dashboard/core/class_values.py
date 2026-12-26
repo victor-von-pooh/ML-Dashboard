@@ -21,13 +21,14 @@ from ml_eda import STEP_NAMES
 from ml_dashboard.core.briefs import (
     OUTCOMES_PREFIX,
     TRIVIAL_PREFIX,
+    class_text,
     count_of,
     part_of,
     pick,
     problem_words,
 )
 from ml_dashboard.core.dataset_digest import DATASET_FILE, hash_file
-from ml_dashboard.core.models import ClassNote, Evaluation
+from ml_dashboard.core.models import ClassChoice, ClassNote, Evaluation
 from ml_dashboard.core.run_inputs import RECIPE_FILE, read_mapping
 from ml_dashboard.core.runs import read_source
 from ml_dashboard.unexpected import log_caught
@@ -211,19 +212,22 @@ def written_positive(
     Parameters
     ----------
     positive: Optional[str]
-        問題の答え (無ければ None)
+        問題の答え (class_text の文字. 無ければ None)
     values: dict[str, str]
         read_class_values の値
 
     Returns
     ----------
     written: Optional[str]
-        答えのままの値. データに無い答えだけは, 番号として読んだ値
-        (番号に変えた後の番号で答えた問題もあるため)
+        答えと同じ値. データに無い答えだけは, 番号として読んだ値 (番号に
+        変えた後の番号で答えた問題もあるため)
     """
-    if positive is None or positive in values.values():
-        return positive
+    if positive is None:
+        return None
     written = values.get(positive, positive)
+    for value in values.values():
+        if class_text(value) == positive:
+            written = value
 
     return written
 
@@ -362,7 +366,7 @@ def counted_class(
     run_dir: Path
         実験のディレクトリ
     answer: str
-        問題の当たりのクラスの答え
+        問題の当たりのクラスの答え (class_text の文字)
     evaluations: list[Evaluation]
         実験の評価 (written_evaluation を通したもの)
     values: dict[str, str]
@@ -375,8 +379,8 @@ def counted_class(
     """
     # 値としても番号としても読めて, 指すクラスが違う答えだけ
     counted = values.get(answer)
-    if counted is None or counted == answer or (
-        answer not in values.values()
+    if counted is None or class_text(counted) == answer or (
+        answer not in map(class_text, values.values())
     ):
         return None
     found = {
@@ -436,6 +440,7 @@ def outcomes_class(
         数えたクラスの値. 同じ分割の 2 つの表がそろわないか, 2 つのクラスが
         同じ数で見分けられなければ None
     """
+    names = {answer: answer, class_text(other): other}
     for split in ("test", "valid"):
         outcomes = pick(evaluations, OUTCOMES_PREFIX, (split,))
         trivial = pick(evaluations, TRIVIAL_PREFIX, (split,))
@@ -445,15 +450,15 @@ def outcomes_class(
         row, table = trivial.rows[0], outcomes.rows[0]
         rows, right = count_of(row, "rows"), count_of(row, "trivial_correct")
         hit, miss = count_of(table, "hit"), count_of(table, "miss")
-        always = row.get("trivial_answer")
+        always = names.get(class_text(row.get("trivial_answer")))
         if (
             rows is None or right is None or hit is None or miss is None
             or count_of(table, "rows") != rows or 2 * right == rows
-            or always not in (answer, other)
+            or always is None
         ):
             continue
         rest = answer if always == other else other
-        counted = {right: str(always), rows - right: rest}.get(hit + miss)
+        counted = {right: always, rows - right: rest}.get(hit + miss)
         return counted
 
     return None
@@ -505,7 +510,7 @@ def written_outcomes(
         ないか, 問題の答えと違うクラスの表はそのまま
     """
     if not evaluation.name.startswith(OUTCOMES_PREFIX) or any(
-        str(row.get("positive")).strip() != answer for row in evaluation.rows
+        class_text(row.get("positive")) != answer for row in evaluation.rows
     ):
         return evaluation
     description = evaluation.description
@@ -527,7 +532,9 @@ def class_note(
     問題の答えと違うクラスを当たりとして数えたことの知らせを作る関数
 
     どちらのクラスを当たりにしたいのかは分からない (番号に合わせて答え
-    直した人もいる) ので, 間違いとは言い切らず, それぞれですることを書く
+    直した人もいる) ので, 間違いとは言い切らず, クラスごとに次にすることを
+    書く. 数えたクラスのほうも問題の答えを直す. 答えを値として読む学習の
+    スクリプトに替わると, 当たりが黙って答えのクラスに変わるため
 
     Parameters
     ----------
@@ -543,25 +550,37 @@ def class_note(
     Returns
     ----------
     note: ClassNote
-        見出しと文
+        見出し, 起きたこと, 当たりにしたいクラスごとの次にすること
     """
     target = part_of(problem).get("target")
     column = target.get("column") if isinstance(target, dict) else None
     place = f"列 {column} " if column else "目的変数"
     step = STEP_NAMES["label_encode"]
-    number = next(key for key, value in values.items() if value == answer)
+    number = next(
+        key for key, value in values.items() if class_text(value) == answer
+    )
+    remove = f"「{step}」の手順から{place}を外し、データセットを書き出し直して"
     note = ClassNote(
         title=f"この実験は「{counted}」を当たりとして数えています",
-        lines=[
-            f"問題の設定の当たりのクラスは「{answer}」です。前処理の「{step}」は、"
-            f"{place}の「{answer}」を番号の {number} に、「{counted}」を"
-            f"番号の {answer} に変えています。学習のスクリプトは答えの"
-            f"「{answer}」を番号の {answer} と読んだので、「{counted}」を"
-            "当たりとして数えました。",
-            f"当たりにしたいのが「{counted}」なら、数はこのままで合っています。"
-            f"「{answer}」なら、データの分析の段階で「{step}」の手順から"
-            f"{place}を外し、データセットを書き出し直してから、もう一度学習して"
-            "ください。",
+        reason=f"問題の設定の当たりのクラスは「{answer}」です。前処理の"
+        f"「{step}」は、{place}の「{answer}」を番号の {number} に、"
+        f"「{counted}」を番号の {answer} に変えています。学習のスクリプトは"
+        f"答えの「{answer}」を番号の {answer} と読んだので、「{counted}」を"
+        "当たりとして数えました。",
+        choices=[
+            ClassChoice(
+                title=f"「{answer}」を当たりにしたい場合",
+                text="この実験の数は使わないでください。データの分析の段階で"
+                f"{remove}から、もう一度学習してください。"
+            ),
+            ClassChoice(
+                title=f"「{counted}」を当たりにしたい場合",
+                text="この実験の数は合っています。ただし問題の答えは"
+                f"「{answer}」のままなので、次からの学習では「{answer}」を"
+                "数えることがあります。学習する前に、問題の設定の段階で当たりの"
+                f"クラスを「{counted}」に直し、学習のプロジェクトを書き出し直して"
+                f"ください。データの分析の段階では{remove}ください。"
+            ),
         ]
     )
 

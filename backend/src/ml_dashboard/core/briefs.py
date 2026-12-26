@@ -14,6 +14,7 @@ from pathlib import Path
 from typing import Any, Optional
 
 from ml_quest import TERMS_PARTICLES, negate, verb_of
+from ml_quest.data import label_text, number_or_text
 from ml_quest.handoff import origin_part, problem_origin
 from ml_quest.parts import linked_columns, part_index
 from ml_quest.problem import active_value, load_problem
@@ -310,6 +311,28 @@ def later_text(problem: dict[str, Any]) -> Optional[str]:
     return text
 
 
+def class_text(value: Any) -> str:
+    """
+    クラスの値を, 学習のスクリプトが比べるのと同じ文字にする関数
+
+    学習のスクリプトは問題の答えの 1.0 を 1 にそろえて数えるので, 答えと表を
+    比べる所は全てこの文字にそろえる
+
+    Parameters
+    ----------
+    value: Any
+        問題の答えか, 評価の表のクラス
+
+    Returns
+    ----------
+    text: str
+        クラスの文字 (1.0 は 1. 数として読めない値はそのまま)
+    """
+    text: str = label_text(number_or_text(str(value).strip()))
+
+    return text
+
+
 def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
     """
     問題の設定から, 結果の文に使う言葉を集める関数
@@ -323,9 +346,9 @@ def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
     ----------
     words: dict[str, Any]
         name (問題の名前), part (元の段の名前), what (予測すること), role,
-        task, positive (陽性のクラス), verb (行動の言い方. 助詞を除く),
-        negative (verb の否定. 作れなければ None), unit (数え方), later
-        (「3 日後」), miss_cost と false_alarm_cost (振り分けの損),
+        task, positive (陽性のクラス. class_text の文字), verb (行動の言い方.
+        助詞を除く), negative (verb の否定. 作れなければ None), unit (数え方),
+        later (「3 日後」), miss_cost と false_alarm_cost (振り分けの損),
         decision_type (意思決定の型), budget (対象を選ぶ数の上限. 1 以上の
         整数). 無いものは None
     """
@@ -349,7 +372,7 @@ def problem_words(problem: dict[str, Any]) -> dict[str, Any]:
         "role": clean_text(part.get("role")),
         "task": clean_text(active_value(problem, "ml.task")),
         "positive": None if positive is None or isinstance(positive, bool)
-        else clean_text(str(positive)),
+        else clean_text(class_text(positive)),
         "verb": verb,
         "negative": negate(verb) if verb else None,
         "unit": terms["unit"],
@@ -385,7 +408,7 @@ def answer_name(answer: Any, words: dict[str, Any]) -> Optional[str]:
         return None
     if isinstance(answer, bool) or not isinstance(answer, (str, int)):
         return None
-    if str(answer).strip() == positive:
+    if class_text(answer) == positive:
         return f"いつも{verb}場合"
     negative = words["negative"]
 
@@ -554,7 +577,7 @@ def outcome_lines(
     rows, hit, miss, false_alarm, passed = counts
     shown = row.get("positive")
     if hit + miss + false_alarm + passed != rows or (
-        shown is not None and str(shown).strip() != words["positive"]
+        shown is not None and class_text(shown) != words["positive"]
     ):
         return []
     unit = words["unit"] or "件"

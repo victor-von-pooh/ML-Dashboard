@@ -2886,24 +2886,47 @@
         "type": "object",
         "title": "ChainVerdict"
       },
+      "ClassChoice": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "ClassChoice"
+      },
       "ClassNote": {
         "properties": {
           "title": {
             "type": "string",
             "title": "Title"
           },
-          "lines": {
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "choices": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/ClassChoice"
             },
             "type": "array",
-            "title": "Lines"
+            "title": "Choices"
           }
         },
         "type": "object",
         "required": [
           "title",
-          "lines"
+          "reason",
+          "choices"
         ],
         "title": "ClassNote"
       },

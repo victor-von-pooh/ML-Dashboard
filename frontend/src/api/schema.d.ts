@@ -1861,12 +1861,21 @@ export interface components {
             /** Stale Note */
             stale_note?: string | null;
         };
+        /** ClassChoice */
+        ClassChoice: {
+            /** Title */
+            title: string;
+            /** Text */
+            text: string;
+        };
         /** ClassNote */
         ClassNote: {
             /** Title */
             title: string;
-            /** Lines */
-            lines: string[];
+            /** Reason */
+            reason: string;
+            /** Choices */
+            choices: components["schemas"]["ClassChoice"][];
         };
         /** ClassSpec */
         ClassSpec: {

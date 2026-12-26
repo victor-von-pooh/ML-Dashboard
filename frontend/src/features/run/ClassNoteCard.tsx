@@ -6,7 +6,8 @@ type ClassNote = NonNullable<RunResults['class_note']>
 
 /**
  * 問題の答えと違うクラスを当たりとして数えた実験の知らせ. 判定と要点の数の読み方が変わるので,
- * 判定のカードより先に置く. 見出しと文はバックエンドの文をそのまま出す
+ * 判定のカードより先に置く. 自分がどちらの場合かを見出しで選べるように, 次にすることは当たりに
+ * したいクラスごとに分ける. 文はバックエンドの文をそのまま出す
  */
 export function ClassNoteCard({ note }: { note: ClassNote }) {
   const titleId = useId()
@@ -19,11 +20,15 @@ export function ClassNoteCard({ note }: { note: ClassNote }) {
         <TriangleAlert className="size-5 shrink-0" aria-hidden />
         {note.title}
       </h2>
-      {note.lines.map((line) => (
-        <p key={line} className="mt-1.5 text-sm text-ink">
-          {line}
-        </p>
-      ))}
+      <p className="mt-1.5 text-sm text-ink">{note.reason}</p>
+      <dl className="mt-3 grid gap-3 border-t border-line pt-3 text-sm">
+        {note.choices.map((choice) => (
+          <div key={choice.title}>
+            <dt className="font-semibold text-ink">{choice.title}</dt>
+            <dd className="mt-0.5 text-ink">{choice.text}</dd>
+          </div>
+        ))}
+      </dl>
     </section>
   )
 }
