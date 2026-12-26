@@ -370,6 +370,61 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
         assert len(lines) == 2
 
 
+def test_no_decision_brief(client: TestClient, project_dir: Path) -> None:
+    """
+    行動を決めない問題では, 「選ぶ」と言わずに, 予測した数と見逃した数を
+    書くことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    # 「作る」と「知る」の課題は損得を聞かない. 前に答えた損得と行動の言い方が
+    # ファイルに残っていても使わない. 「決める」の課題は, 意思決定しないと
+    # 答えたとき
+    problems = []
+    for kind in ("build", "learn"):
+        problem = churn_problem()
+        problem["issue"] = {"kind": kind}
+        problem["action"]["terms"] = {"action": "に連絡する", "unit": "人"}
+        problems.append(problem)
+    problem = churn_problem()
+    problem["issue"] = {"kind": "decide"}
+    problem["action"]["decision"] = {"type": "none"}
+    problems.append(problem)
+    cases = (
+        ({"hit": 88, "miss": 46, "false_alarm": 2, "pass": 364},
+         "「yes」が正解なのは 134 件。そのうち 88 件は「yes」と予測した。"
+         "残りの 46 件は見逃した。「yes」と予測した 90 件の内訳は、"
+         "当たりが 88 件、空振りが 2 件。"),
+        ({"hit": 134, "miss": 0, "false_alarm": 0, "pass": 366},
+         "「yes」が正解なのは 134 件。134 件とも「yes」と予測した。"
+         "「yes」と予測した 134 件に空振りは無い。"),
+        ({"hit": 0, "miss": 1, "false_alarm": 0, "pass": 499},
+         "「yes」が正解なのは 1 件。その 1 件は見逃した。"),
+    )
+    for problem in problems:
+        write_problem(run_dir, problem)
+        for row, text in cases:
+            write_evaluation(
+                run_dir, "outcomes_test",
+                [{"rows": 500, **row, "positive": "yes", "threshold": None}],
+                baseline=None
+            )
+            lines = client.get(url).json()["brief"]["lines"]
+            assert lines == [f"テスト用の 500 件のうち、{text}"]
+
+
 def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
     """
     予測の実験で, 正解の列ごとのずれを何日後かを添えて出すことを確かめる
