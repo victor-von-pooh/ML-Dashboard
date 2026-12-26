@@ -39,6 +39,11 @@ from ml_dashboard.core.briefs import (
     run_brief,
 )
 from ml_dashboard.core.chain_verdicts import ChainCache, chain_verdict
+from ml_dashboard.core.class_values import (
+    read_class_values,
+    written_evaluation,
+    written_positive,
+)
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.metric_table import metric_notes
@@ -1560,6 +1565,11 @@ def read_results(
 
     outcomes: list[PolicyOutcome] = []
     evaluations = read_evaluations(run_dir, notices, outcomes)
+    # 番号に変えて学習した実験の相手の答えは, データに書いてある値で出す
+    values = read_class_values(run_dir, evaluations)
+    evaluations = [
+        written_evaluation(evaluation, values) for evaluation in evaluations
+    ]
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1570,7 +1580,8 @@ def read_results(
         notices=notices,
         verdict=with_chain(
             with_card_notes(
-                safe_verdict(evaluations, problem), problem, evaluations
+                safe_verdict(evaluations, problem, values), problem,
+                evaluations
             ), run_dir, problem
         ),
         brief=safe_brief(problem, evaluations),
@@ -1710,7 +1721,8 @@ def with_chain(
 
 def safe_verdict(
     evaluations: list[Evaluation],
-    problem: Optional[dict[str, Any]] = None
+    problem: Optional[dict[str, Any]] = None,
+    values: Optional[dict[str, str]] = None
 ) -> Verdict:
     """
     評価から判定し, 予期しないエラーでは判定できないにする関数
@@ -1721,10 +1733,13 @@ def safe_verdict(
     Parameters
     ----------
     evaluations: list[Evaluation]
-        実験の評価
+        実験の評価 (written_evaluation を通したもの)
     problem: Optional[dict[str, Any]] = None
         実験にコピーした問題の設定 (比べる相手を行動の言葉で書くためと,
         判定の文で数える単位を決めるため. 無ければ None で, 行で数える)
+    values: Optional[dict[str, str]] = None
+        クラスの番号ごとの, データに書いてある値 (read_class_values.
+        番号で答えた当たりのクラスを, 相手の答えと同じ値で比べるため)
 
     Returns
     ----------
@@ -1733,6 +1748,8 @@ def safe_verdict(
     """
     try:
         words = problem_words(problem) if problem is not None else None
+        if words and values:
+            words["positive"] = written_positive(words["positive"], values)
         verdict = model_verdict(
             verdict_of(
                 named_evaluations(evaluations, words), count_unit(problem)
