@@ -29,6 +29,7 @@ import {
   collectColumns,
   findValue,
   initialDesc,
+  mixesPositives,
   readEvaluationSort,
   sameLabelKeys,
   writeEvaluationSort,
@@ -64,6 +65,7 @@ import {
   EvaluationColumnPicker,
   GuardBadge,
 } from '../runs/EvaluationColumns'
+import { PositiveBadge, PositiveNote } from '../runs/PositiveClass'
 import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { STAGE_NAMES } from '../../lib/stage'
 import { ImageCompare } from './ImageCompare'
@@ -600,6 +602,8 @@ function EvaluationCompare({
   }, [stale, onSortClear])
   const hasGuard = slots.some((slot) => slot.run.evaluations?.guard)
   const noticed = slots.filter((slot) => slot.run.evaluations?.notice)
+  // 当たりとして数えたクラスは, 比べる実験で違うときだけ出す
+  const mixed = mixesPositives(slots.map((slot) => slot.run.evaluations))
   if (columns.length === 0 && !hasGuard && noticed.length === 0) return null
 
   // 値の無い実験は末尾. 並べ替えない場合は選んだ順
@@ -641,6 +645,11 @@ function EvaluationCompare({
         ) : undefined
       }
     >
+      {mixed && (
+        <div className="px-4 pt-3">
+          <PositiveNote />
+        </div>
+      )}
       {noticed.map((slot) => (
         <p key={slot.id} className="px-4 pt-3 text-xs text-ink-3">
           {label(slot.id)}: {slot.run.evaluations?.notice}
@@ -699,7 +708,10 @@ function EvaluationCompare({
                         style={{ background: `var(${slot.color})` }}
                         aria-hidden
                       />
-                      {label(slot.id)}
+                      <span className="flex flex-col items-start gap-1">
+                        {label(slot.id)}
+                        {mixed && <PositiveBadge evaluations={slot.run.evaluations} />}
+                      </span>
                     </span>
                   </td>
                   {hasGuard && (

@@ -7464,6 +7464,17 @@
               }
             ],
             "title": "Notice"
+          },
+          "positive": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Positive"
           }
         },
         "type": "object",

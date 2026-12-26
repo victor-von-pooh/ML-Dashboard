@@ -315,10 +315,13 @@ class GuardCheck(BaseModel):
 
 class RunEvaluations(BaseModel):
     # 一覧と比較に出すテスト用 (と全ての行) の評価の値と守る指標の判定
-    # (守る指標の表が無ければ guard は None). 読めない場合の理由
+    # (守る指標の表が無ければ guard は None). 読めない場合の理由.
+    # positive は当たりとして数えたクラス (データに書いてある値. 損と見逃しの
+    # 数を比べてよい実験かを画面で見分けるため. 分からなければ None)
     values: list[EvaluationValue] = []
     guard: Optional[GuardCheck] = None
     notice: Optional[str] = None
+    positive: Optional[str] = None
 
 
 class RunStep(BaseModel):

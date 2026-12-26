@@ -74,6 +74,15 @@ export function findValue(
 }
 
 /**
+ * 当たりとして数えたクラスの違う実験が混ざっているか. 損と見逃しの数は当たりのクラスで変わるので,
+ * 混ざっていれば数だけでは比べられない. クラスの分からない実験は数えない (間違った知らせを出さないため)
+ */
+export function mixesPositives(list: (RunEvaluations | null | undefined)[]): boolean {
+  const classes = list.flatMap((evaluations) => evaluations?.positive ?? [])
+  return new Set(classes).size > 1
+}
+
+/**
  * 全ての実験の評価の列を集める. 守る指標の表を先に, 次に評価の名前,
  * 表の列の順 (初めに出てきた順)
  */

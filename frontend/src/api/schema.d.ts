@@ -3240,6 +3240,8 @@ export interface components {
             guard?: components["schemas"]["GuardCheck"] | null;
             /** Notice */
             notice?: string | null;
+            /** Positive */
+            positive?: string | null;
         };
         /** RunFile */
         RunFile: {

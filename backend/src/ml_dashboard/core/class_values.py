@@ -60,7 +60,7 @@ class WrittenRun(NamedTuple):
 
 def read_class_values(
     run_dir: Path, evaluations: list[Evaluation]
-) -> dict[str, str]:
+) -> Optional[dict[str, str]]:
     """
     実験のクラスの番号ごとの, データに書いてある値を読む関数
 
@@ -74,10 +74,11 @@ def read_class_values(
 
     Returns
     ----------
-    values: dict[str, str]
-        番号の文字から, 番号に変える前の値 (番号に変えていないか, 学習に
-        使った前処理のレシピが分からなければ空). 予期しないエラーでも空
-        (補助の情報なので画面を止めない)
+    values: Optional[dict[str, str]]
+        番号の文字から, 番号に変える前の値 (番号に変えていなければ空).
+        学習に使った前処理のレシピが分からず, 番号に変えたかを決められ
+        なければ None. 予期しないエラーでも None (補助の情報なので画面を
+        止めない)
     """
     if not any(
         str(row.get("trivial_answer")).isdigit()
@@ -90,10 +91,10 @@ def read_class_values(
         recipe = (
             read_mapping(run_dir / RECIPE_FILE)[0] or used_recipe(run_dir)
         )
-        values = class_values(recipe) if recipe else {}
+        values = class_values(recipe) if recipe else None
     except Exception as error:
         log_caught(error, "クラスの番号ごとの元の値を読めません")
-        values = {}
+        values = None
 
     return values
 
@@ -233,7 +234,7 @@ def written_positive(
 
 
 def written_evaluation(
-    evaluation: Evaluation, values: dict[str, str]
+    evaluation: Evaluation, values: Optional[dict[str, str]]
 ) -> Evaluation:
     """
     判定の表の, いつも同じ答えを返す相手の答えと名前を, データに書いてある
@@ -243,7 +244,7 @@ def written_evaluation(
     ----------
     evaluation: Evaluation
         実験の評価
-    values: dict[str, str]
+    values: Optional[dict[str, str]]
         read_class_values の値
 
     Returns
@@ -336,12 +337,13 @@ def written_run(
         answer = problem_words(problem)["positive"] if problem else None
         if problem is None or answer is None or not part_of(problem):
             return run
-        counted = counted_class(run_dir, answer, found, values)
-        positive = counted or written_positive(answer, values)
+        written = written_positive(answer, values)
+        positive = counted_class(run_dir, answer, found, values) or written
         run = WrittenRun(
             with_positive(problem, positive),
             [written_outcomes(item, answer, positive) for item in found],
-            class_note(answer, counted, problem, values) if counted else None
+            None if positive is None or positive == written
+            else class_note(answer, positive, problem, values)
         )
     except Exception as error:
         log_caught(error, "当たりとして数えたクラスを読めません")
@@ -354,12 +356,12 @@ def counted_class(
     values: dict[str, str]
 ) -> Optional[str]:
     """
-    学習のスクリプトが, 問題の答えを番号として読み, 別のクラスを当たりと
-    して数えたときに, 数えたクラスの値を返す関数
+    学習のスクリプトが当たりとして数えたクラスを, データに書いてある値で
+    返す関数
 
+    問題の答えが, 値として読むか番号として読むかで違うクラスになるときは,
     推論パッケージの当たりのクラスと, 見逃しと空振りの表の数の両方を見る.
-    間違った知らせを出さないように, どちらかが問題の答えのとおりなら,
-    数えたクラスは分からないものとする
+    間違った知らせを出さないように, 2 つが食い違えば分からないものとする
 
     Parameters
     ----------
@@ -375,21 +377,64 @@ def counted_class(
     Returns
     ----------
     counted: Optional[str]
-        数えたクラスの値 (問題の答えと同じか, 分からなければ None)
+        数えたクラスの値 (分からなければ None)
     """
-    # 値としても番号としても読めて, 指すクラスが違う答えだけ
-    counted = values.get(answer)
-    if counted is None or class_text(counted) == answer or (
-        answer not in map(class_text, values.values())
-    ):
-        return None
+    written = written_positive(answer, values)
+    other = values.get(answer, written)
+    if written is None or other is None or other == written:
+        return written
     found = {
         bundle_class(run_dir, values),
-        outcomes_class(evaluations, answer, counted)
+        outcomes_class(evaluations, written, other)
         if len(values) == 2 else None,
     } - {None}
+    for name in (written, other):
+        if found == {name}:
+            return name
 
-    return counted if found == {counted} else None
+    return None
+
+
+def listed_class(
+    run_dir: Path, evaluations: list[Evaluation],
+    values: Optional[dict[str, str]]
+) -> Optional[str]:
+    """
+    実験の一覧と比較の画面に出す, 当たりとして数えたクラスを返す関数
+
+    問題の答えは, 学習のスクリプトが見逃しと空振りの表に書いたものを使う
+    (一覧では問題の設定を読まないため)
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    evaluations: list[Evaluation]
+        実験の評価 (written_evaluation を通したもの)
+    values: Optional[dict[str, str]]
+        read_class_values の値
+
+    Returns
+    ----------
+    counted: Optional[str]
+        数えたクラスの値. 実験どうしで比べるので class_text の文字にする
+        (見逃しと空振りの表が無いか, 分からなければ None. 予期しない
+        エラーでも None)
+    """
+    if values is None:
+        return None
+    try:
+        table = pick(evaluations, OUTCOMES_PREFIX)
+        answer = table.rows[0].get("positive") if table else None
+        counted = counted_class(
+            run_dir, class_text(answer), evaluations, values
+        ) if answer is not None else None
+        counted = None if counted is None else class_text(counted)
+    except Exception as error:
+        log_caught(error, "当たりとして数えたクラスを読めません")
+        counted = None
+
+    return counted
 
 
 def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
@@ -419,7 +464,7 @@ def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
 
 
 def outcomes_class(
-    evaluations: list[Evaluation], answer: str, other: str
+    evaluations: list[Evaluation], written: str, other: str
 ) -> Optional[str]:
     """
     2 クラスの見逃しと空振りの表が, どちらのクラスを当たりとして数えたかを,
@@ -429,8 +474,8 @@ def outcomes_class(
     ----------
     evaluations: list[Evaluation]
         実験の評価 (written_evaluation を通したもの)
-    answer: str
-        問題の当たりのクラスの答え
+    written: str
+        問題の当たりのクラスの値
     other: str
         もう 1 つのクラスの値
 
@@ -440,7 +485,7 @@ def outcomes_class(
         数えたクラスの値. 同じ分割の 2 つの表がそろわないか, 2 つのクラスが
         同じ数で見分けられなければ None
     """
-    names = {answer: answer, class_text(other): other}
+    names = {class_text(name): name for name in (written, other)}
     for split in ("test", "valid"):
         outcomes = pick(evaluations, OUTCOMES_PREFIX, (split,))
         trivial = pick(evaluations, TRIVIAL_PREFIX, (split,))
@@ -457,7 +502,7 @@ def outcomes_class(
             or always is None
         ):
             continue
-        rest = answer if always == other else other
+        rest = written if always == other else other
         counted = {right: always, rows - right: rest}.get(hit + miss)
         return counted
 

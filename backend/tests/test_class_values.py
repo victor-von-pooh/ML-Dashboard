@@ -334,7 +334,7 @@ def test_used_dataset_recipe(tmp_path: Path) -> None:
 
     # 書き出し直したデータセットは, 学習に使ったものか分からない
     (folder / "dataset.yaml").write_text("created_at: '2'\n")
-    assert read_class_values(run_dir, trivial) == {}
+    assert read_class_values(run_dir, trivial) is None
 
 
 def write_counted(
@@ -852,8 +852,184 @@ def test_recipe_read_only_for_numbers(
     assert read == []
     assert read_class_values(
         tmp_path, [evaluation_of("trivial_test", "1")]
-    ) == {}
+    ) is None
     assert len(read) == 1
+
+
+# 相手 (番号の 1) は 100 行のうち 60 行を当てる
+@pytest.mark.parametrize(
+    "values, answer, bundle, positives, trivial, positive", [
+        # 答えの 1 を番号として読んだ実験と, 値として読んだ実験
+        (["1", "2"], "1", "1", 60, "1", "2"),
+        (["1", "2"], "1", "0", 40, "1", "1"),
+        (["1", "2"], "1", None, 60, "1", "2"),
+        # 番号に変えていない実験. 相手の答えが番号でない実験もある
+        ([], "1", "1", 40, "2", "1"),
+        ([], "yes", "yes", 40, "no", "yes"),
+        # 文字の値の番号で答えた実験
+        (["不要", "必要"], "0", "0", 40, "1", "不要"),
+        # 小数の形の値は, 番号に変えていない実験と同じ文字にする
+        (["1.0", "2.0"], "1", "0", 40, "1", "1"),
+        # 推論パッケージと表が食い違うか, 前処理のレシピが分からない
+        (["1", "2"], "1", "0", 60, "1", None),
+        (None, "1", "1", 60, "1", None),
+    ]
+)
+def test_listed_class(
+    tmp_path: Path, values: Optional[list[str]], answer: str,
+    bundle: Optional[str], positives: int, trivial: str,
+    positive: Optional[str]
+) -> None:
+    """
+    一覧と比較の画面に, 当たりとして数えたクラスを元の値で返すことを
+    確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    values: Optional[list[str]]
+        番号の順の, 番号に変える前の値 (空は番号に変えていない実験, None は
+        レシピの無い実験)
+    answer: str
+        表に書いた当たりのクラス
+    bundle: Optional[str]
+        推論パッケージの意思決定の当たりのクラス
+    positives: int
+        当たりとして数えた行の数
+    trivial: str
+        相手がいつも返す答え
+    positive: Optional[str]
+        数えたクラス (分からなければ None)
+
+    Returns
+    ----------
+    None
+    """
+    if values is not None:
+        write_recipe(
+            tmp_path / "inference" / "dataset",
+            encoded_recipe(values) if values else recipe_of()
+        )
+    write_trivial(tmp_path, trivial)
+    write_counted(tmp_path, answer, bundle, positives)
+    summary = summarize_evaluations(tmp_path, None, None)
+    assert summary is not None and summary.positive == positive
+
+
+def test_listed_class_unknown(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    見逃しと空振りの表が無い実験, 表に当たりのクラスを書いていない前の実験,
+    予期しないエラーでは, 数えたクラスを分からないとし, 評価は返すことを
+    確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        数えたクラスを読む関数を差し替える道具
+
+    Returns
+    ----------
+    None
+    """
+    def broken(*_: Any) -> None:
+        """
+        予期しないエラーにする関数
+
+        Parameters
+        ----------
+        _: Any
+            使わない引数
+
+        Returns
+        ----------
+        None
+        """
+        raise RuntimeError("読めない推論パッケージ")
+
+    write_recipe(tmp_path / "inference" / "dataset", recipe_of())
+    write_trivial(tmp_path, "1")
+    summary = summarize_evaluations(tmp_path, None, None)
+    assert summary is not None and summary.positive is None
+    write_evaluation(tmp_path, "outcomes_test", [{
+        "rows": 100, "hit": 35, "miss": 5, "false_alarm": 3, "pass": 57,
+    }], baseline=None)
+    summary = summarize_evaluations(tmp_path, None, None)
+    assert summary is not None and summary.positive is None
+
+    write_counted(tmp_path, "1", "1", 40)
+    monkeypatch.setattr(module, "counted_class", broken)
+    summary = summarize_evaluations(tmp_path, None, None)
+    assert summary is not None and summary.positive is None
+    assert summary.notice is None and summary.values
+
+
+def test_listed_class_follows_bundle(tmp_path: Path) -> None:
+    """
+    評価より後に推論パッケージが書かれても, 一覧の数えたクラスが分かるように
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", encoded_recipe(["1", "2"])
+    )
+    write_trivial(tmp_path, "1")
+    # 数がどちらのクラスとも合わない表は, 推論パッケージだけで見分ける
+    write_counted(tmp_path, "1", None, 50)
+    found = []
+    for bundle in (None, "1"):
+        if bundle is not None:
+            (tmp_path / "inference" / "inference.yaml").write_text(
+                yaml.safe_dump({"decision": {"positive": bundle}})
+            )
+        summary = summarize_evaluations(tmp_path, None, None)
+        assert summary is not None
+        found.append(summary.positive)
+    assert found == [None, "2"]
+
+
+def test_lists_and_detail_agree(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    実験の一覧と, 比較の画面が読む実験の詳細の API が, 数えたクラスを返す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, umbrella_problem())
+    write_recipe(
+        run_dir / "inference" / "dataset", encoded_recipe(["1", "2"])
+    )
+    write_trivial(run_dir, "1")
+    write_counted(run_dir, "1", "1", 60)
+    url = f"/api/projects/{register(client, project_dir)}/runs"
+    listed = {run["id"]: run["evaluations"] for run in client.get(url).json()}
+    detail = client.get(f"{url}/{RUN}").json()
+    assert listed[RUN]["positive"] == "2"
+    assert detail["evaluations"]["positive"] == "2"
 
 
 def test_summary_follows_recipe(tmp_path: Path) -> None:

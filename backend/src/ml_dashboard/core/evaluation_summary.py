@@ -7,6 +7,8 @@ from ml_quest.verdict import KIND_NAMES, UNTESTED_RIVAL
 from ml_quest.verdict_files import to_cell
 
 from ml_dashboard.core.class_values import (
+    BUNDLE_FILE,
+    listed_class,
     read_class_values,
     written_evaluation,
 )
@@ -736,7 +738,8 @@ def build_summary(
     Returns
     ----------
     summary: RunEvaluations
-        値 (守る指標の表を先に), 守る指標の判定, 出せなかったファイルの理由
+        値 (守る指標の表を先に), 守る指標の判定, 出せなかったファイルの
+        理由, 当たりとして数えたクラス
     """
     # 形と名前の合う評価のうち, テスト用と全ての行の評価だけの行 (守る指標
     # の表を先に名前の順)
@@ -757,6 +760,9 @@ def build_summary(
         (written_evaluation(evaluation, written), data)
         for evaluation, data in tests
     ]
+    positive = listed_class(
+        run_dir, [evaluation for evaluation, _ in tests], written
+    )
     notice = skipped_notice(skipped)
 
     # 列にする値と, 守る指標の表の判定
@@ -802,7 +808,8 @@ def build_summary(
         if has_guard else None
     )
     summary = RunEvaluations(
-        values=values[:MAX_LIST_VALUES], guard=guard, notice=notice
+        values=values[:MAX_LIST_VALUES], guard=guard, notice=notice,
+        positive=positive
     )
 
     return summary
@@ -840,10 +847,11 @@ def summarize_evaluations(
 
     # ファイル (リンクはリンクそのもの) の名前, i-node, 大きさ, 更新の時刻,
     # 種類と権限, 状態の変更の時刻 (chmod など) が同じなら, 前に求めた結果.
-    # 前処理のレシピは評価より後に書かれ, 相手の名前を変えるので一緒に見る
+    # 推論パッケージの説明と前処理のレシピは評価より後に書かれ, 相手の名前と
+    # 当たりとして数えたクラスを変えるので一緒に見る
     files = evaluation_files(run_dir)
     stats: list[tuple[str, int, int, int, int, int]] = []
-    for path in [*files, run_dir / RECIPE_FILE]:
+    for path in [*files, run_dir / BUNDLE_FILE, run_dir / RECIPE_FILE]:
         try:
             stat = path.lstat()
         except OSError:
