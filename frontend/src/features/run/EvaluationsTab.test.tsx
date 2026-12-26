@@ -511,6 +511,7 @@ describe('EvaluationsTab', () => {
     const note = screen.getByRole('region', { name: '効果の見積もりの評価の読み方' })
     expect(within(note).getByText('上位 30 %')).toBeInTheDocument()
     expect(within(note).getByText('500 件')).toBeInTheDocument()
+    expect(note).toHaveTextContent('推論の段階では、効果の高い順に配る数の上限まで配ります。')
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
     expect(screen.getByText('Qini 係数と上位 K 割の効果の差')).toBeInTheDocument()
     expect(screen.getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual([
@@ -546,6 +547,11 @@ describe('EvaluationsTab', () => {
     const note = screen.getByRole('region', { name: '効果の見積もりの評価の読み方' })
     expect(within(note).queryByText('上位の割合 K')).toBeNull()
     expect(within(note).queryByText(/配る数の上限 \(ガードレール指標\)/)).toBeNull()
+    // 上限を決めていない実験では, 上限まで配るとは書かない
+    expect(note).toHaveTextContent(
+      '推論の段階で配る数の上限を書くと、効果の高い順にその数まで、配る相手を選びます。',
+    )
+    expect(note).not.toHaveTextContent('上限まで配ります')
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
   })
 

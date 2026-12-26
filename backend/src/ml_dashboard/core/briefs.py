@@ -606,7 +606,8 @@ def count_words(words: dict[str, Any]) -> tuple[str, str]:
 
     推論の段階 (ML-Provide の count_words) と同じく, 行動の言い方と数え方の
     両方があるときだけ問題の言葉を使う. 片方でも無ければ, 意思決定の型から
-    「回す」か「選ぶ」と, 「件」にする
+    「回す」か「選ぶ」と, 「件」にする. 行動を決めない問題では何も選ばない
+    ので, 陽性のクラスと予測したことを書く
 
     Parameters
     ----------
@@ -621,6 +622,8 @@ def count_words(words: dict[str, Any]) -> tuple[str, str]:
     verb, unit = words["verb"], words["unit"]
     if verb and unit:
         return str(verb), str(unit)
+    if words["decision_type"] == "none":
+        return f"「{words['positive']}」と予測した", "件"
     default = "回す" if words["decision_type"] == "triage" else "選ぶ"
 
     return default, "件"
@@ -655,6 +658,8 @@ def count_line(
     verb, unit = count_words(words)
     # 問題の言葉が無ければ「「yes」が正解の行は無い」(推論と同じ言い方)
     things = unit if words["verb"] and words["unit"] else "行"
+    # 予測した結果を書く文は, 見逃しも過去の形にそろえる
+    missed = "見逃した" if words["decision_type"] == "none" else "見逃す"
     positives, acting = hit + miss, hit + false_alarm
     # どちらかが 0 なら「3 件とも選ぶ。」と言い, 「残りの 0 件」を作らない
     every = (
@@ -662,9 +667,9 @@ def count_line(
     )
     split = (
         f"{every}{verb}。" if miss == 0
-        else f"{every}見逃す。" if hit == 0
+        else f"{every}{missed}。" if hit == 0
         else f"そのうち {hit:,} {unit}は{verb}。"
-        f"残りの {miss:,} {unit}は見逃す。"
+        f"残りの {miss:,} {unit}は{missed}。"
     )
     label = words["positive"]
     first = (
