@@ -2886,6 +2886,50 @@
         "type": "object",
         "title": "ChainVerdict"
       },
+      "ClassChoice": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "text"
+        ],
+        "title": "ClassChoice"
+      },
+      "ClassNote": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          },
+          "choices": {
+            "items": {
+              "$ref": "#/components/schemas/ClassChoice"
+            },
+            "type": "array",
+            "title": "Choices"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "reason",
+          "choices"
+        ],
+        "title": "ClassNote"
+      },
       "ClassSpec": {
         "properties": {
           "name": {
@@ -7955,6 +7999,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RunBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "class_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassNote"
               },
               {
                 "type": "null"

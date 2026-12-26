@@ -48,6 +48,7 @@ import { SamplesTab } from './SamplesTab'
 import { TrajectoriesTab } from './TrajectoriesTab'
 import { RunTitleField } from './RunTitleField'
 import { TaskPanel } from './TaskPanel'
+import { ClassNoteCard } from './ClassNoteCard'
 import { VerdictCard } from './VerdictCard'
 import { NextTries } from './NextTries'
 import { nextTries, overfitOf } from '../../lib/nextTries'
@@ -344,6 +345,7 @@ export function RunDetailPage() {
       </p>
       {/* key は同じ並びの「詳しく見る」の欄と分ける (同じ key だと, 描き直すたびに名前の欄が増えるため) */}
       <RunTitleField key={`title:${data.id}`} projectId={projectId} run={data} />
+      {results.data?.class_note && <ClassNoteCard note={results.data.class_note} />}
       {verdict && (
         <VerdictCard
           verdict={verdict}
