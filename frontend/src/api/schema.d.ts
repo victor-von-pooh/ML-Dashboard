@@ -1861,6 +1861,13 @@ export interface components {
             /** Stale Note */
             stale_note?: string | null;
         };
+        /** ClassNote */
+        ClassNote: {
+            /** Title */
+            title: string;
+            /** Lines */
+            lines: string[];
+        };
         /** ClassSpec */
         ClassSpec: {
             /** Name */
@@ -3399,6 +3406,7 @@ export interface components {
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
             brief?: components["schemas"]["RunBrief"] | null;
+            class_note?: components["schemas"]["ClassNote"] | null;
             /**
              * Metric Notes
              * @default {}

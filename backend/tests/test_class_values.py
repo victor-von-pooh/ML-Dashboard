@@ -1,4 +1,5 @@
 import hashlib
+import json
 from pathlib import Path
 from typing import Any, Optional
 
@@ -17,9 +18,11 @@ from ml_dashboard.core.class_values import (
     read_class_values,
     written_evaluation,
     written_name,
+    written_run,
 )
 from ml_dashboard.core.evaluation_summary import summarize_evaluations
-from ml_dashboard.core.models import Evaluation
+from ml_dashboard.core.models import ClassNote, Evaluation
+from ml_dashboard.core.results import read_evaluations
 
 from test_api import register
 
@@ -332,6 +335,344 @@ def test_used_dataset_recipe(tmp_path: Path) -> None:
     # 書き出し直したデータセットは, 学習に使ったものか分からない
     (folder / "dataset.yaml").write_text("created_at: '2'\n")
     assert read_class_values(run_dir, trivial) == {}
+
+
+def write_counted(
+    run_dir: Path, answer: str, bundle: Optional[str], positives: int,
+    split: str = "test", rows: int = 100
+) -> None:
+    """
+    当たりのクラスを数えた, 見逃しと空振りの表と推論パッケージの説明を書く
+    関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    answer: str
+        表に書く当たりのクラス (問題の答え)
+    bundle: Optional[str]
+        推論パッケージの意思決定の当たりのクラス (行動を決めない問題なら
+        None)
+    positives: int
+        当たりとして数えた行の数
+    split: str = "test"
+        分割
+    rows: int = 100
+        表の行の数
+
+    Returns
+    ----------
+    None
+    """
+    write_evaluation(run_dir, f"outcomes_{split}", [{
+        "rows": rows, "hit": positives - 5, "miss": 5, "false_alarm": 3,
+        "pass": rows - positives - 3, "positive": answer, "threshold": 0.5,
+    }], split=split, baseline=None)
+    decision = None if bundle is None else {
+        "type": "triage", "positive": bundle
+    }
+    path = run_dir / "inference" / "inference.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump({"decision": decision}))
+
+
+def note_of(
+    run_dir: Path, answer: str = "1"
+) -> tuple[Optional[ClassNote], Any]:
+    """
+    実験の知らせと, 数えたクラスにした問題の答えを求める関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    answer: str = "1"
+        問題の当たりのクラスの答え
+
+    Returns
+    ----------
+    note: Optional[ClassNote]
+        知らせ
+    positive: Any
+        問題の設定の当たりのクラス
+    """
+    problem = umbrella_problem()
+    problem["ml"]["parts"][0]["positive"] = answer
+    found = written_run(run_dir, problem, read_evaluations(run_dir, []))
+    assert problem["ml"]["parts"][0]["positive"] == answer
+    assert found.problem is not None
+
+    return found.note, found.problem["ml"]["parts"][0]["positive"]
+
+
+# 相手 (番号の 1 = 値の 2) は 100 行のうち 60 行を当てるので, 値の 1 は 40 行
+@pytest.mark.parametrize("bundle, positives, counted", [
+    # 答えの 1 を番号として読み, 値の 2 を数えた実験
+    ("1", 60, "2"),
+    # 答えの 1 を値として読んだ実験
+    ("0", 40, "1"),
+    # 行動を決めない問題は, 数えた行の数で見分ける
+    (None, 60, "2"),
+    (None, 40, "1"),
+    # 数えた行の数がどちらのクラスとも合わない
+    (None, 50, "1"),
+    # 推論パッケージと表が食い違えば, 知らせを出さない
+    ("1", 40, "1"),
+    ("0", 60, "1"),
+])
+def test_counted_class_note(
+    tmp_path: Path, bundle: Optional[str], positives: int, counted: str
+) -> None:
+    """
+    問題の答えと違うクラスを当たりとして数えた実験だけに, 知らせを出す
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    bundle: Optional[str]
+        推論パッケージの意思決定の当たりのクラス
+    positives: int
+        当たりとして数えた行の数
+    counted: str
+        数えたクラスの値 (分からなければ問題の答え)
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", encoded_recipe(["1", "2"])
+    )
+    write_trivial(tmp_path, "1")
+    write_counted(tmp_path, "1", bundle, positives)
+    note, positive = note_of(tmp_path)
+    assert positive == counted
+    assert (note is None) == (counted == "1")
+
+
+def test_counted_class_unknown(tmp_path: Path) -> None:
+    """
+    数えたクラスを見分けられない実験と, 番号として読んでも同じクラスになる
+    実験には, 知らせを出さないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    folder = tmp_path / "inference" / "dataset"
+    write_recipe(folder, encoded_recipe(["1", "2"]))
+    write_trivial(tmp_path, "1")
+    path = tmp_path / "evaluations" / "trivial_test.json"
+
+    # 表の行の数が違う. 検証用の表しか無い
+    write_counted(tmp_path, "1", None, 60, rows=90)
+    assert note_of(tmp_path)[0] is None
+    (tmp_path / "evaluations" / "outcomes_test.json").unlink()
+    write_counted(tmp_path, "1", None, 60, split="valid")
+    assert note_of(tmp_path)[0] is None
+
+    # 2 つのクラスが同じ数. 推論パッケージがあれば分かる
+    text = path.read_text(encoding="utf-8")
+    path.write_text(text.replace(
+        '"trivial_correct": 60', '"trivial_correct": 50'
+    ), encoding="utf-8")
+    write_counted(tmp_path, "1", None, 50)
+    assert note_of(tmp_path)[0] is None
+    write_counted(tmp_path, "1", "1", 50)
+    assert note_of(tmp_path)[0] is not None
+    path.write_text(text, encoding="utf-8")
+
+    # 3 クラスは, 相手でないクラスの行の数が分からない
+    write_recipe(folder, encoded_recipe(["1", "2", "3"]))
+    write_counted(tmp_path, "1", None, 60)
+    assert note_of(tmp_path)[0] is None
+    write_counted(tmp_path, "1", "2", 60)
+    assert note_of(tmp_path)[0] is None
+
+    # 0 と 1 は番号も同じ. 文字の値の答えと, 番号で答えた問題も, 指す
+    # クラスは 1 つだけ
+    for values, answer, positive in (
+        (["0", "1"], "1", "1"), (["不要", "必要"], "必要", "必要"),
+        (["不要", "必要"], "1", "必要"),
+    ):
+        write_recipe(folder, encoded_recipe(values))
+        write_counted(tmp_path, answer, "1", 60)
+        assert note_of(tmp_path, answer) == (None, positive)
+
+    # 番号に変えていない実験
+    write_recipe(folder, recipe_of())
+    write_counted(tmp_path, "1", "1", 60)
+    assert note_of(tmp_path) == (None, "1")
+
+
+def test_class_note_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    数えたクラスを読む間に予期しないエラーが起きても, 相手の名前は元の値で
+    返し, 知らせだけを出さないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        数えたクラスを読む関数を差し替える道具
+
+    Returns
+    ----------
+    None
+    """
+    def broken(*_: Any) -> None:
+        """
+        予期しないエラーにする関数
+
+        Parameters
+        ----------
+        _: Any
+            使わない引数
+
+        Returns
+        ----------
+        None
+        """
+        raise RuntimeError("読めない推論パッケージ")
+
+    write_recipe(
+        tmp_path / "inference" / "dataset", encoded_recipe(["1", "2"])
+    )
+    write_trivial(tmp_path, "1")
+    monkeypatch.setattr(module, "counted_class", broken)
+    problem = umbrella_problem()
+    run = written_run(tmp_path, problem, read_evaluations(tmp_path, []))
+    assert run.problem == problem and run.note is None
+    assert run.evaluations[0].rows[0]["trivial_answer"] == "2"
+
+
+def test_results_class_note(client: TestClient, project_dir: Path) -> None:
+    """
+    数えたクラスが問題の答えと違う実験の API が, 知らせを返し, 判定と要点と
+    表を数えたクラスで書くことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, umbrella_problem())
+    write_recipe(
+        run_dir / "inference" / "dataset", encoded_recipe(["1", "2"])
+    )
+    write_trivial(run_dir, "1")
+    write_counted(run_dir, "1", "1", 60)
+    path = run_dir / "evaluations" / "outcomes_test.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    data["description"] = "当たりのクラス (1) について数えた行の数。"
+    path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    before = path.read_bytes()
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+
+    # 間違いとは言い切らず, どちらのつもりでも, することが分かる文
+    body = client.get(url).json()
+    assert body["class_note"] == {
+        "title": "この実験は「2」を当たりとして数えています",
+        "lines": [
+            "問題の設定の当たりのクラスは「1」です。前処理の「ラベル"
+            "エンコード」は、列 umbrella の「1」を番号の 0 に、「2」を番号の "
+            "1 に変えています。学習のスクリプトは答えの「1」を番号の 1 と"
+            "読んだので、「2」を当たりとして数えました。",
+            "当たりにしたいのが「2」なら、数はこのままで合っています。「1」"
+            "なら、データの分析の段階で「ラベルエンコード」の手順から列 "
+            "umbrella を外し、データセットを書き出し直してから、もう一度学習"
+            "してください。",
+        ],
+    }
+
+    # 要点, 判定の相手の名前, 表は, どれも数えたクラスのことを言う
+    assert "「2」が正解なのは 60 日" in body["brief"]["lines"][0]
+    assert "いつも傘を持っていく場合 (60.0%)" in body["verdict"]["text"]
+    [table] = [
+        item for item in body["evaluations"] if item["name"] == "outcomes_test"
+    ]
+    assert table["rows"][0]["positive"] == "2"
+    assert table["description"] == "当たりのクラス (2) について数えた行の数。"
+    assert path.read_bytes() == before
+
+    # 損の差で判定した実験の, 判定のカードに添える数の文も同じ
+    decision = run_dir / "evaluations" / "decision_test.json"
+    write_evaluation(run_dir, "decision_test", [{
+        "rows": 100, "value": 28, "trivial_name": "いつも傘を持っていく場合",
+        "trivial_kind": "constant", "trivial_value": 40, "diff_mean": -0.12,
+        "diff_sd": 1.0, "diff_counts": "[[-1.0, 20], [0.0, 72], [1.0, 8]]",
+        "better": "lower", "unit": "日",
+    }], baseline=None)
+    card = client.get(url).json()["verdict"]
+    assert card["measure"] == "decision"
+    assert "「2」が正解なのは 60 日" in card["outcomes"]
+    decision.unlink()
+
+    # 問題の答えのとおりに数えた実験
+    write_counted(run_dir, "1", "0", 40)
+    body = client.get(url).json()
+    assert body["class_note"] is None
+    assert "「1」が正解なのは 40 日" in body["brief"]["lines"][0]
+    assert "いつも傘を持っていかない場合 (60.0%)" in body["verdict"]["text"]
+
+
+def test_brief_is_written_value(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    番号で答えた問題の要点と見逃しの表を, 評価の表と同じ元の値で書くことと,
+    問題と違うクラスの表は使わないことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, umbrella_problem())
+    write_recipe(
+        run_dir / "inference" / "dataset", encoded_recipe(["不要", "必要"])
+    )
+    write_trivial(run_dir, "0")
+    write_counted(run_dir, "1", "1", 40)
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    body = client.get(url).json()
+    assert body["class_note"] is None
+    assert "「必要」が正解なのは 40 日" in body["brief"]["lines"][0]
+    [table] = [
+        item for item in body["evaluations"] if item["name"] == "outcomes_test"
+    ]
+    assert table["rows"][0]["positive"] == "必要"
+
+    write_counted(run_dir, "0", "1", 40)
+    [line] = client.get(url).json()["brief"]["lines"]
+    assert line.startswith("見逃しと空振りの数を出せません")
 
 
 def test_only_verdict_table_is_written() -> None:

@@ -2886,6 +2886,27 @@
         "type": "object",
         "title": "ChainVerdict"
       },
+      "ClassNote": {
+        "properties": {
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "lines": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "title",
+          "lines"
+        ],
+        "title": "ClassNote"
+      },
       "ClassSpec": {
         "properties": {
           "name": {
@@ -7955,6 +7976,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RunBrief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "class_note": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClassNote"
               },
               {
                 "type": "null"

@@ -1,20 +1,33 @@
 """
-番号に変えて学習した実験の, 比べる相手がいつも返す答えを, データに書いて
-ある値で読む
+番号に変えて学習した実験のクラスを, データに書いてある値で読む
 
 前処理でクラスを番号に変えると (ML-EDA の手順 label_encode), 判定の表
 (evaluations/trivial_<分割>.json) の相手の答えは番号になる. 問題の答えは
 データに書いてある値なので, 番号のまま比べると, 値が 1 と 2 のデータなどで
 相手の名前が逆になる. 表のファイルは推論の段階が番号のまま読むので
 書き換えず, 画面に返す評価だけを書き換える
+
+問題の答えを番号として読む学習のスクリプトもある. 値が 1 と 2 のデータで
+1 と答えると, 番号の 1 (値の 2) を当たりとして数えるので, 数えた値を画面で
+知らせる
 """
 
 import re
 from pathlib import Path
-from typing import Any, Optional
+from typing import Any, NamedTuple, Optional
 
+from ml_eda import STEP_NAMES
+
+from ml_dashboard.core.briefs import (
+    OUTCOMES_PREFIX,
+    TRIVIAL_PREFIX,
+    count_of,
+    part_of,
+    pick,
+    problem_words,
+)
 from ml_dashboard.core.dataset_digest import DATASET_FILE, hash_file
-from ml_dashboard.core.models import Evaluation
+from ml_dashboard.core.models import ClassNote, Evaluation
 from ml_dashboard.core.run_inputs import RECIPE_FILE, read_mapping
 from ml_dashboard.core.runs import read_source
 from ml_dashboard.unexpected import log_caught
@@ -24,14 +37,24 @@ from ml_dashboard.unexpected import log_caught
 # (ずれは tests/test_class_values.py で分かる)
 LABEL_STEPS = ("condition", "cast", "normalize_text", "label_encode")
 
-# 判定の表の名前の頭
-TRIVIAL_PREFIX = "trivial_"
+# 推論パッケージの説明 (ML-Inference の仕様). 意思決定の当たりのクラスを,
+# 番号に変えて学習した実験では番号で持つ
+BUNDLE_FILE = Path("inference") / "inference.yaml"
 
 # クラスの名前の入る相手の名前 (ML-Quest の雛形の判定の表の書き方).
 # 一番多いクラスを返す相手と, 学習用の割合を返す相手の, クラスごとの割合
 CONSTANT_NAME = re.compile(r"常に「(.+)」を返すモデル")
 SHARE_NAME = re.compile(r"常に学習用の割合 \(.+\) を返すモデル")
 SHARE_CLASS = re.compile(r"(?<=[(、])(\d+)(?= \d+\.\d%)")
+
+
+class WrittenRun(NamedTuple):
+    # データに書いてある値で読んだ実験. problem は当たりのクラスを, 数えた
+    # クラスにした問題の設定, note は数えたクラスが問題の答えと違うときの
+    # 知らせ (同じか, 分からなければ None)
+    problem: Optional[dict[str, Any]]
+    evaluations: list[Evaluation]
+    note: Optional[ClassNote]
 
 
 def read_class_values(
@@ -273,3 +296,273 @@ def written_name(name: str, values: dict[str, str]) -> str:
         )
 
     return written
+
+
+def written_run(
+    run_dir: Path, problem: Optional[dict[str, Any]],
+    evaluations: list[Evaluation]
+) -> WrittenRun:
+    """
+    実験の問題の答えと評価のクラスを, データに書いてある値にする関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    problem: Optional[dict[str, Any]]
+        実験にコピーした問題の設定 (無ければ None)
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    run: WrittenRun
+        問題の設定, 評価, 知らせ. 番号に変えていない実験はそのまま. 当たりの
+        クラスは, 学習のスクリプトが数えたクラスにする (判定と要点の文が,
+        数えた数と同じクラスのことを言うため). 予期しないエラーでもそのまま
+        (補助の情報なので画面を止めない)
+    """
+    run = WrittenRun(problem, evaluations, None)
+    values = read_class_values(run_dir, evaluations)
+    if not values:
+        return run
+    try:
+        found = [written_evaluation(item, values) for item in evaluations]
+        run = WrittenRun(problem, found, None)
+        answer = problem_words(problem)["positive"] if problem else None
+        if problem is None or answer is None or not part_of(problem):
+            return run
+        counted = counted_class(run_dir, answer, found, values)
+        positive = counted or written_positive(answer, values)
+        run = WrittenRun(
+            with_positive(problem, positive),
+            [written_outcomes(item, answer, positive) for item in found],
+            class_note(answer, counted, problem, values) if counted else None
+        )
+    except Exception as error:
+        log_caught(error, "当たりとして数えたクラスを読めません")
+
+    return run
+
+
+def counted_class(
+    run_dir: Path, answer: str, evaluations: list[Evaluation],
+    values: dict[str, str]
+) -> Optional[str]:
+    """
+    学習のスクリプトが, 問題の答えを番号として読み, 別のクラスを当たりと
+    して数えたときに, 数えたクラスの値を返す関数
+
+    推論パッケージの当たりのクラスと, 見逃しと空振りの表の数の両方を見る.
+    間違った知らせを出さないように, どちらかが問題の答えのとおりなら,
+    数えたクラスは分からないものとする
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    answer: str
+        問題の当たりのクラスの答え
+    evaluations: list[Evaluation]
+        実験の評価 (written_evaluation を通したもの)
+    values: dict[str, str]
+        read_class_values の値
+
+    Returns
+    ----------
+    counted: Optional[str]
+        数えたクラスの値 (問題の答えと同じか, 分からなければ None)
+    """
+    # 値としても番号としても読めて, 指すクラスが違う答えだけ
+    counted = values.get(answer)
+    if counted is None or counted == answer or (
+        answer not in values.values()
+    ):
+        return None
+    found = {
+        bundle_class(run_dir, values),
+        outcomes_class(evaluations, answer, counted)
+        if len(values) == 2 else None,
+    } - {None}
+
+    return counted if found == {counted} else None
+
+
+def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
+    """
+    推論パッケージの意思決定の当たりのクラスを, データに書いてある値で返す
+    関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    values: dict[str, str]
+        read_class_values の値
+
+    Returns
+    ----------
+    written: Optional[str]
+        当たりのクラスの値 (推論パッケージが無いか, 行動を決めない問題なら
+        None)
+    """
+    bundle = read_mapping(run_dir / BUNDLE_FILE)[0] or {}
+    decision = bundle.get("decision")
+    number = decision.get("positive") if isinstance(decision, dict) else None
+    written = values.get(str(number))
+
+    return written
+
+
+def outcomes_class(
+    evaluations: list[Evaluation], answer: str, other: str
+) -> Optional[str]:
+    """
+    2 クラスの見逃しと空振りの表が, どちらのクラスを当たりとして数えたかを,
+    判定の表の行の数と照らして返す関数
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価 (written_evaluation を通したもの)
+    answer: str
+        問題の当たりのクラスの答え
+    other: str
+        もう 1 つのクラスの値
+
+    Returns
+    ----------
+    counted: Optional[str]
+        数えたクラスの値. 同じ分割の 2 つの表がそろわないか, 2 つのクラスが
+        同じ数で見分けられなければ None
+    """
+    for split in ("test", "valid"):
+        outcomes = pick(evaluations, OUTCOMES_PREFIX, (split,))
+        trivial = pick(evaluations, TRIVIAL_PREFIX, (split,))
+        if outcomes is None or trivial is None:
+            continue
+        # いつも同じクラスを返す相手が当てた数は, そのクラスの行の数
+        row, table = trivial.rows[0], outcomes.rows[0]
+        rows, right = count_of(row, "rows"), count_of(row, "trivial_correct")
+        hit, miss = count_of(table, "hit"), count_of(table, "miss")
+        always = row.get("trivial_answer")
+        if (
+            rows is None or right is None or hit is None or miss is None
+            or count_of(table, "rows") != rows or 2 * right == rows
+            or always not in (answer, other)
+        ):
+            continue
+        rest = answer if always == other else other
+        counted = {right: str(always), rows - right: rest}.get(hit + miss)
+        return counted
+
+    return None
+
+
+def with_positive(
+    problem: dict[str, Any], positive: Optional[str]
+) -> dict[str, Any]:
+    """
+    問題の設定の当たりのクラスを替えた写しを返す関数
+
+    Parameters
+    ----------
+    problem: dict[str, Any]
+        実験にコピーした問題の設定 (段が 1 つのコピー)
+    positive: Optional[str]
+        当たりのクラス
+
+    Returns
+    ----------
+    replaced: dict[str, Any]
+        問題の設定 (渡した設定は書き換えない)
+    """
+    part = {**part_of(problem), "positive": positive}
+    replaced = {**problem, "ml": {**problem["ml"], "parts": [part]}}
+
+    return replaced
+
+
+def written_outcomes(
+    evaluation: Evaluation, answer: str, positive: Optional[str]
+) -> Evaluation:
+    """
+    見逃しと空振りの表の当たりのクラスを, 数えたクラスの値にする関数
+
+    Parameters
+    ----------
+    evaluation: Evaluation
+        実験の評価
+    answer: str
+        問題の当たりのクラスの答え (表に書いてあるクラス)
+    positive: Optional[str]
+        数えたクラスの値
+
+    Returns
+    ----------
+    evaluation: Evaluation
+        列 positive と説明の文のクラスを替えた評価. 見逃しと空振りの表で
+        ないか, 問題の答えと違うクラスの表はそのまま
+    """
+    if not evaluation.name.startswith(OUTCOMES_PREFIX) or any(
+        str(row.get("positive")).strip() != answer for row in evaluation.rows
+    ):
+        return evaluation
+    description = evaluation.description
+    found = evaluation.model_copy(update={
+        "rows": [{**row, "positive": positive} for row in evaluation.rows],
+        "description": description.replace(
+            f"当たりのクラス ({answer})", f"当たりのクラス ({positive})"
+        ) if description else description,
+    })
+
+    return found
+
+
+def class_note(
+    answer: str, counted: str, problem: dict[str, Any],
+    values: dict[str, str]
+) -> ClassNote:
+    """
+    問題の答えと違うクラスを当たりとして数えたことの知らせを作る関数
+
+    どちらのクラスを当たりにしたいのかは分からない (番号に合わせて答え
+    直した人もいる) ので, 間違いとは言い切らず, それぞれですることを書く
+
+    Parameters
+    ----------
+    answer: str
+        問題の当たりのクラスの答え
+    counted: str
+        数えたクラスの値
+    problem: dict[str, Any]
+        実験にコピーした問題の設定
+    values: dict[str, str]
+        read_class_values の値
+
+    Returns
+    ----------
+    note: ClassNote
+        見出しと文
+    """
+    target = part_of(problem).get("target")
+    column = target.get("column") if isinstance(target, dict) else None
+    place = f"列 {column} " if column else "目的変数"
+    step = STEP_NAMES["label_encode"]
+    number = next(key for key, value in values.items() if value == answer)
+    note = ClassNote(
+        title=f"この実験は「{counted}」を当たりとして数えています",
+        lines=[
+            f"問題の設定の当たりのクラスは「{answer}」です。前処理の「{step}」は、"
+            f"{place}の「{answer}」を番号の {number} に、「{counted}」を"
+            f"番号の {answer} に変えています。学習のスクリプトは答えの"
+            f"「{answer}」を番号の {answer} と読んだので、「{counted}」を"
+            "当たりとして数えました。",
+            f"当たりにしたいのが「{counted}」なら、数はこのままで合っています。"
+            f"「{answer}」なら、データの分析の段階で「{step}」の手順から"
+            f"{place}を外し、データセットを書き出し直してから、もう一度学習して"
+            "ください。",
+        ]
+    )
+
+    return note
