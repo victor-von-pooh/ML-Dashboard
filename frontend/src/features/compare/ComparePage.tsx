@@ -29,7 +29,7 @@ import {
   collectColumns,
   findValue,
   initialDesc,
-  mixesPositives,
+  mixedPositives,
   readEvaluationSort,
   sameLabelKeys,
   writeEvaluationSort,
@@ -602,8 +602,8 @@ function EvaluationCompare({
   }, [stale, onSortClear])
   const hasGuard = slots.some((slot) => slot.run.evaluations?.guard)
   const noticed = slots.filter((slot) => slot.run.evaluations?.notice)
-  // 当たりとして数えたクラスは, 比べる実験で違うときだけ出す
-  const mixed = mixesPositives(slots.map((slot) => slot.run.evaluations))
+  // 当たりとして数えたクラスは, 名前が同じ実験の中で違うときだけ出す
+  const mixed = mixedPositives(slots.map((slot) => slot.run))
   if (columns.length === 0 && !hasGuard && noticed.length === 0) return null
 
   // 値の無い実験は末尾. 並べ替えない場合は選んだ順
@@ -645,7 +645,7 @@ function EvaluationCompare({
         ) : undefined
       }
     >
-      {mixed && (
+      {mixed.size > 0 && (
         <div className="px-4 pt-3">
           <PositiveNote />
         </div>
@@ -710,7 +710,9 @@ function EvaluationCompare({
                       />
                       <span className="flex flex-col items-start gap-1">
                         {label(slot.id)}
-                        {mixed && <PositiveBadge evaluations={slot.run.evaluations} />}
+                        {mixed.has(slot.run.name) && (
+                          <PositiveBadge evaluations={slot.run.evaluations} />
+                        )}
                       </span>
                     </span>
                   </td>

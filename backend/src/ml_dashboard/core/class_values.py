@@ -46,7 +46,7 @@ BUNDLE_FILE = Path("inference") / "inference.yaml"
 # 一番多いクラスを返す相手と, 学習用の割合を返す相手の, クラスごとの割合
 CONSTANT_NAME = re.compile(r"常に「(.+)」を返すモデル")
 SHARE_NAME = re.compile(r"常に学習用の割合 \(.+\) を返すモデル")
-SHARE_CLASS = re.compile(r"(?<=[(、])(\d+)(?= \d+\.\d%)")
+SHARE_CLASS = re.compile(r"(?<=[(、])(\d+(?:\.0)?)(?= \d+\.\d%)")
 
 
 class WrittenRun(NamedTuple):
@@ -76,12 +76,12 @@ def read_class_values(
     ----------
     values: Optional[dict[str, str]]
         番号の文字から, 番号に変える前の値 (番号に変えていなければ空).
-        学習に使った前処理のレシピが分からず, 番号に変えたかを決められ
-        なければ None. 予期しないエラーでも None (補助の情報なので画面を
+        学習に使った前処理のレシピが分からないか, 番号を元の値に戻せな
+        ければ None. 予期しないエラーでも None (補助の情報なので画面を
         止めない)
     """
     if not any(
-        str(row.get("trivial_answer")).isdigit()
+        class_text(row.get("trivial_answer")).isdigit()
         for evaluation in evaluations
         if evaluation.name.startswith(TRIVIAL_PREFIX)
         for row in evaluation.rows
@@ -133,7 +133,7 @@ def used_recipe(run_dir: Path) -> Optional[dict[str, Any]]:
     return None
 
 
-def class_values(recipe: dict[str, Any]) -> dict[str, str]:
+def class_values(recipe: dict[str, Any]) -> Optional[dict[str, str]]:
     """
     前処理のレシピから, クラスの番号ごとの元の値を求める関数
 
@@ -144,11 +144,12 @@ def class_values(recipe: dict[str, Any]) -> dict[str, str]:
 
     Returns
     ----------
-    values: dict[str, str]
+    values: Optional[dict[str, str]]
         番号の文字から, 番号に変える前の値. 分類でないか, 目的の列を番号に
-        変えていないか, 番号に変えた後に別の手順で書き換えていれば空
+        変えていなければ空. 番号を元の値に戻せなければ None
     """
-    # 目的の列を書き換えた手順を, 後ろから番号に変える手順の間だけ戻す
+    # 目的の列を書き換えた手順を, 後ろから順に戻す. 型の変換と表記のゆれの
+    # 手順は番号を変えない (0 が 0.0 になるだけで, class_text でそろう)
     values: dict[str, str] = {}
     target, steps = recipe.get("target"), recipe.get("steps")
     if recipe.get("task") != "classification" or not isinstance(steps, list):
@@ -156,18 +157,23 @@ def class_values(recipe: dict[str, Any]) -> dict[str, str]:
     for step in reversed(steps):
         if not isinstance(step, dict) or not changes_target(step, target):
             continue
-        state = step.get("state")
-        categories = (
-            state.get("categories") if isinstance(state, dict) else None
-        )
-        if step["op"] != "label_encode" or not isinstance(categories, dict):
-            break
+        # 条件の手順は値を作り替える. 作った値が数なら, データに書いてある
+        # 同じ数と違う行を指すことがある
+        if step["op"] == "condition":
+            made = (step.get("positive", 1), step.get("negative", 0))
+            numbered = any(class_text(value).isdigit() for value in made)
+            return None if numbered else values or None
+        if step["op"] != "label_encode":
+            continue
+        categories = step["state"].get("categories")
+        if not isinstance(categories, dict):
+            return None
         written = {
             str(number): str(value)
             for number, value in enumerate(categories.get(target) or [])
         }
         values = {
-            number: written.get(value, value)
+            number: written.get(class_text(value), value)
             for number, value in values.items()
         } or written
 
@@ -260,8 +266,8 @@ def written_evaluation(
     for row in evaluation.rows:
         changed = {}
         answer, name = row.get("trivial_answer"), row.get("trivial_name")
-        if str(answer) in values:
-            changed["trivial_answer"] = values[str(answer)]
+        if class_text(answer) in values:
+            changed["trivial_answer"] = values[class_text(answer)]
         # 今のやり方などの名前は, ユーザーが付けたものなので変えない
         # (種類の無い古い行は, 名前の書き方だけで見分ける)
         if isinstance(name, str) and row.get("trivial_kind") in (
@@ -293,11 +299,11 @@ def written_name(name: str, values: dict[str, str]) -> str:
     written = name
     constant = CONSTANT_NAME.fullmatch(name)
     if constant is not None:
-        answer = values.get(constant[1], constant[1])
+        answer = values.get(class_text(constant[1]), constant[1])
         written = f"常に「{answer}」を返すモデル"
     elif SHARE_NAME.fullmatch(name) is not None:
         written = SHARE_CLASS.sub(
-            lambda found: values.get(found[1], found[1]), name
+            lambda found: values.get(class_text(found[1]), found[1]), name
         )
 
     return written
@@ -458,7 +464,7 @@ def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
     bundle = read_mapping(run_dir / BUNDLE_FILE)[0] or {}
     decision = bundle.get("decision")
     number = decision.get("positive") if isinstance(decision, dict) else None
-    written = values.get(str(number))
+    written = values.get(class_text(number))
 
     return written
 

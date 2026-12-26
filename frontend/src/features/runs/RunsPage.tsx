@@ -53,7 +53,7 @@ import {
   findValue,
   initialDesc,
   matchesValueFilters,
-  mixesPositives,
+  mixedPositives,
   parseValueFilters,
   problemMetrics,
   sameLabelKeys,
@@ -468,8 +468,8 @@ function RunsPage({ projectId }: { projectId: string }) {
   }
 
   const visibleIds = new Set(visible.map((run) => run.id))
-  // 当たりとして数えたクラスは, 並んでいる実験で違うときだけ出す
-  const mixed = mixesPositives(visible.map((run) => run.evaluations))
+  // 当たりとして数えたクラスは, 並んでいる名前が同じ実験の中で違うときだけ出す
+  const mixed = mixedPositives(visible)
   const hiddenSelected = selected.filter((id) => !visibleIds.has(id)).length
 
   const totalTime = all.reduce((sum, run) => sum + (run.duration_sec ?? 0), 0)
@@ -591,7 +591,7 @@ function RunsPage({ projectId }: { projectId: string }) {
               </EmptyState>
             )}
 
-            {mixed && (
+            {mixed.size > 0 && (
               <div className="mb-2">
                 <PositiveNote />
               </div>
@@ -697,7 +697,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                           run.best.value === bestRun.best.value
                         }
                         onToggle={() => toggle(run.id)}
-                        mixed={mixed}
+                        mixed={mixed.has(run.name)}
                         hasGuard={hasGuard}
                         modelLabel={
                           hasModel
@@ -1034,7 +1034,7 @@ function RunRow({
   disabled: boolean
   isBest: boolean
   onToggle: () => void
-  /** 当たりとして数えたクラスの違う実験が並んでいるか */
+  /** 名前が同じで, 当たりとして数えたクラスの違う実験が並んでいるか */
   mixed: boolean
   /** 守る指標の列を出すか */
   hasGuard: boolean

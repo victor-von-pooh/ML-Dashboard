@@ -8,10 +8,15 @@ const SLOW = { timeout: 5000 }
 const MIXED = /当たりとして数えたクラスが違う実験が混ざっています/
 
 /** 損の合計と, 当たりとして数えたクラスを持つ実験の詳細 */
-function detail(hour: number, positive: string | null, loss: number): RunDetail {
+function detail(
+  hour: number,
+  positive: string | null,
+  loss: number,
+  name: string = 'demo',
+): RunDetail {
   return {
-    id: `demo/2026-01-01/0${hour}-00-00`,
-    name: 'demo',
+    id: `${name}/2026-01-01/0${hour}-00-00`,
+    name,
     started_at: `2026-01-01T0${hour}:00:00`,
     status: 'completed',
     epochs: 1,
@@ -86,6 +91,23 @@ describe('比較の画面の, 当たりとして数えたクラス', () => {
     const rows = card.getAllByRole('row').slice(1)
     expect(within(rows[0]!).getByText('当たりは「2」')).toBeInTheDocument()
     expect(within(rows[1]!).getByText('当たりは「1」')).toBeInTheDocument()
+  })
+
+  it('名前の違う実験とは比べず, 同じ名前の中で違う実験だけにクラスを出す', async () => {
+    runs = [detail(1, '1', 20), detail(2, '解約', 30, 'other')]
+    const alone = await openCompare()
+    expect(await alone.findAllByRole('row')).toHaveLength(3)
+    expect(alone.queryByText(MIXED)).toBeNull()
+    expect(alone.queryByText(/^当たりは/)).toBeNull()
+
+    cleanup()
+    runs = [...runs, detail(3, '2', 40)]
+    const card = await openCompare()
+    expect(await card.findByText(MIXED)).toBeInTheDocument()
+    const rows = card.getAllByRole('row').slice(1)
+    expect(within(rows[0]!).getByText('当たりは「1」')).toBeInTheDocument()
+    expect(within(rows[1]!).queryByText(/^当たりは/)).toBeNull()
+    expect(within(rows[2]!).getByText('当たりは「2」')).toBeInTheDocument()
   })
 
   it('同じクラスを数えた実験だけなら何も出さない', async () => {

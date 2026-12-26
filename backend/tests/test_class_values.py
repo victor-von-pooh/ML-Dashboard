@@ -62,6 +62,28 @@ def recipe_of(*steps: Any, task: str = "classification") -> dict[str, Any]:
     return recipe
 
 
+def cast_step(to: str) -> dict[str, Any]:
+    """
+    目的の列の型を変える手順を作る関数
+
+    Parameters
+    ----------
+    to: str
+        変えた後の型
+
+    Returns
+    ----------
+    step: dict[str, Any]
+        レシピの手順
+    """
+    step = {
+        "op": "cast", "columns": [TARGET], "to": to,
+        "state": {"columns": [TARGET]},
+    }
+
+    return step
+
+
 def encoded_recipe(values: list[str]) -> dict[str, Any]:
     """
     目的の列を番号に変えるレシピを作る関数
@@ -238,11 +260,37 @@ def test_rival_is_written_value(
     }}, {**ENCODE, "state": {
         "columns": [TARGET], "categories": {TARGET: ["0", "1"]}
     }}), {"0": "不要", "1": "必要"}),
-    # 番号に変えた後の値を書き換えたら, 番号が元の値を指さない
-    (recipe_of(ENCODE, {"op": "cast", "state": {"columns": [TARGET]}}), {}),
-    (recipe_of(ENCODE, {"op": "condition", "column": TARGET}), {}),
+    # 番号に変えた後の型の変換と表記のゆれは, 番号を変えないので元に戻せる
+    (recipe_of(ENCODE, cast_step("float")), {"0": "1", "1": "2"}),
+    (recipe_of(ENCODE, cast_step("float"), cast_step("str"),
+               {"op": "normalize_text", "state": {"columns": [TARGET]}}),
+     {"0": "1", "1": "2"}),
+    # 小数の文字にした番号を, もう一度番号に変えた
+    (recipe_of(ENCODE, cast_step("float"), cast_step("str"),
+               {**ENCODE, "state": {
+                   "columns": [TARGET], "categories": {TARGET: ["0.0", "1.0"]}
+               }}), {"0": "1", "1": "2"}),
+    # 条件の手順が作った 1 と 0 は, データに書いてある値と同じとは限らない
+    (recipe_of({"op": "condition", "column": TARGET}), None),
+    (recipe_of(ENCODE, {"op": "condition", "column": TARGET}), None),
     (recipe_of(ENCODE, {"op": "condition", "column": TARGET,
-                        "name": TARGET}), {}),
+                        "name": TARGET}), None),
+    (recipe_of({"op": "condition", "column": TARGET}, {**ENCODE, "state": {
+        "columns": [TARGET], "categories": {TARGET: ["0", "1"]}
+    }}), None),
+    (recipe_of(ENCODE, {"op": "condition", "column": TARGET,
+                        "positive": "要る", "negative": "不要"}), None),
+    (recipe_of({"op": "condition", "column": TARGET, "positive": "要る"},
+               {**ENCODE, "state": {
+                   "columns": [TARGET], "categories": {TARGET: ["0", "要る"]}
+               }}), None),
+    # 条件の手順で名前を付けてから番号に変えたら, 付けた名前に戻す
+    (recipe_of({"op": "condition", "column": TARGET, "positive": "要る",
+                "negative": "不要"}, {**ENCODE, "state": {
+        "columns": [TARGET], "categories": {TARGET: ["不要", "要る"]}
+    }}), {"0": "不要", "1": "要る"}),
+    # 番号に変えたが, 番号ごとの値の記録が無い
+    (recipe_of({"op": "label_encode", "state": {"columns": [TARGET]}}), None),
     # 番号に変えていない, 別の列だけを番号に変えた, 分類でない
     (recipe_of(), {}),
     (recipe_of({"op": "label_encode", "state": {
@@ -254,7 +302,7 @@ def test_rival_is_written_value(
     (recipe_of("x", {"op": "label_encode", "state": "x"}), {}),
 ])
 def test_class_values(
-    recipe: dict[str, Any], values: dict[str, str]
+    recipe: dict[str, Any], values: Optional[dict[str, str]]
 ) -> None:
     """
     レシピから, 番号ごとの元の値を求めることを確かめる関数
@@ -263,8 +311,9 @@ def test_class_values(
     ----------
     recipe: dict[str, Any]
         前処理のレシピ
-    values: dict[str, str]
-        番号の文字から元の値
+    values: Optional[dict[str, str]]
+        番号の文字から元の値 (番号に変えていなければ空, 元の値に戻せなければ
+        None)
 
     Returns
     ----------
@@ -917,6 +966,66 @@ def test_listed_class(
     assert summary is not None and summary.positive == positive
 
 
+@pytest.mark.parametrize("steps, rival, bundle, positive, name", [
+    # 番号に変えた後に型を変えても, 番号の 1 は値の 2 を指す
+    ((ENCODE, cast_step("float")), "0", "1", "2", "常に「1」を返すモデル"),
+    ((ENCODE, cast_step("str")), "0", "1", "2", "常に「1」を返すモデル"),
+    # 小数の文字にすると, 相手の答えも小数の形になる
+    ((ENCODE, cast_step("float"), cast_step("str")), "0.0", "1.0", "2",
+     "常に「1」を返すモデル"),
+    # 条件の手順の 1 は, 値の 1 と同じ行かが分からない
+    (({"op": "condition", "column": TARGET, "value": 2},), "0", "1", None,
+     "常に「0」を返すモデル"),
+    ((ENCODE, {"op": "condition", "column": TARGET, "value": 1}), "0", "1",
+     None, "常に「0」を返すモデル"),
+])
+def test_counted_class_after_other_steps(
+    tmp_path: Path, steps: tuple[dict[str, Any], ...], rival: str,
+    bundle: str, positive: Optional[str], name: str
+) -> None:
+    """
+    目的の列を番号に変えた後に別の手順をかけた実験でも, 元の値に戻せれば
+    数えたクラスを一覧にも詳細にも正しく出し, 戻せなければどちらにも出さ
+    ないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    steps: tuple[dict[str, Any], ...]
+        目的の列にかけた手順
+    rival: str
+        相手がいつも返す答え (データセットのクラス)
+    bundle: str
+        推論パッケージの意思決定の当たりのクラス
+    positive: Optional[str]
+        数えたクラス (分からなければ None)
+    name: str
+        詳細の画面に出す, 相手の名前
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(tmp_path / "inference" / "dataset", recipe_of(*steps))
+    write_trivial(tmp_path, rival)
+    write_counted(tmp_path, "1", bundle, 40)
+    summary = summarize_evaluations(tmp_path, None, None)
+    assert summary is not None and summary.positive == positive
+
+    # 詳細の知らせと, 判定の表の相手の名前
+    note, _ = note_of(tmp_path)
+    assert (note is not None) == (positive is not None)
+    if note is not None:
+        assert note.title == "この実験は「2」を当たりとして数えています"
+    found = written_run(tmp_path, None, read_evaluations(tmp_path, []))
+    table = next(
+        item for item in found.evaluations if item.name == "trivial_test"
+    )
+    assert table.rows[1]["trivial_name"] == name
+    assert f"常に「{table.rows[0]['trivial_answer']}」を返すモデル" == name
+
+
 def test_listed_class_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -986,10 +1095,11 @@ def test_listed_class_follows_bundle(tmp_path: Path) -> None:
         tmp_path / "inference" / "dataset", encoded_recipe(["1", "2"])
     )
     write_trivial(tmp_path, "1")
-    # 数がどちらのクラスとも合わない表は, 推論パッケージだけで見分ける
+    # 数がどちらのクラスとも合わない表は, 推論パッケージだけで見分ける (番号に
+    # 変えた後に小数の文字にすると, パッケージの番号も小数の形になる)
     write_counted(tmp_path, "1", None, 50)
     found = []
-    for bundle in (None, "1"):
+    for bundle in (None, "1", "1.0"):
         if bundle is not None:
             (tmp_path / "inference" / "inference.yaml").write_text(
                 yaml.safe_dump({"decision": {"positive": bundle}})
@@ -997,7 +1107,7 @@ def test_listed_class_follows_bundle(tmp_path: Path) -> None:
         summary = summarize_evaluations(tmp_path, None, None)
         assert summary is not None
         found.append(summary.positive)
-    assert found == [None, "2"]
+    assert found == [None, "2", "2"]
 
 
 def test_lists_and_detail_agree(
@@ -1068,6 +1178,10 @@ def test_summary_follows_recipe(tmp_path: Path) -> None:
     ("常に「0」を返すモデル", "常に「不要」を返すモデル"),
     ("常に「2」を返すモデル", "常に「2」を返すモデル"),
     ("常に学習用の割合 (0 60.0%、1 40.0%) を返すモデル",
+     "常に学習用の割合 (不要 60.0%、必要 40.0%) を返すモデル"),
+    # 番号を小数の文字に変えた実験
+    ("常に「1.0」を返すモデル", "常に「必要」を返すモデル"),
+    ("常に学習用の割合 (0.0 60.0%、1.0 40.0%) を返すモデル",
      "常に学習用の割合 (不要 60.0%、必要 40.0%) を返すモデル"),
     ("常に学習用の割合を返すモデル", "常に学習用の割合を返すモデル"),
     ("常に平均値 (0) を返すモデル", "常に平均値 (0) を返すモデル"),
