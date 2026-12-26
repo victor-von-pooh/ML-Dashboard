@@ -6,6 +6,10 @@ from typing import Any, Optional
 from ml_quest.verdict import KIND_NAMES, UNTESTED_RIVAL
 from ml_quest.verdict_files import to_cell
 
+from ml_dashboard.core.class_values import (
+    read_class_values,
+    written_evaluation,
+)
 from ml_dashboard.core.metric_table import table_better
 from ml_dashboard.core.models import (
     Better,
@@ -26,6 +30,7 @@ from ml_dashboard.core.results import (
     skipped_notice,
     to_evaluation,
 )
+from ml_dashboard.core.run_inputs import RECIPE_FILE
 from ml_dashboard.unexpected import message_of
 
 # 一覧と比較に出す評価の分割 (検証用はモデルの選びに使ったので, テスト用.
@@ -744,6 +749,14 @@ def build_summary(
         if evaluation is not None:
             tests.append((evaluation, data))
     tests.sort(key=lambda item: evaluation_order(item[0]))
+    # 番号に変えて学習した実験の相手の答えは, 詳細と同じ元の値で出す
+    written = read_class_values(
+        run_dir, [evaluation for evaluation, _ in tests]
+    )
+    tests = [
+        (written_evaluation(evaluation, written), data)
+        for evaluation, data in tests
+    ]
     notice = skipped_notice(skipped)
 
     # 列にする値と, 守る指標の表の判定
@@ -826,10 +839,11 @@ def summarize_evaluations(
         return None
 
     # ファイル (リンクはリンクそのもの) の名前, i-node, 大きさ, 更新の時刻,
-    # 種類と権限, 状態の変更の時刻 (chmod など) が同じなら, 前に求めた結果
+    # 種類と権限, 状態の変更の時刻 (chmod など) が同じなら, 前に求めた結果.
+    # 前処理のレシピは評価より後に書かれ, 相手の名前を変えるので一緒に見る
     files = evaluation_files(run_dir)
     stats: list[tuple[str, int, int, int, int, int]] = []
-    for path in files:
+    for path in [*files, run_dir / RECIPE_FILE]:
         try:
             stat = path.lstat()
         except OSError:
