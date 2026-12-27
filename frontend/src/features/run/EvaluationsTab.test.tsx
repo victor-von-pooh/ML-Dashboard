@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import type { Evaluation } from '../../api/client'
@@ -415,6 +415,49 @@ describe('EvaluationsTab', () => {
     expect(cellAt(table, 1, /^比べる相手/).textContent).toBe(rival)
     // 件で数えた行の読み方は, 表の説明に出る
     expect(screen.getByText(/SI-SDR がモデルのほうが高い件の数/)).toBeInTheDocument()
+  })
+
+  it('数値の配列の判定の表は, チャンネルごとに 1 行を出し, 数え方を「件」と出す', () => {
+    // ML-Quest の数値の配列の部品が書く evaluations/trivial_test.json の形 (2 チャンネルを別々に
+    // 判定した行. 数える単位は unit の item)
+    const rival = '位置ごとの平均を返すモデル'
+    const trivial: Evaluation = {
+      name: 'trivial_test',
+      split: 'test',
+      kind: 'table',
+      x: null,
+      columns: ['rows', 'trivial_name', 'column', 'unit', 'reason'],
+      rows: [
+        { rows: 8, trivial_name: rival, column: 'y0', unit: 'item', reason: null },
+        {
+          rows: 8,
+          trivial_name: rival,
+          column: 'y1',
+          unit: 'item',
+          reason: '値が変わらないので、判定に使いません。',
+        },
+      ],
+      description: null,
+      baseline: rival,
+      guard: false,
+      better: {},
+      epoch: null,
+      created_at: null,
+      total_rows: 2,
+    }
+    render(
+      <CountUnitContext.Provider value="件">
+        <EvaluationsTab evaluations={[trivial]} />
+      </CountUnitContext.Provider>,
+    )
+    const table = screen.getByRole('table')
+    expect(cellAt(table, 0, /^数え方/).textContent).toBe('件')
+    expect(cellAt(table, 1, /^数え方/).textContent).toBe('件')
+    // 判定に使わない理由は, ML-Quest が書いた文のまま出す
+    expect(cellAt(table, 1, /^判定に使わない理由/).textContent).toBe(
+      '値が変わらないので、判定に使いません。',
+    )
+    expect(cellAt(table, 0, /^判定に使わない理由/).textContent).toBe('-')
   })
 
   it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 回せる件数の上限を出し, 評価の日本語の名前を添える', () => {
@@ -869,5 +912,116 @@ describe('EvaluationsTab', () => {
       rerender(<EvaluationsTab evaluations={[{ ...demand, name: 'demand_items_test' }]} />)
       expect(screen.queryByRole('region', { name: '需要の予測と発注の評価の読み方' })).toBeNull()
     })
+  })
+})
+
+describe('EvaluationsTab (数値の配列の 1 件ごとの誤差)', () => {
+  // ML-Quest の数値の配列の部品が書く evaluations/items_test.csv の形. 本物は scaled_rmse の
+  // 大きい順に並んでいるが, 画面が自分で並べることを確かめるため, 順を崩してある
+  const csv = [
+    'file_name,scaled_rmse,rmse,mae,relative_l2,mean_rmse,flat_rmse,input_rmse,rmse:y0,rmse:y1',
+    'x[15],0.8467,8.168,4.697,0.0271,5.011,5.2,4.939,11.55,0.005818',
+    'x[31],1.6655,15.2,9.254,0.0506,3.026,2.127,2.802,21.5,0.01202',
+    'x[29],0.8422,10.13,6.672,0.0344,14.0,12.68,2.158,14.33,0.003892',
+  ].join('\n')
+
+  function renderItems(size = csv.length, body = csv, status = 200) {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status })),
+    )
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    render(
+      <QueryClientProvider client={client}>
+        <CountUnitContext.Provider value="件">
+          <EvaluationsTab
+            evaluations={[]}
+            files={[{ path: 'evaluations/items_test.csv', size, kind: 'text', downloadable: true }]}
+            projectId="p"
+            runId="heat/2026-12-27/10-00-00"
+          />
+        </CountUnitContext.Provider>
+      </QueryClientProvider>,
+    )
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('列を ML-Quest の名前で出し, チャンネルの標準偏差で割った RMSE の大きい件から並べる', async () => {
+    renderItems()
+    const table = await screen.findByRole('table', { name: '1 件ごとの誤差' })
+    const headers = within(table)
+      .getAllByRole('columnheader')
+      .map((cell) => cell.textContent)
+    // rmse:<チャンネル> の列は名前の始まりから引く
+    expect(headers[0]).toBe('件file_name')
+    expect(headers[1]).toBe('チャンネルの標準偏差で割った RMSEscaled_rmse')
+    expect(headers.at(-2)).toBe('y0 の RMSErmse:y0')
+    expect(headers.at(-1)).toBe('y1 の RMSErmse:y1')
+    // 書いた順でなく, scaled_rmse の大きい順
+    const rows = within(table).getAllByRole('row').slice(1)
+    expect(rows.map((row) => within(row).getAllByRole('cell')[0]!.textContent)).toEqual([
+      'x[31]',
+      'x[15]',
+      'x[29]',
+    ])
+    expect(screen.getByText('1 件ごとの誤差')).toBeInTheDocument()
+    expect(
+      screen.getByText('チャンネルの標準偏差で割った RMSE の大きい件から並べています。'),
+    ).toBeInTheDocument()
+    expect(screen.getByText('3 件')).toBeInTheDocument()
+  })
+
+  it('数の列の見出しを押すと, その列の大きい順になり, もう一度押すと向きが変わる', async () => {
+    renderItems()
+    const table = await screen.findByRole('table', { name: '1 件ごとの誤差' })
+    const firsts = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]!.textContent)
+    fireEvent.click(within(table).getByRole('button', { name: /y0 の RMSE/ }))
+    expect(firsts()).toEqual(['x[31]', 'x[29]', 'x[15]'])
+    expect(within(table).getByRole('columnheader', { name: /y0 の RMSE/ })).toHaveAttribute(
+      'aria-sort',
+      'descending',
+    )
+    fireEvent.click(within(table).getByRole('button', { name: /y0 の RMSE/ }))
+    expect(firsts()).toEqual(['x[15]', 'x[29]', 'x[31]'])
+    // 並べ方を替えたら, 既定の並びの説明は出さない
+    expect(screen.queryByText(/の大きい件から並べています/)).toBeNull()
+  })
+
+  it('空の欄は向きによらず最後に並べ, 200 件を超えたら残りをダウンロードで見られるようにする', async () => {
+    const lines = Array.from({ length: 201 }, (_, i) => `x[${i}],${i === 0 ? '' : i}`)
+    renderItems(1000, ['file_name,rmse', ...lines].join('\n'))
+    const table = await screen.findByRole('table', { name: '1 件ごとの誤差' })
+    const names = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]!.textContent)
+    expect(names()).toHaveLength(200)
+    expect(names()[0]).toBe('x[200]')
+    expect(names()).not.toContain('x[0]')
+    fireEvent.click(within(table).getByRole('button', { name: /RMSE/ }))
+    expect(names()[0]).toBe('x[1]')
+    expect(names()).not.toContain('x[0]')
+    expect(screen.getByText('201 件のうち、先頭の 200 件を出しています')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /items_test\.csv をダウンロード/ })).toBeInTheDocument()
+  })
+
+  it('読めないときは理由とダウンロードを出す', async () => {
+    renderItems(csv.length, '', 500)
+    expect(await screen.findByText(/読めませんでした/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('link', { name: /items_test\.csv をダウンロード/ })).toBeInTheDocument()
+  })
+
+  it('大きいファイルは表にせず, ダウンロードだけを出す', () => {
+    renderItems(3 * 1024 * 1024)
+    expect(screen.getByRole('link', { name: /items_test\.csv をダウンロード/ })).toBeInTheDocument()
+    expect(screen.getByText('大きいので表にしていません (2 MiB まで)')).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
   })
 })

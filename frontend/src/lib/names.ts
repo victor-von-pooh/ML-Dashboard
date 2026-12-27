@@ -45,6 +45,13 @@ export interface Names {
    * 名前 (ML-Quest の ITEM_COLUMN_NAMES. 無い列は evaluation_columns の名前)
    */
   item_columns: Record<string, Record<string, string>>
+  /**
+   * 名前がデータで決まる列 (数値の配列の 1 件ごとの誤差の rmse:<チャンネル> など) の, 評価の種類ごとの
+   * 名前の始まりと画面の名前 (ML-Quest の COLUMN_PREFIX_NAMES. {name} に始まりの後ろの名前を入れる)
+   */
+  column_prefixes: Record<string, Record<string, string>>
+  /** 判定の表の unit の列の値 (item) から, 数える単位の名前 (件) への表 (ML-Quest の判定の ITEM_ROWS と ITEM_UNIT) */
+  row_units: Record<string, string>
   /** 意思決定の欄の名前 (キーは problem.yaml の decision の項目) */
   decision_fields: Record<string, string>
   /** 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の表への表) */
@@ -78,6 +85,8 @@ const EMPTY: Names = {
   evaluation_titles: {},
   evaluation_columns: {},
   item_columns: {},
+  column_prefixes: {},
+  row_units: {},
   decision_fields: {},
   decision_type_fields: {},
   level_badges: {},
@@ -155,7 +164,7 @@ export function evaluationKindTitle(kind: string): string | null {
 
 /**
  * 評価の種類の列の名前 (表に無い列は null). 判定を件で数えた実験 (unit が件) は, 件で数える
- * 列の名前 (「比べた件の数」など) を先に引く
+ * 列の名前 (「比べた件の数」など) を先に引く. 名前がデータで決まる列は名前の始まりから引く
  */
 export function evaluationColumnName(
   kind: string,
@@ -167,7 +176,23 @@ export function evaluationColumnName(
   const columns = Object.hasOwn(current.evaluation_columns, kind)
     ? current.evaluation_columns[kind]
     : undefined
-  return columns && Object.hasOwn(columns, column) ? columns[column]! : null
+  if (columns && Object.hasOwn(columns, column)) return columns[column]!
+  // 名前がデータで決まる列 (rmse:<チャンネル> など) は, 名前の始まりから引く
+  const heads = Object.hasOwn(current.column_prefixes, kind)
+    ? current.column_prefixes[kind]
+    : undefined
+  for (const [head, text] of Object.entries(heads ?? {})) {
+    if (column.startsWith(head) && column.length > head.length) {
+      // 値をそのまま渡すと, 名前の中の $ が置き換えの記号に読まれるので関数で渡す
+      return text.replace('{name}', () => column.slice(head.length))
+    }
+  }
+  return null
+}
+
+/** 判定の表の unit の列の値 (item) を数える単位の名前 (件) にする. 表に無い値はそのまま */
+export function rowUnitName(value: string): string {
+  return Object.hasOwn(current.row_units, value) ? current.row_units[value]! : value
 }
 
 /**
