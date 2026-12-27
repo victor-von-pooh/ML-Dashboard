@@ -174,6 +174,14 @@ export function RunDetailPage() {
 
   // 再読み込みやリンクで同じタブを開けるように, タブは URL に保存
   const setTab = (id: TabId) => setParams(id === 'charts' ? {} : { tab: id }, { replace: true })
+  // 「ログを開く」を押した回数 (「詳しく見る」を開き, ログのタブへ送る)
+  const [logShown, setLogShown] = useState(0)
+  useEffect(() => {
+    if (logShown === 0) return
+    const element = document.getElementById(`${idBase}-tab-log`)
+    element?.scrollIntoView?.({ block: 'start' })
+    element?.focus({ preventScroll: true })
+  }, [logShown, idBase])
 
   const breadcrumb = (
     <StageCrumbs
@@ -228,7 +236,11 @@ export function RunDetailPage() {
     (results.isPending || (verdict != null && headingLevel(verdict) === 'bad' && !proceeded))
   // 次に試すこと (判定が無ければ空)
   const tries = verdict
-    ? nextTries(verdict, overfitOf(history.data, data.best, data.early_stopped_epoch))
+    ? nextTries(
+        verdict,
+        overfitOf(history.data, data.best, data.early_stopped_epoch),
+        results.data?.unfinished,
+      )
     : []
   // 学習の記録が無く評価だけを持つ実験 (学習曲線の代わりに評価のタブへ案内する)
   const untrained =
@@ -352,6 +364,7 @@ export function RunDetailPage() {
       {verdict && (
         <VerdictCard
           verdict={verdict}
+          unfinished={results.data?.unfinished}
           proceeded={proceeded}
           onProceed={() => setProceededRun(`${projectId}/${runId}`)}
           onShowFixes={() => triesRef.current?.focus()}
@@ -361,6 +374,10 @@ export function RunDetailPage() {
         <NextTriesCard
           items={tries}
           canProceed={showNextStage && !verdictHolds}
+          onShowLog={() => {
+            setParams({ tab: 'log', level: 'error' }, { replace: true })
+            setLogShown((count) => count + 1)
+          }}
           relaunchTo={
             relaunch.data?.reason
               ? null
@@ -511,7 +528,12 @@ export function RunDetailPage() {
 
       {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く.
           URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
-      <Fold key={`fold:${data.id}`} title="詳しく見る" defaultOpen={params.has('tab')}>
+      <Fold
+        key={`fold:${data.id}`}
+        title="詳しく見る"
+        defaultOpen={params.has('tab')}
+        openCount={logShown}
+      >
         {results.data?.task && (
           <div className="mb-6">
             <TaskPanel task={results.data.task} />
@@ -654,7 +676,12 @@ export function RunDetailPage() {
             {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
             {tab === 'log' &&
               (log.data ? (
-                <LogTab entries={log.data} />
+                // 「ログを開く」を押すたびに, エラーの記録だけを選んだ形に戻す
+                <LogTab
+                  key={logShown}
+                  entries={log.data}
+                  errorsOnly={params.get('level') === 'error'}
+                />
               ) : log.error ? (
                 <ErrorBox error={log.error} live={false} />
               ) : (
@@ -725,6 +752,7 @@ function useNextTarget() {
 function NextTriesCard({
   items,
   canProceed,
+  onShowLog,
   relaunchTo,
   relaunchReason,
   headingRef,
@@ -732,6 +760,7 @@ function NextTriesCard({
   items: ReturnType<typeof nextTries>
   /** 推論の段階への案内を出せる実験か */
   canProceed: boolean
+  onShowLog: () => void
   relaunchTo: string | null
   relaunchReason: string | null
   headingRef: React.Ref<HTMLHeadingElement>
@@ -757,6 +786,7 @@ function NextTriesCard({
       items={items}
       inferTarget={canProceed && target === 'infer' ? target : null}
       inferNote={inferNote}
+      onShowLog={onShowLog}
       relaunchTo={relaunchTo}
       relaunchReason={relaunchReason}
     />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BestValue, History, Verdict } from '../api/client'
-import { nextTries, overfitOf, type Overfit } from './nextTries'
+import { nextTries, overfitOf, type Overfit, type Unfinished } from './nextTries'
 
 /** 監視する指標 valid/loss の推移 (エポック 1 から) */
 function historyOf(values: (number | null)[]): History {
@@ -65,6 +65,24 @@ describe('nextTries', () => {
     expect(kinds(verdictOf('unclear'), OVERFIT)).toEqual(['overfit', 'model', 'data'])
     expect(kinds(verdictOf('bad'), null)).toEqual(['data', 'model', 'settings'])
     expect(kinds(verdictOf('bad'), OVERFIT)).toEqual(['overfit', 'data', 'model'])
+  })
+
+  it('比べ終えていなければ, モデルやデータの見直しではなく, 比べ終えることを勧める', () => {
+    const left = (unfinished: Unfinished, verdict: Verdict, overfit: Overfit | null = null) =>
+      nextTries(verdict, overfit, unfinished).map((item) => item.title)
+    expect(left('evaluations', verdictOf('unclear'))).toEqual(['評価のエラーを確認する'])
+    expect(left('payoff', verdictOf('unclear'))).toEqual(['損得で比べられるようにする'])
+    expect(left('current', verdictOf('unclear'))).toEqual(['今のやり方と比べられるようにする'])
+    expect(left('payoff', verdictOf('unclear'), OVERFIT)).toEqual([
+      '損得で比べられるようにする',
+      '覚えすぎを抑えて学び直す',
+    ])
+    // 比べた分だけで負けたと分かっていれば, 直し方の候補を変えない
+    expect(left('evaluations', verdictOf('bad'))).toEqual([
+      'データを見直す',
+      '別のモデルを試す',
+      '設定を変えて学び直す',
+    ])
   })
 
   it('推論へ進むの理由は, 何を上回ったかを言い切らない (判定のカードの見出しに任せる)', () => {

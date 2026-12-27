@@ -7,6 +7,7 @@ import { Button } from '../../components/common'
 import { formatMetric } from '../../lib/format'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { evaluationColumnName } from '../../lib/names'
+import type { Unfinished } from '../../lib/nextTries'
 import { chainCopy, headingLevel, type ChainCopy } from '../../lib/verdicts'
 
 type Level = Verdict['level']
@@ -27,6 +28,13 @@ const COLUMN_MARKS: Record<Level, { mark: string; text: string }> = {
   unclear: { mark: '▲', text: 'text-warning-text' },
   bad: { mark: '✕', text: 'text-critical-text' },
   unknown: { mark: '?', text: 'text-ink-2' },
+}
+
+// 比べ終えていないものごとの, 黄の注意の文の途中 (「…まま進めることになります。」に続く)
+const LEFT: Record<Unfinished, string> = {
+  evaluations: '評価がそろわない',
+  payoff: '答えた損得で数えない',
+  current: '今のやり方と比べない',
 }
 
 /** 列ごとの判定の値. accuracy は文献と同じく % で出す */
@@ -271,11 +279,14 @@ function ChainNote({ note }: { note: string }) {
  */
 export function VerdictCard({
   verdict,
+  unfinished = null,
   proceeded,
   onProceed,
   onShowFixes,
 }: {
   verdict: Verdict
+  /** 比べ終えていないもの (黄の注意の文を変える. 無ければ null) */
+  unfinished?: Unfinished | null
   /** 赤で「承知の上で進む」を押したか (押したら次の段階への案内を出す) */
   proceeded: boolean
   onProceed: () => void
@@ -309,7 +320,8 @@ export function VerdictCard({
       {chain ? <ChainBody chain={chain} /> : <PartBody verdict={verdict} />}
       {level === 'unclear' && (
         <p className="mt-1 text-xs text-warning-text">
-          次の段階へ進めますが、差がはっきりしないまま進めることになります。
+          次の段階へ進めますが、
+          {unfinished ? LEFT[unfinished] : '差がはっきりしない'}まま進めることになります。
         </p>
       )}
       {chain && <PartSection verdict={verdict} />}

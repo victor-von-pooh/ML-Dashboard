@@ -272,7 +272,8 @@ def test_results_legacy_and_missing(
     project_id = register(client, project_dir)
     empty = {"task": None, "evaluations": [], "samples": [], "policy": None,
              "policy_outcomes": [], "trajectories": [], "notices": [],
-             "brief": None, "class_note": None, "metric_notes": {}}
+             "unfinished": None, "brief": None, "class_note": None,
+             "metric_notes": {}}
     for run_id in (RESULTS_RUN, LEGACY_RUN):
         response = client.get(results_url(project_id, run_id))
         assert response.status_code == 200

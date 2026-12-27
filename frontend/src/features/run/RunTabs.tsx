@@ -376,9 +376,20 @@ function levelGroup(level: string | null | undefined): Level {
   return 'INFO'
 }
 
-export function LogTab({ entries }: { entries: LogEntry[] }) {
+export function LogTab({
+  entries,
+  errorsOnly = false,
+}: {
+  entries: LogEntry[]
+  /** エラーの記録だけを選んだ形で始めるか (エラーの記録が無ければ全て出す) */
+  errorsOnly?: boolean
+}) {
   const [query, setQuery] = useState('')
-  const [levels, setLevels] = useState<Set<Level>>(new Set(LEVELS))
+  const [levels, setLevels] = useState<Set<Level>>(() =>
+    errorsOnly && entries.some((entry) => levelGroup(entry.level) === 'ERROR')
+      ? new Set<Level>(['ERROR'])
+      : new Set(LEVELS),
+  )
   const counts = useMemo(() => {
     const result: Record<string, number> = {}
     for (const entry of entries) {

@@ -21,6 +21,7 @@ export type FailureKind =
   | 'device'
   | 'disk'
   | 'script'
+  | 'evaluation'
   | 'colab'
   | 'unknown'
 
@@ -257,6 +258,13 @@ const TRACEBACK = /Traceback \(most recent call last\):/
 // 何行にもわたる雛形の文の始まり (足りないものの案内. 2〜5 行). ほかの文は最後の 1 行だけを
 // 出す (止まる前に出た別の案内の行を混ぜないため)
 const SCRIPT_START = /に必要なものがインストールされていません|バージョンが足りません/
+// 学習を終えて推論パッケージまで作り, 評価の一部だけができていないときの雛形の文. 実験の記録が
+// あればジョブは「完了」になり, ここには来ない. 実験を消すか, プロジェクトの登録を外した後は, 残った
+// 出力だけで見分ける
+const EVALUATION_MISSING = /^学習は終わり, 推論パッケージは .+ に出来ています/
+// 方策のプロジェクトの環境 (env.py) を見本から書き換えていないときの雛形の文. 5 行あり, 最後の行は動くか
+// だけを試す方法なので, 最後の行だけを出すと, 環境を書き換えることが伝わらない
+const SAMPLE_ENVIRONMENT = /学習を始めませんでした。env\.py の step に/
 // 何行にもわたる文の始まりを探す末尾の行の数
 const SCRIPT_LINES = 5
 
@@ -265,7 +273,7 @@ const SCRIPT_LINES = 5
  *
  * 雛形は学習の前の確認で止まるとき, 日本語の文を出して終了コード 1 で終わる. 実験のエラーが無く,
  * トレースバックが無く, 出力の最後の行が例外でない日本語の文なら, その行を理由として出す.
- * 足りないものの案内 (2〜5 行) は, 始まりの行から後ろをまとめて出す. 「原因が分かりません
+ * 足りないものと見本の環境の案内 (2〜5 行) は, 始まりの行から後ろをまとめて出す. 「原因が分かりません
  * でした」と出すより, スクリプトが書いた直し方を読めるほうがよいため
  *
  * @param error - 実験に残ったエラーの文 (無ければ null)
@@ -286,8 +294,8 @@ function scriptMessage(
     .map((line) => line.trim())
   const last = lines[lines.length - 1] ?? ''
   if (!JAPANESE.test(last) || EXCEPTION_LINE.test(last)) return null
-  // 足りないものの案内は, 始まりの行から後ろをまとめる
-  const start = lines.findIndex((line) => SCRIPT_START.test(line))
+  // 足りないものと見本の環境の案内は, 始まりの行から後ろをまとめる
+  const start = lines.findIndex((line) => SCRIPT_START.test(line) || SAMPLE_ENVIRONMENT.test(line))
   return start >= 0 ? lines.slice(start).join(' ') : last
 }
 
@@ -597,6 +605,25 @@ export function failureCause({
     }
   }
   const message = scriptMessage(error, output, returnCode)
+  if (message && EVALUATION_MISSING.test(message)) {
+    return {
+      kind: 'evaluation',
+      title: '学習は終わりましたが、学習の後の評価にできていないものがあります。',
+      fix: `スクリプトの文は「${message}」です。`,
+      stage: null,
+      rerun: true,
+    }
+  }
+  if (message && SAMPLE_ENVIRONMENT.test(message)) {
+    return {
+      kind: 'script',
+      title: '環境 (env.py) が見本のままなので、学習を始めませんでした。',
+      fix: 'プロジェクトの env.py にある ProjectEnv を、この課題の環境に書き換えてから、学習し直してください。Gymnasium に登録した環境を使うなら、学習を起動する画面の「調整する」にある「学習の設定の中身」で、env の id に登録名を書きます。学習のコードが動くかだけを試すなら、同じ所で env の try_sample を true にします。試した記録はプロジェクトの trial_outputs に残り、実験の一覧には出ません。',
+      stage: null,
+      rerun: false,
+      relaunch: true,
+    }
+  }
   if (message) {
     return {
       kind: 'script',

@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type {
   JobInfo,
+  LogEntry,
   ProjectDetail,
   RunBrief,
   RunDetail,
@@ -10,6 +11,7 @@ import type {
   Verdict,
 } from '../../api/client'
 import { StageApp, type StageAppProps } from '../../StageApp'
+import type { Unfinished } from '../../lib/nextTries'
 
 const RUN_ID = 'demo/2026-11-28/10-00-00'
 // ジョブの無い (端末から起動した) 別の実験
@@ -105,6 +107,10 @@ interface ApiState {
   runGate: Promise<void> | null
   /** 結果の良し悪しの判定 (省くと返さない) */
   verdict?: Verdict
+  /** 比べ終えていないもの (省くと無い) */
+  unfinished?: Unfinished
+  /** train.log の記録 (省くと 404) */
+  log?: LogEntry[]
   /** 結果を問題の言葉で書いたもの (省くと返さない) */
   brief?: RunBrief
   /** 問題の答えと違うクラスを数えたことの知らせ (省くと返さない) */
@@ -143,10 +149,12 @@ function stubApi(base: string, state: ApiState) {
           policy_outcomes: [],
           notices: [],
           verdict: state.verdict ?? null,
+          unfinished: state.unfinished ?? null,
           brief: state.brief ?? null,
           class_note: state.classNote ?? null,
         })
       }
+      if (path === `${run}/log` && state.log) return Response.json(state.log)
       if (path === `${run}/relaunch`) return Response.json({ reason: null })
     }
     if (path === '/progress/parts')
@@ -539,6 +547,72 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
       expect(screen.getByText(/差がはっきりしないまま進めることになります/)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '直し方を見る' })).toBeNull()
+    })
+
+    it('評価がそろっていなければ, 先に進めることを残したまま, エラーの記録を開くボタンを出す', async () => {
+      const verdict: Verdict = {
+        ...RED,
+        level: 'unclear',
+        title: '評価がそろっていないので、上回ったとは言えません',
+        chance: null,
+      }
+      stubApi('/api/train', {
+        jobs: [jobOf('finished')],
+        bundle: true,
+        runGate: null,
+        verdict,
+        unfinished: 'evaluations',
+        log: [
+          { time: '2026-12-27T10:00:00', level: 'INFO', message: '学習完了' },
+          { time: '2026-12-27T10:00:01', level: 'ERROR', message: '評価をやめました' },
+        ],
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+      })
+      await screen.findByRole('heading', { level: 2, name: verdict.title }, SLOW)
+      // 緑でない理由は評価が欠けたことなので, モデルやデータの見直しを勧めない
+      expect(screen.getByText(/評価がそろわないまま進めることになります/)).toBeInTheDocument()
+      expect(screen.queryByText('別のモデルを試す')).toBeNull()
+      expect(await screen.findByRole('button', { name: '推論の段階へ' })).toBeInTheDocument()
+
+      // たたんだ「詳しく見る」が開き, エラーの記録だけが見える
+      const toggle = screen.getByRole('button', { name: '詳しく見る' })
+      expect(toggle).toHaveAttribute('aria-expanded', 'false')
+      fireEvent.click(screen.getByRole('button', { name: 'ログを開く' }))
+      expect(toggle).toHaveAttribute('aria-expanded', 'true')
+      expect(await screen.findByText('評価をやめました', {}, SLOW)).toBeInTheDocument()
+      expect(screen.queryByText('学習完了')).toBeNull()
+      // 絞り込みを外せば, 他の記録も読める
+      fireEvent.click(screen.getByRole('button', { name: /INFO/ }))
+      expect(screen.getByText('学習完了')).toBeInTheDocument()
+    })
+
+    it('損得を数えていなければ, 差がはっきりしないとは書かず, 判定の文の直し方を先に勧める', async () => {
+      const verdict: Verdict = {
+        ...RED,
+        level: 'unclear',
+        title: '損得を数えていないので、上回ったとは言えません',
+        chance: null,
+      }
+      stubApi('/api/train', {
+        jobs: [jobOf('finished')],
+        bundle: true,
+        runGate: null,
+        verdict,
+        unfinished: 'payoff',
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+        onStageChange: vi.fn(),
+        nextStage: 'infer',
+      })
+      await screen.findByRole('heading', { level: 2, name: verdict.title }, SLOW)
+      expect(screen.getByText(/答えた損得で数えないまま進めることになります/)).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: '損得で比べられるようにする' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('別のモデルを試す')).toBeNull()
     })
 
     it('判定できなければ理由を出し, 次の段階へのボタンは止めない', async () => {

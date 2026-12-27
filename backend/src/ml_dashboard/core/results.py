@@ -9,7 +9,9 @@ from typing import Any, Literal, Optional
 from ml_quest import count_unit
 from ml_quest.verdict import (
     NOT_RECORDED,
+    UNCOUNTED_TITLE,
     UNREADABLE,
+    UNTESTED_UNCLEAR,
     unknown,
     verdict_of,
 )
@@ -22,10 +24,12 @@ from ml_quest.verdict_files import (
     dir_identity,
     evaluation_problem,
     has_evaluation_shape,
+    note_missing,
     note_silent_current,
     open_plain_dir,
     read_plain_file,
     to_cell,
+    verdict_file_paths,
 )
 from ml_quest.verdict_files import read_verdict as read_quest_verdict
 
@@ -44,6 +48,7 @@ from ml_dashboard.core.class_values import written_run
 from ml_dashboard.core.digest_cache import DigestCache
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.metric_table import metric_notes
+from ml_dashboard.core.missing_evaluations import has_missing_record
 from ml_dashboard.core.models import (
     Better,
     Evaluation,
@@ -62,6 +67,7 @@ from ml_dashboard.core.models import (
     SampleCloud,
     TaskOrigin,
     TrajectoryInfo,
+    Unfinished,
     Verdict,
 )
 from ml_dashboard.core.projects import (
@@ -1566,6 +1572,11 @@ def read_results(
     # 番号に変えて学習した実験のクラスは, データに書いてある値で出す
     written, evaluations, note = written_run(run_dir, problem, evaluations)
     unit = read_value_unit(run_dir, evaluations)
+    verdict = with_chain(
+        with_card_notes(
+            safe_verdict(run_dir, evaluations, written), written, evaluations
+        ), run_dir, problem
+    )
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1574,11 +1585,8 @@ def read_results(
         policy_outcomes=outcomes,
         trajectories=read_trajectories(run_dir),
         notices=notices,
-        verdict=with_chain(
-            with_card_notes(
-                safe_verdict(evaluations, written), written, evaluations
-            ), run_dir, problem
-        ),
+        verdict=verdict,
+        unfinished=unfinished_of(run_dir, verdict),
         brief=safe_brief(
             written, evaluations, None if unit is None else unit.name
         ),
@@ -1641,6 +1649,43 @@ def model_verdict(verdict: QuestVerdict) -> Verdict:
     model = Verdict(**verdict.to_dict(), recorded=recorded)
 
     return model
+
+
+def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
+    """
+    判定が緑でない理由が, 比べ終えていないことなら, 何が残っているかを返す
+    関数
+
+    ML-Quest は, 比べた分では上回っていても, 比べ終えていないものがあれば黄に
+    する. 差がはっきりしない黄と同じ色なので, 画面が次に勧めることを分けられる
+    ようにする
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    verdict: Verdict
+        判定 (段をつないだ判定を並べた後のもの)
+
+    Returns
+    ----------
+    unfinished: Optional[Unfinished]
+        できていない評価の記録があれば evaluations (読めない記録も),
+        問題の設定で答えた損得で数えていなければ payoff, 今のやり方と比べて
+        いなければ current. どれでもないか, 見出しが段をつないだ判定なら
+        None (見出しの色はこの段の比べ残しでは決まらないため)
+    """
+    if verdict.chain is not None and verdict.chain.level is not None:
+        return None
+    unfinished: Optional[Unfinished] = None
+    if has_missing_record(run_dir):
+        unfinished = "evaluations"
+    elif verdict.title == UNCOUNTED_TITLE:
+        unfinished = "payoff"
+    elif UNTESTED_UNCLEAR in (verdict.text or ""):
+        unfinished = "current"
+
+    return unfinished
 
 
 def with_card_notes(
@@ -1721,7 +1766,7 @@ def with_chain(
 
 
 def safe_verdict(
-    evaluations: list[Evaluation],
+    run_dir: Path, evaluations: list[Evaluation],
     problem: Optional[dict[str, Any]] = None
 ) -> Verdict:
     """
@@ -1732,6 +1777,8 @@ def safe_verdict(
 
     Parameters
     ----------
+    run_dir: Path
+        実験のディレクトリ (読めなかった評価のファイルも見るため)
     evaluations: list[Evaluation]
         実験の評価
     problem: Optional[dict[str, Any]] = None
@@ -1744,16 +1791,19 @@ def safe_verdict(
         判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
-        # 一覧の判定 (read_verdict) と同じく, 今のやり方を答えたのに比べた
-        # 記録の無い実験は, 比べていないものとして判定
+        # 一覧の判定 (read_verdict) と同じく, できていない評価の記録があれば
+        # 読めなくても緑にせず, 今のやり方を答えたのに比べた記録の無い実験は,
+        # 比べていないものとして判定
         words = problem_words(problem) if problem is not None else None
-        verdict = model_verdict(
-            verdict_of(
-                note_silent_current(
-                    named_evaluations(evaluations, words), problem
-                ), count_unit(problem)
-            )
+        folder = run_dir / EVALUATIONS_DIR
+        files = verdict_file_paths(folder, every=True)
+        noted = note_missing(
+            named_evaluations(evaluations, words), folder, files
         )
+        noted = note_silent_current(
+            noted, problem, {path.stem for path in files}
+        )
+        verdict = model_verdict(verdict_of(noted, count_unit(problem)))
     except Exception as error:
         log_caught(error, "実験の判定を求められません")
         verdict = model_verdict(unknown(UNREADABLE))

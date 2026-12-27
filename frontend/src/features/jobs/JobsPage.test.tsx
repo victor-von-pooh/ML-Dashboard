@@ -60,6 +60,19 @@ describe('ジョブの画面の最後の学習の結果', () => {
     )
   })
 
+  it('評価だけが欠けた学習は失敗と書かず, できていない評価があることを添えて結果へ案内する', async () => {
+    show([
+      {
+        ...job('new', 'completed', '2026-12-16T16:33:12+09:00'),
+        return_code: 1,
+        missing_evaluations: ['今のやり方との比較'],
+      },
+    ])
+    expect(await screen.findByRole('link', { name: '結果を見る' })).toBeTruthy()
+    expect(screen.getByText(/学習の後の評価にできていないものがあります/)).toBeTruthy()
+    expect(screen.queryByText('最後に終わった学習は失敗しました。')).toBeNull()
+  })
+
   it('最後に終わった学習が失敗したときと, 学習が動いているときは出さない', async () => {
     const failed = show([
       job('old', 'completed', '2026-12-16T16:00:00+09:00'),

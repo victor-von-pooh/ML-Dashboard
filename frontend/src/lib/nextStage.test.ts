@@ -126,6 +126,17 @@ describe('jobPhaseOf', () => {
     ).toBe('running')
     expect(jobPhaseOf([job({})], 'p1', 'r').phase).toBe('none')
   })
+  it('推論パッケージまで出来て評価だけが欠けたジョブは, 終了コードが 0 でなくても none', () => {
+    const missing = job({
+      return_code: 1,
+      state: 'completed',
+      missing_evaluations: ['今のやり方との比較'],
+    })
+    const { phase } = jobPhaseOf([missing], 'p1', 'r')
+    expect(phase).toBe('none')
+    const files = [{ path: 'run.json' }, { path: 'inference/inference.yaml' }]
+    expect(nextStage({ status: 'completed', files, job: phase }).show).toBe(true)
+  })
   it('実験は完了でも終了コードが 0 でないか止めたジョブは halted', () => {
     expect(jobPhaseOf([job({ return_code: 1, state: 'failed' })], 'p1', 'r').phase).toBe('halted')
     expect(

@@ -237,6 +237,7 @@ def decide_state(
     return_code: Optional[int],
     stop_requested: bool,
     force_count: int,
+    evaluations_missing: bool = False,
 ) -> JobState:
     """
     プロセスの生死と実験の状態を合わせて, ジョブの状態を決める関数
@@ -253,6 +254,9 @@ def decide_state(
         中断を要求したか
     force_count: int
         割り込みを送った回数
+    evaluations_missing: bool = False
+        推論パッケージまで出来ていて, 学習の後の評価だけが欠けているか
+        (missing_evaluations.py)
 
     Returns
     ----------
@@ -266,6 +270,14 @@ def decide_state(
         state = "finishing"
         return state
     if status == "finished" and run_status == "completed":
+        # 学習のスクリプトは, できていない評価があると推論パッケージまで作って
+        # 終了コード 1 で終わる. 学習は終わっていて次の段階へ進めるので完了に
+        # し, 欠けた評価は JobInfo の missing_evaluations で伝える. 状態を
+        # 増やさないのは, 値で見分ける ML-Studio と ML-Mobile で, 知らない
+        # 状態として扱われないようにするため
+        if evaluations_missing:
+            state = "completed"
+            return state
         # 実験は完了でも終了コードが 0 でなければ, 終了処理で止まった
         if return_code is not None and return_code != 0:
             state = "stopped" if stop_requested else "failed"

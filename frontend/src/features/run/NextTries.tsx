@@ -21,16 +21,22 @@ export const NextTries = forwardRef<
     inferTarget: StageKey | null
     /** 推論へ進めないときの理由と次にすること (読み込み中などで出さなければ null) */
     inferNote: string | null
+    /** ログのタブを開く */
+    onShowLog: () => void
     /** 学習の起動の画面 (この実験の設定から始める. 再実行できなければ null) */
     relaunchTo: string | null
     /** 再実行できない理由 */
     relaunchReason: string | null
   }
->(function NextTries({ items, inferTarget, inferNote, relaunchTo, relaunchReason }, ref) {
+>(function NextTries(
+  { items, inferTarget, inferNote, onShowLog, relaunchTo, relaunchReason },
+  ref,
+) {
   const { onStageChange } = useStage()
   const titleId = useId()
   if (items.length === 0) return null
   const action = (item: TryItem) => {
+    if (item.kind === 'log') return <Button onClick={onShowLog}>ログを開く</Button>
     if (item.kind === 'infer')
       return inferTarget !== null && onStageChange ? (
         <Button onClick={() => onStageChange(inferTarget)}>{STAGE_NAMES.infer}へ進む</Button>

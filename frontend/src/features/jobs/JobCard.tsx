@@ -1,5 +1,14 @@
 import clsx from 'clsx'
-import { ExternalLink, Info, OctagonX, RotateCcw, SkipBack, Square, Terminal } from 'lucide-react'
+import {
+  ExternalLink,
+  Info,
+  OctagonX,
+  RotateCcw,
+  SkipBack,
+  Square,
+  Terminal,
+  TriangleAlert,
+} from 'lucide-react'
 import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 
@@ -160,6 +169,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
       {verdict && (
         <VerdictCard
           verdict={verdict}
+          unfinished={results.data?.unfinished}
           proceeded={proceeded}
           onProceed={() => setProceeded(true)}
           onShowFixes={`/projects/${projectId}/runs/${encodeRunId(runId)}`}
@@ -182,6 +192,29 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
         </Button>
       )}
     </div>
+  )
+}
+
+/**
+ * 推論パッケージは出来ていて, 学習の後の評価だけが欠けていることの知らせ
+ *
+ * 学習のスクリプトは終了コード 1 で終わるので, 学習が無駄になっていないことを先に書く
+ */
+function MissingNote({ names, logTo }: { names: string[]; logTo: string }) {
+  const what =
+    names.length > 0
+      ? `学習の後の評価のうち${names.map((name) => `「${name}」`).join('と')}は、`
+      : '学習の後の評価の一部は、'
+  return (
+    <p className="mt-3 flex items-start gap-1.5 text-sm text-warning-text">
+      <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+      <span>
+        推論パッケージは出来ています。{what}途中でエラーが出たのでできていません。{' '}
+        <Link to={logTo} className="text-accent-text hover:underline">
+          ログでエラーを確認する
+        </Link>
+      </span>
+    </p>
   )
 }
 
@@ -415,6 +448,12 @@ export function JobCard({
             )}
           </ErrorBox>
         </div>
+      )}
+      {job.missing_evaluations && job.run_id && (
+        <MissingNote
+          names={job.missing_evaluations}
+          logTo={`/projects/${job.project_id}/runs/${encodeRunId(job.run_id)}?tab=log&level=error`}
+        />
       )}
       {detail && status === 'completed' && job.run_id && (
         <JobOutcome projectId={job.project_id} runId={job.run_id} />

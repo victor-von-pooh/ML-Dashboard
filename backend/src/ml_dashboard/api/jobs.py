@@ -53,6 +53,7 @@ from ml_dashboard.core.jobs import (
 )
 from ml_dashboard.core.keep_awake import AwakeState
 from ml_dashboard.core.loader import import_ml_found
+from ml_dashboard.core.missing_evaluations import read_missing_evaluations
 from ml_dashboard.core.model_spec import (
     CopyRefusedError,
     check_copy_for_launch,
@@ -311,6 +312,10 @@ class JobInfo(BaseModel):
     # Colab の学習で, 学習が始まる前にしていることか, 接続が切れていることの
     # 文 (無ければ None)
     colab_status: Optional[str] = None
+    # 推論パッケージは出来ていて, 学習の後の評価のうちできていないものの名前
+    # (名前を読めなければ空). 評価がそろっているか, 推論パッケージが無ければ
+    # None
+    missing_evaluations: Optional[list[str]] = None
 
 
 class JobOutput(BaseModel):
@@ -1541,6 +1546,7 @@ def to_job_info(
     run_dir = None
     stops_early = False
     every = 1
+    missing = None
     if project is not None and job.run_id is not None:
         try:
             output_dirs = jobs.output_dirs(job, project)
@@ -1556,6 +1562,8 @@ def to_job_info(
                     config = read_run_config(run_dir)
                     stops_early = may_stop_early(config)
                     every = valid_every(config)
+            if job.status == "finished":
+                missing = read_missing_evaluations(run_dir)
         except (ProjectError, RunNotFoundError):
             pass
     # 画面で書き換えた config は, 何で学習したかが分かるように中身も返却
@@ -1576,7 +1584,7 @@ def to_job_info(
         attached=job.status == "running" and jobs.owns(job, run_dir),
         state=decide_state(
             job.status, run.status if run else None, job.return_code,
-            job.stop_requested, job.force_count
+            job.stop_requested, job.force_count, missing is not None
         ),
         remaining_sec=(
             estimate_remaining(progress, every) if progress else None
@@ -1588,7 +1596,8 @@ def to_job_info(
         colab_status=(
             read_status(jobs.job_dir(job.id))
             if job.place == "colab" and job.status == "running" else None
-        )
+        ),
+        missing_evaluations=missing
     )
 
     return info
