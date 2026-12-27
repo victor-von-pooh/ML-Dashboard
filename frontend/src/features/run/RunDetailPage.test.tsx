@@ -593,12 +593,14 @@ describe('実験の詳細の次の段階への案内', () => {
     it.each([
       { unit: '対数変換をかけた後の単位', hint: 'エポック 3 (min) · 対数変換をかけた後の単位' },
       { unit: '元の単位', hint: 'エポック 3 (min)' },
-    ])('ベストの値が$unitなら「$hint」と添える', async ({ unit, hint }) => {
+      { unit: '前処理で作り直した値の単位', kind: 'class' as const, hint: 'エポック 3 (min)' },
+    ])('ベストの値が$unitなら「$hint」と添える', async ({ unit, kind, hint }) => {
       stubApi('/api', {
         jobs: [],
         bundle: true,
         run: {
           best: { monitor: 'valid/mae', mode: 'min', epoch: 3, value: 0.27 },
+          target_kind: kind,
           target_unit: { name: unit, key: unit, scales: [] },
         },
         runGate: null,

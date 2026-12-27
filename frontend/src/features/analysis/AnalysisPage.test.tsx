@@ -114,6 +114,28 @@ it('検証用の値の単位が違う実験は混ぜずに, 選んだ単位の�
   expect((await results()).map((row) => row[0])).toEqual(['0.1', '0.01'])
 })
 
+it('単位の分からない実験が一番多くても, 選ぶ前は出さず, 選んでも最も良い実験を示さない', async () => {
+  runs = [
+    run(5, 0.1, 0.2, null),
+    run(4, 0.01, 0.3, null, 300),
+    run(3, 0.001, 0.1, null),
+    run(2, 0.1, 500, '元の単位', 450),
+    run(1, 0.01, 400, '元の単位'),
+  ]
+  openAnalysis()
+  expect(await results()).toHaveLength(2)
+  const units = screen.getByLabelText('目的変数の単位')
+  const [, unknown] = within(units).getAllByRole('option')
+  expect(unknown).toHaveTextContent('単位が分からない実験 (3 件)')
+  fireEvent.change(units, { target: { value: (unknown as HTMLOptionElement).value } })
+  expect(await screen.findByText('単位が分からないので比べられません')).toBeInTheDocument()
+  expect(screen.queryByText(/^点 /)).toBeNull()
+  expect(screen.queryByRole('region', { name: '値ごとの結果' })).toBeNull()
+  // 結果と単位の欄は残し, ほかの組や値に替えられるようにする
+  expect(screen.getByLabelText('縦軸: 結果')).toBeInTheDocument()
+  expect(screen.getByLabelText('目的変数の単位')).toBeInTheDocument()
+})
+
 it('単位が同じなら, 単位の欄を出さずに全ての実験で比べる', async () => {
   runs = [run(2, 0.1, 500, '元の単位'), run(1, 0.01, 400, '元の単位')]
   openAnalysis()

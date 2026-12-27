@@ -220,13 +220,19 @@ describe('ずれを数えた値の単位の違う実験', () => {
   })
 
   it('単位の分からない実験だけが混ざるときも, その実験は比べられないと伝える', async () => {
-    runs = [run(2, { evaluations: counted('元の単位') }), run(1, { evaluations: counted(null) })]
+    const lost = '「テスト用のずれの単位は不明」の実験どうしは'
+    runs = [run(3, { evaluations: counted('元の単位') }), run(2, { evaluations: counted(null) })]
     renderProject()
-    expect(
-      await screen.findByText(/^テスト用のずれの単位が分からない実験が混ざっています/, {}, SLOW),
-    ).toBeInTheDocument()
+    const note = /^テスト用のずれの単位が分からない実験が混ざっています/
+    expect(await screen.findByText(note, {}, SLOW)).not.toHaveTextContent(lost)
     expect(screen.getByText('テスト用のずれの単位は不明')).toBeInTheDocument()
     expect(screen.queryByText(MIXED)).toBeNull()
+
+    // 不明の実験が 2 つ以上あれば, 不明どうしも比べられないと伝える
+    cleanup()
+    runs = [...runs, run(1, { evaluations: counted(null) })]
+    renderProject()
+    expect(await screen.findByText(note, {}, SLOW)).toHaveTextContent(lost)
   })
 
   it('単位が同じか, 名前の違う実験とだけ違うときは何も出さない', async () => {
@@ -315,10 +321,11 @@ describe('検証用の値の単位の違う実験', () => {
     expect(screen.queryByText(/テスト用のずれを数えた値の単位が違う/)).toBeNull()
   })
 
-  it('標準化の割った値だけが違うときは, 前処理が違うとは言わずに, 割った値を行ごとに出す', async () => {
+  it('標準偏差だけが違うときは, 前処理が違うとは言わずに, 標準偏差を行ごとに出す', async () => {
     const scaled = (index: number, scale: number) => {
       const extra = trained('標準化をかけた後の単位', '元の単位', 0.4)
-      return run(index, { ...extra, target_unit: { ...extra.target_unit!, scales: [scale] } })
+      const unit = { ...extra.target_unit!, scales: [scale], scale_name: '標準偏差' }
+      return run(index, { ...extra, target_unit: unit })
     }
     runs = [scaled(3, 2012), scaled(2, 2020), scaled(1, 3145)]
     renderProject()
@@ -327,18 +334,18 @@ describe('検証用の値の単位の違う実験', () => {
       .slice(1)
     expect(screen.queryByText(NOTE)).toBeNull()
     expect(
-      screen.getByText(/^目的変数を割った値 \(標準化なら標準偏差\) が違う実験が混ざっています/),
+      screen.getByText(/^目的変数の前処理に使った標準偏差が違う実験が混ざっています/),
     ).toHaveTextContent('そのため、ベストは選んでいません。')
     const unit = '標準化をかけた後の単位'
-    expect(within(rows[0]!).getByText(`${unit} (割った値 約 2020)`)).toBeInTheDocument()
-    expect(within(rows[1]!).getByText(`${unit} (割った値 約 2020)`)).toBeInTheDocument()
-    expect(within(rows[2]!).getByText(`${unit} (割った値 約 3150)`)).toBeInTheDocument()
+    expect(within(rows[0]!).getByText(`${unit} (標準偏差 約 2020)`)).toBeInTheDocument()
+    expect(within(rows[1]!).getByText(`${unit} (標準偏差 約 2020)`)).toBeInTheDocument()
+    expect(within(rows[2]!).getByText(`${unit} (標準偏差 約 3150)`)).toBeInTheDocument()
 
     cleanup()
     runs = runs.slice(0, 2)
     renderProject()
     await screen.findByRole('table', {}, SLOW)
-    expect(screen.queryByText(/割った値/)).toBeNull()
+    expect(screen.queryByText(/標準偏差/)).toBeNull()
     expect(await side()).toHaveTextContent('0.4')
   })
 
@@ -397,6 +404,27 @@ describe('検証用の値の単位の違う実験', () => {
     expect(screen.queryByText(UNKNOWN)).toBeNull()
     expect(screen.queryByText('元の単位')).toBeNull()
   })
+})
+
+describe('途中で止めた実験だけに単位が付いている分類', () => {
+  const at = (index: number, value: number, extra: Partial<RunSummary>) =>
+    run(index, { best: { monitor: 'valid/loss', mode: 'min', epoch: 2, value }, ...extra })
+
+  it.each(['', '?status=stopped'])(
+    '一覧を「%s」で絞り込んでも, 単位を見ずに選ぶ',
+    async (search) => {
+      runs = [
+        at(3, 0.9, { status: 'stopped', target_unit: unitOf('元の単位') }),
+        at(2, 0.8, { status: 'stopped' }),
+        at(1, 0.2, { target_kind: 'class' }),
+      ]
+      renderProject(search)
+      await screen.findByRole('table', {}, SLOW)
+      const side = screen.getByRole('complementary', { name: 'このプロジェクトの要点' })
+      expect(within(side).getByText('ベスト').nextElementSibling).toHaveTextContent('0.2')
+      expect(screen.queryByText(/単位/)).toBeNull()
+    },
+  )
 })
 
 describe('実験の一覧の判定と絞り込み', () => {

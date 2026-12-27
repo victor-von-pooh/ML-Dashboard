@@ -5713,6 +5713,21 @@
               }
             ]
           },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
           "model": {
             "anyOf": [
               {
@@ -7232,6 +7247,21 @@
               }
             ]
           },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
           "model": {
             "anyOf": [
               {
@@ -7806,6 +7836,21 @@
             "title": "Evaluations",
             "default": []
           },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
           "target_unit": {
             "anyOf": [
               {
@@ -8371,6 +8416,21 @@
                 "type": "null"
               }
             ]
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
           },
           "model": {
             "anyOf": [
@@ -9182,6 +9242,17 @@
             "type": "array",
             "title": "Scales",
             "default": []
+          },
+          "scale_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale Name"
           }
         },
         "type": "object",

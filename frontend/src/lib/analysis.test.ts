@@ -171,14 +171,17 @@ describe('結果の値の単位', () => {
     name: '標準化をかけた後の単位',
     key: 'standardize',
     scales: [scale],
+    scale_name: '標準偏差',
   })
   const counted = (
     id: string,
     target_unit: RunParams['target_unit'],
     best: number | null = 1,
     value_unit: RunParams['value_unit'] = RAW,
-  ) => ({
+    monitor = 'valid/mae',
+  ): RunParams => ({
     ...run(id, {}, best),
+    best: best === null ? null : { monitor, mode: 'min', epoch: 1, value: best },
     target_unit,
     value_unit,
     evaluations: [
@@ -189,31 +192,56 @@ describe('結果の値の単位', () => {
   const groups = (runs: RunParams[], metric: string) =>
     unitGroups(runs, metric).map(({ label, runs: same }) => [label, same.map((item) => item.id)])
 
-  it('検証用の値の単位が違えば, 実験の多い単位から順に組を返す', () => {
+  it('検証用の値の単位が違えば, 実験の多い単位から順に組を返し, 分からない実験は最後にする', () => {
     const mixed = [
       counted('a', LOG),
       counted('b', RAW),
       counted('c', RAW),
       counted('d', null),
       counted('e', LOG, null),
+      counted('f', null),
+      counted('g', null),
     ]
     // 結果の無い実験 (e) は件数に入れず, 単位の同じ組に入れる
     expect(groups(mixed, 'best')).toEqual([
       ['元の単位 (2 件)', ['b', 'c']],
       ['対数変換をかけた後の単位 (1 件)', ['a', 'e']],
-      ['単位が分からない実験 (1 件)', ['d']],
+      ['単位が分からない実験 (3 件)', ['d', 'f', 'g']],
     ])
+    expect(unitGroups(mixed, 'best').map(({ unknown }) => unknown)).toEqual([false, false, true])
     // テスト用のずれは, どの実験も元の単位で数えている
     expect(groups(mixed, 'eval:target_errors_test:mae')).toEqual([])
   })
 
-  it('割った値の違う標準化は分け, ほとんど同じか, 単位の分からない実験だけなら分けない', () => {
+  it('標準偏差の違う標準化は分け, ほとんど同じか, 単位の分からない実験だけなら分けない', () => {
     expect(groups([counted('a', scaled(100)), counted('b', scaled(200))], 'best')).toEqual([
-      ['標準化をかけた後の単位 (割った値 約 100) (1 件)', ['a']],
-      ['標準化をかけた後の単位 (割った値 約 200) (1 件)', ['b']],
+      ['標準化をかけた後の単位 (標準偏差 約 100) (1 件)', ['a']],
+      ['標準化をかけた後の単位 (標準偏差 約 200) (1 件)', ['b']],
     ])
     expect(groups([counted('a', scaled(100)), counted('b', scaled(101))], 'best')).toEqual([])
     expect(groups([counted('a', null), counted('b', null)], 'best')).toEqual([])
+  })
+
+  it('クラスを当てる実験と, 正解率のように単位の無い指標では分けない', () => {
+    const mixed = [counted('a', RAW), counted('b', LOG), counted('c', null)]
+    expect(groups(mixed, 'best')).toHaveLength(3)
+    expect(groups(mixed, 'final:valid/loss')).toHaveLength(3)
+    expect(
+      groups(
+        mixed.map((item) => ({ ...item, final_metrics: { 'valid/accuracy': 0.9 } })),
+        'final:valid/accuracy',
+      ),
+    ).toEqual([])
+    const accuracy = ['a', 'b'].map((id) =>
+      counted(id, id === 'a' ? RAW : null, 1, RAW, 'valid/f1'),
+    )
+    expect(groups(accuracy, 'best')).toEqual([])
+    const known: RunParams = { ...counted('d', null), target_kind: 'class' }
+    expect(groups([...mixed, known], 'best')).toEqual([])
+    expect(groups([...mixed, known], 'final:valid/loss')).toEqual([])
+    // テスト用のずれは, クラスを当てるとみなした実験でも単位で分ける
+    const errors = [counted('a', RAW), counted('b', RAW, 1, LOG), known]
+    expect(groups(errors, 'eval:target_errors_test:mae')).toHaveLength(2)
   })
 
   it('分けずに比べられるテスト用のずれは, 2 つ以上の実験の単位が全て分かってそろうときだけ返す', () => {

@@ -271,7 +271,7 @@ export function RunDetailPage() {
         [
           data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : null,
           // 目的変数に対数などをかけた実験の値は, データの列の値と比べられない
-          data.best ? changedUnit(data.target_unit) : null,
+          changedUnit(data),
           brief?.title ? weightsHint : null,
         ]
           .filter(Boolean)

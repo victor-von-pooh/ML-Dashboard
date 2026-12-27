@@ -141,7 +141,7 @@ export function ComparePage() {
   const loading = slots.some((slot) => !slot.error && (!slot.run || !slot.history))
   // 検証用の値の単位が, 名前が同じ実験の中で違うか (違えばベストも曲線も比べられない)
   const compared = slots.flatMap((slot) => slot.run ?? [])
-  const targets = mixedUnits(compared, 'target')
+  const targets = mixedUnits(compared, 'target', allRuns.data)
   const targetLabels = unitLabels(targets)
 
   // 2 種類以上のモデルの定義を使う場合は, 定義で分けて並べ, 実験の名前にも定義を添える
@@ -266,7 +266,7 @@ export function ComparePage() {
         <Card title="実験" padded={false}>
           {targets.size > 0 && (
             <div className="space-y-2 px-4 pt-3">
-              <TargetNote runs={compared} />
+              <TargetNote mixes={targets} runs={compared} />
             </div>
           )}
           <div className="relative overflow-x-auto">

@@ -243,6 +243,16 @@ const HIGHER_IS_BETTER =
 // variance まで含むため)
 const HIGHER_WORDS = /(^|[/_.-])ari($|[/_.-])/i
 
+// 目的変数の単位が何でも大きさの変わらない指標 (当たった割合や順番の良さ). 語として現れる場合だけ
+// 数える. 損失や, 外れた値を割合にする指標 (MAPE や R² など) は, 目的変数の前処理で変わるので入れない
+const UNITLESS_WORDS =
+  /(^|[/_.-])(accuracy|acc|auc|auroc|auprc|ap|map|f1|precision|recall|iou|miou|dice|ndcg|mrr|kappa|mcc)($|[/_.-])/i
+
+/** 正解率のように単位の無い指標か. 名前から分からない指標は false */
+export function isUnitless(name: string): boolean {
+  return UNITLESS_WORDS.test(name)
+}
+
 /** 指標の名前の語から良い向きを推測する. 分からなければ null */
 export function wordDirection(name: string): Direction | null {
   if (LOWER_IS_BETTER.test(name) || LOWER_WORDS.test(name)) return 'min'

@@ -18,7 +18,7 @@ from ml_dashboard.core.evaluation_summary import summarize_evaluations
 from ml_dashboard.core.results import read_evaluations
 from ml_dashboard.core.value_units import (
     SAME_UNIT_STEPS,
-    read_target_unit,
+    read_target,
     read_value_unit,
     value_steps,
 )
@@ -94,7 +94,7 @@ def scale_step(center: float, divisor: float) -> dict[str, Any]:
     center: float
         引いた値
     divisor: float
-        割った値
+        割る数
 
     Returns
     ----------
@@ -222,7 +222,7 @@ def test_unit_without_mark(
     assert summary is not None and summary.value_unit is not None
     assert summary.value_unit.name == unit
     # 検証用の値も同じ単位
-    assert summary.value_unit == read_target_unit(tmp_path)
+    assert summary.value_unit == read_target(tmp_path)[1]
 
 
 @pytest.mark.parametrize("steps, target, test", [
@@ -256,14 +256,14 @@ def test_valid_unit_is_not_restored(
     """
     write_recipe(tmp_path / "inference" / "dataset", recipe_of(*steps))
     write_errors(tmp_path, test)
-    found = read_target_unit(tmp_path)
+    found = read_target(tmp_path)[1]
     counted = read_value_unit(tmp_path, read_evaluations(tmp_path, []))
     assert found is not None and found.name == target
     assert counted is not None and counted.name == test
     if test == REBUILT_UNIT:
         other = tmp_path / "other"
         write_recipe(other / "inference" / "dataset", recipe_of(REMAKE))
-        assert read_target_unit(other) == counted
+        assert read_target(other)[1] == counted
 
 
 @pytest.mark.parametrize("one, other, same", [
@@ -287,7 +287,7 @@ def test_same_unit(
     other: tuple[dict[str, Any], ...], same: bool
 ) -> None:
     """
-    名前が同じ単位でも, 割った値や作り直し方が違えば違う単位とし, 目的変数
+    名前が同じ単位でも, 割る数や作り直し方が違えば違う単位とし, 目的変数
     と関わらない違いは数えないことを確かめる関数
 
     Parameters
@@ -309,33 +309,34 @@ def test_same_unit(
     for name, steps in (("one", one), ("other", other)):
         run_dir = tmp_path / name
         write_recipe(run_dir / "inference" / "dataset", recipe_of(*steps))
-        units.append(read_target_unit(run_dir))
+        units.append(read_target(run_dir)[1])
     assert None not in units
     assert (units[0] == units[1]) is same
 
 
-@pytest.mark.parametrize("steps, targets, scales", [
-    ((LOG,), [TARGET], []),
-    ((scale_step(10.0, 200.0),), [TARGET], [200.0]),
-    ((LOG, scale_step(10.0, 200.0)), [TARGET], [200.0]),
-    ((MINMAX, scale_step(10.0, 200.0)), [TARGET], [400.0]),
-    ((scale_step(10.0, 200.0), LOG), [TARGET], []),
-    ((scale_step(10.0, 200.0), REMAKE, MINMAX), [TARGET], [2.0]),
+@pytest.mark.parametrize("steps, targets, scales, scale_name", [
+    ((LOG,), [TARGET], [], None),
+    ((scale_step(10.0, 200.0),), [TARGET], [200.0], "標準偏差"),
+    ((LOG, scale_step(10.0, 200.0)), [TARGET], [200.0], "標準偏差"),
+    ((MINMAX, scale_step(10.0, 200.0)), [TARGET], [400.0], "割る数"),
+    ((scale_step(10.0, 200.0), LOG), [TARGET], [], None),
+    ((scale_step(10.0, 200.0), REMAKE, MINMAX), [TARGET], [2.0],
+     "最大値と最小値の差"),
     # 正解の列が複数なら, 列の並びによらず名前の順
     ((scale_step(10.0, 200.0), ahead_step("area")), [TARGET, "area"],
-     [2.0, 200.0]),
+     [2.0, 200.0], "標準偏差"),
     ((scale_step(10.0, 200.0), ahead_step("area")), ["area", TARGET],
-     [2.0, 200.0]),
+     [2.0, 200.0], "標準偏差"),
 ])
 def test_scales(
     tmp_path: Path, steps: tuple[dict[str, Any], ...], targets: list[str],
-    scales: list[float]
+    scales: list[float], scale_name: Optional[str]
 ) -> None:
     """
-    最後にかけた標準化などの割った値を, 手順の比べ方と分けて返すことを
-    確かめる関数
+    最後にかけた標準化などで割る数と, その数の名前を, 手順の比べ方と分けて
+    返すことを確かめる関数
 
-    行が少し違うだけの割った値の差を, 画面で同じ単位とみなすため
+    行が少し違うだけの割る数の差を, 画面で同じ単位とみなすため
 
     Parameters
     ----------
@@ -346,7 +347,9 @@ def test_scales(
     targets: list[str]
         正解の列
     scales: list[float]
-        割った値
+        割る数
+    scale_name: Optional[str]
+        割る数の名前
 
     Returns
     ----------
@@ -355,8 +358,9 @@ def test_scales(
     write_recipe(
         tmp_path / "inference" / "dataset", recipe_of(*steps, targets=targets)
     )
-    unit = read_target_unit(tmp_path)
-    assert unit is not None and unit.scales == scales
+    unit = read_target(tmp_path)[1]
+    assert unit is not None
+    assert (unit.scales, unit.scale_name) == (scales, scale_name)
 
 
 @pytest.mark.parametrize("after, same", [
@@ -366,7 +370,7 @@ def test_last_scale_is_not_in_key(
     tmp_path: Path, after: tuple[dict[str, Any], ...], same: bool
 ) -> None:
     """
-    最後にかけた標準化の割った値だけが違えば手順は同じとし, その後に対数を
+    最後にかけた標準化の割る数だけが違えば手順は同じとし, その後に対数を
     かけるか値を作り直していれば違うとすることを確かめる関数
 
     Parameters
@@ -388,7 +392,7 @@ def test_last_scale_is_not_in_key(
         write_recipe(run_dir / "inference" / "dataset", recipe_of(
             scale_step(10.0, divisor), *after
         ))
-        unit = read_target_unit(run_dir)
+        unit = read_target(run_dir)[1]
         assert unit is not None
         keys.append(unit.key)
     assert (keys[0] == keys[1]) is same
@@ -397,7 +401,7 @@ def test_last_scale_is_not_in_key(
 @pytest.mark.parametrize("divisor", [0.0, -1.0, float("nan"), float("inf")])
 def test_broken_scale_is_unknown(tmp_path: Path, divisor: float) -> None:
     """
-    割った値が読めないレシピでは, 単位を分からないとすることを確かめる関数
+    割る数が読めないレシピでは, 単位を分からないとすることを確かめる関数
 
     数でない値を返すと, 一覧の API が答えを書けずに止まるため
 
@@ -406,7 +410,7 @@ def test_broken_scale_is_unknown(tmp_path: Path, divisor: float) -> None:
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     divisor: float
-        割った値
+        割る数
 
     Returns
     ----------
@@ -415,30 +419,32 @@ def test_broken_scale_is_unknown(tmp_path: Path, divisor: float) -> None:
     write_recipe(
         tmp_path / "inference" / "dataset", recipe_of(scale_step(1, divisor))
     )
-    assert read_target_unit(tmp_path) is None
+    assert read_target(tmp_path)[1] is None
 
 
-@pytest.mark.parametrize("steps, task, name", [
+@pytest.mark.parametrize("steps, task, kind, name", [
     # 問題の設定があれば, その課題で決める
-    ((ENCODE,), "classification", None),
-    ((), "classification", None),
-    ((ENCODE,), "regression", REBUILT_UNIT),
-    ((LOG,), "regression", LOG_UNIT),
-    # 問題の設定が無ければ, クラスの番号に変えた目的変数をクラスとみなす
-    ((ENCODE,), None, None),
-    ((LOG,), None, LOG_UNIT),
-    ((ENCODE, LOG), None, "前処理で作り直した値に対数変換をかけた後の単位"),
+    ((ENCODE,), "classification", "class", None),
+    ((), "classification", "class", None),
+    ((ENCODE,), "regression", "value", REBUILT_UNIT),
+    ((LOG,), "regression", "value", LOG_UNIT),
+    # 問題の設定が無ければ, クラスの番号に変えた目的変数をクラスとみなす.
+    # 名前が同じ実験から数だと分かることもあるので, 単位も返す
+    ((ENCODE,), None, "class", REBUILT_UNIT),
+    ((ENCODE, LOG), None, None,
+     "前処理で作り直した値に対数変換をかけた後の単位"),
+    ((LOG,), None, None, LOG_UNIT),
+    # 0 と 1 の数の目的変数は, この実験だけではクラスか数か分からない
+    ((), None, None, ORIGINAL_UNIT),
 ])
 @pytest.mark.parametrize("changes", [{"task": "none"}, {"task": None}])
 def test_recipe_without_task(
     tmp_path: Path, steps: tuple[dict[str, Any], ...], task: Optional[str],
-    name: Optional[str], changes: dict[str, Any]
+    kind: Optional[str], name: Optional[str], changes: dict[str, Any]
 ) -> None:
     """
-    課題を決めずに書き出したデータセットでも, クラスを当てる実験には単位を
-    付けないことを確かめる関数
-
-    クラスの種類が変わると, 正解率の大小を比べられないとされるため
+    課題を決めずに書き出したデータセットで, 目的変数がクラスか数かを返す
+    ことを確かめる関数
 
     Parameters
     ----------
@@ -447,7 +453,9 @@ def test_recipe_without_task(
     steps: tuple[dict[str, Any], ...]
         前処理の手順
     task: Optional[str]
-        問題の設定の課題, None の場合は問題の設定が無い
+        問題の設定の課題, None の場合は問題の設定が無い (途中で止めた実験)
+    kind: Optional[str]
+        目的変数の種類
     name: Optional[str]
         単位の名前 (付けないなら None)
     changes: dict[str, Any]
@@ -464,19 +472,31 @@ def test_recipe_without_task(
         problem = forecast_problem()
         problem["ml"]["parts"][0]["task"] = task
         write_problem(tmp_path, problem)
-    unit = read_target_unit(tmp_path)
+    found, unit = read_target(tmp_path)
+    assert found == kind
     assert (None if unit is None else unit.name) == name
 
 
-@pytest.mark.parametrize("changes", [
-    {"task": "classification"}, {"task": "anomaly"}, {"target": None},
+@pytest.mark.parametrize("changes, task, kind", [
+    ({"task": "classification"}, None, "class"),
+    ({"task": "anomaly"}, None, "class"),
+    # レシピの課題を, 問題の設定より先に見る
+    ({"task": "classification"}, "regression", "class"),
+    ({"target": None}, None, None),
+    ({"target": None, "task": None}, "anomaly", "class"),
+    ({"target": None, "task": None}, None, None),
+    # レシピが分からなくても, 問題の設定があれば種類は分かる
+    (None, "classification", "class"),
+    (None, "regression", "value"),
+    (None, None, None),
 ])
 def test_no_unit_without_number(
-    tmp_path: Path, changes: dict[str, Any]
+    tmp_path: Path, changes: Optional[dict[str, Any]], task: Optional[str],
+    kind: Optional[str]
 ) -> None:
     """
-    目的変数がクラスの実験と, 目的変数の無い実験には単位を付けないことを
-    確かめる関数
+    目的変数がクラスの実験と, 目的変数かレシピの分からない実験には単位を
+    付けないことを確かめる関数
 
     ラベルエンコードをかけたかで, 正解率の大小を比べられなくならないように
     するため
@@ -485,17 +505,26 @@ def test_no_unit_without_number(
     ----------
     tmp_path: Path
         pytest が用意する一時ディレクトリ
-    changes: dict[str, Any]
-        レシピの替える項目
+    changes: Optional[dict[str, Any]]
+        レシピの替える項目, None の場合はレシピが無い
+    task: Optional[str]
+        問題の設定の課題, None の場合は問題の設定が無い
+    kind: Optional[str]
+        目的変数の種類
 
     Returns
     ----------
     None
     """
-    write_recipe(
-        tmp_path / "inference" / "dataset", recipe_of(ENCODE, **changes)
-    )
-    assert read_target_unit(tmp_path) is None
+    if changes is not None:
+        write_recipe(
+            tmp_path / "inference" / "dataset", recipe_of(ENCODE, **changes)
+        )
+    if task is not None:
+        problem = forecast_problem()
+        problem["ml"]["parts"][0]["task"] = task
+        write_problem(tmp_path, problem)
+    assert read_target(tmp_path) == (kind, None)
 
 
 def test_marked_run_skips_recipe(
@@ -607,7 +636,7 @@ def test_unit_unknown_and_used_dataset(tmp_path: Path) -> None:
     write_errors(run_dir)
     evaluations = read_evaluations(run_dir, [])
     assert read_value_unit(run_dir, evaluations) is None
-    assert read_target_unit(run_dir) is None
+    assert read_target(run_dir)[1] is None
 
     folder = tmp_path / "data" / "sales"
     write_recipe(folder, recipe_of(LOG))
@@ -619,10 +648,10 @@ def test_unit_unknown_and_used_dataset(tmp_path: Path) -> None:
     }}))
     found = read_value_unit(run_dir, evaluations)
     assert found is not None and found.name == LOG_UNIT
-    assert read_target_unit(run_dir) == found
+    assert read_target(run_dir)[1] == found
     (folder / "dataset.yaml").write_text("created_at: '2'\n")
     assert read_value_unit(run_dir, evaluations) is None
-    assert read_target_unit(run_dir) is None
+    assert read_target(run_dir)[1] is None
 
 
 def test_lists_and_brief_agree(
@@ -666,6 +695,8 @@ def test_lists_and_brief_agree(
         for run in (listed, detail):
             assert run["target_unit"]["name"] == target
             assert run["evaluations"]["value_unit"]["name"] == unit
+            assert run["target_kind"] == "value"
+        assert params["target_kind"] == "value"
         assert params["target_unit"] == listed["target_unit"]
         assert params["value_unit"] == listed["evaluations"]["value_unit"]
         results = client.get(f"{project}/runs/{RUN}/results").json()

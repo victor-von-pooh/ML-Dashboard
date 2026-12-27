@@ -102,10 +102,8 @@ export function AnalysisPage() {
     units.map((item) => item.id),
     units[0]?.id ?? '',
   )
-  const runs = useMemo(
-    () => units.find((item) => item.id === unit)?.runs ?? named,
-    [named, unit, units],
-  )
+  const group = units.find((item) => item.id === unit)
+  const runs = group?.runs ?? named
   const shared = units.length > 0 ? sharedErrors(named, metrics) : undefined
   // 変えた項目と何通りかは, 結果のある実験だけで数える (結果の無い実験だけが
   // 違う値の項目を, 既定の横軸に選ばないため)
@@ -235,12 +233,19 @@ export function AnalysisPage() {
           </p>
         </div>
       )}
-      {varying.length === 0 ? (
+      {varying.length === 0 || group?.unknown ? (
         <div className="space-y-6">
           {metrics.length > 1 && <div className="flex flex-wrap">{metricSelect}</div>}
-          <EmptyState icon={ChartScatter} title="比べられる項目がありません">
-            同じ名前の実験で学習の設定の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
-          </EmptyState>
+          {group?.unknown ? (
+            <EmptyState icon={ChartScatter} title="単位が分からないので比べられません">
+              この組の実験は、目的変数の単位が同じとは限りません。値の大小を比べられないので、図と表は表示しません。
+            </EmptyState>
+          ) : (
+            <EmptyState icon={ChartScatter} title="比べられる項目がありません">
+              同じ名前の実験で学習の設定の値が違うものが 2
+              つ以上あると、値と結果の関係を表示します。
+            </EmptyState>
+          )}
         </div>
       ) : (
         <div className="space-y-6">

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { RunDetail } from '../../api/client'
@@ -67,9 +67,9 @@ afterEach(() => {
   window.history.pushState({}, '', '/')
 })
 
-/** 比較の画面を開き, 評価の欄が出るまで待つ */
-async function openCompare() {
-  const query = runs.map((run) => `run=${encodeURIComponent(run.id)}`).join('&')
+/** 比較の画面で shown の実験を開き, 評価の欄が出るまで待つ */
+async function openCompare(shown = runs) {
+  const query = shown.map((run) => `run=${encodeURIComponent(run.id)}`).join('&')
   window.history.pushState({}, '', `/projects/p1/compare?${query}`)
   render(
     <StageApp
@@ -205,5 +205,14 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     expect(
       await screen.findByText(/^目的変数の単位が分からない実験の曲線は/, {}, SLOW),
     ).toBeInTheDocument()
+  })
+
+  it('選んでいない実験からクラスを当てると分かれば, 検証用の値の単位は見ない', async () => {
+    const compared = [errors(1, null, 0.3, 'demo', '元の単位'), errors(2, null, 0.2)]
+    runs = [...compared, { ...errors(3, null, 0.1), target_kind: 'class' }]
+    await openCompare(compared)
+    const list = within(await screen.findByRole('region', { name: '実験' }, SLOW))
+    await waitFor(() => expect(list.queryByText(/単位/)).toBeNull())
+    expect(list.getAllByRole('row')).toHaveLength(3)
   })
 })

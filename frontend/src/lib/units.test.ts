@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { RunSummary, ValueUnit } from '../api/client'
+import type { BestValue, RunSummary, ValueUnit } from '../api/client'
 import type { NamedRun } from './evaluations'
 import { changedUnit, chooseBest, groupByUnit, mixedUnits, targetNote, unitLabels } from './units'
 
@@ -8,9 +8,9 @@ const RAW: ValueUnit = { name: '元の単位', key: '元の単位', scales: [] }
 const LOG: ValueUnit = { name: '対数変換をかけた後の単位', key: 'log', scales: [] }
 const REBUILT: ValueUnit = { name: '前処理で作り直した値の単位', key: 'made', scales: [] }
 
-/** 標準化をかけた後の単位 (scales は割った値) */
+/** 標準化をかけた後の単位 (scales は標準偏差) */
 function scaled(...scales: number[]): ValueUnit {
-  return { name: '標準化をかけた後の単位', key: 'standardize', scales }
+  return { name: '標準化をかけた後の単位', key: 'standardize', scales, scale_name: '標準偏差' }
 }
 
 function run(
@@ -50,23 +50,23 @@ describe('groupByUnit', () => {
     ])
   })
 
-  it('割った値の違いが 2% 以内なら同じ単位とし, それより違えば割った値を添えて分ける', () => {
+  it('標準偏差の違いが 2% 以内なら同じ単位とし, それより違えば標準偏差を添えて分ける', () => {
     expect(sizes([scaled(2012), scaled(2050), scaled(2031)])).toEqual([
       ['標準化をかけた後の単位', 3],
     ])
     expect(sizes([scaled(2012), scaled(2060)])).toEqual([
-      ['標準化をかけた後の単位 (割った値 約 2010)', 1],
-      ['標準化をかけた後の単位 (割った値 約 2060)', 1],
+      ['標準化をかけた後の単位 (標準偏差 約 2010)', 1],
+      ['標準化をかけた後の単位 (標準偏差 約 2060)', 1],
     ])
   })
 
-  it('少しずつ違う割った値がつながっていても, 両端が 2% より違えば分ける', () => {
+  it('少しずつ違う標準偏差がつながっていても, 両端が 2% より違えば分ける', () => {
     const units = [scaled(103), scaled(100), scaled(101.5)]
     expect(sizes(units).map(([, count]) => count)).toEqual([2, 1])
     expect(sizes([...units].reverse())).toEqual(sizes(units))
   })
 
-  it('正解の列が複数なら, どの列の割った値も近いときだけ同じ単位にする', () => {
+  it('正解の列が複数なら, どの列の標準偏差も近いときだけ同じ単位にする', () => {
     expect(sizes([scaled(10, 200), scaled(10.1, 201)])).toHaveLength(1)
     expect(sizes([scaled(10, 200), scaled(10.1, 300)])).toEqual([
       ['標準化をかけた後の単位 その 1', 1],
@@ -74,7 +74,7 @@ describe('groupByUnit', () => {
     ])
   })
 
-  it('名前が同じで作り直し方の違う単位は, 割った値が同じでも番号で見分ける', () => {
+  it('名前が同じで作り直し方の違う単位は, 割る数が同じでも番号で見分ける', () => {
     for (const scales of [[], [200]]) {
       const units = ['one', 'other'].map((key) => ({ ...REBUILT, key, scales }))
       const groups = groupByUnit(units, (unit) => unit)
@@ -93,7 +93,7 @@ describe('mixedUnits', () => {
     expect(mixedUnits([trained(RAW), trained(RAW), other], 'target').size).toBe(0)
     expect([...mixedUnits([trained(RAW), trained(LOG), other], 'target').keys()]).toEqual(['demo'])
     expect([...mixedUnits([trained(RAW), trained(null), other], 'target').keys()]).toEqual(['demo'])
-    // どの実験の単位も分からなければ (分類など), 知らせない
+    // どの実験の単位も分からなければ, 知らせない
     expect(mixedUnits([trained(null), trained(null)], 'target').size).toBe(0)
   })
 
@@ -129,11 +129,14 @@ describe('chooseBest', () => {
     }
   })
 
-  it('大きいほど良い指標では, 大きい実験を選ぶ', () => {
-    const high = (id: string, value: number) =>
-      run(id, null, null, { best: { monitor: 'valid/accuracy', mode: 'max', epoch: 1, value } })
-    const runs = [high('a', 0.8), high('b', 0.9)]
-    expect(chooseBest(runs, runs[0]).run?.id).toBe('b')
+  it('正解率のように単位の無い指標では, 単位が違うか分からなくても, 大きい実験を選ぶ', () => {
+    const high = (id: string, value: number, unit: ValueUnit | null) =>
+      run(id, null, unit, { best: { monitor: 'valid/accuracy', mode: 'max', epoch: 1, value } })
+    for (const unit of [null, RAW, REBUILT]) {
+      const runs = [high('a', 0.8, RAW), high('b', 0.9, unit)]
+      expect(chooseBest(runs, runs[0]).run?.id).toBe('b')
+      expect(mixedUnits(runs, 'target').size).toBe(0)
+    }
   })
 
   it('単位が違えば選ばず, 名前か指標の違う実験の単位は見ない', () => {
@@ -147,7 +150,7 @@ describe('chooseBest', () => {
     expect(chooseBest([runs[0]!, loss], runs[0]).run?.id).toBe('a')
   })
 
-  it('標準化の割った値が 2% 以内の違いなら選び, それより違えば選ばない', () => {
+  it('標準偏差が 2% 以内の違いなら選び, それより違えば選ばない', () => {
     const near = [run('a', 0.8, scaled(2012)), run('b', 0.7, scaled(2019))]
     expect(chooseBest(near, near[0]).run?.id).toBe('b')
     const far = [run('a', 0.8, scaled(2012)), run('b', 0.7, scaled(2300))]
@@ -164,6 +167,63 @@ describe('chooseBest', () => {
     })
   })
 
+  it('途中で止めた分類の実験だけに単位が付いていても, 値の良い実験を選ぶ', () => {
+    // 0 と 1 の数の目的変数では, 終えた実験だけが問題の設定から分類だと分かる
+    for (const [monitor, mode] of [
+      ['valid/loss', 'min'],
+      ['valid/accuracy', 'max'],
+    ] as const) {
+      const [good, bad] = mode === 'min' ? [0.2, 0.9] : [0.9, 0.2]
+      const at = (id: string, value: number, extra: Partial<RunSummary>) =>
+        run(id, null, null, { best: { monitor, mode, epoch: 1, value }, ...extra })
+      const done = at('done', good, { target_kind: 'class' })
+      const stopped = at('stopped', bad, { target_unit: RAW })
+      for (const runs of [
+        [done, stopped],
+        [stopped, done],
+      ]) {
+        expect(chooseBest(runs, runs[0])).toEqual({
+          name: 'demo',
+          run: done,
+          mixed: false,
+          unknown: 0,
+        })
+        expect(mixedUnits(runs, 'target').size).toBe(0)
+      }
+    }
+  })
+
+  it('クラスを当てる実験かは, 指標の違う実験や一覧に並べていない実験からも見る', () => {
+    const accuracy = { monitor: 'valid/accuracy', mode: 'max', epoch: 1, value: 0.9 } as const
+    const done = run('done', null, null, { target_kind: 'class', best: accuracy })
+    const runs = [run('a', 0.3, RAW), run('b', 0.2)]
+    expect(chooseBest(runs, runs[0]).run?.id).toBe('a')
+    expect(chooseBest([...runs, done], runs[0]).run?.id).toBe('b')
+    expect(mixedUnits(runs, 'target').size).toBe(1)
+    expect(mixedUnits(runs, 'target', [...runs, done]).size).toBe(0)
+    // 名前の違う実験は, 別の問題なので見ない
+    const other = { ...done, name: 'other' }
+    expect(chooseBest([...runs, other], runs[0]).run?.id).toBe('a')
+    expect(mixedUnits(runs, 'target', [...runs, other]).size).toBe(1)
+  })
+
+  it('番号に変えた目的変数でも, 数を当てると分かる実験があれば単位を見る', () => {
+    const guessed = run('a', 0.2, REBUILT, { target_kind: 'class' })
+    const other = run('b', 0.3, LOG)
+    expect(chooseBest([guessed, other], guessed).mixed).toBe(false)
+    const known = run('b', 0.3, LOG, { target_kind: 'value' })
+    expect(chooseBest([guessed, known], guessed).mixed).toBe(true)
+  })
+
+  it('クラスを当てるとみなした実験でも, テスト用のずれがあればその単位は見る', () => {
+    const runs = [trained(REBUILT, REBUILT), trained(RAW, RAW)].map((item): NamedRun => ({
+      ...item,
+      target_kind: 'class',
+    }))
+    expect(mixedUnits(runs, 'target').size).toBe(0)
+    expect(mixedUnits(runs, 'test').size).toBe(1)
+  })
+
   it('実験が無ければ何も選ばない', () => {
     const none = { name: undefined, run: undefined, mixed: false, unknown: 0 }
     expect(chooseBest([], undefined)).toEqual(none)
@@ -172,7 +232,7 @@ describe('chooseBest', () => {
 
 describe('targetNote', () => {
   const STEPS = '目的変数にかけた前処理 (対数変換など) が違う実験が混ざっています。'
-  const SCALES = '目的変数を割った値 (標準化なら標準偏差) が違う実験が混ざっています。'
+  const SCALES = '目的変数の前処理に使った標準偏差が違う実験が混ざっています。'
   const UNKNOWN = '検証用の値の単位が分からない実験が混ざっています。'
   const SHARED =
     'テスト用のずれは元の単位でそろっているので、どの実験が良いかはテスト用の値で比べてください。'
@@ -181,7 +241,9 @@ describe('targetNote', () => {
   const PARTLY = `テスト用のずれも単位の分からない実験があるので、${BADGE}`
   const NO_PAIR = 'テスト用のずれも、単位が同じと分かる実験はまだありません。'
   const AGAIN =
-    '学習のプロジェクトを書き出し直してから学習し直すと、テスト用のずれが元の単位でそろい、比べられるようになります。'
+    '前のバージョンで書き出した学習のプロジェクトなら、問題の設定の段階で書き出し直してから学習し直すと、テスト用のずれが元の単位でそろいます。部品を組み合わせて作ったプロジェクトでは元の単位に戻らないので、比べたい実験の目的変数の前処理をそろえて学習し直してください。'
+  const LOST =
+    '「テスト用のずれの単位は不明」の実験どうしは、単位が同じとは限らないので比べられません。'
   const VALID = '検証用の値は、単位が同じ実験どうしで比べてください。'
   const ORDER = '大小を比べられません。'
 
@@ -204,7 +266,10 @@ describe('targetNote', () => {
   })
 
   it('テスト用のずれの単位が分からない実験があれば, そろっているとは言わない', () => {
-    expect(note(trained(RAW, RAW), trained(LOG, RAW), trained(null, null))).toEqual([STEPS, PARTLY])
+    const runs = [trained(RAW, RAW), trained(LOG, RAW), trained(null, null)]
+    expect(note(...runs)).toEqual([STEPS, PARTLY])
+    // 不明の実験が 2 つ以上あれば, バッジが同じでも比べられないと伝える
+    expect(note(...runs, trained(null, null))).toEqual([STEPS, `${PARTLY}${LOST}`])
   })
 
   it('テスト用のずれで比べられる組が無ければ, 学習し直すとそろう場合だけ, そう伝える', () => {
@@ -219,7 +284,7 @@ describe('targetNote', () => {
     expect(note(trained(RAW, RAW), trained(LOG))).toEqual([STEPS, VALID])
   })
 
-  it('割った値だけが違うときは, 前処理が違うとは言わない', () => {
+  it('標準偏差だけが違うときは, 前処理が違うとは言わない', () => {
     const rows = 'テスト用の行が違う実験どうしでは、行の違いによる差も入ります。'
     const scales = [trained(scaled(10), RAW), trained(scaled(20), RAW)]
     expect(note(...scales)).toEqual([SCALES, `${SHARED}${rows}`])
@@ -253,9 +318,16 @@ describe('targetNote', () => {
 })
 
 describe('changedUnit', () => {
-  it('元の単位と違うときだけ名前を返す', () => {
-    expect(changedUnit(LOG)).toBe('対数変換をかけた後の単位')
-    expect(changedUnit(RAW)).toBeNull()
-    expect(changedUnit(null)).toBeNull()
+  it('検証用の値が元の単位と違うときだけ名前を返す', () => {
+    expect(changedUnit(trained(LOG))).toBe('対数変換をかけた後の単位')
+    expect(changedUnit(trained(RAW))).toBeNull()
+    expect(changedUnit(trained(null))).toBeNull()
+    expect(changedUnit({ ...trained(LOG), best: null })).toBeNull()
+  })
+
+  it('クラスを当てる実験と, 正解率のように単位の無い指標では返さない', () => {
+    expect(changedUnit({ ...trained(REBUILT), target_kind: 'class' })).toBeNull()
+    const best: BestValue = { monitor: 'valid/accuracy', mode: 'max', epoch: 1, value: 0.9 }
+    expect(changedUnit({ ...trained(REBUILT), best })).toBeNull()
   })
 })

@@ -464,7 +464,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const compared = all.filter(
     (run) => visibleIds.has(run.id) || (best.mixed && run.name === best.name),
   )
-  const targets = mixedUnits(compared, 'target')
+  const targets = mixedUnits(compared, 'target', all)
   const tests = mixedUnits(compared, 'test')
   const targetLabels = unitLabels(targets)
   const testLabels = unitLabels(tests)
@@ -598,7 +598,7 @@ function RunsPage({ projectId }: { projectId: string }) {
             )}
             {targets.size > 0 && (
               <div className="mb-2 space-y-2">
-                <TargetNote runs={compared} best={best} />
+                <TargetNote mixes={targets} runs={compared} best={best} />
               </div>
             )}
             {onlyTests.length > 0 && (

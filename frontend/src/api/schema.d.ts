@@ -2746,6 +2746,8 @@ export interface components {
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3196,6 +3198,8 @@ export interface components {
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3359,6 +3363,8 @@ export interface components {
              * @default []
              */
             evaluations: components["schemas"]["EvaluationValue"][];
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             target_unit?: components["schemas"]["ValueUnit"] | null;
             value_unit?: components["schemas"]["ValueUnit"] | null;
         };
@@ -3509,6 +3515,8 @@ export interface components {
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
             target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3749,6 +3757,8 @@ export interface components {
              * @default []
              */
             scales: number[];
+            /** Scale Name */
+            scale_name?: string | null;
         };
         /** Verdict */
         Verdict: {

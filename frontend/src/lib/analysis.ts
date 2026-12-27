@@ -1,7 +1,7 @@
 import type { RunParams, ValueUnit } from '../api/client'
 import { valueKey } from './evaluations'
-import { directionOf, metricLabel, metricText, type Direction } from './metrics'
-import { groupByUnit } from './units'
+import { directionOf, isUnitless, metricLabel, metricText, type Direction } from './metrics'
+import { groupByUnit, predictsClass } from './units'
 
 export type ParamValue = RunParams['params'][string]
 
@@ -144,6 +144,8 @@ export function metricValue(run: RunParams, metric: string): number | null {
 export interface UnitOption extends MetricOption {
   /** 組の実験 (結果の値の無い実験も, 単位が同じなら入れる) */
   runs: RunParams[]
+  /** 単位の分からない実験の組か. 単位が同じとは限らないので, 組の中でも値の大小を比べられない */
+  unknown: boolean
 }
 
 /** 結果の値を数えた目的変数の単位 (評価の値はテスト用のずれの単位, 他は検証用の値の単位) */
@@ -151,37 +153,47 @@ function unitOf(run: RunParams, metric: string): ValueUnit | null | undefined {
   return metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
 }
 
+/** 結果の値に単位が無いか (クラスを当てる実験の検証用の値と, 正解率など) */
+function hasNoUnit(runs: RunParams[], metric: string): boolean {
+  if (metric.startsWith(EVALUATION_PREFIX)) return false
+  const monitors = runs.flatMap((run) => run.best?.monitor ?? [])
+  const shown = metric === 'best' ? monitors : [metric.replace(/^final:/, '')]
+  return predictsClass(runs) || (shown.length > 0 && shown.every(isUnitless))
+}
+
 /**
- * 結果の値の単位が違う実験が混ざっていれば, 単位ごとの組を実験の多い順に返す. 単位の違う値を
- * 並べると, 値の小さい単位の実験が良く見えるだけなので, 分析は 1 つの組の中でする. 単位が 1 種類か,
- * どの実験の単位も分からなければ (分類など) 空
+ * 結果の値の単位が違う実験が混ざっていれば, 単位ごとの組を実験の多い順に返す. 単位の分からない
+ * 実験の組は, 件数に関わらず最後. 単位の違う値を並べると, 値の小さい単位の実験が良く見えるだけなので,
+ * 分析は 1 つの組の中でする. 値に単位が無いか, 単位が 1 種類か, どの実験の単位も分からなければ空
  */
 export function unitGroups(runs: RunParams[], metric: string): UnitOption[] {
+  if (hasNoUnit(runs, metric)) return []
   const read = (run: RunParams) => unitOf(run, metric)
   const valued = runs.filter((run) => metricValue(run, metric) !== null)
   const rest = runs.filter((run) => metricValue(run, metric) === null)
   const unknown = valued.filter((run) => read(run) == null)
-  const groups = groupByUnit(valued, read).map(({ id, label, runs: same }) => ({
-    id,
-    label: `${label} (${same.length} 件)`,
-    count: same.length,
-    runs: [
-      ...same,
-      ...rest.filter((run) => read(run) != null && groupByUnit([same[0]!, run], read).length === 1),
-    ],
-  }))
+  const groups = groupByUnit(valued, read)
+    .sort((a, b) => b.runs.length - a.runs.length)
+    .map(({ id, label, runs: same }) => ({
+      id,
+      label: `${label} (${same.length} 件)`,
+      unknown: false,
+      runs: [
+        ...same,
+        ...rest.filter(
+          (run) => read(run) != null && groupByUnit([same[0]!, run], read).length === 1,
+        ),
+      ],
+    }))
   if (unknown.length > 0) {
     groups.push({
       id: 'unknown',
       label: `単位が分からない実験 (${unknown.length} 件)`,
-      count: unknown.length,
+      unknown: true,
       runs: [...unknown, ...rest.filter((run) => read(run) == null)],
     })
   }
-  if (groups.length < 2) return []
-  return groups
-    .sort((a, b) => b.count - a.count)
-    .map(({ id, label, runs: same }) => ({ id, label, runs: same }))
+  return groups.length < 2 ? [] : groups
 }
 
 /**

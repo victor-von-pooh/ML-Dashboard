@@ -90,13 +90,14 @@ export function mixedPositives(runs: NamedRun[]): Set<string> {
 
 /**
  * 名前が同じ実験の中で数え方が違うかを見分けるのに使う実験の値 (target_unit は検証用の値 best と
- * 学習曲線の単位)
+ * 学習曲線の単位, target_kind は目的変数がクラスか数か)
  */
 export interface NamedRun {
   name: string
   best?: RunSummary['best']
   evaluations?: Partial<Pick<RunEvaluations, 'values' | 'positive' | 'value_unit'>> | null
   target_unit?: ValueUnit | null
+  target_kind?: RunSummary['target_kind']
 }
 
 /**
