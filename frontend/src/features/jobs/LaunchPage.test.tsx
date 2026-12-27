@@ -1,9 +1,15 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { ApiContext, type Api, type ColabPlan, type JobInfo } from '../../api/client'
+import {
+  ApiContext,
+  type Api,
+  type ColabPlan,
+  type JobInfo,
+  type StartSettings,
+} from '../../api/client'
 import { FailureCard } from './FailureCard'
 import { LaunchPage } from './LaunchPage'
 
@@ -57,6 +63,7 @@ function show(extra: Partial<Record<keyof Api, unknown>> = {}, path = '/projects
   const given: Partial<Record<keyof Api, unknown>> = {
     getProject: async () => PROJECT,
     getConfig: async (_id: string, path: string) => ({ path, text: 'trainer:\n  epochs: 3\n' }),
+    getCarried: async () => null,
     getReadiness: async () => READINESS,
     getEnvironmentJob: async () => null,
     getRequiresStatus: async () => ({ requires: [], missing: [], unknown: [], error: null }),
@@ -401,5 +408,167 @@ describe('LaunchPage の学習する場所', () => {
     await chooseColab()
     expect(screen.queryByRole('button', { name: /候補を順に学習する/ })).not.toBeInTheDocument()
     expect(screen.getByText(/候補をまとめて学習できません。/)).toBeInTheDocument()
+  })
+})
+
+describe('LaunchPage の前の問題の設定', () => {
+  const FILE = '# 普段使う差分\n{}\n'
+  const CARRIED: StartSettings = {
+    name: '解約の引き止め',
+    reason: null,
+    entries: [
+      { key: 'trainer.epochs', value: 200, template: 50 },
+      { key: 'optimizer.params.weight_decay', value: 0.1, template: null },
+    ],
+    skipped: [
+      {
+        key: 'trainer.monitor',
+        value: 'valid/acc',
+        template: 'valid/loss',
+        reason: '問題の設定の答えに合わせて決まります',
+      },
+    ],
+  }
+  // 環境は出来ているので, 押すとすぐに学習を始める
+  const READY = { ...READINESS, environment_exists: true, commands: [], ready: true }
+  const open = (extra: Partial<Record<keyof Api, unknown>> = {}, path?: string) => {
+    const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job2' }))
+    show(
+      {
+        createJob,
+        getConfig: async (_id: string, path: string) => ({ path, text: FILE }),
+        getReadiness: async () => READY,
+        getCarried: async () => CARRIED,
+        ...extra,
+      },
+      path,
+    )
+    return createJob
+  }
+  const start = async () => {
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    await screen.findByText('やり直したジョブの画面')
+  }
+  const sent = (createJob: ReturnType<typeof open>) =>
+    createJob.mock.calls[0]?.[1] as { config_text?: string; config_path?: string }
+  const editBody = async (change: (text: string) => string) => {
+    fireEvent.click(await screen.findByRole('button', { name: /調整する/ }))
+    const body = screen.getByRole<HTMLTextAreaElement>('textbox', { name: '学習の設定の中身' })
+    fireEvent.change(body, { target: { value: change(body.value) } })
+  }
+
+  it('前の問題の設定を入れて始め、入れたものと引き継いでいないものを値と一緒に出す', async () => {
+    const createJob = open()
+    const list = await screen.findByRole('list', { name: '前の問題から入れた設定' })
+    expect(list).toHaveTextContent('エポック数 (trainer.epochs): 200（雛形は 50）')
+    expect(list).toHaveTextContent('0.1（雛形は指定なし）')
+    expect(
+      screen.getByRole('list', { name: '前の問題から引き継いでいない設定' }),
+    ).toHaveTextContent(
+      '前の問題は valid/acc、今は valid/loss です。問題の設定の答えに合わせて決まります。',
+    )
+    expect(
+      screen.getByText(/のうち、2 個を入れました。次の 1 個は引き継いでいません。/),
+    ).toBeVisible()
+    expect(screen.getByText('前の問題の設定のまま')).toBeInTheDocument()
+
+    await start()
+    expect(sent(createJob).config_path).toBeUndefined()
+    expect(sent(createJob).config_text).toContain('# 普段使う差分')
+    expect(sent(createJob).config_text).toContain('epochs: 200')
+    expect(sent(createJob).config_text).toContain('weight_decay: 0.1')
+  })
+
+  it('読み終えるまでは始めない', async () => {
+    open({ getCarried: () => new Promise(() => {}) })
+    await screen.findByRole('radio', { name: 'この PC' })
+    expect(startButton()).toBeDisabled()
+  })
+
+  it('雛形の値に戻すとファイルのまま始め、開き直しても入れ直さない', async () => {
+    const createJob = open()
+    fireEvent.click(await screen.findByRole('button', { name: '雛形の値に戻す' }))
+    expect(screen.getByText(/雛形の値に戻しました。.*1 つも入れていません。/)).toBeInTheDocument()
+    expect(screen.queryByText('引き継いでいない設定')).not.toBeInTheDocument()
+    await start()
+    expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })
+    cleanup()
+
+    const again = open()
+    fireEvent.click(await screen.findByRole('button', { name: '前の問題の設定を入れる' }))
+    await start()
+    expect(sent(again).config_text).toContain('epochs: 200')
+  })
+
+  it('自分で書き換えた設定は、雛形に戻しても残し、開き直すと下書きを優先する', async () => {
+    const createJob = open()
+    await screen.findByRole('list', { name: '前の問題から入れた設定' })
+    await editBody((text) => text.replace('epochs: 200', 'epochs: 120'))
+    expect(screen.getByRole('list', { name: '前の問題から入れた設定' })).toHaveTextContent(
+      '画面で書き換えています（前の問題は 200）',
+    )
+    cleanup()
+
+    open({ createJob })
+    expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: '雛形の値に戻す' }))
+    await start()
+    expect(sent(createJob).config_text).toContain('epochs: 120')
+    expect(sent(createJob).config_text).not.toContain('weight_decay')
+  })
+
+  it.each([
+    {
+      name: '全て',
+      settings: { ...CARRIED, entries: [], skipped: [], reason: '種類が違うためです。' },
+    },
+    { name: '入れられるものが無い', settings: { ...CARRIED, entries: [] } },
+  ])('引き継がなかったときは、1 つも引き継いでいないと出す ($name)', async ({ settings }) => {
+    const createJob = open({ getCarried: async () => settings })
+    const text = `前の問題「解約の引き止め」で選んだモデルを学習したときの設定は、1 つも引き継いでいません。`
+    expect(await screen.findByText(`${text}${settings.reason ?? ''}`)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /雛形の値に戻す/ })).not.toBeInTheDocument()
+    await start()
+    expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })
+  })
+
+  it('前の問題でも雛形のままなら、何も出さない', async () => {
+    open({ getCarried: async () => ({ ...CARRIED, entries: [], skipped: [] }) })
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    expect(screen.queryByText(/前の問題/)).not.toBeInTheDocument()
+  })
+
+  it('読めなかったときは、入れていないと知らせる', async () => {
+    const createJob = open({
+      getCarried: async () => {
+        throw new Error('読めません。')
+      },
+    })
+    expect(await screen.findByText(/前の問題の設定は入れていません。/)).toBeInTheDocument()
+    await start()
+    expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })
+  })
+
+  it('実験の設定でもう一度起動するときは入れない', async () => {
+    const getCarried = vi.fn()
+    const text = 'trainer:\n  epochs: 7\n'
+    const createJob = open(
+      {
+        getCarried,
+        getRelaunch: async () => ({
+          reason: null,
+          script: 'train.py',
+          default_config: null,
+          config_path: 'configs/experiment/train.yaml',
+          config_text: text,
+          notes: [],
+        }),
+      },
+      `/projects/demo/launch?${new URLSearchParams({ run: 'demo/2026-12-01/10-00-00' })}`,
+    )
+    await start()
+    expect(sent(createJob).config_text).toBe(text)
+    expect(getCarried).not.toHaveBeenCalled()
   })
 })

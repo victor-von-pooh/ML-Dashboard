@@ -20,6 +20,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router'
 import { encodeRunId, isCopyRefused, type RelaunchPlan, type Requirement } from '../../api/client'
 import {
   useBatches,
+  useCarried,
   useConfig,
   useCreateBatch,
   useCreateJob,
@@ -42,15 +43,24 @@ import { describeMissing } from '../../lib/requirements'
 import { changedYamlKeys, deleteYamlValue, getYamlValue, setYamlValue } from '../../lib/yamlEdit'
 import { chosenCandidates } from '../../lib/batches'
 import { configForScript } from '../../lib/scripts'
-import { readDraft, useDraftWriter, writeDraft } from '../../lib/draft'
+import { clearDraft, readDraft, useDraftWriter, writeDraft } from '../../lib/draft'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { FirstUseNotice, RequirementCard } from '../requirements/RequirementCard'
 import { ActiveBatchNotice, CandidatePicker, MIN_CANDIDATES } from './CandidatePicker'
+import { CarriedCard } from './CarriedCard'
+import { moveEdits, writeCarried } from './carriedText'
 import { ConfigForm } from './ConfigForm'
 import { type AutoFilledMonitor, useMonitorAutoFill } from './useMonitorAutoFill'
 import { EnvironmentPanel } from './EnvironmentFirst'
 import { SleepNotice } from './KeepAwake'
-import { draftPlaceOf, editedDraftOf, isLaunchDraft, rememberLaunch } from './launchDraft'
+import {
+  carriedOffOf,
+  draftPlaceOf,
+  editedDraftOf,
+  isCarriedOff,
+  isLaunchDraft,
+  rememberLaunch,
+} from './launchDraft'
 import { PlaceCard } from './PlaceCard'
 import { RunningJobs } from './RunningJobs'
 import { useColabPlace } from './useColabPlace'
@@ -219,23 +229,45 @@ function LaunchForm({
   const usingRunConfig = fromRun !== null && configPath === RUN_CONFIG
   const filePath = usingRunConfig ? null : configPath
   const config = useConfig(projectId, filePath)
+  // 前の問題で選んだモデルを学習した設定. 実験の設定でもう一度起動するときと, 初めに選ばれる
+  // ファイルと違うものを自分で選んだときは, 選んだものの値を使うので入れない
+  const carriedPath =
+    runId === null && filePath !== null && filePath === autoConfig && selectedScript !== ''
+      ? filePath
+      : null
+  const carried = useCarried(projectId, carriedPath, selectedScript)
+  // 読み直しに失敗したときは, 前に読んだ値も使わない (入れていないと知らせるため)
+  const carriedError = carriedPath === null ? null : carried.error
+  const carriedSettings =
+    carriedPath === null || carriedError !== null ? null : (carried.data ?? null)
+  // 雛形の値に戻したら, 開き直しても入れ直さない
+  const [carriedOff, setCarriedOff] = useState(
+    () => readDraft(carriedOffOf(projectId), isCarriedOff) !== null,
+  )
   // 起動の前の確認は, 実験のスクリプトのままなら実験が元にした default で行う
   const defaultConfig =
     fromRun?.default_config && selectedScript === fromRun.script
       ? fromRun.default_config
       : undefined
 
-  // 選んだ config を書き換えていればその中身, いなければ読み込んだ中身
-  // 元と同じ中身に戻した場合は書き換えていないものとして扱い
-  const original = usingRunConfig ? runText : (config.data?.text ?? '')
-  // 読み込みの間は, 元の中身が分からないので書き換えていないものとして扱い
+  // 選んだ config を書き換えていればその中身, いなければ読み込んだ中身に前の問題の設定を
+  // 入れたもの. 元と同じ中身に戻した場合は書き換えていないものとして扱い
+  const fileText = usingRunConfig ? runText : (config.data?.text ?? '')
+  const carriedText = useMemo(
+    () => writeCarried(fileText, carriedSettings?.entries ?? []),
+    [fileText, carriedSettings],
+  )
+  const original = carriedOff ? fileText : carriedText
+  // 読み込みの間は, 元の中身が分からないので書き換えていないものとして扱い. 前の問題の設定は,
+  // 問題の答えを変えると入れられるかが変わるので, 開いてから読み直すまで待つ
+  const loadingCarried = carriedPath !== null && !carried.isFetchedAfterMount
+  const knownOriginal = usingRunConfig || (config.data !== undefined && !loadingCarried)
   const edited =
-    draft !== null &&
-    draft.path === configPath &&
-    (usingRunConfig || config.data !== undefined) &&
-    draft.text !== original
+    draft !== null && draft.path === configPath && knownOriginal && draft.text !== original
   const text = draft !== null && draft.path === configPath ? draft.text : original
-  const loadingConfig = filePath !== null && config.isPending
+  // ファイルのままの設定で始めるのでなければ, 画面の中身を渡す
+  const sendsText = !filePath || (config.data !== undefined && text !== fileText)
+  const loadingConfig = (filePath !== null && config.isPending) || loadingCarried
   // 実験に写したモデルの定義を使う間 (model.spec がコピーを指す間) だけ, その通知と
   // 今の定義に戻すボタンを出す
   const copySpec = fromRun?.model_spec ?? null
@@ -289,7 +321,7 @@ function LaunchForm({
 
   // 書き換えた中身を下書きに残す (ML-Studio の画面の中で段階を移るなど, 確認なしに外されても戻せるように).
   // 元の中身を読む間と読めない間は, 書き換えたかが分からないので触らない
-  const knownEdited = usingRunConfig || config.data !== undefined
+  const knownEdited = knownOriginal
   // 実験から開いたときに重ねた上書きのままなら, ユーザーの書きかけではないので残さない
   const untouched =
     fromRun?.config_path != null &&
@@ -405,6 +437,23 @@ function LaunchForm({
     validate.reset()
   }
 
+  // 前の問題の設定を, 雛形の値に戻すか入れ直す. ユーザーが書き換えた項目はそのまま残す
+  const toggleCarried = () => {
+    const next = carriedOff ? carriedText : fileText
+    const moved = moveEdits(text, original, next)
+    if (moved === null) {
+      setFormError('学習の設定の中身を読めません。直してから、もう一度押してください。')
+      return
+    }
+    setFormError(null)
+    setDraft(moved === next ? null : { path: configPath, text: moved })
+    setAutoFilled((current) => (current?.text === text ? { ...current, text: moved } : current))
+    if (carriedOff) clearDraft(carriedOffOf(projectId))
+    else writeDraft(carriedOffOf(projectId), true)
+    setCarriedOff(!carriedOff)
+    validate.reset()
+  }
+
   // 問題の設定の監視する指標を, 「調整する」をたたんだままでも開いたときに入れる.
   // 実験の設定でもう一度起動する場合は, その実験と同じ値で学習するために入れない.
   // ユーザーが指標を空にした後は, config を選び直しても入れ直さない
@@ -424,6 +473,7 @@ function LaunchForm({
       selectedScript !== '' &&
       // 前に読んだ中身を読み直す間に入れると, 古い中身に書き込んでしまう
       !config.isFetching &&
+      !carried.isFetching &&
       knownEdited,
     resetKey: `${selectedScript}:${configPath ?? 'none'}`,
     onFill: (fill, write) => {
@@ -466,12 +516,12 @@ function LaunchForm({
     (configPath !== autoConfig ? 1 : 0) +
     changedConfigKeys +
     (chosenSpecs.length > 0 ? 1 : 0)
-  const adjustSummary = changeCount === 0 ? '既定のまま' : `${changeCount} 項目を変えた`
+  const untouchedSummary = original === fileText ? '既定のまま' : '前の問題の設定のまま'
+  const adjustSummary = changeCount === 0 ? untouchedSummary : `${changeCount} 項目を変えた`
 
-  const launchBody =
-    edited || !filePath
-      ? { script: selectedScript, config_text: text, default_config: defaultConfig }
-      : { script: selectedScript, config_path: filePath, default_config: defaultConfig }
+  const launchBody = sendsText
+    ? { script: selectedScript, config_text: text, default_config: defaultConfig }
+    : { script: selectedScript, config_path: filePath, default_config: defaultConfig }
 
   // 1 つだけ学習するときは, 学習する場所も渡す
   const jobBody = {
@@ -737,6 +787,14 @@ function LaunchForm({
         autoFilled={edited && autoFilled?.text === text ? autoFilled : null}
       />
 
+      <CarriedCard
+        settings={carriedSettings}
+        error={carriedError}
+        text={text}
+        off={carriedOff}
+        onToggle={toggleCarried}
+      />
+
       <PlaceCard
         // 環境ができるとこの PC で学習が始まるので, それを待つ間も選び直せなくする
         starting={
@@ -966,10 +1024,10 @@ function LaunchForm({
               追加の依存を確認しています
             </p>
           )}
-          {edited && (
+          {(edited || original !== fileText) && (
             <p className="text-xs text-ink-3">
-              書き換えた学習の設定はこの段階の保存先に保存して渡します。
-              プロジェクトのファイルは変えません。
+              {edited ? '書き換えた学習の設定' : '前の問題の設定を入れた中身'}
+              は、この段階の保存先に保存して渡します。 プロジェクトのファイルは変えません。
             </p>
           )}
           {/* 学習を任せて離れる前に, 蓋を閉じると止まることを伝える */}

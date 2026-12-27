@@ -33,6 +33,8 @@ export const keys = {
   estimate: (projectId: string, runId: string, body: EstimateRequest | null) =>
     ['projects', projectId, 'estimate', runId, body] as const,
   config: (projectId: string, path: string) => ['projects', projectId, 'config', path] as const,
+  carried: (projectId: string, path: string, script: string) =>
+    ['projects', projectId, 'carried', path, script] as const,
   relaunch: (projectId: string, runId: string) =>
     ['projects', projectId, 'relaunch', runId] as const,
   params: (projectId: string) => ['projects', projectId, 'params'] as const,
@@ -349,6 +351,17 @@ export function useConfig(projectId: string, path: string | null) {
   return useQuery({
     queryKey: keys.config(projectId, path ?? ''),
     queryFn: () => api.getConfig(projectId, path ?? ''),
+    enabled: path !== null,
+    staleTime: 0,
+  })
+}
+
+/** 前の問題から預かった設定のうち, 選んだファイルの設定に入れるもの. path が null の間は読まない */
+export function useCarried(projectId: string, path: string | null, script: string) {
+  const api = useApi()
+  return useQuery({
+    queryKey: keys.carried(projectId, path ?? '', script),
+    queryFn: () => api.getCarried(projectId, path ?? '', script),
     enabled: path !== null,
     staleTime: 0,
   })

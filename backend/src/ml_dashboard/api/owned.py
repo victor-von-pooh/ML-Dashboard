@@ -13,6 +13,7 @@ from ml_dashboard.core.batches import is_active as batch_active
 from ml_dashboard.core.jobs import is_job_id
 from ml_dashboard.core.models import OwnedCount, OwnedKept, OwnedSummary
 from ml_dashboard.core.owned import SHARED_REASON, owned_places, shared_places
+from ml_dashboard.core.problems import is_folder_name
 from ml_dashboard.core.projects import Project
 
 router = APIRouter()
@@ -347,8 +348,9 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
     問題につながる, 保存場所の中の物を消す関数
 
     共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,
-    メモ, 環境のジョブの記録を消す. 学習のプロジェクトのフォルダ (実験と
-    .venv) は消さない. 途中の処理があれば何も消さずに 409
+    メモ, 環境のジョブの記録と, 前の問題から預かった学習の設定を消す. 学習の
+    プロジェクトのフォルダ (実験と .venv) は消さない. 途中の処理があれば
+    何も消さずに 409
 
     Parameters
     ----------
@@ -400,6 +402,10 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
                 "学習・評価の段階の記録を消せませんでした (学習の"
                 f"プロジェクトの登録は戻しました): {error}"
             ) from error
+
+        # 前の問題から預かった設定は, 使う人が作った物ではないので数えない
+        if is_folder_name(body.problem_id):
+            app.state.carried.drop(body.problem_id)
 
         # 返す数は, 実際に消した物と残した物
         summary = summarize(owned + [item for item in first if item.shared])

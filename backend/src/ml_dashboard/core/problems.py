@@ -367,6 +367,59 @@ def unrecorded_problem(path: Path) -> tuple[str, str]:
     return name, reason
 
 
+def is_folder_name(problem_id: str) -> bool:
+    """
+    識別子が, ディレクトリの名前 1 つだけかを判定する関数
+
+    Parameters
+    ----------
+    problem_id: str
+        外から受け取った問題の識別子
+
+    Returns
+    ----------
+    single: bool
+        保存場所の外を指さない名前なら True
+    """
+    single = problem_id not in ("", ".", "..") and not any(
+        mark in problem_id for mark in ("/", "\\", "\0")
+    )
+
+    return single
+
+
+def stored_problem(root: Path, problem_id: str) -> Optional[Path]:
+    """
+    識別子から, 保存場所の問題の設定のファイルを求める関数
+
+    Parameters
+    ----------
+    root: Path
+        ML-Pathfinder の保存場所の problems
+    problem_id: str
+        外から受け取った問題の識別子
+
+    Returns
+    ----------
+    path: Optional[Path]
+        problem.yaml (無いか, 保存場所の外を指す場合は None)
+    """
+    # 保存場所の外を指すリンクも読まない (一覧と違い, 外から識別子を
+    # 受け取るため)
+    if not is_folder_name(problem_id):
+        return None
+    folder = root / problem_id
+    path = folder / PROBLEM_FILE
+    try:
+        inside = folder.resolve().parent == root.resolve()
+        if not inside or not path.is_file():
+            return None
+    except (OSError, RuntimeError):
+        return None
+
+    return path
+
+
 def problem_project(
     root: Path, problem_id: str, registered: dict[str, str]
 ) -> Optional[ProblemProject]:
@@ -389,21 +442,10 @@ def problem_project(
         問題の設定と記録したプロジェクトの対応, 開けない理由 (保存場所に
         無い識別子は None)
     """
-    # 直下のディレクトリの名前 1 つだけ (保存場所の外を読まないため)
+    # 保存場所に無い識別子
     result = None
-    if problem_id in ("", ".", "..") or any(
-        mark in problem_id for mark in ("/", "\\", "\0")
-    ):
-        return result
-    # 保存場所の外を指すリンクも読まない (一覧と違い, 外から識別子を
-    # 受け取るため)
-    folder = root / problem_id
-    path = folder / PROBLEM_FILE
-    try:
-        inside = folder.resolve().parent == root.resolve()
-        if not inside or not path.is_file():
-            return result
-    except (OSError, RuntimeError):
+    path = stored_problem(root, problem_id)
+    if path is None:
         return result
 
     # 記録の無いもの, 読めないもの, 新しいバージョンは理由だけを返す

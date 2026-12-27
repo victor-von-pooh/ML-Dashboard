@@ -84,6 +84,9 @@ export type ColabGpu = Schemas['ColabGpuInfo']['name']
 export type ValidateResult = Schemas['ValidateResult']
 export type ConfigText = Schemas['ConfigText']
 export type RelaunchPlan = Schemas['RelaunchPlan']
+export type StartSettings = Schemas['StartSettings']
+export type StartEntry = Schemas['StartEntry']
+export type StartSkipped = Schemas['StartSkipped']
 type JobCreate = Schemas['JobCreate']
 /** 環境のジョブが終わった後に起動するもの (学習か候補のまとまり) */
 export type EnvironmentThen = Pick<Schemas['EnvironmentRequest'], 'then_job' | 'then_batch'>
@@ -252,6 +255,14 @@ export function createApi(base: string, part: string | null = null) {
           .split('/')
           .map(encodeURIComponent)
           .join('/')}`,
+      ),
+    // 前の問題から預かった設定のうち, 選んだファイルの設定に入れるもの (預かっていなければ null)
+    getCarried: (projectId: string, path: string, script: string) =>
+      call<StartSettings | null>(
+        `${base}/projects/${encodeURIComponent(projectId)}/carried?${new URLSearchParams({
+          config_path: path,
+          script,
+        }).toString()}`,
       ),
     getRelaunch: (projectId: string, runId: string) =>
       call<RelaunchPlan>(
