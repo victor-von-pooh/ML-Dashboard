@@ -319,6 +319,18 @@ function noteOf(metric: string, notes: MetricNotes = {}): string | undefined {
   return Object.hasOwn(common, metric) ? common[metric] : undefined
 }
 
+// 指標の意味の文のうち, 値の単位を言う所 (ML-Quest の METRICS の note)
+const VALUE_UNIT = '予測する値と同じ単位。'
+const CURVE_UNIT = '学習に使った値の単位 (目的変数に対数変換などをかけたときは、かけた後の単位)。'
+
+/**
+ * 学習曲線に添える指標の意味の文. 学習曲線は前処理の後の値で数えるので, 元のデータの単位と読める
+ * 言い方を直す
+ */
+export function curveNote(note: string): string {
+  return note.replace(VALUE_UNIT, CURVE_UNIT)
+}
+
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉で,
 // 同じかはバックエンドのテストが確認
 const COMPARE_SUFFIXES: [string, string][] = Object.entries(compareWords)
@@ -477,7 +489,7 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     trivial_mae: '学習用の行の平均をいつも答えたときのずれ',
     rows: null,
     value_unit:
-      'この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
+      '「前処理で作り直した値の単位」は、条件で作った値や番号に変えた値のまま数えたことを表し、データの列の値とは比べられません。この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
   },
   // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
   current_untested: {

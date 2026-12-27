@@ -5703,6 +5703,16 @@
               }
             ]
           },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "model": {
             "anyOf": [
               {
@@ -7212,6 +7222,16 @@
               }
             ]
           },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "model": {
             "anyOf": [
               {
@@ -7498,13 +7518,12 @@
           "value_unit": {
             "anyOf": [
               {
-                "type": "string"
+                "$ref": "#/components/schemas/ValueUnit"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Value Unit"
+            ]
           }
         },
         "type": "object",
@@ -7786,6 +7805,26 @@
             "type": "array",
             "title": "Evaluations",
             "default": []
+          },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8317,6 +8356,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/RunEvaluations"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
               },
               {
                 "type": "null"
@@ -9115,6 +9164,24 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValueUnit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "key"
+        ],
+        "title": "ValueUnit"
       },
       "Verdict": {
         "properties": {

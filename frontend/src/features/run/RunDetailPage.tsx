@@ -35,6 +35,7 @@ import { jobPhaseOf, nextStage } from '../../lib/nextStage'
 import { remainingParts, remainingSentences } from '../../lib/parts'
 import { jobStatus } from '../../lib/progress'
 import { nextStepText, STAGE_NAMES, useMainVariant, useStage } from '../../lib/stage'
+import { changedUnit } from '../../lib/units'
 import type { RunFile } from '../../api/client'
 import { EvaluationsTab } from './EvaluationsTab'
 import { LossGuide } from './LossGuide'
@@ -269,6 +270,8 @@ export function RunDetailPage() {
       hint={
         [
           data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : null,
+          // 目的変数に対数などをかけた実験の値は, データの列の値と比べられない
+          data.best ? changedUnit(data.target_unit) : null,
           brief?.title ? weightsHint : null,
         ]
           .filter(Boolean)

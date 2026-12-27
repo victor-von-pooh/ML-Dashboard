@@ -4,6 +4,7 @@ import type {
   GuardCheck,
   RunEvaluations,
   RunSummary,
+  ValueUnit,
 } from '../api/client'
 import { metricLabel } from './metrics'
 
@@ -78,8 +79,8 @@ export function findValue(
  * 変わるので, 混ざっていれば数だけでは比べられない. 比べる相手は「最も良い実験」と同じく名前が同じ
  * 実験で, 別の問題の実験とは比べない. クラスの分からない実験は数えない (間違った知らせを出さないため)
  */
-export function mixedPositives(runs: NamedEvaluations[]): Set<string> {
-  return mixedNames(runs, (evaluations) => evaluations.positive)
+export function mixedPositives(runs: NamedRun[]): Set<string> {
+  return mixedNames(runs, (run) => run.evaluations?.positive)
 }
 
 /**
@@ -87,22 +88,27 @@ export function mixedPositives(runs: NamedEvaluations[]): Set<string> {
  * かけたデータでは, 前の学習のスクリプトはかけた後の値で, 今のスクリプトは元の単位で数えるので,
  * 混ざっていれば数だけでは比べられない. 比べる相手と, 分からない実験の扱いは mixedPositives と同じ
  */
-export function mixedUnits(runs: NamedEvaluations[]): Set<string> {
-  return mixedNames(runs, (evaluations) => evaluations.value_unit)
+export function mixedUnits(runs: NamedRun[]): Set<string> {
+  return mixedNames(runs, (run) => run.evaluations?.value_unit?.key)
 }
 
-type NamedEvaluations = { name: string; evaluations?: RunEvaluations | null }
+/** 見分けるのに使う実験の値 (target_unit は検証用の値と学習曲線の単位) */
+export type NamedRun = {
+  name: string
+  evaluations?: Pick<RunEvaluations, 'positive' | 'value_unit'> | null
+  target_unit?: ValueUnit | null
+}
 
 /** 数え方 (read の値) の違う実験が混ざっている, 実験の名前. 値の無い実験は数えない */
-function mixedNames(
-  runs: NamedEvaluations[],
-  read: (evaluations: RunEvaluations) => string | null | undefined,
+export function mixedNames(
+  runs: NamedRun[],
+  read: (run: NamedRun) => string | null | undefined,
 ): Set<string> {
   const ways = new Map<string, Set<string>>()
-  for (const { name, evaluations } of runs) {
-    const way = evaluations ? read(evaluations) : null
+  for (const run of runs) {
+    const way = read(run)
     if (way == null) continue
-    ways.set(name, (ways.get(name) ?? new Set()).add(way))
+    ways.set(run.name, (ways.get(run.name) ?? new Set()).add(way))
   }
   return new Set([...ways].filter(([, found]) => found.size > 1).map(([name]) => name))
 }

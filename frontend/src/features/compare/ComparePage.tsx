@@ -67,9 +67,10 @@ import {
   GuardBadge,
 } from '../runs/EvaluationColumns'
 import { PositiveBadge, PositiveNote } from '../runs/PositiveClass'
-import { UnitBadge, UnitNote } from '../runs/ValueUnit'
+import { TargetNote, UnitBadge, UnitNote } from '../runs/ValueUnit'
 import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { STAGE_NAMES } from '../../lib/stage'
+import { mixedTargets } from '../../lib/units'
 import { ImageCompare } from './ImageCompare'
 
 interface Slot {
@@ -139,6 +140,9 @@ export function ComparePage() {
     error: details[index]?.error ?? histories[index]?.error ?? undefined,
   }))
   const loading = slots.some((slot) => !slot.error && (!slot.run || !slot.history))
+  // 検証用の値の単位が, 名前が同じ実験の中で違うか (違えばベストも曲線も比べられない)
+  const compared = slots.flatMap((slot) => slot.run ?? [])
+  const targets = mixedTargets(compared)
 
   // 2 種類以上のモデルの定義を使う場合は, 定義で分けて並べ, 実験の名前にも定義を添える
   // (読み込み中は定義が分からないので分けない)
@@ -260,6 +264,11 @@ export function ComparePage() {
       <div className="space-y-6">
         {/* 実験ごとの色の凡例と主な結果. 読めなかった実験も外せるように行を残す */}
         <Card title="実験" padded={false}>
+          {targets.size > 0 && (
+            <div className="px-4 pt-3">
+              <TargetNote runs={compared} />
+            </div>
+          )}
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="text-left text-xs text-ink-3">
@@ -332,6 +341,11 @@ export function ComparePage() {
                                 >
                                   {metricText(slot.run.best.monitor)} @ {slot.run.best.epoch}
                                 </div>
+                                {targets.has(slot.run.name) && (
+                                  <div className="text-[11px] text-warning-text">
+                                    {slot.run.target_unit?.name ?? '単位は不明'}
+                                  </div>
+                                )}
                               </>
                             ) : (
                               '-'
@@ -438,6 +452,11 @@ export function ComparePage() {
                 )}
               </div>
             </div>
+            {targets.size > 0 && (
+              <p className="mb-3 text-sm text-warning-text">
+                目的変数にかけた前処理が違う実験の曲線は、単位が違うので高さを比べられません。
+              </p>
+            )}
             {noAxis.length > 0 && (
               <p className="mb-3 text-xs text-ink-3">
                 横軸の {axis} が無い (かエポックごとに増え続けない) ので、出していない実験:{' '}

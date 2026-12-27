@@ -64,6 +64,11 @@ function run(index: number, extra: Partial<RunSummary> = {}): RunSummary {
   } as RunSummary
 }
 
+/** 単位の名前から単位を作る (同じ名前なら同じ単位) */
+function unitOf(name: string | null) {
+  return name === null ? null : { name, key: name }
+}
+
 let runs: RunSummary[] = []
 
 beforeEach(() => {
@@ -93,8 +98,8 @@ afterEach(() => {
   window.history.pushState({}, '', '/')
 })
 
-function renderProject() {
-  window.history.pushState({}, '', '/projects/p1')
+function renderProject(query = '') {
+  window.history.pushState({}, '', `/projects/p1${query}`)
   render(
     <StageApp
       basename=""
@@ -179,12 +184,12 @@ describe('当たりとして数えたクラスの違う実験', () => {
 
 describe('ずれを数えた値の単位の違う実験', () => {
   const MIXED = /テスト用のずれを数えた値の単位が違う実験が混ざっています/
-  const counted = (value_unit: string | null) => ({
+  const counted = (unit: string | null) => ({
     values: [],
     guard: null,
     notice: null,
     positive: null,
-    value_unit,
+    value_unit: unitOf(unit),
   })
 
   it('違う単位で数えた実験が並ぶときは, 知らせと実験ごとの単位を出す', async () => {
@@ -217,6 +222,88 @@ describe('ずれを数えた値の単位の違う実験', () => {
     await screen.findByRole('table', {}, SLOW)
     expect(screen.queryByText(MIXED)).toBeNull()
     expect(screen.queryByText(/^テスト用のずれは/)).toBeNull()
+  })
+})
+
+describe('検証用の値の単位の違う実験', () => {
+  const NOTE = /が違う実験が混ざっています。検証用の値と学習曲線は前処理の後の単位なので/
+  const LOG = '対数変換をかけた後の単位'
+  /** 今の雛形で学習した実験 (検証用の値は target の単位, テスト用のずれは test の単位) */
+  const trained = (target: string | null, test: string | null, value: number) => ({
+    best: { monitor: 'valid/mae', mode: 'min' as const, epoch: 2, value },
+    target_unit: unitOf(target),
+    evaluations: {
+      values: [],
+      guard: null,
+      notice: null,
+      positive: null,
+      value_unit: unitOf(test),
+    },
+  })
+  const side = async () =>
+    within(
+      await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW),
+    ).getByText('ベスト').nextElementSibling
+
+  it('ベストを選ばずに理由を出し, テスト用のずれで比べるように案内する', async () => {
+    runs = [
+      run(3, trained(LOG, '元の単位', 0.27)),
+      run(2, trained('元の単位', '元の単位', 500)),
+      run(1, trained(null, null, 0.2)),
+    ]
+    renderProject()
+    const rows = within(await screen.findByRole('table', {}, SLOW))
+      .getAllByRole('row')
+      .slice(1)
+    const note = screen.getByText(NOTE)
+    expect(note).toHaveTextContent('ベストは選んでいません。')
+    expect(note).toHaveTextContent(
+      'テスト用のずれは元の単位でそろっているので、どの実験が良いかはテスト用の値で比べてください。',
+    )
+    expect(screen.queryByLabelText('同じ名前の実験のベスト')).toBeNull()
+    expect(within(rows[0]!).getByText(LOG)).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('元の単位')).toBeInTheDocument()
+    expect(within(rows[2]!).getByText('単位は不明')).toBeInTheDocument()
+    expect(await side()).toHaveTextContent('選んでいません')
+    // テスト用のずれの単位はそろっているので, その知らせは出さない
+    expect(screen.queryByText(/テスト用のずれを数えた値の単位が違う/)).toBeNull()
+  })
+
+  it('テスト用のずれも単位が違うときは, 前処理が同じ実験どうしで比べるように案内する', async () => {
+    runs = [run(2, trained(LOG, LOG, 0.27)), run(1, trained('元の単位', '元の単位', 500))]
+    renderProject()
+    expect(await screen.findByText(NOTE, {}, SLOW)).toHaveTextContent(
+      'テスト用のずれも単位が違うので、前処理が同じ実験どうしで比べてください。',
+    )
+    expect(screen.queryByText(/テスト用のずれを数えた値の単位が違う/)).toBeNull()
+  })
+
+  it('絞り込んで同じ単位の実験だけになっても, ベストを選ばない理由は出したままにする', async () => {
+    runs = [
+      run(2, { ...trained(LOG, '元の単位', 0.27), status: 'stopped' }),
+      run(1, trained('元の単位', '元の単位', 500)),
+    ]
+    renderProject('?status=completed')
+    expect(await screen.findByText(NOTE, {}, SLOW)).toBeInTheDocument()
+    expect(await side()).toHaveTextContent('選んでいません')
+  })
+
+  it('同じ単位なら前と同じくベストを選び, 単位の分からない実験は除いたことを伝える', async () => {
+    runs = [
+      run(3, trained('元の単位', '元の単位', 480)),
+      run(2, trained('元の単位', '元の単位', 500)),
+      run(1, trained(null, null, 0.2)),
+    ]
+    renderProject()
+    const rows = within(await screen.findByRole('table', {}, SLOW))
+      .getAllByRole('row')
+      .slice(1)
+    expect(within(rows[0]!).getByLabelText('同じ名前の実験のベスト')).toBeInTheDocument()
+    expect(screen.queryByText(NOTE)).toBeNull()
+    expect(screen.queryByText('元の単位')).toBeNull()
+    expect(await side()).toHaveTextContent(
+      '検証用の値の単位が分からない実験 1 件を除いて選びました。',
+    )
   })
 })
 

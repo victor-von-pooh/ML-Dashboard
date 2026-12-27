@@ -7,6 +7,8 @@ import {
   metricOptions,
   metricValue,
   sensitivity,
+  unitGroups,
+  unitId,
   varyingParams,
 } from './analysis'
 
@@ -159,5 +161,48 @@ describe('analysis', () => {
     expect(metricDirection(grouped, 'eval:group_stability:ari')).toBe('max')
     const rows = groupByParam(grouped, 'group.k', 'eval:group_stability:ari', 'max')
     expect(rows.map((row) => row.value)).toEqual(['3', '2'])
+  })
+})
+
+describe('結果の値の単位', () => {
+  const LOG = { name: '対数変換をかけた後の単位', key: 'log' }
+  const RAW = { name: '元の単位', key: '元の単位' }
+  const counted = (id: string, target_unit: RunParams['target_unit'], best: number | null = 1) => ({
+    ...run(id, {}, best),
+    target_unit,
+    value_unit: RAW,
+    evaluations: [
+      { evaluation: 'target_errors_test', column: 'mae', value: 1, guard: false, diff: false },
+    ],
+  })
+
+  it('検証用の値の単位が違えば, 実験の多い単位から順に組を返す', () => {
+    const mixed = [
+      counted('a', LOG),
+      counted('b', RAW),
+      counted('c', RAW),
+      counted('d', null),
+      counted('e', LOG, null),
+    ]
+    expect(unitGroups(mixed, 'best')).toEqual([
+      { id: '元の単位', label: '元の単位 (2 件)' },
+      { id: 'log', label: '対数変換をかけた後の単位 (1 件)' },
+      { id: 'unknown', label: '単位が分からない実験 (1 件)' },
+    ])
+    expect(mixed.filter((item) => unitId(item, 'best') === 'log').map((item) => item.id)).toEqual([
+      'a',
+      'e',
+    ])
+    // テスト用のずれは, どの実験も元の単位で数えている
+    expect(unitGroups(mixed, 'eval:target_errors_test:mae')).toEqual([])
+  })
+
+  it('同じ名前で中身の違う単位は番号で見分け, 単位の分からない実験だけなら分けない', () => {
+    const scaled = (key: string) => ({ name: '標準化をかけた後の単位', key })
+    expect(unitGroups([counted('a', scaled('1')), counted('b', scaled('2'))], 'best')).toEqual([
+      { id: '1', label: '標準化をかけた後の単位 その 1 (1 件)' },
+      { id: '2', label: '標準化をかけた後の単位 その 2 (1 件)' },
+    ])
+    expect(unitGroups([counted('a', null), counted('b', null)], 'best')).toEqual([])
   })
 })

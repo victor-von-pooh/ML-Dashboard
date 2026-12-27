@@ -139,6 +139,39 @@ export function metricValue(run: RunParams, metric: string): number | null {
   return run.final_metrics[metric.replace(/^final:/, '')] ?? null
 }
 
+/** 目的変数の単位の分からない実験の組の id */
+const UNKNOWN_UNIT = 'unknown'
+
+/** 結果の値を数えた目的変数の単位の id (評価の値はテスト用のずれの単位, 他は検証用の値の単位) */
+export function unitId(run: RunParams, metric: string): string {
+  const unit = metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
+  return unit?.key ?? UNKNOWN_UNIT
+}
+
+/**
+ * 結果の値の単位が違う実験が混ざっていれば, 単位ごとの組を実験の多い順に返す. 単位の違う値を
+ * 並べると, 値の小さい単位の実験が良く見えるだけなので, 分析は 1 つの組の中でする. 単位が 1 種類か,
+ * どの実験の単位も分からなければ (分類など) 空
+ */
+export function unitGroups(runs: RunParams[], metric: string): MetricOption[] {
+  const groups = new Map<string, { name: string; count: number }>()
+  for (const run of runs) {
+    if (metricValue(run, metric) === null) continue
+    const unit = metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
+    const id = unitId(run, metric)
+    const group = groups.get(id) ?? { name: unit?.name ?? '単位が分からない実験', count: 0 }
+    groups.set(id, { ...group, count: group.count + 1 })
+  }
+  if (groups.size < 2) return []
+  // 名前が同じで中身の違う単位 (割った値の違う標準化など) は, 番号で見分ける
+  const sorted = [...groups.entries()].sort((a, b) => b[1].count - a[1].count)
+  return sorted.map(([id, { name, count }], index) => {
+    const same = sorted.filter((item) => item[1].name === name)
+    const order = sorted.slice(0, index + 1).filter((item) => item[1].name === name).length
+    return { id, label: `${name}${same.length > 1 ? ` その ${order}` : ''} (${count} 件)` }
+  })
+}
+
 /**
  * 結果の値は大きいほど良いか小さいほど良いかを決める.
  * ベストと監視する指標は ML-Found の向き, 評価の値は評価の向き (一覧と比較と同じ. 実験の多い向き),

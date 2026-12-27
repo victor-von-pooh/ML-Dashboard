@@ -68,6 +68,7 @@ import { RunningJobs } from '../jobs/RunningJobs'
 import { ReadinessCard } from '../projects/ReadinessCard'
 import { StarButton } from '../run/NotePanel'
 import { useStage } from '../../lib/stage'
+import { chooseBest, mixedTargets } from '../../lib/units'
 import { useShortPath } from '../../lib/useShortPath'
 import {
   ColumnLabel,
@@ -76,7 +77,7 @@ import {
   GuardBadge,
 } from './EvaluationColumns'
 import { PositiveBadge, PositiveNote } from './PositiveClass'
-import { UnitBadge, UnitNote } from './ValueUnit'
+import { TargetNote, UnitBadge, UnitNote } from './ValueUnit'
 
 // 並べ替えの名前. 評価の列は ev:<評価の名前>:<列>
 type FixedSortKey = 'started' | 'best' | 'duration' | 'epochs'
@@ -175,19 +176,6 @@ function compareValues(x: number, y: number, desc: boolean): number {
   if (Number.isNaN(x)) return 1
   if (Number.isNaN(y)) return -1
   return desc ? y - x : x - y
-}
-
-/** 最新の実験と同じ名前と指標の実験の中で最も良い実験 */
-function findBestRun(runs: RunSummary[], latest?: RunSummary): RunSummary | undefined {
-  const comparable = runs.filter(
-    (run) => run.best && run.name === latest?.name && run.best.monitor === latest?.best?.monitor,
-  )
-  return comparable.reduce<RunSummary | undefined>((best, run) => {
-    if (!best?.best || !run.best) return run
-    const better =
-      run.best.mode === 'max' ? run.best.value > best.best.value : run.best.value < best.best.value
-    return better ? run : best
-  }, undefined)
 }
 
 function SortHeader({
@@ -362,7 +350,8 @@ function RunsPage({ projectId }: { projectId: string }) {
       ),
     [all],
   )
-  const bestRun = useMemo(() => findBestRun(all, latest), [all, latest])
+  const best = useMemo(() => chooseBest(all, latest), [all, latest])
+  const bestRun = best.run
 
   // 絞り込みと並べ替え (URL の値から求めるので, 毎回計算する. 軽い計算)
   const visible = (() => {
@@ -474,6 +463,9 @@ function RunsPage({ projectId }: { projectId: string }) {
   // (ずれを数えた値の単位も同じ)
   const mixed = mixedPositives(visible)
   const units = mixedUnits(visible)
+  const targets = mixedTargets(visible)
+  // 検証用の値の単位の知らせ (TargetNote) は, テスト用のずれの単位にも触れる
+  const onlyUnits = [...units].some((name) => !targets.has(name))
   const hiddenSelected = selected.filter((id) => !visibleIds.has(id)).length
 
   const totalTime = all.reduce((sum, run) => sum + (run.duration_sec ?? 0), 0)
@@ -600,7 +592,12 @@ function RunsPage({ projectId }: { projectId: string }) {
                 <PositiveNote />
               </div>
             )}
-            {units.size > 0 && (
+            {(best.mixed || targets.size > 0) && (
+              <div className="mb-2">
+                <TargetNote runs={best.mixed ? all : visible} noBest={best.mixed} />
+              </div>
+            )}
+            {onlyUnits && (
               <div className="mb-2">
                 <UnitNote />
               </div>
@@ -708,6 +705,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                         onToggle={() => toggle(run.id)}
                         mixed={mixed.has(run.name)}
                         mixedUnit={units.has(run.name)}
+                        mixedTarget={targets.has(run.name)}
                         hasGuard={hasGuard}
                         modelLabel={
                           hasModel
@@ -976,7 +974,14 @@ function RunsPage({ projectId }: { projectId: string }) {
                 </dd>
                 <dt className="text-ink-2">ベスト</dt>
                 <dd className="min-w-0">
-                  {bestRun?.best ? (
+                  {best.mixed ? (
+                    <>
+                      選んでいません{' '}
+                      <span className="text-[13px] text-ink-3">
+                        (実験によって検証用の値の単位が違うため)
+                      </span>
+                    </>
+                  ) : bestRun?.best ? (
                     <>
                       <span className="tabular-nums font-medium">
                         {formatMetric(bestRun.best.value)}
@@ -987,6 +992,11 @@ function RunsPage({ projectId }: { projectId: string }) {
                       >
                         {metricText(bestRun.best.monitor)} ({bestRun.name})
                       </span>
+                      {best.unknown > 0 && (
+                        <span className="block text-[13px] text-ink-3">
+                          検証用の値の単位が分からない実験 {best.unknown} 件を除いて選びました。
+                        </span>
+                      )}
                     </>
                   ) : (
                     '-'
@@ -1028,6 +1038,7 @@ function RunRow({
   onToggle,
   mixed,
   mixedUnit,
+  mixedTarget,
   hasGuard,
   modelLabel,
   leadColumns,
@@ -1049,6 +1060,8 @@ function RunRow({
   mixed: boolean
   /** 名前が同じで, ずれを数えた値の単位の違う実験が並んでいるか */
   mixedUnit: boolean
+  /** 検証用の値の単位が, 名前が同じ実験の中で違うか */
+  mixedTarget: boolean
   /** 守る指標の列を出すか */
   hasGuard: boolean
   /** モデルの定義の名前. 列を出さない場合は null, 記録の無い実験は空 */
@@ -1230,6 +1243,11 @@ function RunRow({
             <div className="text-[11px] text-ink-3" title={`記録の名前: ${run.best.monitor}`}>
               {metricText(run.best.monitor)} @ {run.best.epoch}
             </div>
+            {mixedTarget && (
+              <div className="text-[11px] text-warning-text">
+                {run.target_unit?.name ?? '単位は不明'}
+              </div>
+            )}
           </>
         ) : (
           <span className="text-ink-3">-</span>

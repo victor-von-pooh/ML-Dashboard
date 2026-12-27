@@ -17,7 +17,13 @@ import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router'
 
 import { useMetricNotes } from '../lib/metricNotesContext'
-import { directionLabel, knownMetricText, metricLabel, type ColumnDirection } from '../lib/metrics'
+import {
+  curveNote,
+  directionLabel,
+  knownMetricText,
+  metricLabel,
+  type ColumnDirection,
+} from '../lib/metrics'
 import { stateName } from '../lib/names'
 import type { JobStatus } from '../lib/progress'
 import { STAGE_NAME } from '../lib/stage'
@@ -126,7 +132,9 @@ export function MetricTitle({ name }: { name: string }) {
   return (
     <span className="inline-flex flex-wrap items-baseline gap-x-2" title={`記録の名前: ${name}`}>
       <span>{text}</span>
-      {note && <span className="text-xs font-normal text-ink-2">{note.replace(/。$/, '')}</span>}
+      {note && (
+        <span className="text-xs font-normal text-ink-2">{curveNote(note).replace(/。$/, '')}</span>
+      )}
     </span>
   )
 }

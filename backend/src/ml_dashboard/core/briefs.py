@@ -826,8 +826,8 @@ def error_lines(
     words: dict[str, Any]
         problem_words の言葉
     unit: Optional[str] = None
-        ずれを数えた値の単位 (value_units.read_value_unit. 分からなければ
-        None)
+        ずれを数えた値の単位の名前 (value_units.read_value_unit. 分から
+        なければ None)
 
     Returns
     ----------
@@ -939,7 +939,7 @@ def run_brief(
     evaluations: list[Evaluation]
         実験の評価
     unit: Optional[str] = None
-        ずれを数えた値の単位 (分からなければ None)
+        ずれを数えた値の単位の名前 (分からなければ None)
 
     Returns
     ----------

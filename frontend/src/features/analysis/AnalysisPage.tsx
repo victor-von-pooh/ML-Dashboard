@@ -16,6 +16,8 @@ import {
   metricOptions,
   metricValue,
   sensitivity,
+  unitGroups,
+  unitId,
   varyingParams,
 } from '../../lib/analysis'
 import { formatMetric } from '../../lib/format'
@@ -85,13 +87,24 @@ export function AnalysisPage() {
   const pick = (value: string | null, allowed: string[], fallback: string) =>
     value !== null && allowed.includes(value) ? value : fallback
   const name = pick(search.get('name'), names, names[0] ?? '')
-  const runs = useMemo(() => all.filter((run) => run.name === name), [all, name])
+  const named = useMemo(() => all.filter((run) => run.name === name), [all, name])
 
-  const metrics = useMemo(() => metricOptions(runs), [runs])
+  const metrics = useMemo(() => metricOptions(named), [named])
   const metric = pick(
     search.get('y'),
     metrics.map((item) => item.id),
     'best',
+  )
+  // 結果の値の単位が違う実験は一緒に比べられないので, 1 つの単位の実験だけを見る
+  const units = useMemo(() => unitGroups(named, metric), [named, metric])
+  const unit = pick(
+    search.get('unit'),
+    units.map((item) => item.id),
+    units[0]?.id ?? '',
+  )
+  const runs = useMemo(
+    () => (unit === '' ? named : named.filter((run) => unitId(run, metric) === unit)),
+    [named, unit, metric],
   )
   // 変えた項目と何通りかは, 結果のある実験だけで数える (結果の無い実験だけが
   // 違う値の項目を, 既定の横軸に選ばないため)
@@ -189,6 +202,20 @@ export function AnalysisPage() {
             }}
             options={names.map((item) => ({ id: item, label: item }))}
           />
+        </div>
+      )}
+      {units.length > 0 && (
+        <div className="mb-4">
+          <Select
+            label="目的変数の単位"
+            value={unit}
+            onChange={(value) => update('unit', value)}
+            options={units}
+          />
+          <p className="mt-1 text-xs text-ink-3">
+            目的変数にかけた前処理 (対数変換など)
+            が違う実験の値は大小を比べられないので、単位ごとに分けて分析します。
+          </p>
         </div>
       )}
       {varying.length === 0 ? (

@@ -119,7 +119,27 @@ def used_recipe(run_dir: Path) -> Optional[dict[str, Any]]:
     Returns
     ----------
     recipe: Optional[dict[str, Any]]
-        レシピ. 実験が場所とハッシュ値を記録していない場合と, 書き出し
+        レシピ (used_recipe_file が None の場合は None)
+    """
+    place = used_recipe_file(run_dir)
+    recipe = None if place is None else read_mapping(place)[0]
+
+    return recipe
+
+
+def used_recipe_file(run_dir: Path) -> Optional[Path]:
+    """
+    実験が学習に使った元のデータセットの, レシピの場所を返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    place: Optional[Path]
+        レシピの場所. 実験が場所とハッシュ値を記録していない場合と, 書き出し
         直してハッシュ値が変わった場合は None
     """
     source = read_source(run_dir)
@@ -132,7 +152,7 @@ def used_recipe(run_dir: Path) -> Optional[dict[str, Any]]:
     for parent in run_dir.parents:
         folder = parent / mark.path
         if hash_file(folder / DATASET_FILE)[0] == mark.sha256:
-            return read_mapping(folder / RECIPE_FILE.name)[0]
+            return folder / RECIPE_FILE.name
 
     return None
 

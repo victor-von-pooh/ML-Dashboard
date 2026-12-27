@@ -1564,6 +1564,7 @@ def read_results(
     evaluations = read_evaluations(run_dir, notices, outcomes)
     # 番号に変えて学習した実験のクラスは, データに書いてある値で出す
     written, evaluations, note = written_run(run_dir, problem, evaluations)
+    unit = read_value_unit(run_dir, evaluations)
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1578,7 +1579,7 @@ def read_results(
             ), run_dir, problem
         ),
         brief=safe_brief(
-            written, evaluations, read_value_unit(run_dir, evaluations)
+            written, evaluations, None if unit is None else unit.name
         ),
         class_note=note,
         metric_notes=notes
@@ -1601,7 +1602,7 @@ def safe_brief(
     evaluations: list[Evaluation]
         実験の評価
     unit: Optional[str] = None
-        ずれを数えた値の単位 (分からなければ None)
+        ずれを数えた値の単位の名前 (分からなければ None)
 
     Returns
     ----------

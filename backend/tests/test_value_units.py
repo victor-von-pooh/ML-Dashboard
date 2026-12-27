@@ -6,16 +6,22 @@ from typing import Any, Optional
 import pytest
 import yaml
 from fastapi.testclient import TestClient
-from ml_quest import ORIGINAL_UNIT
+from ml_quest import ORIGINAL_UNIT, REBUILT_UNIT
 from ml_quest.skeleton import COVERS, REGRESSION_UNIT
 from test_briefs import forecast_problem, write_problem
 from test_class_values import write_recipe
 from test_evaluation_summary import write_evaluation
 
 from ml_dashboard.core import value_units as module
+from ml_dashboard.core.class_values import SCALE_STEPS
 from ml_dashboard.core.evaluation_summary import summarize_evaluations
 from ml_dashboard.core.results import read_evaluations
-from ml_dashboard.core.value_units import read_value_unit, unit_steps
+from ml_dashboard.core.value_units import (
+    SAME_UNIT_STEPS,
+    read_target_unit,
+    read_value_unit,
+    value_steps,
+)
 
 from test_api import register
 
@@ -36,6 +42,13 @@ OTHER = {
     "state": {"values": {"area": [50.0, 9.0]}},
 }
 REMAKE = {"op": "condition", "column": TARGET, "operator": ">", "value": 3}
+# 条件の結果を別の列に入れる手順と, 別の列の条件で目的の列を作る手順
+MAKE_OTHER = {**REMAKE, "name": "high"}
+MAKE_TARGET = {**REMAKE, "column": "area", "name": TARGET}
+ENCODE = {
+    "op": "label_encode", "columns": [TARGET],
+    "state": {"categories": {TARGET: ["10", "20"]}},
+}
 
 
 def lead_step(mode: str) -> dict[str, Any]:
@@ -70,6 +83,29 @@ def ahead_step(name: str) -> dict[str, Any]:
         レシピの手順
     """
     return {"op": "standardize", "state": {"values": {name: [1.0, 2.0]}}}
+
+
+def scale_step(center: float, divisor: float) -> dict[str, Any]:
+    """
+    目的の列を標準化する手順を作る関数
+
+    Parameters
+    ----------
+    center: float
+        引いた値
+    divisor: float
+        割った値
+
+    Returns
+    ----------
+    step: dict[str, Any]
+        レシピの手順
+    """
+    step = {
+        **STANDARDIZE, "state": {"values": {TARGET: [center, divisor]}},
+    }
+
+    return step
 
 
 def recipe_of(*steps: Any, **changes: Any) -> dict[str, Any]:
@@ -153,7 +189,10 @@ def write_mean_rival(run_dir: Path, name: str) -> None:
     ((MINMAX,), "最小最大正規化をかけた後の単位"),
     ((LOG, STANDARDIZE), "対数変換、標準化をかけた後の単位"),
     # 条件の手順は値を作り直すので, 前の単位は残らない
-    ((LOG, REMAKE), ORIGINAL_UNIT),
+    ((LOG, REMAKE), REBUILT_UNIT),
+    ((LOG, MAKE_OTHER), LOG_UNIT),
+    ((MAKE_TARGET,), REBUILT_UNIT),
+    ((ENCODE, LOG), "前処理で作り直した値に対数変換をかけた後の単位"),
 ])
 def test_unit_without_mark(
     tmp_path: Path, steps: tuple[dict[str, Any], ...], unit: str
@@ -180,7 +219,128 @@ def test_unit_without_mark(
     write_recipe(tmp_path / "inference" / "dataset", recipe_of(*steps))
     write_errors(tmp_path)
     summary = summarize_evaluations(tmp_path, None, None)
-    assert summary is not None and summary.value_unit == unit
+    assert summary is not None and summary.value_unit is not None
+    assert summary.value_unit.name == unit
+    # 検証用の値も同じ単位
+    assert summary.value_unit == read_target_unit(tmp_path)
+
+
+@pytest.mark.parametrize("steps, target, test", [
+    ((LOG,), LOG_UNIT, ORIGINAL_UNIT),
+    ((REMAKE,), REBUILT_UNIT, REBUILT_UNIT),
+    # 作り直した後の対数だけを戻すので, 対数をかけない実験と同じ単位になる
+    ((REMAKE, LOG), "前処理で作り直した値に対数変換をかけた後の単位",
+     REBUILT_UNIT),
+])
+def test_valid_unit_is_not_restored(
+    tmp_path: Path, steps: tuple[dict[str, Any], ...], target: str, test: str
+) -> None:
+    """
+    今の学習のスクリプトはテスト用のずれだけを戻せる所まで戻し, 検証用の
+    値はデータセットの単位のままなことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    steps: tuple[dict[str, Any], ...]
+        前処理の手順
+    target: str
+        検証用の値の単位
+    test: str
+        テスト用のずれの単位 (学習のスクリプトが書く目印と同じ)
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(tmp_path / "inference" / "dataset", recipe_of(*steps))
+    write_errors(tmp_path, test)
+    found = read_target_unit(tmp_path)
+    counted = read_value_unit(tmp_path, read_evaluations(tmp_path, []))
+    assert found is not None and found.name == target
+    assert counted is not None and counted.name == test
+    if test == REBUILT_UNIT:
+        other = tmp_path / "other"
+        write_recipe(other / "inference" / "dataset", recipe_of(REMAKE))
+        assert read_target_unit(other) == counted
+
+
+@pytest.mark.parametrize("one, other, same", [
+    ((LOG,), (OTHER, LOG), True),
+    # 引いた値と, 行が少し違うだけの割った値の差は, ずれの大きさをほとんど
+    # 変えない
+    ((scale_step(10.0, 200.0),), (scale_step(12.0, 200.1),), True),
+    ((scale_step(10.0, 200.0),), (scale_step(10.0, 100.0),), False),
+    ((scale_step(10.0, 200.0),), (LOG, scale_step(10.0, 200.0)), False),
+    ((REMAKE,), (REMAKE, OTHER), True),
+    ((REMAKE,), ({**REMAKE, "value": 5},), False),
+    ((ENCODE,), ({**ENCODE, "columns": [TARGET, "area"]},), True),
+    ((ENCODE,), ({
+        **ENCODE, "state": {"categories": {TARGET: ["20", "10"]}},
+    },), False),
+    ((REMAKE,), (ENCODE,), False),
+])
+def test_same_unit(
+    tmp_path: Path, one: tuple[dict[str, Any], ...],
+    other: tuple[dict[str, Any], ...], same: bool
+) -> None:
+    """
+    名前が同じ単位でも, 割った値や作り直し方が違えば違う単位とし, 目的変数
+    と関わらない違いは数えないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    one: tuple[dict[str, Any], ...]
+        片方の実験の前処理の手順
+    other: tuple[dict[str, Any], ...]
+        もう片方の実験の前処理の手順
+    same: bool
+        同じ単位か
+
+    Returns
+    ----------
+    None
+    """
+    units = []
+    for name, steps in (("one", one), ("other", other)):
+        run_dir = tmp_path / name
+        write_recipe(run_dir / "inference" / "dataset", recipe_of(*steps))
+        units.append(read_target_unit(run_dir))
+    assert None not in units
+    assert (units[0] == units[1]) is same
+
+
+@pytest.mark.parametrize("changes", [
+    {"task": "classification"}, {"task": "anomaly"}, {"target": None},
+])
+def test_no_unit_without_number(
+    tmp_path: Path, changes: dict[str, Any]
+) -> None:
+    """
+    目的変数がクラスの実験と, 目的変数の無い実験には単位を付けないことを
+    確かめる関数
+
+    ラベルエンコードをかけたかで, 正解率の大小を比べられなくならないように
+    するため
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    changes: dict[str, Any]
+        レシピの替える項目
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", recipe_of(ENCODE, **changes)
+    )
+    assert read_target_unit(tmp_path) is None
 
 
 def test_marked_run_skips_recipe(
@@ -220,9 +380,11 @@ def test_marked_run_skips_recipe(
         raise RuntimeError("壊れたレシピ")
 
     monkeypatch.setattr(module, "read_mapping", broken)
+    write_recipe(tmp_path / "inference" / "dataset", recipe_of(LOG))
     write_errors(tmp_path, ORIGINAL_UNIT)
     summary = summarize_evaluations(tmp_path, None, None)
-    assert summary is not None and summary.value_unit == ORIGINAL_UNIT
+    assert summary is not None and summary.value_unit is not None
+    assert summary.value_unit.name == ORIGINAL_UNIT
     assert read == []
 
     write_errors(tmp_path)
@@ -267,7 +429,8 @@ def test_unit_before_error_table(
     """
     write_recipe(tmp_path / "inference" / "dataset", recipe_of(*steps))
     write_mean_rival(tmp_path, name)
-    assert read_value_unit(tmp_path, read_evaluations(tmp_path, [])) == unit
+    found = read_value_unit(tmp_path, read_evaluations(tmp_path, []))
+    assert (None if found is None else found.name) == unit
 
 
 def test_unit_unknown_and_used_dataset(tmp_path: Path) -> None:
@@ -289,6 +452,7 @@ def test_unit_unknown_and_used_dataset(tmp_path: Path) -> None:
     write_errors(run_dir)
     evaluations = read_evaluations(run_dir, [])
     assert read_value_unit(run_dir, evaluations) is None
+    assert read_target_unit(run_dir) is None
 
     folder = tmp_path / "data" / "sales"
     write_recipe(folder, recipe_of(LOG))
@@ -298,9 +462,12 @@ def test_unit_unknown_and_used_dataset(tmp_path: Path) -> None:
         "path": "data/sales", "status": "hashed",
         "sha256": digest.hexdigest(),
     }}))
-    assert read_value_unit(run_dir, evaluations) == LOG_UNIT
+    found = read_value_unit(run_dir, evaluations)
+    assert found is not None and found.name == LOG_UNIT
+    assert read_target_unit(run_dir) == found
     (folder / "dataset.yaml").write_text("created_at: '2'\n")
     assert read_value_unit(run_dir, evaluations) is None
+    assert read_target_unit(run_dir) is None
 
 
 def test_lists_and_brief_agree(
@@ -323,19 +490,30 @@ def test_lists_and_brief_agree(
     """
     run_dir = project_dir / "outputs" / RUN
     write_problem(run_dir, forecast_problem())
-    write_recipe(run_dir / "inference" / "dataset", recipe_of(LOG))
-    url = f"/api/projects/{register(client, project_dir)}/runs"
-    for mark, unit, text in (
-        (None, LOG_UNIT, f"{LOG_UNIT}です。データの列の値とはそのまま"
-         "比べられません。"),
-        (ORIGINAL_UNIT, ORIGINAL_UNIT, "データの列の値と同じ単位です。"),
+    project = f"/api/projects/{register(client, project_dir)}"
+    apart = "です。データの列の値とはそのまま比べられません。"
+    for step, mark, target, unit, text in (
+        (LOG, None, LOG_UNIT, LOG_UNIT, f"{LOG_UNIT}{apart}"),
+        (LOG, ORIGINAL_UNIT, LOG_UNIT, ORIGINAL_UNIT,
+         "データの列の値と同じ単位です。"),
+        (REMAKE, REBUILT_UNIT, REBUILT_UNIT, REBUILT_UNIT,
+         f"{REBUILT_UNIT}{apart}"),
     ):
+        write_recipe(run_dir / "inference" / "dataset", recipe_of(step))
         write_errors(run_dir, mark)
-        listed = {run["id"]: run for run in client.get(url).json()}
-        detail = client.get(f"{url}/{RUN}").json()
-        assert listed[RUN]["evaluations"]["value_unit"] == unit
-        assert detail["evaluations"]["value_unit"] == unit
-        results = client.get(f"{url}/{RUN}/results").json()
+        listed, params = (
+            next(
+                run for run in client.get(f"{project}/{name}").json()
+                if run["id"] == RUN
+            ) for name in ("runs", "params")
+        )
+        detail = client.get(f"{project}/runs/{RUN}").json()
+        for run in (listed, detail):
+            assert run["target_unit"]["name"] == target
+            assert run["evaluations"]["value_unit"]["name"] == unit
+        assert params["target_unit"] == listed["target_unit"]
+        assert params["value_unit"] == listed["evaluations"]["value_unit"]
+        results = client.get(f"{project}/runs/{RUN}/results").json()
         assert results["brief"]["lines"][-1] == (
             f"ずれはテスト用の行で数えた平均で、{text}"
         )
@@ -350,17 +528,20 @@ def test_lists_and_brief_agree(
 ])
 @pytest.mark.parametrize("steps", [
     (), (OTHER,), (LOG,), (LOG, STANDARDIZE), (LOG, REMAKE, MINMAX),
-    ({"op": "log", "columns": TARGET},),
+    (LOG, MAKE_OTHER), (MAKE_TARGET, LOG),
+    ({"op": "log", "columns": TARGET},), (ENCODE, LOG),
+    ({"op": "登録した手順", "columns": [TARGET]}, STANDARDIZE),
     (LOG, lead_step("range"), ahead_step(f"{TARGET}_lead1")),
     (LOG, lead_step("point"), STANDARDIZE),
     (ahead_step("rent"), {"op": "drop_missing", "columns": "auto"}),
+    ({"op": "clip", "columns": [TARGET], "state": {"columns": [TARGET]}},),
 ])
-def test_unit_steps_match_quest(
+def test_value_steps_match_quest(
     name: str, changes: dict[str, Any], steps: tuple[dict[str, Any], ...]
 ) -> None:
     """
-    目的変数の単位を変えた手順の見分け方が, 元の単位に戻す学習のスクリプトと
-    同じことを確かめる関数
+    目的変数の単位を変えた手順と値を作り直した手順の見分け方が, 学習の
+    スクリプトと同じことを確かめる関数
 
     Parameters
     ----------
@@ -375,11 +556,11 @@ def test_unit_steps_match_quest(
     ----------
     None
     """
-    code = REGRESSION_UNIT[:REGRESSION_UNIT.index("\n\ndef undone(")]
-    space: dict[str, Any] = {"Dataset": object, "Optional": Optional}
+    code = REGRESSION_UNIT[:REGRESSION_UNIT.index("\n\ndef unit_changes(")]
+    space: dict[str, Any] = {"Dataset": object}
     exec(COVERS + code, space)
+    assert space["SAME_UNIT_STEPS"] == SAME_UNIT_STEPS
+    assert set(space["UNIT_STEPS"]) == set(SCALE_STEPS)
     recipe = recipe_of(*steps, **changes)
-    # 雛形は手順の名前でなく, 対数なら None, ほかは引いた値と割った値を返す
-    undone = space["unit_changes"](SimpleNamespace(recipe=recipe), name)
-    found = unit_steps(recipe, name)
-    assert [op == "log" for op in found] == [item is None for item in undone]
+    expected = space["value_steps"](SimpleNamespace(recipe=recipe), name)
+    assert value_steps(recipe, name) == expected

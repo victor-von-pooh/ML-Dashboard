@@ -2745,6 +2745,7 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3194,6 +3195,7 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3253,8 +3255,7 @@ export interface components {
             notice?: string | null;
             /** Positive */
             positive?: string | null;
-            /** Value Unit */
-            value_unit?: string | null;
+            value_unit?: components["schemas"]["ValueUnit"] | null;
         };
         /** RunFile */
         RunFile: {
@@ -3358,6 +3359,8 @@ export interface components {
              * @default []
              */
             evaluations: components["schemas"]["EvaluationValue"][];
+            target_unit?: components["schemas"]["ValueUnit"] | null;
+            value_unit?: components["schemas"]["ValueUnit"] | null;
         };
         /** RunPolicy */
         RunPolicy: {
@@ -3505,6 +3508,7 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3733,6 +3737,13 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValueUnit */
+        ValueUnit: {
+            /** Name */
+            name: string;
+            /** Key */
+            key: string;
         };
         /** Verdict */
         Verdict: {

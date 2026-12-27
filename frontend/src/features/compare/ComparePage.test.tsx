@@ -122,16 +122,24 @@ describe('比較の画面の, 当たりとして数えたクラス', () => {
 
 describe('比較の画面の, ずれを数えた値の単位', () => {
   /** 列ごとのずれと, 数えた値の単位を持つ実験の詳細 */
-  function errors(hour: number, unit: string | null, mae: number, name?: string): RunDetail {
+  function errors(
+    hour: number,
+    unit: string | null,
+    mae: number,
+    name?: string,
+    target: string | null = null,
+  ): RunDetail {
     const run = detail(hour, null, mae, name)
     return {
       ...run,
+      best: { monitor: 'valid/mae', mode: 'min', epoch: 1, value: mae },
+      target_unit: target === null ? null : { name: target, key: target },
       evaluations: {
         values: [{ evaluation: 'target_errors_test', column: 'mae', value: mae, diff: false }],
         guard: null,
         notice: null,
         positive: null,
-        value_unit: unit,
+        value_unit: unit === null ? null : { name: unit, key: unit },
       },
     } as unknown as RunDetail
   }
@@ -163,5 +171,24 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     expect(await card.findAllByRole('row')).toHaveLength(4)
     expect(card.queryByText(MIXED_UNIT)).toBeNull()
     expect(card.queryByText(/^テスト用のずれは/)).toBeNull()
+    expect(screen.queryByText(/大小を比べられません/)).toBeNull()
+  })
+
+  it('検証用の値の単位が違うときは, ベストと学習曲線を比べられないことと, 実験ごとの単位を出す', async () => {
+    runs = [
+      errors(1, '元の単位', 0.2, 'demo', '対数変換をかけた後の単位'),
+      errors(2, '元の単位', 3000, 'demo', '元の単位'),
+    ]
+    const card = await openCompare()
+    expect(card.queryByText(MIXED_UNIT)).toBeNull()
+    const list = within(await screen.findByRole('region', { name: '実験' }, SLOW))
+    expect(list.getByText(/大小を比べられません/)).toHaveTextContent(
+      'テスト用のずれは元の単位でそろっているので、どの実験が良いかはテスト用の値で比べてください。',
+    )
+    expect(list.queryByText(/ベストは選んでいません/)).toBeNull()
+    expect(list.getByText('対数変換をかけた後の単位')).toBeInTheDocument()
+    expect(
+      await screen.findByText(/曲線は、単位が違うので高さを比べられません/, {}, SLOW),
+    ).toBeInTheDocument()
   })
 })
