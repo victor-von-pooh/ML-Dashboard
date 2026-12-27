@@ -1007,7 +1007,7 @@ dev = [
 [[package]]
 name = "ml-eda"
 version = "0.1.4"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#fe82051df8f60263baf2df74392fc1a43181d27d" }
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#132a325171fc9e0bbfbfea47ae4728f907caf34c" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1043,6 +1043,7 @@ requires-dist = [
     { name = "mujoco", marker = "extra == 'mujoco'" },
     { name = "numpy" },
     { name = "omegaconf", specifier = ">=2.3" },
+    { name = "peft", marker = "extra == 'peft'", specifier = ">=0.14" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pytorch-fid", marker = "extra == 'fid'" },
     { name = "pyyaml" },
@@ -1052,12 +1053,12 @@ requires-dist = [
     { name = "tqdm" },
     { name = "transformers", marker = "extra == 'huggingface'", specifier = ">=4.40" },
 ]
-provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface"]
+provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface", "peft"]
 
 [[package]]
 name = "ml-inference"
 version = "0.1.2"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#f02e77418eb157ab4c7fa45fc98e61f0ed4db859" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#d8aed317201412e752e81f5f2f5a4608f1715be1" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
@@ -1072,7 +1073,7 @@ dependencies = [
 [[package]]
 name = "ml-modelcontrol"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#20631eb204a92a90a4df51f8272a0141ebcaa5c5" }
+source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#0cd07c23370b02b46f234abca61ccca9a5c1e505" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1083,7 +1084,7 @@ dependencies = [
 
 [[package]]
 name = "ml-quest"
-version = "0.1.7"
+version = "0.1.8"
 source = { editable = "../ML-Quest" }
 dependencies = [
     { name = "pandas" },
@@ -1092,7 +1093,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=36709da" },
+    { name = "ml-eda", extras = ["parquet", "image", "audio", "video"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=132a325" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pyyaml" },
