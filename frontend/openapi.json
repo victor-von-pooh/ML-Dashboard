@@ -4201,6 +4201,20 @@
               }
             ],
             "title": "Colab Status"
+          },
+          "missing_evaluations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Missing Evaluations"
           }
         },
         "type": "object",
@@ -8119,6 +8133,22 @@
                 "type": "null"
               }
             ]
+          },
+          "unfinished": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "evaluations",
+                  "payoff",
+                  "current"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unfinished"
           },
           "brief": {
             "anyOf": [

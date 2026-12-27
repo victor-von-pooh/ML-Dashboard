@@ -32,7 +32,8 @@ export function jobPhaseOf(
   const job = own[0] ?? null
   if (!job) return { phase: 'none', job }
   if (job.status === 'running') return { phase: 'running', job }
-  // 実験は完了でも終了コードが 0 でない (か止めた) ジョブは, 終了処理で止まり推論パッケージを書き終えていない
+  // 実験は完了でも, 推論パッケージを書き終える前に失敗したか止めたジョブは, 終了処理で止まっている. 推論
+  // パッケージまで出来て評価だけが欠けたジョブは, 終了コードが 0 でなくても, バックエンドが完了にする
   const status = jobStatus(job)
   return { phase: status === 'failed' || status === 'stopped' ? 'halted' : 'none', job }
 }

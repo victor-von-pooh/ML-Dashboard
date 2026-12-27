@@ -62,6 +62,33 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
+  it('評価だけが欠けた学習は, 推論パッケージが出来ていることと, 欠けた評価と, エラーの見方を出す', () => {
+    const done = job({
+      status: 'finished',
+      state: 'completed',
+      return_code: 1,
+      missing_evaluations: ['比べる相手との比較', '今のやり方との比較'],
+    })
+    const { rerender } = render(wrap(<JobCard job={done} />))
+    expect(screen.getByRole('img', { name: '状態: 完了' })).toBeInTheDocument()
+    expect(
+      screen.getByText(
+        /推論パッケージは出来ています。学習の後の評価のうち「比べる相手との比較」と「今のやり方との比較」は、途中でエラーが出たのでできていません。/,
+      ),
+    ).toBeInTheDocument()
+    // エラーの記録だけを選んだログのタブへ
+    expect(screen.getByRole('link', { name: 'ログでエラーを確認する' })).toHaveAttribute(
+      'href',
+      '/projects/demo/runs/outputs/demo/2026-11-28/10-00-00?tab=log&level=error',
+    )
+
+    // 名前を読めなくても, 欠けていることは伝える. そろっていれば何も出さない
+    rerender(wrap(<JobCard job={{ ...done, missing_evaluations: [] }} />))
+    expect(screen.getByText(/学習の後の評価の一部は、途中でエラーが出たので/)).toBeInTheDocument()
+    rerender(wrap(<JobCard job={{ ...done, missing_evaluations: null }} />))
+    expect(screen.queryByText(/できていません/)).toBeNull()
+  })
+
   it('Colab の学習は、場所と GPU と、始める前にしていることを出す', () => {
     const colab = job({ place: 'colab', gpu: 'T4', state: 'running', run: null, progress: null })
     const status = 'GPU (T4) を確保しています。'
@@ -71,7 +98,7 @@ describe('JobCard', () => {
     expect(screen.getByText('Google Colab (T4)')).toBeInTheDocument()
     expect(screen.getByText(status)).toBeInTheDocument()
     // 計算機の準備は長いので, この PC の学習に出す「10 分たっても」の案内は出さない
-    expect(screen.queryByText(/10 分/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/分たっても進み具合が出ません/)).not.toBeInTheDocument()
 
     // 実験ができた後は, 手元の学習と同じ文. 接続が切れている間は, その文を足す
     const offline = 'Colab に接続できません。学習は Colab で続いています。'

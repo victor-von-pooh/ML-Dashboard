@@ -116,7 +116,9 @@ function LastResult({ job }: { job: JobInfo }) {
           最後の学習が終わりました
         </h2>
         <p className="mt-1 text-sm text-ink">
-          学習の評価と、テスト用のデータで測った指標を確認できます。
+          {job.missing_evaluations
+            ? '推論パッケージは出来ていますが、学習の後の評価にできていないものがあります。何ができていないかは、結果の画面で確認できます。'
+            : '学習の評価と、テスト用のデータで測った指標を確認できます。'}
         </p>
         <p className="mt-0.5 text-xs text-ink-3">
           {job.project_name ?? job.project_id} / {job.script}

@@ -909,6 +909,10 @@ class ClassNote(BaseModel):
     choices: list[ClassChoice]
 
 
+# 比べる相手を上回ったと言うのに, 比べ終えていないもの
+Unfinished = Literal["evaluations", "payoff", "current"]
+
+
 class RunResults(BaseModel):
     # 実験の任意のファイル (task.yaml, evaluations/, samples/,
     # policy/policy.json, trajectories/). 無い実験は None と空のリスト
@@ -923,6 +927,11 @@ class RunResults(BaseModel):
     # 結果の良し悪しの判定 (evaluations/trivial_<分割>.json から. 無ければ
     # 判定できない)
     verdict: Optional[Verdict] = None
+    # 比べ終えていないもの (無ければ None). 学習の後の評価 (evaluations),
+    # 問題の設定で答えた損得 (payoff), 今のやり方 (current). 判定が緑でない
+    # 理由がモデルの良し悪しではないので, 画面は別のモデルやデータではなく,
+    # 比べ終えることを先に勧める
+    unfinished: Optional[Unfinished] = None
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
     # 問題の答えと違うクラスを当たりとして数えたことの知らせ (同じか, 分から

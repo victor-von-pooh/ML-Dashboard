@@ -264,6 +264,55 @@ def test_results_chain_verdict(
     assert verdict["part_note"] is None
 
 
+def test_unfinished_with_chain(
+    client: TestClient, project_dir: Path, tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    見出しが段をつないだ判定なら, この段の比べ残しを見出しの色の理由にしない
+    ことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    tmp_path: Path
+        問題と推論の段階の保存場所を置くディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        推論の段階の保存場所の環境変数を替える
+
+    Returns
+    ----------
+    None
+    """
+    monkeypatch.setenv("ML_PROVIDE_HOME", str(tmp_path / "provide"))
+    project_id = register(client, project_dir)
+    url = f"/api/projects/{project_id}/runs/{RUN}/results"
+    run_dir = project_dir / "outputs" / RUN
+    for name, row in (
+        ("trivial_test", {"rows": 90, "correct": 80, "trivial_correct": 60,
+                          "trivial_answer": "0"}),
+        ("failed_evaluations", {"name": "今のやり方との比較"}),
+    ):
+        write_evaluation(run_dir, name, [row], baseline=None)
+    touch_evaluations(run_dir)
+    write_umbrella(run_dir, tmp_path / "problems", "傘")
+
+    # 段をつないだ判定がまだ無ければ, 見出しはこの段の判定
+    results = client.get(url).json()
+    assert results["verdict"]["level"] == "unclear"
+    assert results["verdict"]["chain"]["level"] is None
+    assert results["unfinished"] == "evaluations"
+
+    write_result(tmp_path / "provide" / "results", "a-new",
+                 "2026-12-11T10:00:00+09:00", UNCLEAR_COPY)
+    results = client.get(url).json()
+    assert results["verdict"]["chain"]["level"] == "unclear"
+    assert results["unfinished"] is None
+
+
 def test_broken_results_are_skipped(
     client: TestClient, project_dir: Path, tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch

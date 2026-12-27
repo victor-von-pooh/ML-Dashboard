@@ -2274,6 +2274,8 @@ export interface components {
             gpu?: string | null;
             /** Colab Status */
             colab_status?: string | null;
+            /** Missing Evaluations */
+            missing_evaluations?: string[] | null;
         };
         /** JobOutput */
         JobOutput: {
@@ -3438,6 +3440,8 @@ export interface components {
              */
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
+            /** Unfinished */
+            unfinished?: ("evaluations" | "payoff" | "current") | null;
             brief?: components["schemas"]["RunBrief"] | null;
             class_note?: components["schemas"]["ClassNote"] | null;
             /**

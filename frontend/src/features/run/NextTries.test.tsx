@@ -23,12 +23,14 @@ function renderTries({
   inferTarget = 'infer',
   inferNote = null,
   relaunchTo = '/projects/p/launch?run=r',
+  onShowLog = () => {},
 }: {
   items?: TryItem[]
   onStageChange?: (stage: StageKey) => void
   inferTarget?: StageKey | null
   inferNote?: string | null
   relaunchTo?: string | null
+  onShowLog?: () => void
 }) {
   return render(
     <MemoryRouter>
@@ -45,6 +47,7 @@ function renderTries({
           items={items}
           inferTarget={inferTarget}
           inferNote={inferNote}
+          onShowLog={onShowLog}
           relaunchTo={relaunchTo}
           relaunchReason="実験の設定を読めません"
         />
@@ -91,6 +94,16 @@ describe('NextTries', () => {
     })
     expect(screen.queryByRole('button', { name: '推論へ進む' })).toBeNull()
     expect(screen.getByText(/2 段目「傘」の学習がまだ済んでいません/)).toBeInTheDocument()
+  })
+
+  it('評価のエラーを確かめる候補には, ログを開くボタンを付ける (段階の外でも押せる)', () => {
+    const onShowLog = vi.fn()
+    renderTries({
+      items: [{ kind: 'log', title: '評価のエラーを確認する', reason: '評価がそろっていません。' }],
+      onShowLog,
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'ログを開く' }))
+    expect(onShowLog).toHaveBeenCalledOnce()
   })
 
   it('候補が無ければ何も出さない', () => {

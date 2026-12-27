@@ -1,5 +1,5 @@
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import pytest
 import yaml
@@ -102,13 +102,14 @@ def test_results_verdict_items(
 
 
 
-def planned_problem() -> dict[str, Any]:
+def planned_problem(payoff: bool = False) -> dict[str, Any]:
     """
     今のやり方をデータの列 (計画の値) で答えた回帰の問題の設定を作る関数
 
     Parameters
     ----------
-    None
+    payoff: bool = False
+        足りないときと余ったときの損も答えるか
 
     Returns
     ----------
@@ -122,6 +123,9 @@ def planned_problem() -> dict[str, Any]:
         ("ml.parts.0.evaluation.metric", "mae"),
         ("ml.parts.0.baseline", "計画の値"),
         ("action.current", {"type": "column", "column": "planned"}),
+        ("action.decision", {
+            "type": "quantity", "under_cost": 3, "over_cost": 1
+        } if payoff else {"type": "none"}),
         ("data.source", "data/data.csv"),
     ):
         set_value(problem, key, value)
@@ -129,15 +133,17 @@ def planned_problem() -> dict[str, Any]:
     return problem
 
 
-@pytest.mark.parametrize("current, level", [
-    (False, "unclear"), (True, "good"),
+@pytest.mark.parametrize("current, payoff, level, unfinished", [
+    (False, False, "unclear", "current"), (True, False, "good", None),
+    (True, True, "unclear", "payoff"),
 ])
-def test_list_and_detail_verdict_without_current(
-    client: TestClient, project_dir: Path, current: bool, level: str
+def test_list_and_detail_verdict_without_record(
+    client: TestClient, project_dir: Path, current: bool, payoff: bool,
+    level: str, unfinished: Optional[str]
 ) -> None:
     """
-    今のやり方と比べた記録の無い前の実験を, 一覧でも開いた画面でも,
-    上回ったと判定しないことを確かめる関数
+    今のやり方と比べた記録か, 答えた損得で数えた記録の無い前の実験を, 一覧
+    でも開いた画面でも, 上回ったと判定しないことを確かめる関数
 
     一覧は ML-Quest の read_verdict で, 開いた画面は自分で読んだ評価で判定
     するので, 片方だけが緑になることがある
@@ -150,15 +156,19 @@ def test_list_and_detail_verdict_without_current(
         プロジェクトのディレクトリ
     current: bool
         今のやり方と比べた行も書くか
+    payoff: bool
+        問題の設定で損得を答えたか (数えた記録は書かない)
     level: str
         判定
+    unfinished: Optional[str]
+        比べ終えていないもの
 
     Returns
     ----------
     None
     """
     run_dir = project_dir / "outputs" / RUN
-    write_problem(run_dir, planned_problem())
+    write_problem(run_dir, planned_problem(payoff))
     rows = [{
         "rows": 120, "better_rows": 100, "worse_rows": 20,
         "trivial_answer": 7.5, "trivial_kind": "constant",
@@ -175,7 +185,9 @@ def test_list_and_detail_verdict_without_current(
         run["verdict"] for run in client.get(f"{project}/runs").json()
         if run["id"] == RUN
     )
-    opened = client.get(f"{project}/runs/{RUN}/results").json()["verdict"]
+    results = client.get(f"{project}/runs/{RUN}/results").json()
+    opened = results["verdict"]
+    assert results["unfinished"] == unfinished
     for verdict in (listed, opened):
         assert verdict["level"] == level
         untested = "「計画の値」とは比べていません" in verdict["text"]

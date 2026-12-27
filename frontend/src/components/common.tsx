@@ -916,6 +916,7 @@ export function Fold({
   children,
   level = 2,
   defaultOpen = false,
+  openCount = 0,
 }: {
   title: string
   /** 見出しの行に出す短い要約 (「既定のまま」「3 項目を変えた」など) */
@@ -925,9 +926,17 @@ export function Fold({
   level?: 2 | 3
   /** 開いた形で始めるか (行き先が欄の中を指すときだけ true. 初めの値だけを使い, 後から替えても開け閉めしない) */
   defaultOpen?: boolean
+  /** 欄の外のボタンから開くための数 (増えるたびに開く. 中の書きかけの入力は残る) */
+  openCount?: number
 }) {
   const [open, setOpen] = useState(defaultOpen)
   const [drawn, setDrawn] = useState(defaultOpen)
+  const [seenCount, setSeenCount] = useState(openCount)
+  if (openCount !== seenCount) {
+    setSeenCount(openCount)
+    setOpen(true)
+    setDrawn(true)
+  }
   const titleId = useId()
   const panelId = useId()
   const Heading = level === 3 ? 'h3' : 'h2'

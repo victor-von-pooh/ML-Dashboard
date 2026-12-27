@@ -354,6 +354,34 @@ describe('failureCause', () => {
     expect(fromOutput('stopped').kind).toBe('unknown')
   })
 
+  it('評価の一部だけができていないときの文は, 学習の前に止まったとは書かない', () => {
+    const line =
+      '学習は終わり, 推論パッケージは outputs/churn/2026-12-27/10-00-00/inference に出来ています. ただし, 評価のうち「今のやり方との比較」は, 途中でエラーが出たのでできていません. 学習し直す前に, エラーの内容を outputs/churn/2026-12-27/10-00-00/train.log で確かめてください'
+    const cause = fromOutput(`保存先: outputs/churn/2026-12-27/10-00-00\n${line}`)
+    expect(cause.kind).toBe('evaluation')
+    expect(cause.title).toBe('学習は終わりましたが、学習の後の評価にできていないものがあります。')
+    expect(cause.fix).toBe(`スクリプトの文は「${line}」です。`)
+  })
+
+  it('見本の環境のまま止まったら, 動くかだけを試す方法より先に, 環境の書き換えを案内する', () => {
+    const output = [
+      '学習を始めませんでした。env.py の step に、見本の速さの式 (self.velocity = 0.9 * self.velocity + …) が残っているからです。見本は台の上の点を真ん中に寄せるだけの動きなので、学習しても、この課題の方策にはなりません。',
+      '次のどちらかをしてから、もう一度学習してください。',
+      '- env.py の ProjectEnv を、この課題の環境に書き換える (step の速さの式も、この課題の動きに替える)',
+      '- Gymnasium に登録した環境を使うなら、config の env.id に登録名を書く',
+      '学習のコードが動くかだけを試すなら、python train.py env.try_sample=true を実行してください。結果は trial_outputs に残し、方策パッケージは作りません。',
+      '',
+    ].join('\n')
+    const cause = fromOutput(output)
+    expect(cause.title).toBe('環境 (env.py) が見本のままなので、学習を始めませんでした。')
+    expect(cause.fix).toMatch(
+      /^プロジェクトの env\.py にある ProjectEnv を、この課題の環境に書き換えて/,
+    )
+    // 画面から起動した人はコマンドを打たないので, 設定の書き換え方で伝える
+    expect(cause.fix).not.toContain('python train.py')
+    expect(cause.relaunch).toBe(true)
+  })
+
   it('例外の後ろに日本語の注記が付いても, 雛形の文にしない', () => {
     const output = [
       'Traceback (most recent call last):',

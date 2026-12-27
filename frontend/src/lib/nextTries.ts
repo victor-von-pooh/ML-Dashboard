@@ -1,4 +1,4 @@
-import type { History, RunDetail, Verdict } from '../api/client'
+import type { History, RunDetail, RunResults, Verdict } from '../api/client'
 import { ITEM_UNIT, ROW_UNIT } from './countUnit'
 import { STAGE_NAMES } from './stage'
 import { headingLevel } from './verdicts'
@@ -6,7 +6,7 @@ import { headingLevel } from './verdicts'
 // 実験の詳細の「次に試すこと」の候補を決める
 
 /** 候補の種類 (行き先の違い) */
-export type TryKind = 'infer' | 'overfit' | 'settings' | 'model' | 'data'
+export type TryKind = 'log' | 'finish' | 'infer' | 'overfit' | 'settings' | 'model' | 'data'
 
 /** 次に試すことの 1 つ */
 export interface TryItem {
@@ -16,6 +16,9 @@ export interface TryItem {
   /** 理由の 1 文 (画面の文) */
   reason: string
 }
+
+/** 比べる相手を上回ったと言うのに, 比べ終えていないもの (緑でない理由がこれでなければ null) */
+export type Unfinished = NonNullable<RunResults['unfinished']>
 
 /** 覚えすぎの兆し (ベストのエポックと最後のエポック, Early Stopping で止まったか) */
 export interface Overfit {
@@ -93,6 +96,29 @@ const INFER: TryItem = {
   reason: `この実験を${STAGE_NAMES.infer}の段階で使い、新しいデータの答えを出します。`,
 }
 
+// 比べ終えていない実験. 緑でない理由がモデルやデータの良し悪しではないので, 先に比べ終えることを勧める.
+// 何が残っているかと直し方は判定のカードに出るので, ここでは繰り返さない
+const FINISH: Record<Unfinished, TryItem> = {
+  evaluations: {
+    kind: 'log',
+    title: '評価のエラーを確認する',
+    reason:
+      '学習の後の評価がそろっていないので、比べる相手を上回ったかはまだ分かりません。エラーの内容をログで確認し、直してから学習し直してください。',
+  },
+  payoff: {
+    kind: 'finish',
+    title: '損得で比べられるようにする',
+    reason:
+      '問題の設定で答えた損得では、まだ数えていません。理由と直し方は、上の判定の文にあります。直してから学習し直してください。',
+  },
+  current: {
+    kind: 'finish',
+    title: '今のやり方と比べられるようにする',
+    reason:
+      '問題の設定で答えた今のやり方とは、まだ比べていません。理由と直し方は、上の判定の文にあります。直してから学習し直してください。',
+  },
+}
+
 function modelItem(level: Verdict['level']): TryItem {
   const how = `${STAGE_NAMES.model}の段階で別の雛形を選んで学び直し、結果を比べます。`
   const reason =
@@ -127,16 +153,23 @@ function dataItem(rows: number | null, unit: string): TryItem {
  *
  * @param verdict - 結果の良し悪しの判定
  * @param overfit - 覚えすぎの兆し (無ければ null)
+ * @param unfinished - 比べ終えていないもの (無ければ null)
  * @returns 候補 (無ければ空)
  */
-export function nextTries(verdict: Verdict, overfit: Overfit | null): TryItem[] {
+export function nextTries(
+  verdict: Verdict,
+  overfit: Overfit | null,
+  unfinished: Unfinished | null = null,
+): TryItem[] {
   // 判定のカードの見出しの色 (段をつないだ判定のコピーがあればその色) で決める
   const level = headingLevel(verdict)
   const rows = verdict.rows ?? null
   const unit = verdict.unit ?? ROW_UNIT
   const fix = overfit ? overfitItem(overfit) : null
   let items: (TryItem | null)[]
-  if (level === 'good') items = [INFER, fix, modelItem(level)]
+  // 赤は, 比べた分だけで負けたと分かっているので, 直し方の候補をそのまま並べる
+  if (unfinished && level !== 'good' && level !== 'bad') items = [FINISH[unfinished], fix]
+  else if (level === 'good') items = [INFER, fix, modelItem(level)]
   else if (level === 'unclear')
     items = fix
       ? [fix, modelItem(level), dataItem(rows, unit)]
