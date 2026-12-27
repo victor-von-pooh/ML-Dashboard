@@ -67,7 +67,28 @@ function percentFormat(evaluation: string, column: string): ((value: number) => 
  * 日本語の名前を主にして英字の名前を小さく添える. 比べる相手との差の列は, 一覧と同じく
  * 良し悪しを色とアイコンと文字で出す
  */
-function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
+// 式を組み立てた実験で, 列の名前の終わりを比べる相手の呼び方に替える評価
+const COMPOSED_COMPARISONS = new Set(['terms', 'measures'])
+
+/**
+ * 式を組み立てた実験の比べる列 (_baseline, _known で終わる) の見出し. ほかの列は null
+ */
+function composedColumn(evaluation: Evaluation, column: string): string | null {
+  if (!COMPOSED_COMPARISONS.has(evaluation.name)) return null
+  if (column.endsWith('_baseline')) {
+    return `${column.slice(0, -'_baseline'.length)} (${evaluation.baseline ?? '比べる相手'})`
+  }
+  if (column.endsWith('_known')) return `${column.slice(0, -'_known'.length)} (分かっている値)`
+  return null
+}
+
+export function EvaluationTable({
+  evaluation,
+  composed = false,
+}: {
+  evaluation: Evaluation
+  composed?: boolean
+}) {
   const numeric = useMemo(() => numericColumns(evaluation), [evaluation])
   // 実験の役割に合う, 指標の意味の文 (loss などを, この実験の役割の文で読むため)
   const notes = useMetricNotes()
@@ -79,7 +100,8 @@ function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
         <thead className="sticky top-0 bg-surface-2 text-left text-xs text-ink-2">
           <tr>
             {evaluation.columns.map((column) => {
-              const name = metricLabel(column, evaluation.name, notes, unit)
+              const renamed = composed ? composedColumn(evaluation, column) : null
+              const name = renamed ? null : metricLabel(column, evaluation.name, notes, unit)
               const better = evaluation.better[column]
               const direction = better && (better === 'lower' ? '小さいほど良い' : '大きいほど良い')
               return (
@@ -102,7 +124,7 @@ function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
                     </>
                   ) : (
                     <>
-                      {column}
+                      {renamed ?? column}
                       {direction && (
                         <span className="ml-1 font-normal text-ink-3">({direction})</span>
                       )}
@@ -165,7 +187,7 @@ const REFERENCE_COLUMNS = new Set(['random'])
  * 名前の分かる評価は描く列を絞り (Qini の曲線の上位の行の数のような目盛りの違う列を
  * 除くため), 系列の名前に日本語の名前を添え, 基準の線を破線にする
  */
-function EvaluationCurve({ evaluation }: { evaluation: Evaluation }) {
+export function EvaluationCurve({ evaluation }: { evaluation: Evaluation }) {
   const all = useMemo(() => {
     const columns = curveColumns(evaluation.name)
     const found = curveSeries(evaluation)
@@ -195,7 +217,7 @@ function EvaluationCurve({ evaluation }: { evaluation: Evaluation }) {
         series={series}
         xLabel={evaluation.x ?? undefined}
         integerX={false}
-        label={`${evaluation.name} の曲線 (横軸 ${evaluation.x ?? ''}、系列: ${series
+        label={`${evaluation.title ?? evaluation.name} の曲線 (横軸 ${evaluation.x ?? ''}、系列: ${series
           .map((item) => item.name)
           .join('、')})`}
       />
@@ -675,12 +697,14 @@ export function EvaluationsTab({
   files = [],
   projectId = '',
   runId = '',
+  composed = false,
 }: {
   evaluations: Evaluation[]
   config?: Record<string, unknown> | null
   files?: RunFile[]
   projectId?: string
   runId?: string
+  composed?: boolean
 }) {
   const { runFileUrl } = useApi()
   const anomaly = evaluations.some((evaluation) => isAnomalyEvaluation(evaluation.name))
@@ -726,7 +750,7 @@ export function EvaluationsTab({
           {evaluation.kind === 'curve' ? (
             <EvaluationCurve evaluation={evaluation} />
           ) : (
-            <EvaluationTable evaluation={evaluation} />
+            <EvaluationTable evaluation={evaluation} composed={composed} />
           )}
           {evaluation.total_rows > evaluation.rows.length && (
             <p className="mt-2 text-xs text-ink-3">

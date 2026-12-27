@@ -41,6 +41,26 @@ const table: Evaluation = {
 }
 
 describe('EvaluationsTab', () => {
+  it('式を組み立てた実験の比べる列は, 比べる相手の名前を見出しにする', () => {
+    const measures: Evaluation = {
+      ...table,
+      name: 'measures',
+      guard: false,
+      columns: ['費用', '費用_baseline', '費用_known'],
+      rows: [{ 費用: 1, 費用_baseline: 2, 費用_known: 1 }],
+      baseline: '学習する前の状態',
+      total_rows: 1,
+    }
+    const headers = () =>
+      within(screen.getByRole('table'))
+        .getAllByRole('columnheader')
+        .map((header) => header.textContent)
+    const view = render(<EvaluationsTab evaluations={[measures]} composed />)
+    expect(headers()).toEqual(['費用', '費用 (学習する前の状態)', '費用 (分かっている値)'])
+    view.rerender(<EvaluationsTab evaluations={[measures]} />)
+    expect(headers()).toEqual(['費用', '費用_baseline', '費用_known'])
+  })
+
   it('守る指標の表を目印付きで, 列の順と添える情報と一緒に出す', () => {
     render(<EvaluationsTab evaluations={[table]} />)
     expect(screen.getByText('ガードレール指標')).toBeInTheDocument()

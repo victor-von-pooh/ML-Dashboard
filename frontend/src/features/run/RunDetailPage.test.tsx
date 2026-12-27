@@ -117,6 +117,8 @@ interface ApiState {
   classNote?: ClassNote
   /** 結果の答えを待たせる Promise (省くと待たせない) */
   resultsGate?: Promise<void>
+  /** 結果の項目のうち替えるもの (省くと空の結果) */
+  results?: Record<string, unknown>
   /** 段ごとの進捗 (error は 500 で答える. 省くと段が 1 つの問題) */
   parts?: { name: string; state: string; summary: string; selectable: boolean }[] | 'error'
 }
@@ -152,6 +154,7 @@ function stubApi(base: string, state: ApiState) {
           unfinished: state.unfinished ?? null,
           brief: state.brief ?? null,
           class_note: state.classNote ?? null,
+          ...state.results,
         })
       }
       if (path === `${run}/log` && state.log) return Response.json(state.log)
@@ -853,5 +856,37 @@ describe('実験の詳細の詳しく見る欄', () => {
     const toggle = await screen.findByRole('button', { name: '詳しく見る' }, SLOW)
     expect(toggle).toHaveAttribute('aria-expanded', 'true')
     expect(screen.getByRole('tab', { name: /学習の設定/ })).toHaveAttribute('aria-selected', 'true')
+  })
+})
+
+describe('式を組み立てて学習した実験で求めたもの', () => {
+  const sample = {
+    name: 'use_1',
+    kind: 'file',
+    path: 'samples/use_1/final.bin',
+    size: 10,
+    newer_version: false,
+    title: '装置の場所',
+    caption: '装置の場所 = p。',
+  }
+
+  it('詳しく見るを開かなくても, 使う値の名前を見出しにして出す', async () => {
+    stubApi('/api', {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      results: { composed: true, samples: [sample] },
+    })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByRole('heading', { name: '装置の場所' }, SLOW)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '学習で求めたもの' })).toBeInTheDocument()
+    expect(screen.getByText('装置の場所 = p。')).toBeInTheDocument()
+  })
+
+  it('式を組み立てていない実験には出さない', async () => {
+    stubApi('/api', { jobs: [], bundle: true, runGate: null, results: { samples: [sample] } })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByRole('button', { name: /詳しく見る/ }, SLOW)).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '学習で求めたもの' })).not.toBeInTheDocument()
   })
 })

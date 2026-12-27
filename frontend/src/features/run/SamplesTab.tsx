@@ -214,7 +214,7 @@ function MaskLegend({ classes, label }: { classes: SampleClass[]; label: string 
   )
 }
 
-function ImageView({ url, label }: { url: string; label: string }) {
+export function ImageView({ url, label }: { url: string; label: string }) {
   return (
     <div className="flex justify-center overflow-hidden rounded-lg border border-line bg-surface-2">
       <img
@@ -226,7 +226,7 @@ function ImageView({ url, label }: { url: string; label: string }) {
   )
 }
 
-function SampleContent({
+export function SampleContent({
   sample,
   projectId,
   runId,
@@ -237,7 +237,7 @@ function SampleContent({
 }) {
   const { runFileUrl } = useApi()
   const url = runFileUrl(projectId, runId, sample.path)
-  const label = `${sample.name} の${sampleEpochLabel(sample.epoch)}`
+  const label = `${sample.title ?? sample.name} の${sampleEpochLabel(sample.epoch)}`
   // CSV のファイル (表を作る課題の作った表と本物の表など) は表で見る
   if (isCsvSample(sample)) return <CsvSample url={url} sample={sample} label={`${label} (表)`} />
   switch (sample.kind) {

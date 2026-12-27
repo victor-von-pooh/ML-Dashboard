@@ -50,6 +50,7 @@ import { TrajectoriesTab } from './TrajectoriesTab'
 import { RunTitleField } from './RunTitleField'
 import { TaskPanel } from './TaskPanel'
 import { ClassNoteCard } from './ClassNoteCard'
+import { ComposedOutputs } from './ComposedOutputs'
 import { VerdictCard } from './VerdictCard'
 import { NextTries } from './NextTries'
 import { nextTries, overfitOf } from '../../lib/nextTries'
@@ -374,6 +375,14 @@ export function RunDetailPage() {
           onShowFixes={() => triesRef.current?.focus()}
         />
       )}
+      {results.data?.composed && (
+        <ComposedOutputs
+          samples={samples}
+          evaluations={evaluations}
+          projectId={projectId}
+          runId={data.id}
+        />
+      )}
       {verdict && (
         <NextTriesCard
           items={tries}
@@ -625,6 +634,7 @@ export function RunDetailPage() {
                       files={data.files}
                       projectId={projectId}
                       runId={data.id}
+                      composed={results.data.composed}
                     />
                   </CountUnitContext.Provider>
                 ) : results.error ? (

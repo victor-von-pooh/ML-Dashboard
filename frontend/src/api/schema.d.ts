@@ -2363,6 +2363,8 @@ export interface components {
             epoch?: number | null;
             /** Created At */
             created_at?: string | null;
+            /** Title */
+            title?: string | null;
             /** Total Rows */
             total_rows: number;
         };
@@ -3931,6 +3933,8 @@ export interface components {
              * @default false
              */
             newer_version: boolean;
+            /** Title */
+            title?: string | null;
         };
         /** SampleClass */
         SampleClass: {
