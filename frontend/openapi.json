@@ -8141,6 +8141,7 @@
                 "enum": [
                   "evaluations",
                   "payoff",
+                  "no_prediction",
                   "current"
                 ]
               },
