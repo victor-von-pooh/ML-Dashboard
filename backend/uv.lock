@@ -1006,8 +1006,8 @@ dev = [
 
 [[package]]
 name = "ml-eda"
-version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#64f165b66cea0d874d5042d71a8114cbf111d7e9" }
+version = "0.1.1"
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#2696361052af19f7b24e787b504ad42d9c7341b3" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1056,8 +1056,8 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface"]
 
 [[package]]
 name = "ml-inference"
-version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#2cac7e219b9d7a8429e96ff901717aa7cfcfa154" }
+version = "0.1.1"
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#31700f62c221738574631511e4ad87ecc400e95d" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "ml-quest"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "../ML-Quest" }
 dependencies = [
     { name = "pandas" },
@@ -1092,7 +1092,7 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=64f165b" },
+    { name = "ml-eda", extras = ["image", "audio"], marker = "extra == 'data'", git = "https://github.com/victor-von-pooh/ML-EDA.git?rev=2696361" },
     { name = "pandas", specifier = ">=2.0" },
     { name = "pytest", marker = "extra == 'dev'" },
     { name = "pyyaml" },

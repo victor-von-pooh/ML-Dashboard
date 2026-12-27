@@ -12,6 +12,7 @@
     "wer": "WER",
     "segment_error": "区間の誤り率",
     "si_sdr": "SI-SDR",
+    "relative_l2": "相対 L2 誤差",
     "bleu": "BLEU",
     "chrf": "chrF",
     "pass_rate": "要件を満たした割合",
@@ -69,8 +70,10 @@
     "fix_length": "長さの統一",
     "pretrained_feature_extractor": "既製のモデルの特徴の抽出",
     "pretrained_image_processor": "既製のモデルの画像の前処理",
+    "standardize_array": "配列の標準化",
     "segment_frames": "区間を刻みごとのクラスに変換",
-    "align_audio": "正解の音声を入力にそろえる"
+    "align_audio": "正解の音声を入力にそろえる",
+    "align_array": "正解の配列をそろえる"
   },
   "ends": {
     "terminated": "終了 (terminated)",
@@ -107,7 +110,8 @@
     "effect": "行動ごとの差",
     "action": "行動",
     "segments": "時間の区間",
-    "audio": "音声"
+    "audio": "音声",
+    "array": "数値の配列"
   },
   "roles": {
     "predict": "予測する",
@@ -245,6 +249,7 @@
     "text_examples": "正解の文とモデルが出した文の例",
     "segment_errors": "クラスごとの区間の秒",
     "column_distance": "作った表と本物の表の列ごとの分布の近さ",
+    "items": "1 件ごとの誤差",
     "test_iou": "クラスごとの IoU",
     "test_chamfer": "Chamfer 距離",
     "test_loss": "ノイズの予測の loss"
@@ -290,7 +295,9 @@
       "value": "モデルの値",
       "trivial_value": "相手の値",
       "diff_mean": "差の平均",
-      "diff_sd": "差の標準偏差"
+      "diff_sd": "差の標準偏差",
+      "unit": "数え方",
+      "reason": "判定に使わない理由"
     },
     "decision": {
       "rows": "数えた行の数",
@@ -433,6 +440,9 @@
       "si_sdr": "SI-SDR",
       "si_sdr_baseline": "SI-SDR (比べる相手の値)",
       "si_sdr_diff": "SI-SDR (比べる相手との差)",
+      "relative_l2": "相対 L2 誤差",
+      "relative_l2_baseline": "相対 L2 誤差 (比べる相手の値)",
+      "relative_l2_diff": "相対 L2 誤差 (比べる相手との差)",
       "bleu": "BLEU",
       "bleu_baseline": "BLEU (比べる相手の値)",
       "bleu_diff": "BLEU (比べる相手との差)",
@@ -538,6 +548,17 @@
       "extra_seconds": "余分に出した秒",
       "error_rate": "区間の誤り率"
     },
+    "items": {
+      "file_name": "件",
+      "scaled_rmse": "チャンネルの標準偏差で割った RMSE",
+      "rmse": "RMSE",
+      "mae": "MAE",
+      "relative_l2": "相対 L2 誤差",
+      "mean_rmse": "位置ごとの平均を返すモデルの RMSE",
+      "flat_rmse": "全ての位置で同じ平均を返すモデルの RMSE",
+      "input_rmse": "入力をそのまま返すモデルの RMSE",
+      "linear_rmse": "入力を線形に補間するモデルの RMSE"
+    },
     "column_distance": {
       "column": "列",
       "type": "列の種類",
@@ -642,13 +663,14 @@
     "uplift_at_k": "higher",
     "presentation_auc": "higher",
     "order_cost": "lower",
-    "wer": "lower"
+    "wer": "lower",
+    "relative_l2": "lower"
   },
   "metric_notes": {
     "accuracy": "予測が正解と合った行の割合。0 から 1。",
     "loss": "学習で小さくしていく値。何を数えるかは役割とモデルで変わります。",
     "mae": "予測と正解の差の絶対値の平均。予測する値と同じ単位。",
-    "rmse": "予測と正解の差の 2 乗の平均の平方根。大きく外した行ほど重く数えます。予測する値と同じ単位。",
+    "rmse": "予測と正解の差の 2 乗の平均の平方根。大きく外した所ほど重く数えます。予測する値と同じ単位。",
     "reward": "評価のエピソードごとに報酬を足し、エピソードで平均した値。",
     "si_sdr": "出力の音声を、正解の音声に比例する成分と残りの成分に分け、2 つのエネルギーの比をデシベル (dB) で表した値。音量を変えても同じ値になる。負の値もとる。",
     "iou": "予測した領域と正解の領域の重なりを、2 つを合わせた領域で割った値。背景を除くクラスで平均 (mIoU と同じ値)。0 から 1。",
@@ -678,6 +700,7 @@
     "uplift_at_k": "効果の見積もりの高い順の上位 K 割の行での、処置群と対照群の結果の平均の差。",
     "presentation_auc": "1 回の提示ごとに AUC を求めて平均した値。AUC は、ユーザーが選んだアイテムと表示だけだったアイテムの全ての組のうち、モデルの点数が選んだアイテムの方で高い組の割合 (同じ点数は 0.5 と数える)。0 から 1 で、0.5 は無作為な並びと同じ。",
     "order_cost": "選んだ発注の数で出た損の合計。足りなかった数に品切れ 1 個あたりの損を掛けた分と、余った数に売れ残り 1 個あたりの損を掛けた分を足す。",
-    "wer": "出した文を正解の文に直すのに要る単語の挿入、削除、置き換えの数を、正解の単語の数で割った値。単語は空白で区切ったもの。"
+    "wer": "出した文を正解の文に直すのに要る単語の挿入、削除、置き換えの数を、正解の単語の数で割った値。単語は空白で区切ったもの。",
+    "relative_l2": "1 件ごとに、予測と正解の差の L2 ノルムを正解の L2 ノルムで割り、件で平均した値。0 から大きく離れた値 (絶対温度など) では、予測が大きく外れていても、この値は小さくなります。"
   }
 }

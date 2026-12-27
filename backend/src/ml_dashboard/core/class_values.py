@@ -33,10 +33,14 @@ from ml_dashboard.core.run_inputs import RECIPE_FILE, read_mapping
 from ml_dashboard.core.runs import read_source
 from ml_dashboard.unexpected import log_caught
 
+# 数の目盛りを変える手順
+SCALE_STEPS = ("standardize", "minmax", "log")
+
 # 目的の列の値を書き換え, クラスの名前を変える手順. ML-Inference の
 # class_labels と同じ並びで, 読み込むと PyTorch まで読み込むので写して持つ
 # (ずれは tests/test_class_values.py で分かる)
-LABEL_STEPS = ("condition", "cast", "normalize_text", "label_encode")
+LABEL_STEPS = ("condition", "cast", "normalize_text", "label_encode", "clip",
+               *SCALE_STEPS)
 
 # 推論パッケージの説明 (ML-Inference の仕様). 意思決定の当たりのクラスを,
 # 番号に変えて学習した実験では番号で持つ
@@ -148,8 +152,9 @@ def class_values(recipe: dict[str, Any]) -> Optional[dict[str, str]]:
         番号の文字から, 番号に変える前の値. 分類でないか, 目的の列を番号に
         変えていなければ空. 番号を元の値に戻せなければ None
     """
-    # 目的の列を書き換えた手順を, 後ろから順に戻す. 型の変換と表記のゆれの
-    # 手順は番号を変えない (0 が 0.0 になるだけで, class_text でそろう)
+    # 目的の列を書き換えた手順を, 後ろから順に戻す. 型の変換, 表記のゆれ,
+    # 外れ値を丸める手順は番号を変えない (0 が 0.0 になるだけで, class_text
+    # でそろう)
     values: dict[str, str] = {}
     target, steps = recipe.get("target"), recipe.get("steps")
     if recipe.get("task") != "classification" or not isinstance(steps, list):
@@ -163,6 +168,10 @@ def class_values(recipe: dict[str, Any]) -> Optional[dict[str, str]]:
             made = (step.get("positive", 1), step.get("negative", 0))
             numbered = any(class_text(value).isdigit() for value in made)
             return None if numbered else values or None
+        # 目盛りを変えると, 番号と元の値の並びがずれる (3 つのクラスの番号
+        # 0, 1, 2 は, 最小と最大でそろえると 0, 0.5, 1)
+        if step["op"] in SCALE_STEPS:
+            return None
         if step["op"] != "label_encode":
             continue
         categories = step["state"].get("categories")
