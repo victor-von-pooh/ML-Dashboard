@@ -1746,6 +1746,172 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/runs/{name}/{date}/{time}/simulation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Simulation
+         * @description 実験の環境のコピーと, 方策を比べるときにそのまま渡せる評価を返す関数
+         *
+         *     環境は動かさない. 画面を開くだけで呼んでよい
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     project_id: str
+         *         プロジェクトの ID
+         *     name: str
+         *         実験の名前
+         *     date: str
+         *         日付のディレクトリ名
+         *     time: str
+         *         時刻のディレクトリ名
+         *
+         *     Returns
+         *     ----------
+         *     simulation: PolicySimulation
+         *         環境のコピー, 成功を知らせるか, 評価
+         */
+        get: operations["read_simulation"];
+        put?: never;
+        /**
+         * Copy Simulation
+         * @description 環境のコピーが無い前の実験に, 今のプロジェクトの環境をコピーする関数
+         *
+         *     どのファイルを読むかを調べるために, 環境を 1 度だけ作って初めの状態に
+         *     する. コピーが既にあれば何もしない
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     project_id: str
+         *         プロジェクトの ID
+         *     name: str
+         *         実験の名前
+         *     date: str
+         *         日付のディレクトリ名
+         *     time: str
+         *         時刻のディレクトリ名
+         *     simulator: bool = False
+         *         シミュレータだけで動くことを, 使う人が確かめたか
+         *
+         *     Returns
+         *     ----------
+         *     simulation: PolicySimulation
+         *         環境のコピー, 成功を知らせるか, 評価
+         */
+        post: operations["copy_simulation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy-measurements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Policy Measurement
+         * @description 1 つか 2 つの方策を, 渡された環境と条件で動かし始める関数
+         *
+         *     同じ要求が動いていればそれを返し, 前に同じ条件で動かしていれば, 動かさ
+         *     ずに終わった結果を返す
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     body: PolicyMeasurementRequest
+         *         評価, 問い, 方策
+         *
+         *     Returns
+         *     ----------
+         *     found: PolicyMeasurement
+         *         動かした記録 (進み具合は番号で読む)
+         */
+        post: operations["start_policy_measurement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy-measurements/{measurement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Policy Measurement
+         * @description 方策を動かした進み具合と, 終わっていれば結果を返す関数
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     measurement_id: str
+         *         記録の番号
+         *
+         *     Returns
+         *     ----------
+         *     found: PolicyMeasurement
+         *         動かした記録
+         */
+        get: operations["read_policy_measurement"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/policy-measurements/{measurement_id}/stop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Stop Policy Measurement
+         * @description 動いている方策を止める関数 (もう一度始めると, 続きから動かす)
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     measurement_id: str
+         *         記録の番号
+         *
+         *     Returns
+         *     ----------
+         *     found: PolicyMeasurement
+         *         動かした記録
+         */
+        post: operations["stop_policy_measurement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2023,6 +2189,17 @@ export interface components {
             items: {
                 [key: string]: string;
             };
+        };
+        /** EnvironmentCopy */
+        EnvironmentCopy: {
+            /** Path */
+            path: string;
+            /** Env Id */
+            env_id: string | null;
+            /** Copied Late */
+            copied_late: boolean;
+            /** Left Out */
+            left_out: string[];
         };
         /** EnvironmentJob */
         EnvironmentJob: {
@@ -2660,6 +2837,59 @@ export interface components {
             observation_high?: (number | null)[] | null;
             fallback: components["schemas"]["PolicyFallback"];
         };
+        /** PolicyMeasurement */
+        PolicyMeasurement: {
+            /** Id */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "running" | "done" | "failed" | "stopped" | "interrupted";
+            /** Started At */
+            started_at: string;
+            /** Finished At */
+            finished_at?: string | null;
+            /**
+             * Progress
+             * @default []
+             */
+            progress: components["schemas"]["TrialProgress"][];
+            /** Error */
+            error?: string | null;
+            /** Result */
+            result?: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /** PolicyMeasurementRequest */
+        PolicyMeasurementRequest: {
+            /** Evaluation */
+            evaluation: {
+                [key: string]: unknown;
+            };
+            /** Question */
+            question?: {
+                [key: string]: unknown;
+            } | null;
+            policy: components["schemas"]["PolicyRef"];
+            other?: components["schemas"]["PolicyRef"] | null;
+            /**
+             * Simulator
+             * @default false
+             */
+            simulator: boolean;
+            /**
+             * Compared
+             * @default 2
+             */
+            compared: number;
+            /**
+             * Extended
+             * @default false
+             */
+            extended: boolean;
+        };
         /** PolicyOutcome */
         PolicyOutcome: {
             /** Name */
@@ -2678,6 +2908,23 @@ export interface components {
             guarded: number;
             /** Guarded Ratio */
             guarded_ratio?: number | null;
+        };
+        /** PolicyRef */
+        PolicyRef: {
+            /** Project Id */
+            project_id: string;
+            /** Run Id */
+            run_id: string;
+        };
+        /** PolicySimulation */
+        PolicySimulation: {
+            environment: components["schemas"]["EnvironmentCopy"] | null;
+            /** Success */
+            success: boolean;
+            /** Evaluation */
+            evaluation: {
+                [key: string]: unknown;
+            };
         };
         /** PolicySpace */
         PolicySpace: {
@@ -3679,6 +3926,18 @@ export interface components {
             reason?: string | null;
             /** Notice */
             notice?: string | null;
+        };
+        /** TrialProgress */
+        TrialProgress: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "measurement" | "other";
+            /** Done */
+            done: number;
+            /** Total */
+            total: number;
         };
         /** ValidateRequest */
         ValidateRequest: {
@@ -5792,6 +6051,220 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_simulation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                name: string;
+                date: string;
+                time: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySimulation"];
+                };
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    copy_simulation: {
+        parameters: {
+            query?: {
+                simulator?: boolean;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+                name: string;
+                date: string;
+                time: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicySimulation"];
+                };
+            };
+            /** @description 動かせない方策か環境, 違う形の評価 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_policy_measurement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PolicyMeasurementRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyMeasurement"];
+                };
+            };
+            /** @description 動かせない方策か環境, 違う形の評価 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    read_policy_measurement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyMeasurement"];
+                };
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stop_policy_measurement: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                measurement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PolicyMeasurement"];
+                };
             };
             /** @description プロジェクトか実験が見つからない */
             404: {
