@@ -277,6 +277,8 @@
     },
     "trivial": {
       "rows": "比べた行の数",
+      "split_rows": "分割の行の数",
+      "left_out": "比べない行",
       "correct": "モデルが当てた数",
       "accuracy": "accuracy",
       "trivial_correct": "比べる相手が当てた数",
@@ -312,6 +314,8 @@
       "better": "損得の向き",
       "unit": "数え方",
       "where": "数えた所",
+      "split_rows": "分割の行の数",
+      "left_out": "数えない行",
       "reason": "判定できない理由"
     },
     "outcomes": {
@@ -326,12 +330,14 @@
       "column": "予測する列",
       "mae": "平均のずれ",
       "trivial_mae": "平均を答えた場合のずれ",
-      "rows": "行の数"
+      "rows": "行の数",
+      "value_unit": "値の単位"
     },
     "current_untested": {
       "name": "問題の設定で答えた比べる相手",
       "question": "答えると比べられる問い",
-      "reason": "比べなかった理由"
+      "reason": "比べなかった理由",
+      "next": "次にすること"
     },
     "anomaly_scores": {
       "quantile": "分位",
@@ -404,6 +410,7 @@
     "baseline": {
       "rows": "今のやり方と比べた行の数",
       "split_rows": "分割の行の数",
+      "left_out": "比べない行",
       "accuracy": "accuracy",
       "accuracy_baseline": "accuracy (比べる相手の値)",
       "accuracy_diff": "accuracy (比べる相手との差)",
