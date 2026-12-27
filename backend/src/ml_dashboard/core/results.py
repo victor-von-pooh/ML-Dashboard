@@ -761,6 +761,7 @@ def to_evaluation(data: dict[str, Any]) -> Optional[Evaluation]:
         better=read_better(data),
         epoch=int_or_none(data.get("epoch")),
         created_at=text_or_none(data.get("created_at")),
+        title=text_or_none(data.get("title")),
         total_rows=len(rows)
     )
 
@@ -1116,7 +1117,8 @@ def to_sample(run_dir: Path, item: Any) -> Optional[Sample]:
         classes=(
             sample_classes(data.get("classes")) if kind == "mask" else None
         ),
-        newer_version=data.get("newer_version") is True
+        newer_version=data.get("newer_version") is True,
+        title=text_or_none(data.get("title"))
     )
 
     return sample

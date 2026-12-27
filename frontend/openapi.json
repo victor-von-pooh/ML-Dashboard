@@ -4080,6 +4080,17 @@
             ],
             "title": "Created At"
           },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
           "total_rows": {
             "type": "integer",
             "title": "Total Rows"
@@ -9344,6 +9355,17 @@
             "type": "boolean",
             "title": "Newer Version",
             "default": false
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "type": "object",

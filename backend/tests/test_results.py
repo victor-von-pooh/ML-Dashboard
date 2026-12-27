@@ -247,6 +247,41 @@ def test_results(client: TestClient, project_dir: Path) -> None:
     assert "sandbox" in cloud.headers["content-security-policy"]
 
 
+def test_results_titles(client: TestClient, project_dir: Path) -> None:
+    """
+    見本と評価の題を返し, 題の無いものは None にすることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    write_run(project_dir, "09-00-00")
+    run_dir = project_dir / "outputs" / RESULTS_RUN
+    write_results(run_dir)
+    index = run_dir / "samples" / "index.json"
+    data = json.loads(index.read_text(encoding="utf-8"))
+    data["samples"][0]["title"] = "装置の場所"
+    write_json(index, data)
+    path = run_dir / "evaluations" / "recall.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    write_json(path, {**data, "title": "再現率"})
+    project_id = register(client, project_dir)
+    results = client.get(results_url(project_id, RESULTS_RUN)).json()
+    titles = {item["name"]: item["title"] for item in results["evaluations"]}
+    assert titles["recall"] == "再現率"
+    assert titles["by_group"] is None
+    samples = results["samples"]
+    assert samples[0]["title"] == "装置の場所"
+    assert samples[-1]["title"] is None
+
+
 def test_results_legacy_and_missing(
     client: TestClient, project_dir: Path
 ) -> None:

@@ -680,6 +680,8 @@ class Evaluation(BaseModel):
     better: dict[str, Better] = {}
     epoch: Optional[int] = None
     created_at: Optional[str] = None
+    # 画面の見出し (式を組み立てた実験の, 使う値の名前. 無ければ None)
+    title: Optional[str] = None
     # 行が多く, 先頭だけを返した場合の全体の行数
     total_rows: int
 
@@ -709,6 +711,8 @@ class Sample(BaseModel):
     classes: Optional[list[SampleClass]] = None
     # 知っているバージョンより新しい見本の一覧の項目か (値の決まりを読まない)
     newer_version: bool = False
+    # 画面の見出し (式を組み立てた実験の, 使う値の名前. 無ければ None)
+    title: Optional[str] = None
 
 
 class SampleCloud(BaseModel):
