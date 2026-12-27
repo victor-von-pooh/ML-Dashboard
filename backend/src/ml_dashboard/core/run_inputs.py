@@ -29,6 +29,10 @@ RECIPE_FILE = Path("inference") / "dataset" / "recipe.yaml"
 # 読む大きさの上限 (列の名前と手順だけなので小さい)
 MAX_INPUT_BYTES = 1024 * 1024
 
+# YAML の読み方. 番号に変えた値の多いレシピは大きく, 一覧では実験の数だけ
+# 読むので, C で書いた速いほうを使う (無い環境では Python のほう)
+YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
+
 # 識別情報を見る場所 (推論パッケージ, データセットのディレクトリ, 2 つの
 # ファイル. ディレクトリの変更の時刻は中の名前の足し引きで進む)
 WATCHED = (
@@ -73,7 +77,9 @@ def read_mapping(path: Path) -> tuple[Optional[dict[str, Any]], bool]:
         失敗かもしれないので False
     """
     try:
-        data = yaml.safe_load(read_plain_text(path, MAX_INPUT_BYTES))
+        data = yaml.load(
+            read_plain_text(path, MAX_INPUT_BYTES), Loader=YAML_LOADER
+        )
     except (FileNotFoundError, NotADirectoryError):
         return None, True
     except (RunFileError, UnicodeDecodeError, yaml.YAMLError):

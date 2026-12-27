@@ -120,6 +120,63 @@ async function openDetails() {
   if (toggle.getAttribute('aria-expanded') === 'false') fireEvent.click(toggle)
 }
 
+describe('当たりとして数えたクラスの違う実験', () => {
+  const MIXED = /当たりとして数えたクラスが違う実験が混ざっています/
+  const counted = (positive: string | null) => ({ values: [], guard: null, notice: null, positive })
+
+  it('違うクラスを数えた実験が並ぶときは, 知らせと実験ごとのクラスを出す', async () => {
+    runs = [
+      run(3, { evaluations: counted('1') }),
+      run(2, { evaluations: counted('2') }),
+      run(1, { evaluations: counted(null) }),
+    ]
+    renderProject()
+    const rows = within(await screen.findByRole('table', {}, SLOW))
+      .getAllByRole('row')
+      .slice(1)
+    expect(screen.getByText(MIXED)).toBeInTheDocument()
+    expect(within(rows[0]!).getByText('当たりは「1」')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('当たりは「2」')).toBeInTheDocument()
+    expect(within(rows[2]!).queryByText(/^当たりは/)).toBeNull()
+  })
+
+  it('名前の違う実験とは比べず, 同じ名前の中で違う実験だけにクラスを出す', async () => {
+    // 別の問題の実験 (当たりは「解約」) が並んでいるだけでは出さない
+    runs = [
+      run(2, { evaluations: counted('1') }),
+      run(1, { name: 'other', evaluations: counted('解約') }),
+    ]
+    renderProject()
+    await screen.findByRole('table', {}, SLOW)
+    expect(screen.queryByText(MIXED)).toBeNull()
+    expect(screen.queryByText(/^当たりは/)).toBeNull()
+
+    cleanup()
+    runs = [run(3, { evaluations: counted('2') }), ...runs]
+    renderProject()
+    const rows = within(await screen.findByRole('table', {}, SLOW))
+      .getAllByRole('row')
+      .slice(1)
+    expect(screen.getByText(MIXED)).toBeInTheDocument()
+    expect(within(rows[0]!).getByText('当たりは「2」')).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('当たりは「1」')).toBeInTheDocument()
+    expect(within(rows[2]!).queryByText(/^当たりは/)).toBeNull()
+  })
+
+  it('数えたクラスが同じか, 1 つしか分からないときは何も出さない', async () => {
+    runs = [
+      run(4, { evaluations: counted('2') }),
+      run(3, { evaluations: counted('2') }),
+      run(2, { evaluations: counted(null) }),
+      run(1),
+    ]
+    renderProject()
+    await screen.findByRole('table', {}, SLOW)
+    expect(screen.queryByText(MIXED)).toBeNull()
+    expect(screen.queryByText(/^当たりは/)).toBeNull()
+  })
+})
+
 describe('実験の一覧の判定と絞り込み', () => {
   it('表の左端の学習の評価の列に良し悪しのバッジを出し, 完了していない実験は「-」にする', async () => {
     runs = [

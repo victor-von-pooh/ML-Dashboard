@@ -74,6 +74,22 @@ export function findValue(
 }
 
 /**
+ * 当たりとして数えたクラスの違う実験が混ざっている, 実験の名前. 損と見逃しの数は当たりのクラスで
+ * 変わるので, 混ざっていれば数だけでは比べられない. 比べる相手は「最も良い実験」と同じく名前が同じ
+ * 実験で, 別の問題の実験とは比べない. クラスの分からない実験は数えない (間違った知らせを出さないため)
+ */
+export function mixedPositives(
+  runs: { name: string; evaluations?: RunEvaluations | null }[],
+): Set<string> {
+  const classes = new Map<string, Set<string>>()
+  for (const { name, evaluations } of runs) {
+    if (evaluations?.positive == null) continue
+    classes.set(name, (classes.get(name) ?? new Set()).add(evaluations.positive))
+  }
+  return new Set([...classes].filter(([, found]) => found.size > 1).map(([name]) => name))
+}
+
+/**
  * 全ての実験の評価の列を集める. 守る指標の表を先に, 次に評価の名前,
  * 表の列の順 (初めに出てきた順)
  */
