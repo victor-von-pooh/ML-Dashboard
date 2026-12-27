@@ -128,10 +128,10 @@ UNTOLD = (
     "環境が成功を知らせなかった {count} 回は、成功しなかったと数えています。"
 )
 NOT_MOVED = (
-    "実験 {run_id} の方策は、{total} 回とも 1 歩も動かずに止まったので、測れて"
-    "いません。{reason}方策の重みが壊れているか、安全上の制約の範囲が狭すぎる"
-    "かもしれません。実験の画面で、学習中の loss や報酬が数になっているかと、"
-    "方策のタブの安全上の制約の範囲を確かめてください。"
+    "実験 {run_id} の方策は、{total} 回とも、自分で選んだ行動では 1 歩も動いて"
+    "いないので、測れていません。{reason}方策の重みが壊れているか、安全上の制約"
+    "の範囲が狭すぎるかもしれません。実験の画面で、学習中の loss や報酬が数に"
+    "なっているかと、方策のタブの安全上の制約の範囲を確かめてください。"
 )
 STOP_REASON = "理由の例: {reason}。"
 STOPPED = "{total} 回のうち {count} 回は、安全上の制約で途中で止めました。"
@@ -1142,8 +1142,8 @@ def result_view(
     Raises
     ----------
     ValueError
-        1 歩も動かなかった方策があるか, 成功を数えるのに, 環境が成功を
-        知らせていない場合
+        自分で選んだ行動で 1 歩も動かなかった方策があるか, 成功を数える
+        のに, 環境が成功を知らせていない場合
     """
     # 動かした結果
     evaluation = body.evaluation
@@ -1156,7 +1156,9 @@ def result_view(
                [evaluation["metric"], *(evaluation.get("guards") or [])]]
     refs = [ref for ref in (body.policy, body.other) if ref is not None]
     for rows, ref in zip(trials, refs, strict=True):
-        if all(row["length"] == 0 for row in rows):
+        # (外れたときの動きだけで続けた回は, その動きを測ったもので, 方策を
+        # 測ったことにならない)
+        if all(row["fallback"] >= row["length"] for row in rows):
             reasons = rows[0]["reasons"]
             raise ValueError(NOT_MOVED.format(
                 run_id=ref.run_id, total=episodes,

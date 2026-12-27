@@ -1100,12 +1100,15 @@ def test_fallback_is_told(client: TestClient, project_dir: Path) -> None:
     assert main["notes"][0].startswith(f"40 回のうち {count} 回で、")
 
 
+@pytest.mark.parametrize("options", [
+    {}, {"fallback": "action", "fallback_action": 0}
+])
 def test_policy_that_never_moves(
-    client: TestClient, project_dir: Path
+    client: TestClient, project_dir: Path, options: dict[str, Any]
 ) -> None:
     """
-    重みが壊れていて 1 歩も動かない方策を, 測れたことにしないことを確かめる
-    関数
+    重みが壊れていて自分では 1 歩も動けない方策を, 外れたときの動きで続けられ
+    ても, 測れたことにしないことを確かめる関数
 
     Parameters
     ----------
@@ -1113,6 +1116,8 @@ def test_policy_that_never_moves(
         API を呼ぶクライアント
     project_dir: Path
         プロジェクトのディレクトリ
+    options: dict[str, Any]
+        外れたときの動き (無ければ止まる)
 
     Returns
     ----------
@@ -1121,7 +1126,7 @@ def test_policy_that_never_moves(
     write_env(project_dir)
     before = write_policy_run(project_dir, "10-00-00", TO_CENTER)
     broken = write_policy_run(project_dir, "11-00-00",
-                              [[float("nan")] * 2] * 3)
+                              [[float("nan")] * 2] * 3, **options)
     project_id = add_project(client, project_dir)
     body = request_of(client, project_id, broken, before)
     for metric in (body["evaluation"]["metric"], {
