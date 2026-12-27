@@ -38,6 +38,7 @@ const READINESS = {
   dataset: { key: 'data.dataset', value: 'data', path: '/work/demo/data', exists: false },
   model_spec: { key: 'model.spec', value: 'm.yaml', path: '/work/demo/m.yaml', exists: false },
   model_placeholder: false,
+  dataset_unused: false,
   python: '/usr/bin/python3',
   target_python: '/work/demo/.venv/bin/python',
   managed: true,

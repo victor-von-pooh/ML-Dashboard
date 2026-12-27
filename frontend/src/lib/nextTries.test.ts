@@ -67,6 +67,25 @@ describe('nextTries', () => {
     expect(kinds(verdictOf('bad'), OVERFIT)).toEqual(['overfit', 'data', 'model'])
   })
 
+  it('式を組み立てて学習した実験では, 列や別の雛形の候補を出さず, 設定を変えることだけを勧める', () => {
+    const tries = nextTries(verdictOf('unclear', null), null, null, true)
+    expect(tries.map((item) => item.kind)).toEqual(['settings'])
+    // 何を変えるかは課題で違うので, 判定の文に任せる
+    expect(tries[0]!.reason).toContain('変える所は、上の判定の文にあります')
+    expect(tries[0]!.reason).not.toMatch(/重み|学習率|エポック/)
+    // 注意する所の無い実験には, 勧めることが無い
+    expect(nextTries(verdictOf('unknown', null), null, null, true)).toEqual([])
+    // データを覚えすぎた兆しがあれば, その直し方も出す
+    const kinds = (level: Verdict['level']) =>
+      nextTries(verdictOf(level, null), OVERFIT, null, true).map((item) => item.kind)
+    expect(kinds('unclear')).toEqual(['settings', 'overfit'])
+    expect(kinds('unknown')).toEqual(['overfit'])
+    // 学習の後の評価がそろっていなければ, 先に比べ終えることを勧める
+    expect(nextTries(verdictOf('unclear', null), null, 'evaluations', true)[0]!.title).toBe(
+      '評価のエラーを確認する',
+    )
+  })
+
   it('比べ終えていなければ, モデルやデータの見直しではなく, 比べ終えることを勧める', () => {
     const left = (unfinished: Unfinished, verdict: Verdict, overfit: Overfit | null = null) =>
       nextTries(verdict, overfit, unfinished).map((item) => item.title)

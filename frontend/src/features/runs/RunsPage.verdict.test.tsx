@@ -21,6 +21,7 @@ const READINESS = {
   dataset: { key: 'data.dataset', value: 'data', path: '/work/demo/data', exists: true },
   model_spec: null,
   model_placeholder: false,
+  dataset_unused: false,
   python: '/usr/bin/python3',
   target_python: '/work/demo/.venv/bin/python',
   managed: true,
@@ -459,6 +460,21 @@ describe('実験の一覧の判定と絞り込み', () => {
     // 記録はあるが判定できない実験は, 直す物があるので灰のバッジのまま
     expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 判定できない')
     expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 良い')
+  })
+
+  it('良し悪しを決めない実験は,「判定できない」のバッジでなく, 比べた結果の見出しを出す', async () => {
+    const told = '学習の前より良い値になりました'
+    runs = [
+      run(2, { verdict: { ...verdict('unknown'), title: told, text: '比べた文。', reason: null } }),
+      run(1, { verdict: { ...verdict('unclear'), title: '守れていない条件があります' } }),
+    ]
+    renderProject()
+    const table = await screen.findByRole('table', {}, SLOW)
+    const rows = within(table).getAllByRole('row').slice(1)
+    const cell = within(rows[0]!).getAllByRole('cell')[0]!
+    expect(cell).toHaveTextContent(`学習の評価: ${told}`)
+    expect(cell).not.toHaveTextContent('判定できない')
+    expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 注意')
   })
 
   it('ベストの実験が評価を記録していなければ, 右の欄に判定のバッジを出さない', async () => {

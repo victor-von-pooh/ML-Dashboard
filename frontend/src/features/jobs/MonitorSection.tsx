@@ -19,6 +19,23 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'max', label: 'max (大きいほど良い)' },
 ]
 
+/** 使えない理由と一緒に並べる問題の名前の数の上限 (ほかは件数だけを出す) */
+const MAX_NAMES = 3
+
+/** 値の無い問題の設定を理由ごとにまとめ, 「名前、名前 ほか 2 件: 理由」の文にする */
+function unusableTexts(problems: ProblemTraining[]): string[] {
+  const names = new Map<string, string[]>()
+  for (const item of problems) {
+    if (item.monitor && item.mode) continue
+    const reason = item.reason ?? ''
+    names.set(reason, [...(names.get(reason) ?? []), item.problem])
+  }
+  return [...names].map(([reason, list]) => {
+    const more = list.length - MAX_NAMES
+    return `${list.slice(0, MAX_NAMES).join('、')}${more > 0 ? ` ほか ${more} 件` : ''}: ${reason}`
+  })
+}
+
 /** 問題の設定 1 件の値を, 選択肢の文にする */
 function optionLabel(item: ProblemTraining): string {
   if (item.monitor && item.mode) return `${item.problem} (${item.monitor}, ${item.mode})`
@@ -270,7 +287,7 @@ function ProblemPicker({
   onChoose: (path: string) => void
 }) {
   const hintId = useId()
-  const unusable = problems.filter((item) => !item.monitor || !item.mode)
+  const unusable = unusableTexts(problems)
   if (problems.length === 0) {
     return (
       <p className="text-xs text-ink-3">
@@ -310,9 +327,9 @@ function ProblemPicker({
         </p>
         {unusable.length > 0 && (
           <ul className="space-y-0.5 text-[11px] text-ink-3">
-            {unusable.map((item) => (
-              <li key={item.problem_path} className="break-all">
-                {item.problem}: {item.reason}
+            {unusable.map((text) => (
+              <li key={text} className="break-all">
+                {text}
               </li>
             ))}
           </ul>

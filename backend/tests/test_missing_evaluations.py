@@ -439,6 +439,63 @@ def test_unfinished_reason(
     assert results["unfinished"] == expected
 
 
+# ML-Found が書く, 式ごとの値の表の行
+TERM = {
+    "name": "方程式", "formula": "d(u, t) == d(u, x, x)", "kind": "満たす",
+    "value": 0.1, "value_baseline": 0.9, "worst": 0.4
+}
+
+
+@pytest.mark.parametrize("row, config, composed, on_data", [
+    # 覚えすぎが起こるのは, データでモデルを学習した実験だけ
+    (TERM, "data: {batch_size: 64}\ncompose: {models: {G: {}}}\n", True, True),
+    (TERM, "compose: {models: {u: {}}}\n", True, False),
+    (TERM, "data: {batch_size: 64}\ncompose: {unknowns: {p: {}}}\n", True,
+     False),
+    (TERM, "data: [\n", True, False),
+    # 使う人が同じ名前で書いた別の表
+    ({"name": "用語", "value": 0.1},
+     "data: {batch_size: 64}\ncompose: {models: {G: {}}}\n", False, False),
+])
+def test_composed_run(
+    client: TestClient, project_dir: Path, row: dict[str, Any], config: str,
+    composed: bool, on_data: bool
+) -> None:
+    """
+    式を組み立てて学習した実験と, そのうちデータでモデルを学習した実験を見分け
+    ることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    row: dict[str, Any]
+        terms の表の行
+    config: str
+        実験の config.yaml
+    composed: bool
+        式を組み立てて学習した実験か
+    on_data: bool
+        データでモデルを学習した実験か
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    finish(run_dir)
+    (run_dir / "config.yaml").write_text(config, encoding="utf-8")
+    write_evaluation(run_dir, "terms", [row], baseline=None)
+    project_id = register(client, project_dir)
+    results = client.get(
+        f"/api/projects/{project_id}/runs/{RUN}/results"
+    ).json()
+    assert results["composed"] is composed
+    assert results["composed_on_data"] is on_data
+
+
 def test_script_words_match_screen() -> None:
     """
     実験の記録が無いときに画面が見分ける文 (lib/failure.ts) が, ML-Quest の

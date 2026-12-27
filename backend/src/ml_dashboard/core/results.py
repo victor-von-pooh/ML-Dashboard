@@ -80,6 +80,7 @@ from ml_dashboard.core.projects import (
 from ml_dashboard.core.runs import (
     RunNotFoundError,
     is_run_dir,
+    load_yaml,
     make_run_id,
     resolve_run_file,
 )
@@ -123,6 +124,12 @@ EVALUATIONS_LINK_NOTICE = (
 # 出さなかった評価のファイルを注意に並べる数の上限と, 名前の長さの上限
 MAX_SKIPPED_SHOWN = 10
 MAX_SHOWN_NAME = 80
+
+# 式を組み立てて学習した実験に ML-Found が書く, 式ごとの値の表の名前と列
+TERMS_NAME = "terms"
+TERMS_COLUMNS = {
+    "name", "formula", "kind", "value", "value_baseline", "worst"
+}
 
 # 評価の種類 (曲線は横軸の列がある場合だけ)
 EVALUATION_KINDS = ("table", "curve")
@@ -1578,6 +1585,7 @@ def read_results(
             safe_verdict(run_dir, evaluations, written), written, evaluations
         ), run_dir, problem
     )
+    composed = is_composed(evaluations)
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1588,6 +1596,8 @@ def read_results(
         notices=notices,
         verdict=verdict,
         unfinished=unfinished_of(run_dir, verdict),
+        composed=composed,
+        composed_on_data=composed and learns_from_data(run_dir),
         brief=safe_brief(
             written, evaluations, None if unit is None else unit.name
         ),
@@ -1690,6 +1700,56 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
         unfinished = "current"
 
     return unfinished
+
+
+def is_composed(evaluations: list[Evaluation]) -> bool:
+    """
+    式を組み立てて学習した実験かを, 評価の表から判定する関数
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    composed: bool
+        ML-Found が式ごとの値を書いた表 (evaluations/terms.json) があれば
+        True. 同じ名前の別の表と見分けるために, 列の名前も見る
+    """
+    composed = any(
+        item.name == TERMS_NAME and TERMS_COLUMNS <= set(item.columns)
+        for item in evaluations
+    )
+
+    return composed
+
+
+def learns_from_data(run_dir: Path) -> bool:
+    """
+    式を組み立てた実験が, 学習用のデータでモデルを学習したかを返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    learned: bool
+        config.yaml にデータの項目があり, 式で使うモデルがあれば True.
+        config.yaml を読めなければ False
+    """
+    try:
+        config = load_yaml(run_dir / "config.yaml")
+    except Exception:
+        return False
+    compose = config.get("compose")
+    learned = bool(config.get("data")) and isinstance(
+        compose, dict
+    ) and bool(compose.get("models"))
+
+    return learned
 
 
 def with_card_notes(

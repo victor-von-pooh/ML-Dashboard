@@ -263,6 +263,40 @@ def test_problem_training_own(tmp_path: Path) -> None:
     assert "距離" not in training.reason
 
 
+def test_problem_training_decided_by_script(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """
+    監視する指標を書き出した学習のコードが決める問題の設定 (書いた式から組み
+    立てる課題など) を, 学習しない問題と伝えないことを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    monkeypatch: pytest.MonkeyPatch
+        受け渡しの値を差し替えるもの (式から組み立てる役割を持たない
+        ML-Quest でも確かめるため)
+
+    Returns
+    ----------
+    None
+    """
+    path = tmp_path / "composed" / "problem.yaml"
+    quest.save_problem(quest.example_problem(CLASSIFICATION_SAMPLE), path)
+    monkeypatch.setattr(problems_module.ml_quest, "handoff", lambda _: {
+        "training": {"metric": None, "monitor": None, "mode": None,
+                     "role": "compose", "target_kind": None},
+        "form": None
+    })
+
+    training = problems_module.training_of(path)
+    assert training.monitor is None and training.mode is None
+    assert training.reason is not None
+    assert "書き出した学習のコードが決めます" in training.reason
+    assert "学習しない" not in training.reason
+
+
 def test_problem_project(
     client: TestClient, project_dir: Path, tmp_path: Path
 ) -> None:

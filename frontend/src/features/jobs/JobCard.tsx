@@ -170,6 +170,7 @@ function JobOutcome({ projectId, runId }: { projectId: string; runId: string }) 
         <VerdictCard
           verdict={verdict}
           unfinished={results.data?.unfinished}
+          composed={results.data?.composed}
           proceeded={proceeded}
           onProceed={() => setProceeded(true)}
           onShowFixes={`/projects/${projectId}/runs/${encodeRunId(runId)}`}
