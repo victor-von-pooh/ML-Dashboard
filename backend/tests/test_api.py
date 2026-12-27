@@ -1040,6 +1040,64 @@ def test_optimizers_from_config() -> None:
     assert optimizers_from_config({"optimizer": {"name": "Adam"}}) is None
 
 
+def test_best_mode_from_run_json(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    config に良い向きを書かない実験 (書いた式から組み立てる課題など) で,
+    ベストの向きを run.json から読むことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = write_run(
+        project_dir, "12-00-00", log="",
+        history="epoch,train/loss,valid/score\n"
+        "1,0.9,0.2\n2,0.7,0.8\n3,0.6,0.5\n"
+    )
+    config = "experiment:\n  name: demo\ntrainer:\n  epochs: 3\n"
+    (run_dir / "config.yaml").write_text(config)
+    project_id = register(client, project_dir)
+    base = f"/api/projects/{project_id}/runs/demo/2026-11-08/12-00-00"
+    status = {
+        "status": "running", "monitor": "valid/score", "mode": "max"
+    }
+    best = {
+        "monitor": "valid/score", "mode": "max", "epoch": 2, "value": 0.8
+    }
+
+    # 学習の途中 (ベストのエポックの記録が無い) は, 指標の推移から計算
+    (run_dir / "run.json").write_text(json.dumps(status))
+    assert client.get(base).json()["best"] == best
+
+    # 学習の後は, ML-Found が記録したベストのエポックに同じ向きを付加
+    (run_dir / "run.json").write_text(json.dumps({
+        **status, "status": "completed", "best_epoch": 2, "best_value": 0.8
+    }))
+    assert client.get(base).json()["best"] == best
+
+    # config に書いた向きと違うときも, 学習で使った run.json の向き
+    (run_dir / "config.yaml").write_text(config + "  mode: min\n")
+    assert client.get(base).json()["best"] == best
+
+    # run.json に向きが無い前の実験は config の向き
+    del status["mode"]
+    (run_dir / "run.json").write_text(json.dumps(status))
+    assert client.get(base).json()["best"] == {
+        "monitor": "valid/score", "mode": "min", "epoch": 1, "value": 0.2
+    }
+    (run_dir / "config.yaml").write_text(config + "  mode: max\n")
+    assert client.get(base).json()["best"] == best
+
+
 def test_run_without_parameters(
     client: TestClient, project_dir: Path
 ) -> None:
