@@ -183,7 +183,8 @@ export function evaluationColumnName(
     : undefined
   for (const [head, text] of Object.entries(heads ?? {})) {
     if (column.startsWith(head) && column.length > head.length) {
-      return text.replace('{name}', column.slice(head.length))
+      // 値をそのまま渡すと, 名前の中の $ が置き換えの記号に読まれるので関数で渡す
+      return text.replace('{name}', () => column.slice(head.length))
     }
   }
   return null

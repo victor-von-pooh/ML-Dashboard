@@ -104,6 +104,8 @@ test('名前がデータで決まる列は名前の始まりから引き, 判定
   expect(evaluationColumnName('items', 'rmse')).toBe('RMSE')
   expect(evaluationColumnName('items', 'rmse:y0')).toBe('y0 の RMSE')
   expect(evaluationColumnName('items', 'rmse:温度')).toBe('温度 の RMSE')
+  // 置き換えの記号に読める名前もそのまま出す
+  expect(evaluationColumnName('items', "rmse:$&$'")).toBe("$&$' の RMSE")
   // 始まりだけで名前の無い列と, 始まりの無い種類は引けない
   expect(evaluationColumnName('items', 'rmse:')).toBeNull()
   expect(evaluationColumnName('trivial', 'rmse:y0')).toBeNull()
