@@ -22,6 +22,7 @@ from ml_quest.verdict_files import (
     dir_identity,
     evaluation_problem,
     has_evaluation_shape,
+    note_silent_current,
     open_plain_dir,
     read_plain_file,
     to_cell,
@@ -1743,10 +1744,14 @@ def safe_verdict(
         判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
+        # 一覧の判定 (read_verdict) と同じく, 今のやり方を答えたのに比べた
+        # 記録の無い実験は, 比べていないものとして判定
         words = problem_words(problem) if problem is not None else None
         verdict = model_verdict(
             verdict_of(
-                named_evaluations(evaluations, words), count_unit(problem)
+                note_silent_current(
+                    named_evaluations(evaluations, words), problem
+                ), count_unit(problem)
             )
         )
     except Exception as error:

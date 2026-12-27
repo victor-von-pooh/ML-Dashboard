@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "ml-quest"
-version = "0.1.4"
+version = "0.1.5"
 source = { editable = "../ML-Quest" }
 dependencies = [
     { name = "pandas" },

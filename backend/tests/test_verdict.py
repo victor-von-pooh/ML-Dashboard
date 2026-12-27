@@ -5,6 +5,7 @@ import pytest
 import yaml
 from fastapi.testclient import TestClient
 from ml_quest import example_problem
+from ml_quest.problem import set_value
 from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
 from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
@@ -99,6 +100,88 @@ def test_results_verdict_items(
     found = read_verdict(run_dir)
     assert found.unit == "件" and found.text == verdict["text"]
 
+
+
+def planned_problem() -> dict[str, Any]:
+    """
+    今のやり方をデータの列 (計画の値) で答えた回帰の問題の設定を作る関数
+
+    Parameters
+    ----------
+    None
+
+    Returns
+    ----------
+    problem: dict[str, Any]
+        問題の設定
+    """
+    problem = example_problem("解約の引き止め")
+    for key, value in (
+        ("ml.parts.0.task", "regression"), ("ml.parts.0.output", "value"),
+        ("ml.parts.0.target.column", "amount"),
+        ("ml.parts.0.evaluation.metric", "mae"),
+        ("ml.parts.0.baseline", "計画の値"),
+        ("action.current", {"type": "column", "column": "planned"}),
+        ("data.source", "data/data.csv"),
+    ):
+        set_value(problem, key, value)
+
+    return problem
+
+
+@pytest.mark.parametrize("current, level", [
+    (False, "unclear"), (True, "good"),
+])
+def test_list_and_detail_verdict_without_current(
+    client: TestClient, project_dir: Path, current: bool, level: str
+) -> None:
+    """
+    今のやり方と比べた記録の無い前の実験を, 一覧でも開いた画面でも,
+    上回ったと判定しないことを確かめる関数
+
+    一覧は ML-Quest の read_verdict で, 開いた画面は自分で読んだ評価で判定
+    するので, 片方だけが緑になることがある
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    current: bool
+        今のやり方と比べた行も書くか
+    level: str
+        判定
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    write_problem(run_dir, planned_problem())
+    rows = [{
+        "rows": 120, "better_rows": 100, "worse_rows": 20,
+        "trivial_answer": 7.5, "trivial_kind": "constant",
+        "trivial_name": "常に平均値 (7.5) を返すモデル",
+    }]
+    if current:
+        rows.append({
+            **rows[0], "trivial_answer": None, "trivial_kind": "current",
+            "trivial_name": "今のやり方 (計画の値)",
+        })
+    write_evaluation(run_dir, "trivial_test", rows, baseline=None)
+    project = f"/api/projects/{register(client, project_dir)}"
+    listed = next(
+        run["verdict"] for run in client.get(f"{project}/runs").json()
+        if run["id"] == RUN
+    )
+    opened = client.get(f"{project}/runs/{RUN}/results").json()["verdict"]
+    for verdict in (listed, opened):
+        assert verdict["level"] == level
+        untested = "「計画の値」とは比べていません" in verdict["text"]
+        assert untested is not current
+    assert opened["title"] == listed["title"]
+    assert opened["text"] == listed["text"]
 
 
 def denoise_problem() -> dict[str, Any]:
