@@ -1484,9 +1484,10 @@ class RunData:
         ):
             return None
 
-        monitor, mode = get_monitor(self.config, self.history.columns)
+        monitor, _ = get_monitor(self.config, self.history.columns)
         if isinstance(self.status.get("monitor"), str):
             monitor = self.status["monitor"]
+        mode = self.mode()
 
         # ML-Found が記録したベストのエポック (同じ値の比べ方も反映済み)
         epoch = to_float(self.status.get("best_epoch"))
@@ -1639,6 +1640,27 @@ class RunData:
 
         return monitor
 
+    def mode(self) -> Mode:
+        """
+        監視する指標の良い向きを返す関数
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        mode: Mode
+            run.json の値, 無ければ config から決めた値
+        """
+        # config に向きを書かない課題 (書いた式から組み立てる課題など) は,
+        # ML-Found が学習のときに決めた向きが run.json にだけ残る
+        if self.status.get("mode") in ("min", "max"):
+            return cast(Mode, self.status["mode"])
+        _, mode = get_monitor(self.config, self.history.columns)
+
+        return mode
+
     def summary(self) -> RunSummary:
         """
         一覧に表示する実験の概要をまとめる関数
@@ -1723,12 +1745,8 @@ class RunData:
         # results が runs を読み込むので, 関数の中で読み込み
         from ml_dashboard.core.evaluation_summary import summarize_evaluations
 
-        # 向きを決めるための監視する指標と向き (run.json を優先)
-        _, mode = get_monitor(self.config, self.history.columns)
-        if self.status.get("mode") in ("min", "max"):
-            mode = cast(Mode, self.status["mode"])
         evaluations = summarize_evaluations(
-            self.run_dir, self.monitor(), mode
+            self.run_dir, self.monitor(), self.mode()
         )
 
         return evaluations
