@@ -3933,7 +3933,7 @@ export interface components {
              * Role
              * @enum {string}
              */
-            role: "measurement" | "other";
+            role: "measurement" | "other" | "simple";
             /** Done */
             done: number;
             /** Total */

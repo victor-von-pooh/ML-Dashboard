@@ -17,6 +17,7 @@ from ml_modelcontrol import build_model
 from ml_quest.environment_copy import copy_environment
 
 from ml_dashboard.app import cookie_name, create_app
+from ml_dashboard.core.policy_runner import RandomPolicy
 
 # 点を 0 に寄せる環境. 初めの位置と押す力は種で決まり, 10 歩の後に 0 に近ければ
 # 成功. Gymnasium が無くても動くように, 空間は属性だけを持つ
@@ -1166,6 +1167,194 @@ def test_usable_asks_for_more(client: TestClient, project_dir: Path) -> None:
         ))["result"]
         assert result["trials"]["more_episodes"] == more, line
         assert (result["answer"]["level"] == "unknown") == (line != 0.01)
+
+
+def random_by_hand(episodes: int) -> list[bool]:
+    """
+    行動をでたらめに選んだときの動きを直に計算して, 種ごとの成功を数える関数
+
+    Parameters
+    ----------
+    episodes: int
+        回数
+
+    Returns
+    ----------
+    won: list[bool]
+        種 30000 からの成功したか
+    """
+    won = []
+    for seed in range(30000, 30000 + episodes):
+        x = float(np.random.default_rng(seed).uniform(-2, 2))
+        for push in np.random.default_rng([seed, 1]).integers(3, size=10):
+            x = 0.95 * x + 0.1 * (push - 1)
+        won.append(abs(x) < 0.25)
+
+    return won
+
+
+def test_random_policy_for_a_line(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    線と比べる問いでは, でたらめに動く方策も同じ種で動かし, 手で数えた回数と
+    差が合い, 線が低すぎれば「条件付き」にすることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    write_env(project_dir)
+    before = write_policy_run(project_dir, "10-00-00", TO_RIGHT)
+    after = write_policy_run(project_dir, "11-00-00", TO_CENTER)
+    project_id = add_project(client, project_dir)
+    center, chance = count_by_hand("center", 40), random_by_hand(40)
+    assert 0 < sum(chance) < sum(center) - 10
+
+    # どちらにするかの問いと, 線の無い問いでは動かさない
+    unlined = {"text": "使ってよいか", "kind": "usable", "line": None}
+    for question in (QUESTION, unlined, None):
+        found = measure(client, request_of(client, project_id, after, before,
+                                           question=question))
+        assert found["result"]["simple"] is None, question
+        assert len(found["progress"]) == 2, question
+
+    # 学習した方策だけが届く線と, でたらめに動いても届く線
+    levels = []
+    for line in (0.4, 0.01):
+        found = measure(client, request_of(
+            client, project_id, after, before,
+            question={**unlined, "line": line}
+        ))
+        assert (found["status"], found["error"]) == ("done", None)
+        assert found["progress"][2:] == [
+            {"role": "simple", "done": 40, "total": 40}
+        ]
+        simple = found["result"]["simple"]
+        assert simple["reason"] is None and simple["gap_reason"] is None
+        assert simple["measurement"]["subject"]["kind"] == "simple"
+        assert simple["measurement"]["metrics"][0]["value"] == pytest.approx(
+            sum(chance) / 40
+        )
+        assert simple["gap"]["value"] == pytest.approx(
+            (sum(center) - sum(chance)) / 40
+        )
+        levels.append(found["result"]["answer"]["level"])
+    assert levels == ["good", "unclear"]
+
+    # 線を変えても, 比べる方策が無くても動かし直さない
+    rows = sorted(client_home(project_dir).glob("policy_trials/*/rows.jsonl"))
+    times = [path.stat().st_mtime_ns for path in rows]
+    assert len(rows) == 3
+    alone = measure(client, request_of(
+        client, project_id, after, question={**unlined, "line": 0.3}
+    ))
+    assert [one["role"] for one in alone["progress"]] == [
+        "measurement", "simple"
+    ]
+    assert alone["result"]["simple"]["gap"] == simple["gap"]
+    assert [path.stat().st_mtime_ns for path in rows] == times
+
+    # でたらめに動く方策を動かしていなかった頃の記録は, 足りない分を動かす
+    path = client_home(project_dir) / "policy_measurements"
+    record = path / f"{alone['id']}.json"
+    content = json.loads(record.read_text(encoding="utf-8"))
+    del content["simple"], content["simple_error"]
+    record.write_text(json.dumps(content))
+    url = f"/api/policy-measurements/{alone['id']}"
+    assert client.get(url).json()["result"]["simple"] is None
+    again = measure(client, content["request"])
+    assert again["result"] == alone["result"]
+
+
+def test_random_policy_breaks_environment(
+    client: TestClient, project_dir: Path
+) -> None:
+    """
+    でたらめな行動で環境が止まっても, 方策を測った結果は返し, 動かせなかった
+    理由を伝えることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    write_env(project_dir, ENV.replace(
+        "        self.steps += 1\n",
+        "        self.steps += 1\n        if int(action) == 0:\n"
+        "            raise ValueError('左には押せません')\n"
+    ))
+    run_id = write_policy_run(project_dir, "10-00-00", TO_RIGHT)
+    project_id = add_project(client, project_dir)
+    body = request_of(client, project_id, run_id, question={
+        "text": "使ってよいか", "kind": "usable", "line": 0.01
+    })
+    found = measure(client, body)
+    assert (found["status"], found["error"]) == ("done", None)
+    assert [one["role"] for one in found["progress"]] == ["measurement"]
+    result = found["result"]
+    simple = result["simple"]
+    assert (simple["measurement"], simple["gap"]) == (None, None)
+    assert "左には押せません" in simple["reason"]
+    assert result["measurement"]["metrics"][0]["value"] == pytest.approx(
+        sum(count_by_hand("right", 40)) / 40
+    )
+    assert result["answer"]["level"] == "unclear"
+    again = client.post("/api/policy-measurements", json=body).json()
+    assert (again["status"], again["result"]) == ("done", result)
+
+
+@pytest.mark.parametrize("low, high, middle", [
+    (-1.0, 3.0, 1.0), (2.0, np.inf, 3.0), (-np.inf, -2.0, -3.0),
+    (-np.inf, np.inf, 0.0)
+])
+def test_random_actions_in_a_range(
+    low: float, high: float, middle: float
+) -> None:
+    """
+    値の行動を, 範囲を外れず, 決まった平均のまわりで選び, 同じ種なら同じ行動に
+    なることを確かめる関数
+
+    Parameters
+    ----------
+    low: float
+        下の端
+    high: float
+        上の端
+    middle: float
+        選んだ値の平均
+
+    Returns
+    ----------
+    None
+    """
+    space = SimpleNamespace(
+        shape=(2, 3), low=np.full((2, 3), low, dtype=np.float32),
+        high=np.full((2, 3), high, dtype=np.float32)
+    )
+    policy = RandomPolicy(space)
+    policy.begin(30000)
+    actions = [policy.act(None)["action"] for _ in range(2000)]
+    policy.begin(30000)
+    assert np.array_equal(policy.act(None)["action"], actions[0])
+    values = np.stack(actions)
+    assert (values.shape, values.dtype) == ((2000, 2, 3), np.float32)
+    assert ((values >= low) & (values <= high)).all()
+    assert values.mean() == pytest.approx(middle, abs=0.1)
+    assert values.std() > 0.5
 
 
 # 別のプロセスのアプリで方策を動かし始め, 標準入力が閉じたら終わる

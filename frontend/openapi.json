@@ -9598,7 +9598,8 @@
             "type": "string",
             "enum": [
               "measurement",
-              "other"
+              "other",
+              "simple"
             ],
             "title": "Role"
           },

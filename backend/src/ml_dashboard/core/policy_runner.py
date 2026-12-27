@@ -362,11 +362,113 @@ class UsedFiles:
         return False
 
 
+class RandomPolicy:
+    # 何も学習していない, 行動の範囲からでたらめに選んで動くだけの方策
+    def __init__(self, space: Any):
+        """
+        行動の空間を読む関数
+
+        Parameters
+        ----------
+        space: Any
+            環境の行動の空間 (Discrete か Box の形)
+
+        Returns
+        ----------
+        None
+        """
+        import numpy as np
+        from ml_found.rl import space_to_dict
+
+        # 番号の数と始まりか, 値の範囲
+        self.spec = space_to_dict(space)
+        self.low = self.high = np.zeros(0)
+        if self.spec["type"] == "box":
+            self.low, self.high = (
+                np.asarray(bound, dtype=np.float64)
+                for bound in (space.low, space.high)
+            )
+        self.begin(0)
+
+    def begin(self, seed: int) -> None:
+        """
+        1 回分の乱数を用意する関数
+
+        Parameters
+        ----------
+        seed: int
+            この回の種
+
+        Returns
+        ----------
+        None
+        """
+        import numpy as np
+
+        # 環境も同じ種から乱数を作るので, 始まりの状態と行動がそろわないように
+        # 別の列にする
+        self.rng = np.random.default_rng([seed, 1])
+
+    def act(self, observation: Any) -> dict[str, Any]:
+        """
+        観測を見ずに, 行動をでたらめに選ぶ関数
+
+        Parameters
+        ----------
+        observation: Any
+            観測 (使わない)
+
+        Returns
+        ----------
+        result: dict[str, Any]
+            ML-Found の方策の結果と同じ形 (action, status, reasons). 範囲の
+            端が無い向きは, Gymnasium の sample と同じ選び方にする
+        """
+        import numpy as np
+
+        if self.spec["type"] == "discrete":
+            action: Any = int(self.rng.integers(self.spec["n"]))
+            action += self.spec["start"]
+        else:
+            below, above = np.isfinite(self.low), np.isfinite(self.high)
+            low = np.where(below, self.low, 0.0)
+            high = np.where(above, self.high, 0.0)
+            shape = low.shape
+            far = self.rng.exponential(size=shape)
+            action = np.select(
+                [below & above, below, above],
+                [low + (high - low) * self.rng.random(shape), low + far,
+                 high - far],
+                self.rng.normal(size=shape)
+            ).astype(np.float32)
+            action = np.clip(action, self.low, self.high, dtype=np.float32,
+                             casting="same_kind")
+        result = {"action": action, "status": "ok", "reasons": []}
+
+        return result
+
+
 class WatchedPolicy:
     def __init__(self, policy: Any):
         # 方策と, 最後の行動で安全上の制約が働いた理由
         self.policy = policy
         self.reasons: list[str] = []
+
+    def begin(self, seed: int) -> None:
+        """
+        1 回分を始める前に, でたらめに動く方策の乱数を用意する関数
+
+        Parameters
+        ----------
+        seed: int
+            この回の種
+
+        Returns
+        ----------
+        None
+        """
+        if isinstance(self.policy, RandomPolicy):
+            self.policy.begin(seed)
 
     def act(self, observation: Any) -> dict[str, Any]:
         """
@@ -763,6 +865,7 @@ def run_trial(
     random.seed(seed)
     np.random.seed(seed % 2 ** 32)
     torch.manual_seed(seed)
+    policy.begin(seed)
     with used:
         row = evaluate_policy(
             policy, env, 1, seed=seed, max_steps=max_steps
@@ -789,7 +892,7 @@ def run_trials(order: dict[str, Any]) -> None:
     order: dict[str, Any]
         指示 (policy, rows, versions, info, lock, fresh, seed, episodes,
         max_steps, success_key, packages, parent と, 環境のコピーの copier,
-        project, files, left_out)
+        project, files, left_out). policy が None なら, 行動をでたらめに選ぶ
 
     Returns
     ----------
@@ -802,7 +905,10 @@ def run_trials(order: dict[str, Any]) -> None:
     used = UsedFiles(order)
     with used:
         env = WatchedEnv(make_environment(order), order["success_key"])
-    policy = WatchedPolicy(load_policy(Path(order["policy"]), env))
+    policy = WatchedPolicy(
+        RandomPolicy(env.action_space) if order["policy"] is None
+        else load_policy(Path(order["policy"]), env)
+    )
     versions = versions_of(order["packages"])
 
     # 同じ結果に書くプロセスは 1 つだけ (同じ保存先のダッシュボードが 2 つ
