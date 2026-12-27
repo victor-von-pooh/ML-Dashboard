@@ -57,6 +57,9 @@ describe('EvaluationsTab', () => {
         .map((header) => header.textContent)
     const view = render(<EvaluationsTab evaluations={[measures]} composed />)
     expect(headers()).toEqual(['費用', '費用 (学習する前の状態)', '費用 (分かっている値)'])
+    // 相手の名前が無い評価は, ML-Quest の名前の表の「比べる相手」で呼ぶ
+    view.rerender(<EvaluationsTab evaluations={[{ ...measures, baseline: null }]} composed />)
+    expect(headers()).toEqual(['費用', '費用 (比べる相手)', '費用 (分かっている値)'])
     view.rerender(<EvaluationsTab evaluations={[measures]} />)
     expect(headers()).toEqual(['費用', '費用_baseline', '費用_known'])
   })

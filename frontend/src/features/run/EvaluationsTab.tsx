@@ -71,7 +71,9 @@ const COMPOSED_COMPARISONS = new Set(['terms', 'measures'])
 function composedColumn(evaluation: Evaluation, column: string): string | null {
   if (!COMPOSED_COMPARISONS.has(evaluation.name)) return null
   if (column.endsWith('_baseline')) {
-    return `${column.slice(0, -'_baseline'.length)} (${evaluation.baseline ?? '比べる相手'})`
+    // 相手の名前が無ければ, 比べる相手との比較の評価 (trivial) の列の名前で呼ぶ
+    const rival = evaluation.baseline ?? columnName('trivial', 'trivial_name')
+    return `${column.slice(0, -'_baseline'.length)} (${rival})`
   }
   if (column.endsWith('_known')) return `${column.slice(0, -'_known'.length)} (分かっている値)`
   return null

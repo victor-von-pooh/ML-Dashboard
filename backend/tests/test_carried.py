@@ -47,6 +47,7 @@ SILENT_KEYS = {
     "trainer.checkpoint.save_last", "trainer.checkpoint.every_n_epochs",
     "trainer.checkpoint.best_weights_only",
     "trainer.checkpoint.last_with_best", "trainer.checkpoint.trainable_only",
+    "trainer.checkpoint.final_trainable_only",
     "trainer.init_weights.source_prefix", "trainer.init_weights.target_prefix",
     "trainer.init_weights.strict",
 }
