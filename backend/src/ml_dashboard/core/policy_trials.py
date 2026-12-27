@@ -5,6 +5,9 @@
 比べる方策を渡す. 返す値は ML-Provide の測った結果と同じ形にする. 1 回ごとの
 結果は方策と環境ごとに残し, 同じ条件なら動かし直さない. 答えは残さずに毎回
 求める (答えの決まりが後で変わったときに, 前の言葉の答えを返さないため)
+
+使ってよい線と比べる問いでは, 行動をでたらめに選ぶだけの方策も同じ条件で動かす.
+線が低すぎて, 何も学習していなくても届くことに気付けるようにするため
 """
 
 import atexit
@@ -67,6 +70,11 @@ MAX_EPISODES = 10000
 
 # 測れる項目と, 数の種類
 METRICS = {"success": "rate", "reward": "ratio"}
+
+# でたらめに動く方策の呼び方と, 1 回ごとの結果の名前に入れる印 (行動の選び方を
+# 変えたら替える)
+SIMPLE_NAME = "行動をでたらめに選ぶ方策"
+SIMPLE_MARK = "random-1"
 
 # 環境のコピーを作る処理を待つ秒数
 COPY_TIMEOUT = 300
@@ -215,8 +223,8 @@ class PolicyMeasurementRequest(BaseModel):
 
 
 class TrialProgress(BaseModel):
-    # どちらの方策か (結果の measurement か other) と, 終えた回数
-    role: Literal["measurement", "other"]
+    # どの方策か (結果の measurement か other か simple) と, 終えた回数
+    role: Literal["measurement", "other", "simple"]
     done: int
     total: int
 
@@ -975,7 +983,8 @@ def told_value(make: Callable[[], Any]) -> tuple[Any, Optional[str]]:
 def answer_of(
     question: dict[str, Any], result: dict[str, Any],
     other: Optional[dict[str, Any]], limits: list[str],
-    blocked: Sequence[str] = (), alike: bool = False
+    blocked: Sequence[str] = (), alike: bool = False,
+    simple: Optional[dict[str, Any]] = None
 ) -> dict[str, Any]:
     """
     測った結果から, 問いの答えを求める関数
@@ -995,6 +1004,8 @@ def answer_of(
         でも「まだ分からない」にする
     alike: bool = False
         全ての回が同じ動きだったか
+    simple: Optional[dict[str, Any]] = None
+        でたらめに動く方策を測った結果
 
     Returns
     ----------
@@ -1014,7 +1025,8 @@ def answer_of(
         found = ml_quest.judge_choice(result, other, question.get("margin"))
         key = "answer"
     elif kind == "usable":
-        found = ml_quest.judge_usable(result, question.get("line"))
+        found = ml_quest.judge_usable(result, question.get("line"),
+                                      simple=simple)
         key = "level"
     else:
         raise ValueError(NO_ANSWER)
@@ -1134,7 +1146,9 @@ def result_view(
     view: dict[str, Any]
         ML-Provide の測った結果と同じ項目 (measurement, current, simple,
         other, answer, answer_reason, gap, gap_reason, whole, whole_current,
-        left_out_effect. 環境では測らないものは None) と, trials
+        left_out_effect. 環境では測らないものは None. simple は, 線と比べる
+        問いででたらめに動く方策を測った measurement, 測れなかった reason,
+        その方策との差の gap と gap_reason) と, trials
         (episodes, starts: 始まりの状態が何通りか, repeated: 同じ種で同じ
         動きになったか, only_measurement と only_other: 片方だけが成功した
         回数, more_episodes: 増やして測り直すならその回数)
@@ -1186,6 +1200,7 @@ def result_view(
         contents.append((content, notes_of(rows, counted) + job["notes"]))
     result = contents[0][0]
     other = contents[1][0] if len(contents) > 1 else None
+    simple = simple_content(body, job, root)
 
     # 答え
     starts = len({row["start"] for row in trials[0]})
@@ -1212,7 +1227,8 @@ def result_view(
         [row for rows in trials[:1 if alone else None] for row in rows], job
     )
     answer, answer_reason = (None, None) if question is None else told_value(
-        lambda: answer_of(question, result, other, limits, blocked, alike)
+        lambda: answer_of(question, result, other, limits, blocked, alike,
+                          simple)
     )
     gap, gap_reason = (None, None) if other is None else told_value(
         lambda: gap_of(result, other)
@@ -1235,11 +1251,10 @@ def result_view(
     )
     unsure = (open_answer and not alike and not blocked
               and not body.extended and episodes < MORE_EPISODES)
-    shown = [{"id": digest_of(content), "notes": notes,
-              **{key: value for key, value in content.items()
-                 if key != "items"}} for content, notes in contents]
+    shown = [shown_content(*pair) for pair in contents]
     view = {
-        "measurement": shown[0], "current": None, "simple": None,
+        "measurement": shown[0], "current": None,
+        "simple": simple_view(result, simple, job),
         "other": None if other is None
         else {"measurement": shown[1], "reason": None},
         "answer": answer, "answer_reason": answer_reason,
@@ -1253,6 +1268,102 @@ def result_view(
             else None,
             "more_episodes": MORE_EPISODES if unsure else None,
         },
+    }
+
+    return view
+
+
+def shown_content(content: dict[str, Any], notes: list[str]) -> dict[str, Any]:
+    """
+    測った結果を, 返す形にする関数
+
+    Parameters
+    ----------
+    content: dict[str, Any]
+        測った結果 (ml_quest.measured の値)
+    notes: list[str]
+        数え方の注意
+
+    Returns
+    ----------
+    shown: dict[str, Any]
+        番号と注意を足し, 1 件ごとの数を除いた結果
+    """
+    shown = {"id": digest_of(content), "notes": notes,
+             **{key: value for key, value in content.items()
+                if key != "items"}}
+
+    return shown
+
+
+def simple_content(
+    body: PolicyMeasurementRequest, job: dict[str, Any], root: Path
+) -> Optional[dict[str, Any]]:
+    """
+    でたらめに動く方策の 1 回ごとの結果を, 測った結果にする関数
+
+    Parameters
+    ----------
+    body: PolicyMeasurementRequest
+        要求
+    job: dict[str, Any]
+        動かした記録
+    root: Path
+        1 回ごとの結果を置くディレクトリ
+
+    Returns
+    ----------
+    content: Optional[dict[str, Any]]
+        測った結果. 動かさない問いか, 動かせなかったなら None
+    """
+    key = job.get("simple")
+    if key is None or job.get("simple_error") is not None:
+        return None
+    options = body.evaluation["data"]["options"]
+    rows = read_rows(root / key / "rows.jsonl", options["seed"],
+                     options["episodes"])
+    info = read_json(root / key / "info.json")
+    content: dict[str, Any] = ml_quest.measured(
+        body.evaluation, {"kind": "simple", "name": SIMPLE_NAME},
+        items_of(rows, len({row["trace"] for row in rows}) == 1), "回",
+        info["measured_at"], digest_of([job["environment"], info["versions"]]),
+        learned_checked=job["learned_checked"]
+    )
+
+    return content
+
+
+def simple_view(
+    result: dict[str, Any], simple: Optional[dict[str, Any]],
+    job: dict[str, Any]
+) -> Optional[dict[str, Any]]:
+    """
+    でたらめに動く方策を測った結果と, その方策との差を返す形にする関数
+
+    Parameters
+    ----------
+    result: dict[str, Any]
+        方策を測った結果
+    simple: Optional[dict[str, Any]]
+        でたらめに動く方策を測った結果
+    job: dict[str, Any]
+        動かした記録
+
+    Returns
+    ----------
+    view: Optional[dict[str, Any]]
+        measurement, reason (動かせなかった理由), gap (方策 - でたらめに動く
+        方策), gap_reason. 動かさない問いなら None
+    """
+    if job.get("simple") is None:
+        return None
+    gap, gap_reason = (None, None) if simple is None else told_value(
+        lambda: gap_of(result, simple)
+    )
+    view = {
+        "measurement": None if simple is None else shown_content(simple, []),
+        "reason": job.get("simple_error"), "gap": gap,
+        "gap_reason": gap_reason,
     }
 
     return view
@@ -1282,6 +1393,28 @@ def changed_versions(
              if versions.get(name) not in (None, before)]
 
     return names
+
+
+def ran_keys(job: dict[str, Any]) -> list[str]:
+    """
+    記録に使う, 1 回ごとの結果の名前を並べる関数
+
+    Parameters
+    ----------
+    job: dict[str, Any]
+        動かした記録
+
+    Returns
+    ----------
+    keys: list[str]
+        測る方策, 比べる方策, でたらめに動く方策 (動かさない問いか, 動かせな
+        かったなら入れない) の順
+    """
+    keys = [*job["keys"]]
+    if job.get("simple") is not None and job.get("simple_error") is None:
+        keys.append(job["simple"])
+
+    return keys
 
 
 class PolicyTrials:
@@ -1351,15 +1484,27 @@ class PolicyTrials:
             "packages": record["packages"],
             "success_key": record["success_key"] if record["entry_point"]
             else None,
-            "secrets": around.secrets,
+            "secrets": around.secrets, "simple": None, "simple_error": None,
         }
+        question = body.question or {}
+        if question.get("kind") == "usable" and (
+            question.get("line") is not None
+        ):
+            # 方策によらないので, 同じ環境ならどの方策と比べるときも使い回す
+            job["simple"] = digest_of([
+                SIMPLE_MARK, around.mark, data["seed"], data["max_steps"],
+                record["success_key"]
+            ])
 
         # 前に動かした結果は学習のときの環境のものなので, 今のファイルが
         # 変わっていても使える
         if around.lost and not self.ready(job):
-            raise ValueError(LOST_FILES.format(
+            lost = LOST_FILES.format(
                 names=environment_copy.shown_names(around.lost)
-            ))
+            )
+            job["simple_error"] = job["simple"] and lost
+            if not self.ready(job):
+                raise ValueError(lost)
 
         # 全てそろっていれば動かさない
         with self.lock:
@@ -1367,7 +1512,9 @@ class PolicyTrials:
                 return self.describe(self.read(job["id"]))
             before = self.read(job["id"])
             if (before is not None and before["status"] == "done"
-                    and before["keys"] == keys and self.ready(before)):
+                    and before["keys"] == keys
+                    and before.get("simple") == job["simple"]
+                    and self.ready(before)):
                 return self.describe(before)
             self.write(job)
             self.stopping.discard(job["id"])
@@ -1416,8 +1563,8 @@ class PolicyTrials:
                 self.change(job, status="running")
                 ran = self.run_all(job, policies, python, around, data)
 
-                # 前に動かした結果とライブラリが違えば, 両方を動かし直す
-                if self.is_mixed(job["keys"]):
+                # 前に動かした結果とライブラリが違えば, 全てを動かし直す
+                if self.is_mixed(ran_keys(job)):
                     ran = self.run_all(job, policies, python, around, data,
                                        fresh=True)
 
@@ -1425,7 +1572,7 @@ class PolicyTrials:
                 # 出ないので, 終わった後にもう一度見る
                 lost = lost_files(around.record) if ran else []
                 if lost:
-                    for key in job["keys"]:
+                    for key in ran_keys(job):
                         (self.trials / key / "rows.jsonl").unlink(
                             missing_ok=True
                         )
@@ -1527,10 +1674,13 @@ class PolicyTrials:
             if old == place or not pid_alive(int(old.name)):
                 shutil.rmtree(old, ignore_errors=True)
         started = []
+        targets: list[tuple[str, Optional[Policy]]] = [
+            *zip(job["keys"], policies, strict=True)
+        ]
+        if job["simple"] is not None and job["simple_error"] is None:
+            targets.append((job["simple"], None))
         try:
-            for index, (key, policy) in enumerate(
-                zip(job["keys"], policies, strict=True)
-            ):
+            for index, (key, policy) in enumerate(targets):
                 # (同じ方策どうしを渡されたら, 1 度だけ動かす)
                 if key in job["keys"][:index] or not fresh and self.finished(
                     key, data
@@ -1543,31 +1693,34 @@ class PolicyTrials:
                 process = start_runner(
                     python, order, work / "files", work / "output.log"
                 )
-                started.append((work, process))
+                started.append((work, process, policy is None))
                 with self.lock:
                     self.processes.setdefault(job["id"], []).append(process)
             self.check_stop(job["id"])
-            for work, process in started:
+            for work, process, simple in started:
                 process.wait()
                 self.check_stop(job["id"])
-                if process.returncode != 0:
+                if process.returncode != 0 and simple:
+                    # でたらめな行動で環境が止まっても, 方策を測った結果は返す
+                    self.change(job, simple_error=failure_of(work))
+                elif process.returncode != 0:
                     raise ValueError(failure_of(work))
         finally:
-            # 片方が失敗したか止めたときは, もう片方も止める
-            for _, process in started:
+            # 1 つが失敗したか止めたときは, ほかも止める
+            for _, process, _ in started:
                 if process.poll() is None:
                     stop_group(process)
             with self.lock:
                 self.processes.pop(job["id"], None)
-            for work, _ in started:
+            for work, _, _ in started:
                 shutil.rmtree(work / "files", ignore_errors=True)
         ran = bool(started)
 
         return ran
 
     def write_order(
-        self, work: Path, key: str, policy: Policy, around: Surroundings,
-        data: dict[str, Any], fresh: bool
+        self, work: Path, key: str, policy: Optional[Policy],
+        around: Surroundings, data: dict[str, Any], fresh: bool
     ) -> Path:
         """
         環境のファイルを並べ, スクリプトへの指示を書く関数
@@ -1578,8 +1731,8 @@ class PolicyTrials:
             この方策を動かすディレクトリ
         key: str
             1 回ごとの結果の名前
-        policy: Policy
-            動かす方策
+        policy: Optional[Policy]
+            動かす方策. None なら, でたらめに動く方策
         around: Surroundings
             環境
         data: dict[str, Any]
@@ -1618,7 +1771,7 @@ class PolicyTrials:
             "mode": "trials", "env_id": record["env_id"],
             "entry_point": record["entry_point"],
             "success_key": record["success_key"],
-            "policy": str(policy.run_dir / "policy"),
+            "policy": policy and str(policy.run_dir / "policy"),
             "rows": str(folder / "rows.jsonl"),
             "versions": str(folder / "versions.json"),
             "info": str(folder / "info.json"),
@@ -1672,7 +1825,7 @@ class PolicyTrials:
             残っているか
         """
         options = job["request"]["evaluation"]["data"]["options"]
-        ready = all(self.finished(key, options) for key in job["keys"])
+        ready = all(self.finished(key, options) for key in ran_keys(job))
 
         return ready
 
@@ -1799,10 +1952,14 @@ class PolicyTrials:
         roles: tuple[Literal["measurement", "other"], ...] = (
             "measurement", "other"
         )
+        targets: list[
+            tuple[str, Literal["measurement", "other", "simple"]]
+        ] = [*zip(job["keys"], roles, strict=False)]
+        targets += [(key, "simple") for key in ran_keys(job)[len(targets):]]
         progress = [
             TrialProgress(role=role, total=episodes, done=len(read_rows(
                 self.trials / key / "rows.jsonl", options["seed"], episodes
-            ))) for key, role in zip(job["keys"], roles, strict=False)
+            ))) for key, role in targets
         ]
         found = PolicyMeasurement(
             id=job["id"], status=job["status"],
