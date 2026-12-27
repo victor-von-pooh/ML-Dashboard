@@ -62,11 +62,6 @@ function percentFormat(evaluation: string, column: string): ((value: number) => 
   return null
 }
 
-/**
- * 評価の表. 列は評価の順のまま. 向き (better) のある列は見出しに添え, 名前の分かる列は
- * 日本語の名前を主にして英字の名前を小さく添える. 比べる相手との差の列は, 一覧と同じく
- * 良し悪しを色とアイコンと文字で出す
- */
 // 式を組み立てた実験で, 列の名前の終わりを比べる相手の呼び方に替える評価
 const COMPOSED_COMPARISONS = new Set(['terms', 'measures'])
 
@@ -82,6 +77,11 @@ function composedColumn(evaluation: Evaluation, column: string): string | null {
   return null
 }
 
+/**
+ * 評価の表. 列は評価の順のまま. 向き (better) のある列は見出しに添え, 名前の分かる列は
+ * 日本語の名前を主にして英字の名前を小さく添える. 比べる相手との差の列は, 一覧と同じく
+ * 良し悪しを色とアイコンと文字で出す
+ */
 export function EvaluationTable({
   evaluation,
   composed = false,
