@@ -11,6 +11,7 @@
 
 import hashlib
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 from typing import Any, NamedTuple, Optional
@@ -24,6 +25,8 @@ from ml_dashboard.core.briefs import (
     TARGET_ERRORS_PREFIX,
     TRIVIAL_PREFIX,
     pick,
+    problem_words,
+    read_run_problem,
 )
 from ml_dashboard.core.class_values import SCALE_STEPS, used_recipe_file
 from ml_dashboard.core.models import Evaluation, ValueUnit
@@ -43,9 +46,11 @@ SAME_UNIT_STEPS = (
 # 目的変数がクラスか目印で, 値の単位の無い課題 (ML-EDA のレシピの task)
 CLASS_TASKS = ("classification", "anomaly")
 
-# 割った値がこの桁数まで同じなら, 同じ単位とみなす (行が少し違うだけの
-# データセットどうしは比べてよいものとするため)
-SCALE_DIGITS = 3
+# 課題を決めずに書き出したレシピの task
+NO_TASK = "none"
+
+# 決まった数を引いてから, 決まった数で割るだけの手順
+LINEAR_STEPS = ("standardize", "minmax")
 
 # レシピから読んだ単位をキャッシュする数の上限
 MAX_RECIPES = 1000
@@ -58,9 +63,12 @@ TargetStep = tuple[dict[str, Any], str]
 
 class RecipeUnits(NamedTuple):
     # レシピから読んだ目的変数の単位. exported は書き出したデータセットの値,
-    # restored は, 戻せる手順 (対数など) を元に戻した値の単位
+    # restored は, 戻せる手順 (対数など) を元に戻した値の単位. has_task は
+    # レシピに課題が書いてあるか, encoded は目的変数がクラスの番号か
     exported: ValueUnit
     restored: ValueUnit
+    has_task: bool
+    encoded: bool
 
 
 def read_target_unit(run_dir: Path) -> Optional[ValueUnit]:
@@ -149,11 +157,39 @@ def read_recipe_units(run_dir: Path) -> Optional[RecipeUnits]:
             return None
         info = place.stat()
         units = recipe_units(place, info.st_ino, info.st_mtime_ns)
+        if units is not None and not units.has_task and (
+            predicts_class(run_dir, units.encoded)
+        ):
+            units = None
     except Exception as error:
         log_caught(error, "目的変数の値の単位を読めません")
         units = None
 
     return units
+
+
+def predicts_class(run_dir: Path, encoded: bool) -> bool:
+    """
+    レシピに課題の書いていない実験が, クラスを当てる実験かを返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+    encoded: bool
+        目的変数がクラスの番号か (RecipeUnits)
+
+    Returns
+    ----------
+    found: bool
+        クラスを当てるか. 問題の設定にある課題で決め, 課題が分からなければ
+        目的変数がクラスの番号かで決める
+    """
+    problem = read_run_problem(run_dir)
+    task = problem_words(problem)["task"] if problem else None
+    found = encoded if task is None else task in CLASS_TASKS
+
+    return found
 
 
 @lru_cache(maxsize=MAX_RECIPES)
@@ -186,7 +222,8 @@ def recipe_units(
     names = lead_labels(recipe.get("steps") or [], target) or (
         recipe.get("targets") or ([target] if target else [])
     )
-    if not names or recipe.get("task") in CLASS_TASKS:
+    task = recipe.get("task") or NO_TASK
+    if not names or task in CLASS_TASKS:
         return None
 
     # 前の値に戻せない手順までを, その後の戻せる手順と分ける
@@ -199,7 +236,11 @@ def recipe_units(
         for name, found in steps.items()
     }
     units = RecipeUnits(
-        exported=unit_of(steps, rebuilt), restored=unit_of(rebuilt, rebuilt)
+        exported=unit_of(steps, rebuilt), restored=unit_of(rebuilt, rebuilt),
+        has_task=task != NO_TASK, encoded=any(
+            found[-1][0]["op"] == "label_encode"
+            for found in steps.values() if found
+        )
     )
 
     return units
@@ -264,6 +305,11 @@ def unit_of(
     ----------
     unit: ValueUnit
         単位. 正解の列が複数なら, どれかにかけた手順を全て名前に並べる
+
+    Raises
+    ----------
+    ValueError
+        割った値が正の有限の数でない場合
     """
     if not any(steps.values()):
         return ORIGINAL
@@ -278,15 +324,35 @@ def unit_of(
     else:
         text = f"{names}をかけた後の単位"
 
+    # 最後にかけた標準化などは, 割った値を手順と分けて返す. 行が少し違う
+    # だけの差なら, 画面で同じ単位とみなすため. 引いた値はずれの大きさを
+    # 変えないので見ない
+    marks: dict[str, list[Any]] = {}
+    scales = []
+    for name in sorted(steps):
+        found = steps[name]
+        start = max((
+            number for number, (step, _) in enumerate(found, 1)
+            if step["op"] not in LINEAR_STEPS
+        ), default=0)
+        marks[name] = [step_mark(step, column) for step, column in (
+            found[:start]
+        )] + [step["op"] for step, _ in found[start:]]
+        if start == len(found):
+            continue
+        scale = math.prod(
+            float(step["state"]["values"][column][1])
+            for step, column in found[start:]
+        )
+        if not 0 < scale < math.inf:
+            raise ValueError(f"列 {name} を割った値 {scale} を読めません。")
+        scales.append(scale)
+
     # 比べる値は, クラスの多いレシピで長くなるのでハッシュ値にする
-    marks = {
-        name: [step_mark(step, column) for step, column in found]
-        for name, found in steps.items()
-    }
     key = hashlib.sha256(json.dumps(
         marks, ensure_ascii=False, sort_keys=True, default=str
     ).encode()).hexdigest()[:16]
-    unit = ValueUnit(name=text, key=key)
+    unit = ValueUnit(name=text, key=key, scales=scales)
 
     return unit
 
@@ -305,25 +371,19 @@ def step_mark(step: dict[str, Any], column: str) -> list[Any]:
     Returns
     ----------
     mark: list[Any]
-        手順の名前と, 単位を決める値. 標準化などは割った値だけ (引いた値は
-        ずれの大きさを変えない). 作り直す手順は設定と, 正解の列について
-        データから決めた値
+        手順の名前か設定と, 正解の列についてデータから決めた値
     """
     state = step.get("state") or {}
     if step["op"] == "log":
-        mark = [step["op"]]
-    elif step["op"] in SCALE_STEPS:
-        divisor = float(state["values"][column][1])
-        mark = [step["op"], f"{divisor:.{SCALE_DIGITS}g}"]
-    else:
-        settings = {
-            key: value for key, value in step.items()
-            if key not in ("columns", "state")
-        }
-        learned = {
-            key: value[column] for key, value in state.items()
-            if isinstance(value, dict) and column in value
-        }
-        mark = [settings, learned]
+        return [step["op"]]
+    settings = {
+        key: value for key, value in step.items()
+        if key not in ("columns", "state")
+    }
+    learned = {
+        key: value[column] for key, value in state.items()
+        if isinstance(value, dict) and column in value
+    }
+    mark = [settings, learned]
 
     return mark

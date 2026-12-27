@@ -599,7 +599,7 @@ describe('実験の詳細の次の段階への案内', () => {
         bundle: true,
         run: {
           best: { monitor: 'valid/mae', mode: 'min', epoch: 3, value: 0.27 },
-          target_unit: { name: unit, key: unit },
+          target_unit: { name: unit, key: unit, scales: [] },
         },
         runGate: null,
       })

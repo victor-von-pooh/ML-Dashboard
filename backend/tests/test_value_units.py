@@ -268,11 +268,12 @@ def test_valid_unit_is_not_restored(
 
 @pytest.mark.parametrize("one, other, same", [
     ((LOG,), (OTHER, LOG), True),
-    # 引いた値と, 行が少し違うだけの割った値の差は, ずれの大きさをほとんど
-    # 変えない
-    ((scale_step(10.0, 200.0),), (scale_step(12.0, 200.1),), True),
+    # 引いた値は, 標準化の後のずれの大きさを変えない
+    ((scale_step(10.0, 200.0),), (scale_step(12.0, 200.0),), True),
     ((scale_step(10.0, 200.0),), (scale_step(10.0, 100.0),), False),
     ((scale_step(10.0, 200.0),), (LOG, scale_step(10.0, 200.0)), False),
+    # 対数の前にかけた標準化などは, 引いた値でもずれの大きさが変わる
+    ((scale_step(10.0, 200.0), LOG), (scale_step(12.0, 200.0), LOG), False),
     ((REMAKE,), (REMAKE, OTHER), True),
     ((REMAKE,), ({**REMAKE, "value": 5},), False),
     ((ENCODE,), ({**ENCODE, "columns": [TARGET, "area"]},), True),
@@ -311,6 +312,160 @@ def test_same_unit(
         units.append(read_target_unit(run_dir))
     assert None not in units
     assert (units[0] == units[1]) is same
+
+
+@pytest.mark.parametrize("steps, targets, scales", [
+    ((LOG,), [TARGET], []),
+    ((scale_step(10.0, 200.0),), [TARGET], [200.0]),
+    ((LOG, scale_step(10.0, 200.0)), [TARGET], [200.0]),
+    ((MINMAX, scale_step(10.0, 200.0)), [TARGET], [400.0]),
+    ((scale_step(10.0, 200.0), LOG), [TARGET], []),
+    ((scale_step(10.0, 200.0), REMAKE, MINMAX), [TARGET], [2.0]),
+    # 正解の列が複数なら, 列の並びによらず名前の順
+    ((scale_step(10.0, 200.0), ahead_step("area")), [TARGET, "area"],
+     [2.0, 200.0]),
+    ((scale_step(10.0, 200.0), ahead_step("area")), ["area", TARGET],
+     [2.0, 200.0]),
+])
+def test_scales(
+    tmp_path: Path, steps: tuple[dict[str, Any], ...], targets: list[str],
+    scales: list[float]
+) -> None:
+    """
+    最後にかけた標準化などの割った値を, 手順の比べ方と分けて返すことを
+    確かめる関数
+
+    行が少し違うだけの割った値の差を, 画面で同じ単位とみなすため
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    steps: tuple[dict[str, Any], ...]
+        前処理の手順
+    targets: list[str]
+        正解の列
+    scales: list[float]
+        割った値
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", recipe_of(*steps, targets=targets)
+    )
+    unit = read_target_unit(tmp_path)
+    assert unit is not None and unit.scales == scales
+
+
+@pytest.mark.parametrize("after, same", [
+    ((), True), ((REMAKE,), False), ((LOG,), False),
+])
+def test_last_scale_is_not_in_key(
+    tmp_path: Path, after: tuple[dict[str, Any], ...], same: bool
+) -> None:
+    """
+    最後にかけた標準化の割った値だけが違えば手順は同じとし, その後に対数を
+    かけるか値を作り直していれば違うとすることを確かめる関数
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    after: tuple[dict[str, Any], ...]
+        標準化の後の手順
+    same: bool
+        手順が同じか
+
+    Returns
+    ----------
+    None
+    """
+    keys = []
+    for divisor in (200.0, 100.0):
+        run_dir = tmp_path / str(divisor)
+        write_recipe(run_dir / "inference" / "dataset", recipe_of(
+            scale_step(10.0, divisor), *after
+        ))
+        unit = read_target_unit(run_dir)
+        assert unit is not None
+        keys.append(unit.key)
+    assert (keys[0] == keys[1]) is same
+
+
+@pytest.mark.parametrize("divisor", [0.0, -1.0, float("nan"), float("inf")])
+def test_broken_scale_is_unknown(tmp_path: Path, divisor: float) -> None:
+    """
+    割った値が読めないレシピでは, 単位を分からないとすることを確かめる関数
+
+    数でない値を返すと, 一覧の API が答えを書けずに止まるため
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    divisor: float
+        割った値
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", recipe_of(scale_step(1, divisor))
+    )
+    assert read_target_unit(tmp_path) is None
+
+
+@pytest.mark.parametrize("steps, task, name", [
+    # 問題の設定があれば, その課題で決める
+    ((ENCODE,), "classification", None),
+    ((), "classification", None),
+    ((ENCODE,), "regression", REBUILT_UNIT),
+    ((LOG,), "regression", LOG_UNIT),
+    # 問題の設定が無ければ, クラスの番号に変えた目的変数をクラスとみなす
+    ((ENCODE,), None, None),
+    ((LOG,), None, LOG_UNIT),
+    ((ENCODE, LOG), None, "前処理で作り直した値に対数変換をかけた後の単位"),
+])
+@pytest.mark.parametrize("changes", [{"task": "none"}, {"task": None}])
+def test_recipe_without_task(
+    tmp_path: Path, steps: tuple[dict[str, Any], ...], task: Optional[str],
+    name: Optional[str], changes: dict[str, Any]
+) -> None:
+    """
+    課題を決めずに書き出したデータセットでも, クラスを当てる実験には単位を
+    付けないことを確かめる関数
+
+    クラスの種類が変わると, 正解率の大小を比べられないとされるため
+
+    Parameters
+    ----------
+    tmp_path: Path
+        pytest が用意する一時ディレクトリ
+    steps: tuple[dict[str, Any], ...]
+        前処理の手順
+    task: Optional[str]
+        問題の設定の課題, None の場合は問題の設定が無い
+    name: Optional[str]
+        単位の名前 (付けないなら None)
+    changes: dict[str, Any]
+        レシピの替える項目
+
+    Returns
+    ----------
+    None
+    """
+    write_recipe(
+        tmp_path / "inference" / "dataset", recipe_of(*steps, **changes)
+    )
+    if task is not None:
+        problem = forecast_problem()
+        problem["ml"]["parts"][0]["task"] = task
+        write_problem(tmp_path, problem)
+    unit = read_target_unit(tmp_path)
+    assert (None if unit is None else unit.name) == name
 
 
 @pytest.mark.parametrize("changes", [

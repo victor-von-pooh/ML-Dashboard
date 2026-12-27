@@ -16,8 +16,8 @@ import {
   metricOptions,
   metricValue,
   sensitivity,
+  sharedErrors,
   unitGroups,
-  unitId,
   varyingParams,
 } from '../../lib/analysis'
 import { formatMetric } from '../../lib/format'
@@ -103,9 +103,10 @@ export function AnalysisPage() {
     units[0]?.id ?? '',
   )
   const runs = useMemo(
-    () => (unit === '' ? named : named.filter((run) => unitId(run, metric) === unit)),
-    [named, unit, metric],
+    () => units.find((item) => item.id === unit)?.runs ?? named,
+    [named, unit, units],
   )
+  const shared = units.length > 0 ? sharedErrors(named, metrics) : undefined
   // 変えた項目と何通りかは, 結果のある実験だけで数える (結果の無い実験だけが
   // 違う値の項目を, 既定の横軸に選ばないため)
   const varying = useMemo(() => {
@@ -157,6 +158,22 @@ export function AnalysisPage() {
     Math.max(0, ...ranking.map((item) => item.spread)) ||
     1
   const metricLabel = metrics.find((item) => item.id === metric)?.label ?? metric
+
+  // 単位で分けて比べられる項目が無くなっても, 別の結果に替えられるように, 項目の無いときも出す
+  const metricSelect = (
+    <Select
+      label="縦軸: 結果"
+      value={metric}
+      onChange={(value) => {
+        // 結果を変えたら, 良い向きは新しい結果から推測し直す
+        const next = new URLSearchParams(search)
+        next.set('y', value)
+        next.delete('dir')
+        setSearch(next, { replace: true })
+      }}
+      options={metrics}
+    />
+  )
 
   const header = (title: string) => (
     <PageHeader
@@ -213,15 +230,18 @@ export function AnalysisPage() {
             options={units}
           />
           <p className="mt-1 text-xs text-ink-3">
-            目的変数にかけた前処理 (対数変換など)
-            が違う実験の値は大小を比べられないので、単位ごとに分けて分析します。
+            目的変数の単位が違う実験の値は大小を比べられないので、単位ごとに分けて分析します。
+            {shared && `縦軸を「${shared.label}」にすると、単位がそろうので分けずに比べられます。`}
           </p>
         </div>
       )}
       {varying.length === 0 ? (
-        <EmptyState icon={ChartScatter} title="比べられる項目がありません">
-          同じ名前の実験で学習の設定の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
-        </EmptyState>
+        <div className="space-y-6">
+          {metrics.length > 1 && <div className="flex flex-wrap">{metricSelect}</div>}
+          <EmptyState icon={ChartScatter} title="比べられる項目がありません">
+            同じ名前の実験で学習の設定の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
+          </EmptyState>
+        </div>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-end gap-3">
@@ -234,18 +254,7 @@ export function AnalysisPage() {
                 label: `${item.key} (${item.values} 通り${item.complete ? '' : '、一部の実験だけ'}${item.noise ? '、記録や環境' : ''})`,
               }))}
             />
-            <Select
-              label="縦軸: 結果"
-              value={metric}
-              onChange={(value) => {
-                // 結果を変えたら, 良い向きは新しい結果から推測し直す
-                const next = new URLSearchParams(search)
-                next.set('y', value)
-                next.delete('dir')
-                setSearch(next, { replace: true })
-              }}
-              options={metrics}
-            />
+            {metricSelect}
             <Select
               label="良い向き"
               value={direction}

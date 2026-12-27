@@ -80,37 +80,23 @@ export function findValue(
  * 実験で, 別の問題の実験とは比べない. クラスの分からない実験は数えない (間違った知らせを出さないため)
  */
 export function mixedPositives(runs: NamedRun[]): Set<string> {
-  return mixedNames(runs, (run) => run.evaluations?.positive)
+  const found = new Map<string, Set<string>>()
+  for (const { name, evaluations } of runs) {
+    if (evaluations?.positive == null) continue
+    found.set(name, (found.get(name) ?? new Set()).add(evaluations.positive))
+  }
+  return new Set([...found].filter(([, classes]) => classes.size > 1).map(([name]) => name))
 }
 
 /**
- * テスト用のずれを数えた値の単位が違う実験が混ざっている, 実験の名前. 目的変数に対数などを
- * かけたデータでは, 前の学習のスクリプトはかけた後の値で, 今のスクリプトは元の単位で数えるので,
- * 混ざっていれば数だけでは比べられない. 比べる相手と, 分からない実験の扱いは mixedPositives と同じ
+ * 名前が同じ実験の中で数え方が違うかを見分けるのに使う実験の値 (target_unit は検証用の値 best と
+ * 学習曲線の単位)
  */
-export function mixedUnits(runs: NamedRun[]): Set<string> {
-  return mixedNames(runs, (run) => run.evaluations?.value_unit?.key)
-}
-
-/** 見分けるのに使う実験の値 (target_unit は検証用の値と学習曲線の単位) */
-export type NamedRun = {
+export interface NamedRun {
   name: string
-  evaluations?: Pick<RunEvaluations, 'positive' | 'value_unit'> | null
+  best?: RunSummary['best']
+  evaluations?: Partial<Pick<RunEvaluations, 'values' | 'positive' | 'value_unit'>> | null
   target_unit?: ValueUnit | null
-}
-
-/** 数え方 (read の値) の違う実験が混ざっている, 実験の名前. 値の無い実験は数えない */
-export function mixedNames(
-  runs: NamedRun[],
-  read: (run: NamedRun) => string | null | undefined,
-): Set<string> {
-  const ways = new Map<string, Set<string>>()
-  for (const run of runs) {
-    const way = read(run)
-    if (way == null) continue
-    ways.set(run.name, (ways.get(run.name) ?? new Set()).add(way))
-  }
-  return new Set([...ways].filter(([, found]) => found.size > 1).map(([name]) => name))
 }
 
 /**

@@ -3744,6 +3744,11 @@ export interface components {
             name: string;
             /** Key */
             key: string;
+            /**
+             * Scales
+             * @default []
+             */
+            scales: number[];
         };
         /** Verdict */
         Verdict: {

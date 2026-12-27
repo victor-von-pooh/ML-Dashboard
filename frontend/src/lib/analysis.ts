@@ -1,6 +1,7 @@
-import type { RunParams } from '../api/client'
+import type { RunParams, ValueUnit } from '../api/client'
 import { valueKey } from './evaluations'
 import { directionOf, metricLabel, metricText, type Direction } from './metrics'
+import { groupByUnit } from './units'
 
 export type ParamValue = RunParams['params'][string]
 
@@ -139,13 +140,15 @@ export function metricValue(run: RunParams, metric: string): number | null {
   return run.final_metrics[metric.replace(/^final:/, '')] ?? null
 }
 
-/** 目的変数の単位の分からない実験の組の id */
-const UNKNOWN_UNIT = 'unknown'
+/** 分析で一緒に比べる, 目的変数の単位が同じ実験の組 */
+export interface UnitOption extends MetricOption {
+  /** 組の実験 (結果の値の無い実験も, 単位が同じなら入れる) */
+  runs: RunParams[]
+}
 
-/** 結果の値を数えた目的変数の単位の id (評価の値はテスト用のずれの単位, 他は検証用の値の単位) */
-export function unitId(run: RunParams, metric: string): string {
-  const unit = metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
-  return unit?.key ?? UNKNOWN_UNIT
+/** 結果の値を数えた目的変数の単位 (評価の値はテスト用のずれの単位, 他は検証用の値の単位) */
+function unitOf(run: RunParams, metric: string): ValueUnit | null | undefined {
+  return metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
 }
 
 /**
@@ -153,22 +156,44 @@ export function unitId(run: RunParams, metric: string): string {
  * 並べると, 値の小さい単位の実験が良く見えるだけなので, 分析は 1 つの組の中でする. 単位が 1 種類か,
  * どの実験の単位も分からなければ (分類など) 空
  */
-export function unitGroups(runs: RunParams[], metric: string): MetricOption[] {
-  const groups = new Map<string, { name: string; count: number }>()
-  for (const run of runs) {
-    if (metricValue(run, metric) === null) continue
-    const unit = metric.startsWith(EVALUATION_PREFIX) ? run.value_unit : run.target_unit
-    const id = unitId(run, metric)
-    const group = groups.get(id) ?? { name: unit?.name ?? '単位が分からない実験', count: 0 }
-    groups.set(id, { ...group, count: group.count + 1 })
+export function unitGroups(runs: RunParams[], metric: string): UnitOption[] {
+  const read = (run: RunParams) => unitOf(run, metric)
+  const valued = runs.filter((run) => metricValue(run, metric) !== null)
+  const rest = runs.filter((run) => metricValue(run, metric) === null)
+  const unknown = valued.filter((run) => read(run) == null)
+  const groups = groupByUnit(valued, read).map(({ id, label, runs: same }) => ({
+    id,
+    label: `${label} (${same.length} 件)`,
+    count: same.length,
+    runs: [
+      ...same,
+      ...rest.filter((run) => read(run) != null && groupByUnit([same[0]!, run], read).length === 1),
+    ],
+  }))
+  if (unknown.length > 0) {
+    groups.push({
+      id: 'unknown',
+      label: `単位が分からない実験 (${unknown.length} 件)`,
+      count: unknown.length,
+      runs: [...unknown, ...rest.filter((run) => read(run) == null)],
+    })
   }
-  if (groups.size < 2) return []
-  // 名前が同じで中身の違う単位 (割った値の違う標準化など) は, 番号で見分ける
-  const sorted = [...groups.entries()].sort((a, b) => b[1].count - a[1].count)
-  return sorted.map(([id, { name, count }], index) => {
-    const same = sorted.filter((item) => item[1].name === name)
-    const order = sorted.slice(0, index + 1).filter((item) => item[1].name === name).length
-    return { id, label: `${name}${same.length > 1 ? ` その ${order}` : ''} (${count} 件)` }
+  if (groups.length < 2) return []
+  return groups
+    .sort((a, b) => b.count - a.count)
+    .map(({ id, label, runs: same }) => ({ id, label, runs: same }))
+}
+
+/**
+ * 単位で分けなくても 2 つ以上の実験を一緒に比べられる, テスト用のずれの結果 (無ければ undefined).
+ * 検証用の値の単位が違っても, 今の学習のスクリプトはテスト用のずれを元の単位で数えるため
+ */
+export function sharedErrors(runs: RunParams[], options: MetricOption[]): MetricOption | undefined {
+  return options.find(({ id }) => {
+    if (!id.startsWith(`${EVALUATION_PREFIX}target_errors_`)) return false
+    const valued = runs.filter((run) => metricValue(run, id) !== null)
+    const [group] = groupByUnit(valued, (run) => run.value_unit)
+    return valued.length > 1 && group?.runs.length === valued.length
   })
 }
 

@@ -133,13 +133,13 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     return {
       ...run,
       best: { monitor: 'valid/mae', mode: 'min', epoch: 1, value: mae },
-      target_unit: target === null ? null : { name: target, key: target },
+      target_unit: target === null ? null : { name: target, key: target, scales: [] },
       evaluations: {
         values: [{ evaluation: 'target_errors_test', column: 'mae', value: mae, diff: false }],
         guard: null,
         notice: null,
         positive: null,
-        value_unit: unit === null ? null : { name: unit, key: unit },
+        value_unit: unit === null ? null : { name: unit, key: unit, scales: [] },
       },
     } as unknown as RunDetail
   }
@@ -158,7 +158,7 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
       within(rows[0]!).getByText('テスト用のずれは対数変換をかけた後の単位'),
     ).toBeInTheDocument()
     expect(within(rows[1]!).getByText('テスト用のずれは元の単位')).toBeInTheDocument()
-    expect(within(rows[2]!).queryByText(/^テスト用のずれは/)).toBeNull()
+    expect(within(rows[2]!).getByText('テスト用のずれの単位は不明')).toBeInTheDocument()
   })
 
   it('同じ単位の実験だけか, 違うのが別の名前の実験だけなら何も出さない', async () => {
@@ -188,7 +188,22 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     expect(list.queryByText(/ベストは選んでいません/)).toBeNull()
     expect(list.getByText('対数変換をかけた後の単位')).toBeInTheDocument()
     expect(
-      await screen.findByText(/曲線は、単位が違うので高さを比べられません/, {}, SLOW),
+      await screen.findByText(/^目的変数の単位が違う実験の曲線は、高さを比べられません/, {}, SLOW),
+    ).toBeInTheDocument()
+  })
+
+  it('単位の分からない実験が混ざるときは, その実験の値と曲線を比べられないことを出す', async () => {
+    runs = [errors(1, '元の単位', 3000, 'demo', '元の単位'), errors(2, null, 0.2, 'demo')]
+    const card = await openCompare()
+    expect(card.queryByText(MIXED_UNIT)).toBeNull()
+    expect(card.getByText(/^テスト用のずれの単位が分からない実験が混ざっています/)).toBeVisible()
+    const list = within(await screen.findByRole('region', { name: '実験' }, SLOW))
+    expect(
+      list.getByText(/^検証用の値の単位が分からない実験が混ざっています/),
+    ).not.toHaveTextContent('ベスト')
+    expect(list.getByText('単位は不明')).toBeInTheDocument()
+    expect(
+      await screen.findByText(/^目的変数の単位が分からない実験の曲線は/, {}, SLOW),
     ).toBeInTheDocument()
   })
 })

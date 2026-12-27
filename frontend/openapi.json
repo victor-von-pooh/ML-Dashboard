@@ -9174,6 +9174,14 @@
           "key": {
             "type": "string",
             "title": "Key"
+          },
+          "scales": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Scales",
+            "default": []
           }
         },
         "type": "object",

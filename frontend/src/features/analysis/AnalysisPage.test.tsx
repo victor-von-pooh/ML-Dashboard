@@ -12,8 +12,14 @@ vi.mock('../../components/ScatterChart', () => ({
 const SLOW = { timeout: 5000 }
 const LOG = '対数変換をかけた後の単位'
 
-/** 学習率と検証用の MAE と, その単位を持つ実験 */
-function run(hour: number, lr: number, mae: number, unit: string | null): RunParams {
+/** 学習率と検証用の MAE とその単位, 元の単位で数えたテスト用の MAE を持つ実験 */
+function run(
+  hour: number,
+  lr: number,
+  mae: number,
+  unit: string | null,
+  test: number | null = null,
+): RunParams {
   return {
     id: `demo/2026-01-01/0${hour}-00-00`,
     name: 'demo',
@@ -22,9 +28,21 @@ function run(hour: number, lr: number, mae: number, unit: string | null): RunPar
     best: { monitor: 'valid/mae', mode: 'min', epoch: 1, value: mae },
     final_metrics: {},
     params: { 'optimizer.lr': lr },
-    evaluations: [],
-    target_unit: unit === null ? null : { name: unit, key: unit },
-    value_unit: null,
+    evaluations:
+      test === null
+        ? []
+        : [
+            {
+              evaluation: 'target_errors_test',
+              column: 'mae',
+              value: test,
+              guard: false,
+              diff: false,
+              better: 'lower',
+            },
+          ],
+    target_unit: unit === null ? null : { name: unit, key: unit, scales: [] },
+    value_unit: test === null ? null : { name: '元の単位', key: '元の単位', scales: [] },
   }
 }
 
@@ -101,4 +119,31 @@ it('単位が同じなら, 単位の欄を出さずに全ての実験で比べ�
   openAnalysis()
   expect(await results()).toHaveLength(2)
   expect(screen.queryByLabelText('目的変数の単位')).toBeNull()
+})
+
+it('単位で分けて比べられる項目が無くなっても, 結果の欄からテスト用の値に替えて比べられる', async () => {
+  runs = [run(2, 0.1, 0.2, LOG, 450), run(1, 0.01, 500, '元の単位', 480)]
+  openAnalysis()
+  expect(await screen.findByText('比べられる項目がありません', {}, SLOW)).toBeInTheDocument()
+  const metric = screen.getByLabelText('縦軸: 結果')
+  const shared = within(metric).getByRole('option', { name: /^評価 target_errors_test:mae/ })
+  expect(
+    screen.getByText(/^目的変数の単位が違う実験の値は大小を比べられないので/),
+  ).toHaveTextContent(
+    `縦軸を「${shared.textContent}」にすると、単位がそろうので分けずに比べられます。`,
+  )
+  fireEvent.change(metric, { target: { value: (shared as HTMLOptionElement).value } })
+  expect(await results()).toEqual([
+    ['0.1', '1', '450'],
+    ['0.01', '1', '480'],
+  ])
+  expect(screen.queryByLabelText('目的変数の単位')).toBeNull()
+})
+
+it('テスト用の値でも比べられなければ, 替えるようには勧めない', async () => {
+  runs = [run(2, 0.1, 0.2, LOG, 450), run(1, 0.01, 500, '元の単位')]
+  openAnalysis()
+  expect(
+    await screen.findByText(/^目的変数の単位が違う実験の値は大小を比べられないので/, {}, SLOW),
+  ).not.toHaveTextContent('縦軸を')
 })

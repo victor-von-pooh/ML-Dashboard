@@ -7,8 +7,8 @@ import {
   metricOptions,
   metricValue,
   sensitivity,
+  sharedErrors,
   unitGroups,
-  unitId,
   varyingParams,
 } from './analysis'
 
@@ -165,16 +165,29 @@ describe('analysis', () => {
 })
 
 describe('結果の値の単位', () => {
-  const LOG = { name: '対数変換をかけた後の単位', key: 'log' }
-  const RAW = { name: '元の単位', key: '元の単位' }
-  const counted = (id: string, target_unit: RunParams['target_unit'], best: number | null = 1) => ({
+  const LOG = { name: '対数変換をかけた後の単位', key: 'log', scales: [] }
+  const RAW = { name: '元の単位', key: '元の単位', scales: [] }
+  const scaled = (scale: number) => ({
+    name: '標準化をかけた後の単位',
+    key: 'standardize',
+    scales: [scale],
+  })
+  const counted = (
+    id: string,
+    target_unit: RunParams['target_unit'],
+    best: number | null = 1,
+    value_unit: RunParams['value_unit'] = RAW,
+  ) => ({
     ...run(id, {}, best),
     target_unit,
-    value_unit: RAW,
+    value_unit,
     evaluations: [
       { evaluation: 'target_errors_test', column: 'mae', value: 1, guard: false, diff: false },
     ],
   })
+  /** 組の目印の代わりに, 名前と実験を並べる */
+  const groups = (runs: RunParams[], metric: string) =>
+    unitGroups(runs, metric).map(({ label, runs: same }) => [label, same.map((item) => item.id)])
 
   it('検証用の値の単位が違えば, 実験の多い単位から順に組を返す', () => {
     const mixed = [
@@ -184,25 +197,31 @@ describe('結果の値の単位', () => {
       counted('d', null),
       counted('e', LOG, null),
     ]
-    expect(unitGroups(mixed, 'best')).toEqual([
-      { id: '元の単位', label: '元の単位 (2 件)' },
-      { id: 'log', label: '対数変換をかけた後の単位 (1 件)' },
-      { id: 'unknown', label: '単位が分からない実験 (1 件)' },
-    ])
-    expect(mixed.filter((item) => unitId(item, 'best') === 'log').map((item) => item.id)).toEqual([
-      'a',
-      'e',
+    // 結果の無い実験 (e) は件数に入れず, 単位の同じ組に入れる
+    expect(groups(mixed, 'best')).toEqual([
+      ['元の単位 (2 件)', ['b', 'c']],
+      ['対数変換をかけた後の単位 (1 件)', ['a', 'e']],
+      ['単位が分からない実験 (1 件)', ['d']],
     ])
     // テスト用のずれは, どの実験も元の単位で数えている
-    expect(unitGroups(mixed, 'eval:target_errors_test:mae')).toEqual([])
+    expect(groups(mixed, 'eval:target_errors_test:mae')).toEqual([])
   })
 
-  it('同じ名前で中身の違う単位は番号で見分け, 単位の分からない実験だけなら分けない', () => {
-    const scaled = (key: string) => ({ name: '標準化をかけた後の単位', key })
-    expect(unitGroups([counted('a', scaled('1')), counted('b', scaled('2'))], 'best')).toEqual([
-      { id: '1', label: '標準化をかけた後の単位 その 1 (1 件)' },
-      { id: '2', label: '標準化をかけた後の単位 その 2 (1 件)' },
+  it('割った値の違う標準化は分け, ほとんど同じか, 単位の分からない実験だけなら分けない', () => {
+    expect(groups([counted('a', scaled(100)), counted('b', scaled(200))], 'best')).toEqual([
+      ['標準化をかけた後の単位 (割った値 約 100) (1 件)', ['a']],
+      ['標準化をかけた後の単位 (割った値 約 200) (1 件)', ['b']],
     ])
-    expect(unitGroups([counted('a', null), counted('b', null)], 'best')).toEqual([])
+    expect(groups([counted('a', scaled(100)), counted('b', scaled(101))], 'best')).toEqual([])
+    expect(groups([counted('a', null), counted('b', null)], 'best')).toEqual([])
+  })
+
+  it('分けずに比べられるテスト用のずれは, 2 つ以上の実験の単位が全て分かってそろうときだけ返す', () => {
+    const shared = (...runs: RunParams[]) => sharedErrors(runs, metricOptions(runs))?.id
+    const mae = 'eval:target_errors_test:mae'
+    expect(shared(counted('a', LOG), counted('b', RAW))).toBe(mae)
+    expect(shared(counted('a', LOG))).toBeUndefined()
+    expect(shared(counted('a', LOG), counted('b', RAW), counted('c', LOG, 1, LOG))).toBeUndefined()
+    expect(shared(counted('a', LOG), counted('b', RAW), counted('c', LOG, 1, null))).toBeUndefined()
   })
 })

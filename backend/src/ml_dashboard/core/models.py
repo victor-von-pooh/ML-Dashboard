@@ -315,10 +315,12 @@ class GuardCheck(BaseModel):
 
 class ValueUnit(BaseModel):
     # 目的変数の値の単位. name は画面に出す名前 (「元の単位」か「対数変換を
-    # かけた後の単位」など), key は同じ単位かを比べる値 (標準化した値どうし
-    # でも, 割った値が違えば key が違う)
+    # かけた後の単位」など), key は手順が同じかを比べる値, scales は手順の
+    # 最後の標準化などで割った値 (正解の列ごと). key が同じでも scales が
+    # 違えば単位が違う
     name: str
     key: str
+    scales: list[float] = []
 
 
 class RunEvaluations(BaseModel):
