@@ -4,6 +4,7 @@ import type {
   GuardCheck,
   RunEvaluations,
   RunSummary,
+  ValueUnit,
 } from '../api/client'
 import { metricLabel } from './metrics'
 
@@ -78,15 +79,25 @@ export function findValue(
  * 変わるので, 混ざっていれば数だけでは比べられない. 比べる相手は「最も良い実験」と同じく名前が同じ
  * 実験で, 別の問題の実験とは比べない. クラスの分からない実験は数えない (間違った知らせを出さないため)
  */
-export function mixedPositives(
-  runs: { name: string; evaluations?: RunEvaluations | null }[],
-): Set<string> {
-  const classes = new Map<string, Set<string>>()
+export function mixedPositives(runs: NamedRun[]): Set<string> {
+  const found = new Map<string, Set<string>>()
   for (const { name, evaluations } of runs) {
     if (evaluations?.positive == null) continue
-    classes.set(name, (classes.get(name) ?? new Set()).add(evaluations.positive))
+    found.set(name, (found.get(name) ?? new Set()).add(evaluations.positive))
   }
-  return new Set([...classes].filter(([, found]) => found.size > 1).map(([name]) => name))
+  return new Set([...found].filter(([, classes]) => classes.size > 1).map(([name]) => name))
+}
+
+/**
+ * 名前が同じ実験の中で数え方が違うかを見分けるのに使う実験の値 (target_unit は検証用の値 best と
+ * 学習曲線の単位, target_kind は目的変数がクラスか数か)
+ */
+export interface NamedRun {
+  name: string
+  best?: RunSummary['best']
+  evaluations?: Partial<Pick<RunEvaluations, 'values' | 'positive' | 'value_unit'>> | null
+  target_unit?: ValueUnit | null
+  target_kind?: RunSummary['target_kind']
 }
 
 /**

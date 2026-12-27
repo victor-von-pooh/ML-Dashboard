@@ -2745,6 +2745,9 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3194,6 +3197,9 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3253,6 +3259,7 @@ export interface components {
             notice?: string | null;
             /** Positive */
             positive?: string | null;
+            value_unit?: components["schemas"]["ValueUnit"] | null;
         };
         /** RunFile */
         RunFile: {
@@ -3356,6 +3363,10 @@ export interface components {
              * @default []
              */
             evaluations: components["schemas"]["EvaluationValue"][];
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
+            value_unit?: components["schemas"]["ValueUnit"] | null;
         };
         /** RunPolicy */
         RunPolicy: {
@@ -3503,6 +3514,9 @@ export interface components {
             resume_from?: string | null;
             source?: components["schemas"]["RunSource"] | null;
             evaluations?: components["schemas"]["RunEvaluations"] | null;
+            target_unit?: components["schemas"]["ValueUnit"] | null;
+            /** Target Kind */
+            target_kind?: ("class" | "value") | null;
             model?: components["schemas"]["RunModel"] | null;
             inputs?: components["schemas"]["RunInputs"] | null;
             verdict?: components["schemas"]["Verdict"] | null;
@@ -3731,6 +3745,20 @@ export interface components {
             input?: unknown;
             /** Context */
             ctx?: Record<string, never>;
+        };
+        /** ValueUnit */
+        ValueUnit: {
+            /** Name */
+            name: string;
+            /** Key */
+            key: string;
+            /**
+             * Scales
+             * @default []
+             */
+            scales: number[];
+            /** Scale Name */
+            scale_name?: string | null;
         };
         /** Verdict */
         Verdict: {

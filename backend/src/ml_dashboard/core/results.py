@@ -22,6 +22,7 @@ from ml_quest.verdict_files import (
     dir_identity,
     evaluation_problem,
     has_evaluation_shape,
+    note_silent_current,
     open_plain_dir,
     read_plain_file,
     to_cell,
@@ -75,6 +76,7 @@ from ml_dashboard.core.runs import (
     make_run_id,
     resolve_run_file,
 )
+from ml_dashboard.core.value_units import read_value_unit
 from ml_dashboard.unexpected import log_caught, message_of
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終わり方の並びと,
@@ -1563,6 +1565,7 @@ def read_results(
     evaluations = read_evaluations(run_dir, notices, outcomes)
     # 番号に変えて学習した実験のクラスは, データに書いてある値で出す
     written, evaluations, note = written_run(run_dir, problem, evaluations)
+    unit = read_value_unit(run_dir, evaluations)
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1576,7 +1579,9 @@ def read_results(
                 safe_verdict(evaluations, written), written, evaluations
             ), run_dir, problem
         ),
-        brief=safe_brief(written, evaluations),
+        brief=safe_brief(
+            written, evaluations, None if unit is None else unit.name
+        ),
         class_note=note,
         metric_notes=notes
     )
@@ -1585,7 +1590,8 @@ def read_results(
 
 
 def safe_brief(
-    problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation],
+    unit: Optional[str] = None
 ) -> Optional[RunBrief]:
     """
     問題の言葉の見出しと要点を作り, 予期しないエラーでは出さない関数
@@ -1596,6 +1602,8 @@ def safe_brief(
         実験にコピーした問題の設定 (無ければ None)
     evaluations: list[Evaluation]
         実験の評価
+    unit: Optional[str] = None
+        ずれを数えた値の単位の名前 (分からなければ None)
 
     Returns
     ----------
@@ -1603,7 +1611,7 @@ def safe_brief(
         見出しと要点 (作れなければ None. 補助の情報なので画面を止めない)
     """
     try:
-        brief = run_brief(problem, evaluations)
+        brief = run_brief(problem, evaluations, unit)
     except Exception as error:
         log_caught(error, "実験の要点を作れません")
         brief = None
@@ -1736,10 +1744,14 @@ def safe_verdict(
         判定. エラーなら「評価を読めませんでした」の判定できない
     """
     try:
+        # 一覧の判定 (read_verdict) と同じく, 今のやり方を答えたのに比べた
+        # 記録の無い実験は, 比べていないものとして判定
         words = problem_words(problem) if problem is not None else None
         verdict = model_verdict(
             verdict_of(
-                named_evaluations(evaluations, words), count_unit(problem)
+                note_silent_current(
+                    named_evaluations(evaluations, words), problem
+                ), count_unit(problem)
             )
         )
     except Exception as error:

@@ -15,6 +15,9 @@ FileKind = Literal["image", "checkpoint", "text", "other"]
 # 評価の指標の向き (小さいほど良いか, 大きいほど良いか)
 Better = Literal["lower", "higher"]
 
+# 目的変数の種類. class はクラスか目印で, 値の単位が無い. value は数
+TargetKind = Literal["class", "value"]
+
 # 守る指標の判定 (落ちた, 保った, 判断できない)
 GuardState = Literal["dropped", "kept", "unknown"]
 
@@ -313,15 +316,29 @@ class GuardCheck(BaseModel):
     unknown: list[str] = []
 
 
+class ValueUnit(BaseModel):
+    # 目的変数の値の単位. name は画面に出す名前 (「元の単位」か「対数変換を
+    # かけた後の単位」など), key は手順が同じかを比べる値, scales は手順の
+    # 最後の標準化などで割る数 (正解の列ごと), scale_name はその数の名前
+    # (「標準偏差」など). key が同じでも scales が違えば単位が違う
+    name: str
+    key: str
+    scales: list[float] = []
+    scale_name: Optional[str] = None
+
+
 class RunEvaluations(BaseModel):
     # 一覧と比較に出すテスト用 (と全ての行) の評価の値と守る指標の判定
     # (守る指標の表が無ければ guard は None). 読めない場合の理由.
     # positive は当たりとして数えたクラス (データに書いてある値. 損と見逃しの
-    # 数を比べてよい実験かを画面で見分けるため. 分からなければ None)
+    # 数を比べてよい実験かを画面で見分けるため. 分からなければ None).
+    # value_unit は回帰と予測のずれを数えた値の単位 (同じ理由. 分から
+    # なければ None)
     values: list[EvaluationValue] = []
     guard: Optional[GuardCheck] = None
     notice: Optional[str] = None
     positive: Optional[str] = None
+    value_unit: Optional[ValueUnit] = None
 
 
 class RunStep(BaseModel):
@@ -474,6 +491,14 @@ class RunSummary(BaseModel):
     source: Optional[RunSource] = None
     # テスト用の評価の値と守る指標の判定, evaluations/ の無い実験は None
     evaluations: Optional[RunEvaluations] = None
+    # 検証用の値 (best と final_metrics) と学習曲線を数えた, 目的変数の値の
+    # 単位. 単位の違う実験どうしでは, 検証用の値を比べられない. 目的変数が
+    # 数でないか, 前処理のレシピが分からない実験は None
+    target_unit: Optional[ValueUnit] = None
+    # 目的変数の種類 (前処理のレシピと問題の設定から分からなければ None.
+    # 途中で止めた実験には問題の設定のコピーが無いので, 画面は名前が同じ
+    # 実験を合わせて見る)
+    target_kind: Optional[TargetKind] = None
     # 使ったモデルの定義の名前, 定義の場所の記録が無い実験は None
     model: Optional[RunModel] = None
     # 学習に使った入力の列と前処理の手順, 読めない実験は None
@@ -591,6 +616,11 @@ class RunParams(BaseModel):
     # 一覧と比較の評価の値 (テスト用と全ての行の 1 行の表の数の列. 向きと
     # 比べる相手も一覧と同じ). evaluations/ の無い実験は空
     evaluations: list[EvaluationValue] = []
+    # 目的変数の種類と, 検証用の値と評価の値の単位 (一覧の target_kind,
+    # target_unit, value_unit)
+    target_kind: Optional[TargetKind] = None
+    target_unit: Optional[ValueUnit] = None
+    value_unit: Optional[ValueUnit] = None
 
 
 class TaskOrigin(BaseModel):

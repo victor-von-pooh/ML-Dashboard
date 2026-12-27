@@ -243,6 +243,16 @@ const HIGHER_IS_BETTER =
 // variance まで含むため)
 const HIGHER_WORDS = /(^|[/_.-])ari($|[/_.-])/i
 
+// 目的変数の単位が何でも大きさの変わらない指標 (当たった割合や順番の良さ). 語として現れる場合だけ
+// 数える. 損失や, 外れた値を割合にする指標 (MAPE や R² など) は, 目的変数の前処理で変わるので入れない
+const UNITLESS_WORDS =
+  /(^|[/_.-])(accuracy|acc|auc|auroc|auprc|ap|map|f1|precision|recall|iou|miou|dice|ndcg|mrr|kappa|mcc)($|[/_.-])/i
+
+/** 正解率のように単位の無い指標か. 名前から分からない指標は false */
+export function isUnitless(name: string): boolean {
+  return UNITLESS_WORDS.test(name)
+}
+
 /** 指標の名前の語から良い向きを推測する. 分からなければ null */
 export function wordDirection(name: string): Direction | null {
   if (LOWER_IS_BETTER.test(name) || LOWER_WORDS.test(name)) return 'min'
@@ -317,6 +327,18 @@ function noteOf(metric: string, notes: MetricNotes = {}): string | undefined {
   if (Object.hasOwn(notes, metric)) return notes[metric]
   const common = getNames().metric_notes
   return Object.hasOwn(common, metric) ? common[metric] : undefined
+}
+
+// 指標の意味の文のうち, 値の単位を言う所 (ML-Quest の METRICS の note)
+const VALUE_UNIT = '予測する値と同じ単位。'
+const CURVE_UNIT = '学習に使った値の単位 (目的変数に対数変換などをかけたときは、かけた後の単位)。'
+
+/**
+ * 学習曲線に添える指標の意味の文. 学習曲線は前処理の後の値で数えるので, 元のデータの単位と読める
+ * 言い方を直す
+ */
+export function curveNote(note: string): string {
+  return note.replace(VALUE_UNIT, CURVE_UNIT)
 }
 
 // 比べる相手の列の終わりと, 日本語の名前に添える言葉. ML-Quest の COMPARE_WORDS と同じ言葉で,
@@ -473,9 +495,11 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
   },
   target_errors: {
     column: null,
-    mae: 'データの列の値と同じ単位',
+    mae: '予測と正解の差の絶対値の平均',
     trivial_mae: '学習用の行の平均をいつも答えたときのずれ',
     rows: null,
+    value_unit:
+      '「前処理で作り直した値の単位」は、条件で作った値や番号に変えた値のまま数えたことを表し、データの列の値とは比べられません。この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
   },
   // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
   current_untested: {

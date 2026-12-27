@@ -66,8 +66,10 @@ import {
   GuardBadge,
 } from '../runs/EvaluationColumns'
 import { PositiveBadge, PositiveNote } from '../runs/PositiveClass'
+import { TargetNote, UnitBadge, UnitNote } from '../runs/ValueUnit'
 import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { STAGE_NAMES } from '../../lib/stage'
+import { mixedUnits, unitLabels } from '../../lib/units'
 import { ImageCompare } from './ImageCompare'
 
 interface Slot {
@@ -137,6 +139,10 @@ export function ComparePage() {
     error: details[index]?.error ?? histories[index]?.error ?? undefined,
   }))
   const loading = slots.some((slot) => !slot.error && (!slot.run || !slot.history))
+  // 検証用の値の単位が, 名前が同じ実験の中で違うか (違えばベストも曲線も比べられない)
+  const compared = slots.flatMap((slot) => slot.run ?? [])
+  const targets = mixedUnits(compared, 'target', allRuns.data)
+  const targetLabels = unitLabels(targets)
 
   // 2 種類以上のモデルの定義を使う場合は, 定義で分けて並べ, 実験の名前にも定義を添える
   // (読み込み中は定義が分からないので分けない)
@@ -258,6 +264,11 @@ export function ComparePage() {
       <div className="space-y-6">
         {/* 実験ごとの色の凡例と主な結果. 読めなかった実験も外せるように行を残す */}
         <Card title="実験" padded={false}>
+          {targets.size > 0 && (
+            <div className="space-y-2 px-4 pt-3">
+              <TargetNote mixes={targets} runs={compared} />
+            </div>
+          )}
           <div className="relative overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead className="text-left text-xs text-ink-3">
@@ -330,6 +341,11 @@ export function ComparePage() {
                                 >
                                   {metricText(slot.run.best.monitor)} @ {slot.run.best.epoch}
                                 </div>
+                                {targetLabels.has(slot.run) && (
+                                  <div className="text-[11px] text-warning-text">
+                                    {targetLabels.get(slot.run) ?? '単位は不明'}
+                                  </div>
+                                )}
                               </>
                             ) : (
                               '-'
@@ -436,6 +452,13 @@ export function ComparePage() {
                 )}
               </div>
             </div>
+            {targets.size > 0 && (
+              <p className="mb-3 text-sm text-warning-text">
+                {[...targets.values()].some((mix) => mix.groups.length > 1)
+                  ? '目的変数の単位が違う実験の曲線は、高さを比べられません。'
+                  : '目的変数の単位が分からない実験の曲線は、ほかの実験と高さを比べられません。'}
+              </p>
+            )}
             {noAxis.length > 0 && (
               <p className="mb-3 text-xs text-ink-3">
                 横軸の {axis} が無い (かエポックごとに増え続けない) ので、出していない実験:{' '}
@@ -603,7 +626,13 @@ function EvaluationCompare({
   const hasGuard = slots.some((slot) => slot.run.evaluations?.guard)
   const noticed = slots.filter((slot) => slot.run.evaluations?.notice)
   // 当たりとして数えたクラスは, 名前が同じ実験の中で違うときだけ出す
+  // (ずれを数えた値の単位も同じ)
   const mixed = mixedPositives(slots.map((slot) => slot.run))
+  const units = mixedUnits(
+    slots.map((slot) => slot.run),
+    'test',
+  )
+  const unitNames = unitLabels(units)
   if (columns.length === 0 && !hasGuard && noticed.length === 0) return null
 
   // 値の無い実験は末尾. 並べ替えない場合は選んだ順
@@ -648,6 +677,11 @@ function EvaluationCompare({
       {mixed.size > 0 && (
         <div className="px-4 pt-3">
           <PositiveNote />
+        </div>
+      )}
+      {units.size > 0 && (
+        <div className="px-4 pt-3">
+          <UnitNote mixes={[...units.values()]} />
         </div>
       )}
       {noticed.map((slot) => (
@@ -712,6 +746,9 @@ function EvaluationCompare({
                         {label(slot.id)}
                         {mixed.has(slot.run.name) && (
                           <PositiveBadge evaluations={slot.run.evaluations} />
+                        )}
+                        {unitNames.has(slot.run) && (
+                          <UnitBadge unit={unitNames.get(slot.run) ?? null} />
                         )}
                       </span>
                     </span>

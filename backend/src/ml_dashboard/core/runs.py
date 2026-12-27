@@ -1652,6 +1652,9 @@ class RunData:
         summary: RunSummary
             実験の概要
         """
+        # value_units が runs を読み込むので, 関数の中で読み込み
+        from ml_dashboard.core.value_units import read_target
+
         # 最後のエポックの指標 (検証の値は最後に検証したエポック)
         # 間隔は config.yaml, 無いか読めない場合はログから
         trainer = section(self.config, "trainer")
@@ -1675,6 +1678,7 @@ class RunData:
         planned = to_float(
             self.status.get("planned_epochs", trainer.get("epochs"))
         )
+        kind, unit = read_target(self.run_dir)
         summary = RunSummary(
             id=make_run_id(self.output_dir, self.run_dir),
             name=str(
@@ -1696,6 +1700,8 @@ class RunData:
             error=self.status.get("error") if status == "failed" else None,
             source=read_source(self.run_dir),
             evaluations=self.evaluations(),
+            target_kind=kind,
+            target_unit=unit,
             inputs=read_run_inputs(self.run_dir)
         )
 
@@ -2165,7 +2171,10 @@ def collect_params(output_dir: Path, run_dir: Path) -> Optional[RunParams]:
             status=summary.status, best=summary.best,
             final_metrics=summary.final_metrics,
             params=flatten_params(data.config),
-            evaluations=evaluations.values if evaluations else []
+            evaluations=evaluations.values if evaluations else [],
+            target_kind=summary.target_kind,
+            target_unit=summary.target_unit,
+            value_unit=evaluations.value_unit if evaluations else None
         )
     except Exception:
         return None

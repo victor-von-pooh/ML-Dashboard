@@ -99,6 +99,8 @@ interface ApiState {
   jobs: JobInfo[] | 'error'
   /** RUN_ID の実験が推論パッケージを書き出したか */
   bundle: boolean
+  /** 実験の詳細の替える項目 (省くと runOf のまま) */
+  run?: Partial<RunDetail>
   /** 実験の詳細の答えを待たせる間の約束 (null は待たせない) */
   runGate: Promise<void> | null
   /** 結果の良し悪しの判定 (省くと返さない) */
@@ -130,7 +132,7 @@ function stubApi(base: string, state: ApiState) {
         // 待たせる前に決めた中身を返す (待つ間に書き出した推論パッケージは, 次の読み直しで見える)
         const bundle = state.bundle
         if (state.runGate) await state.runGate
-        return Response.json(runOf(bundle))
+        return Response.json({ ...runOf(bundle), ...state.run })
       }
       if (path === `${run}/results`) {
         if (state.resultsGate) await state.resultsGate
@@ -586,6 +588,25 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(
         screen.getByText(/「推論パッケージを足す」→「実験の一覧から登録」で、この実験を選びます。/),
       ).toBeInTheDocument()
+    })
+
+    it.each([
+      { unit: '対数変換をかけた後の単位', hint: 'エポック 3 (min) · 対数変換をかけた後の単位' },
+      { unit: '元の単位', hint: 'エポック 3 (min)' },
+      { unit: '前処理で作り直した値の単位', kind: 'class' as const, hint: 'エポック 3 (min)' },
+    ])('ベストの値が$unitなら「$hint」と添える', async ({ unit, kind, hint }) => {
+      stubApi('/api', {
+        jobs: [],
+        bundle: true,
+        run: {
+          best: { monitor: 'valid/mae', mode: 'min', epoch: 3, value: 0.27 },
+          target_kind: kind,
+          target_unit: { name: unit, key: unit, scales: [] },
+        },
+        runGate: null,
+      })
+      renderAt(`/projects/p1/runs/${RUN_ID}`)
+      expect(await screen.findByText(hint, {}, SLOW)).toBeInTheDocument()
     })
 
     it('結果の読み込み中は見出しを出さず, 読み込みが終わってから予測することを出す', async () => {

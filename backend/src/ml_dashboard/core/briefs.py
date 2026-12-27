@@ -13,7 +13,13 @@ import math
 from pathlib import Path
 from typing import Any, Optional
 
-from ml_quest import TERMS_PARTICLES, negate, verb_of
+from ml_quest import (
+    EXPORTED_UNIT,
+    ORIGINAL_UNIT,
+    TERMS_PARTICLES,
+    negate,
+    verb_of,
+)
 from ml_quest.data import label_text, number_or_text
 from ml_quest.handoff import origin_part, problem_origin
 from ml_quest.parts import linked_columns, part_index
@@ -807,7 +813,8 @@ def outcomes_brief(
 
 
 def error_lines(
-    evaluation: Optional[Evaluation], words: dict[str, Any]
+    evaluation: Optional[Evaluation], words: dict[str, Any],
+    unit: Optional[str] = None
 ) -> list[str]:
     """
     回帰と予測の, 正解の列ごとのずれの文を返す関数
@@ -818,6 +825,9 @@ def error_lines(
         target_errors_<分割> の表 (無ければ None)
     words: dict[str, Any]
         problem_words の言葉
+    unit: Optional[str] = None
+        ずれを数えた値の単位の名前 (value_units.read_value_unit. 分から
+        なければ None)
 
     Returns
     ----------
@@ -848,9 +858,14 @@ def error_lines(
         )
     if not lines:
         return []
-    lines.append(
-        f"ずれは{split}の行で数えた平均で、データの列の値と同じ単位です。"
-    )
+    # 単位が分からない実験で, データの列の値と比べてよいとは言わない
+    if unit == ORIGINAL_UNIT:
+        text = "データの列の値と同じ単位です。"
+    elif unit is None:
+        text = f"データセットを{EXPORTED_UNIT}です。"
+    else:
+        text = f"{unit}です。データの列の値とはそのまま比べられません。"
+    lines.append(f"ずれは{split}の行で数えた平均で、{text}")
     if len(lines) > 2:
         lines.append(
             "学習曲線の MAE は、これらの列のずれを 1 つに平均した値です。"
@@ -911,7 +926,8 @@ def whole_metric_lines(
 
 
 def run_brief(
-    problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation],
+    unit: Optional[str] = None
 ) -> Optional[RunBrief]:
     """
     実験の見出しと要点の文を, 問題の言葉で作る関数
@@ -922,6 +938,8 @@ def run_brief(
         実験にコピーした問題の設定 (無ければ None)
     evaluations: list[Evaluation]
         実験の評価
+    unit: Optional[str] = None
+        ずれを数えた値の単位の名前 (分からなければ None)
 
     Returns
     ----------
@@ -943,7 +961,9 @@ def run_brief(
         # 平均位置誤差を選んだ実験は, 選んだ指標の数を先に出す
         lines = whole_metric_lines(
             pick(evaluations, TRIVIAL_PREFIX), words
-        ) + error_lines(pick(evaluations, TARGET_ERRORS_PREFIX), words)
+        ) + error_lines(
+            pick(evaluations, TARGET_ERRORS_PREFIX), words, unit
+        )
     brief = RunBrief(
         title=title, problem=words["name"], part=words["part"], lines=lines
     )

@@ -61,7 +61,7 @@ function ItemErrorsTable({ table, name }: { table: CsvTable; name: string }) {
         <p className="text-xs text-ink-3">{lead.label} の大きい件から並べています。</p>
       )}
       <div className="relative max-h-[420px] overflow-auto rounded-lg border border-line">
-        <table aria-label="1 件ごとの誤差" className="w-full text-sm">
+        <table aria-label={evaluationTitle(name) ?? name} className="w-full text-sm">
           <thead className="sticky top-0 bg-surface-2 text-left text-xs text-ink-2">
             <tr>
               {table.columns.map((column) => {

@@ -98,6 +98,15 @@ test('名前の分かる指標の見出しは日本語の名前を出し, 英字
   rerender(<MetricTitle name="valid/mae" />)
   expect(container).toHaveTextContent('検証用の MAE')
   expect(container.firstElementChild).toHaveAttribute('title', '記録の名前: valid/mae')
+  // 学習曲線は前処理の後の値で数えるので, 元のデータの単位と読める言い方をしない
+  for (const name of ['mae', 'rmse']) {
+    expect(getNames().metric_notes[name]).toContain('予測する値と同じ単位')
+    rerender(<MetricTitle name={`valid/${name}`} />)
+    expect(container).toHaveTextContent(
+      '学習に使った値の単位 (目的変数に対数変換などをかけたときは、かけた後の単位)',
+    )
+    expect(container).not.toHaveTextContent('予測する値と同じ単位')
+  }
   rerender(<MetricTitle name="column_distance" />)
   expect(container).toHaveTextContent('作った表と本物の表の列ごとの分布の近さ')
   // 知らない名前は英字の名前のまま

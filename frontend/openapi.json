@@ -5703,6 +5703,31 @@
               }
             ]
           },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
           "model": {
             "anyOf": [
               {
@@ -7212,6 +7237,31 @@
               }
             ]
           },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
           "model": {
             "anyOf": [
               {
@@ -7494,6 +7544,16 @@
               }
             ],
             "title": "Positive"
+          },
+          "value_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -7775,6 +7835,41 @@
             "type": "array",
             "title": "Evaluations",
             "default": []
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
+          },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -8311,6 +8406,31 @@
                 "type": "null"
               }
             ]
+          },
+          "target_unit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueUnit"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "target_kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "class",
+                  "value"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Kind"
           },
           "model": {
             "anyOf": [
@@ -9104,6 +9224,43 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "ValueUnit": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "key": {
+            "type": "string",
+            "title": "Key"
+          },
+          "scales": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Scales",
+            "default": []
+          },
+          "scale_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scale Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "key"
+        ],
+        "title": "ValueUnit"
       },
       "Verdict": {
         "properties": {

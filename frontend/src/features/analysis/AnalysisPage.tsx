@@ -16,6 +16,8 @@ import {
   metricOptions,
   metricValue,
   sensitivity,
+  sharedErrors,
+  unitGroups,
   varyingParams,
 } from '../../lib/analysis'
 import { formatMetric } from '../../lib/format'
@@ -85,14 +87,24 @@ export function AnalysisPage() {
   const pick = (value: string | null, allowed: string[], fallback: string) =>
     value !== null && allowed.includes(value) ? value : fallback
   const name = pick(search.get('name'), names, names[0] ?? '')
-  const runs = useMemo(() => all.filter((run) => run.name === name), [all, name])
+  const named = useMemo(() => all.filter((run) => run.name === name), [all, name])
 
-  const metrics = useMemo(() => metricOptions(runs), [runs])
+  const metrics = useMemo(() => metricOptions(named), [named])
   const metric = pick(
     search.get('y'),
     metrics.map((item) => item.id),
     'best',
   )
+  // 結果の値の単位が違う実験は一緒に比べられないので, 1 つの単位の実験だけを見る
+  const units = useMemo(() => unitGroups(named, metric), [named, metric])
+  const unit = pick(
+    search.get('unit'),
+    units.map((item) => item.id),
+    units[0]?.id ?? '',
+  )
+  const group = units.find((item) => item.id === unit)
+  const runs = group?.runs ?? named
+  const shared = units.length > 0 ? sharedErrors(named, metrics) : undefined
   // 変えた項目と何通りかは, 結果のある実験だけで数える (結果の無い実験だけが
   // 違う値の項目を, 既定の横軸に選ばないため)
   const varying = useMemo(() => {
@@ -145,6 +157,22 @@ export function AnalysisPage() {
     1
   const metricLabel = metrics.find((item) => item.id === metric)?.label ?? metric
 
+  // 単位で分けて比べられる項目が無くなっても, 別の結果に替えられるように, 項目の無いときも出す
+  const metricSelect = (
+    <Select
+      label="縦軸: 結果"
+      value={metric}
+      onChange={(value) => {
+        // 結果を変えたら, 良い向きは新しい結果から推測し直す
+        const next = new URLSearchParams(search)
+        next.set('y', value)
+        next.delete('dir')
+        setSearch(next, { replace: true })
+      }}
+      options={metrics}
+    />
+  )
+
   const header = (title: string) => (
     <PageHeader
       breadcrumb={
@@ -191,10 +219,34 @@ export function AnalysisPage() {
           />
         </div>
       )}
-      {varying.length === 0 ? (
-        <EmptyState icon={ChartScatter} title="比べられる項目がありません">
-          同じ名前の実験で学習の設定の値が違うものが 2 つ以上あると、値と結果の関係を表示します。
-        </EmptyState>
+      {units.length > 0 && (
+        <div className="mb-4">
+          <Select
+            label="目的変数の単位"
+            value={unit}
+            onChange={(value) => update('unit', value)}
+            options={units}
+          />
+          <p className="mt-1 text-xs text-ink-3">
+            目的変数の単位が違う実験の値は大小を比べられないので、単位ごとに分けて分析します。
+            {shared && `縦軸を「${shared.label}」にすると、単位がそろうので分けずに比べられます。`}
+          </p>
+        </div>
+      )}
+      {varying.length === 0 || group?.unknown ? (
+        <div className="space-y-6">
+          {metrics.length > 1 && <div className="flex flex-wrap">{metricSelect}</div>}
+          {group?.unknown ? (
+            <EmptyState icon={ChartScatter} title="単位が分からないので比べられません">
+              この組の実験は、目的変数の単位が同じとは限りません。値の大小を比べられないので、図と表は表示しません。
+            </EmptyState>
+          ) : (
+            <EmptyState icon={ChartScatter} title="比べられる項目がありません">
+              同じ名前の実験で学習の設定の値が違うものが 2
+              つ以上あると、値と結果の関係を表示します。
+            </EmptyState>
+          )}
+        </div>
       ) : (
         <div className="space-y-6">
           <div className="flex flex-wrap items-end gap-3">
@@ -207,18 +259,7 @@ export function AnalysisPage() {
                 label: `${item.key} (${item.values} 通り${item.complete ? '' : '、一部の実験だけ'}${item.noise ? '、記録や環境' : ''})`,
               }))}
             />
-            <Select
-              label="縦軸: 結果"
-              value={metric}
-              onChange={(value) => {
-                // 結果を変えたら, 良い向きは新しい結果から推測し直す
-                const next = new URLSearchParams(search)
-                next.set('y', value)
-                next.delete('dir')
-                setSearch(next, { replace: true })
-              }}
-              options={metrics}
-            />
+            {metricSelect}
             <Select
               label="良い向き"
               value={direction}
