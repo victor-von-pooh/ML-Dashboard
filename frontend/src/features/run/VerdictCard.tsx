@@ -34,6 +34,7 @@ const COLUMN_MARKS: Record<Level, { mark: string; text: string }> = {
 const LEFT: Record<Unfinished | 'close', string> = {
   evaluations: '評価がそろわないまま',
   payoff: '答えた損得で数えないまま',
+  no_prediction: '予測を使わずに決める場合と比べないまま',
   current: '今のやり方と比べないまま',
   close: '差がはっきりしないまま',
 }

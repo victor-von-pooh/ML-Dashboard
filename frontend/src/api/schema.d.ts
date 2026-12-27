@@ -3441,7 +3441,7 @@ export interface components {
             trajectories: components["schemas"]["TrajectoryInfo"][];
             verdict?: components["schemas"]["Verdict"] | null;
             /** Unfinished */
-            unfinished?: ("evaluations" | "payoff" | "current") | null;
+            unfinished?: ("evaluations" | "payoff" | "no_prediction" | "current") | null;
             brief?: components["schemas"]["RunBrief"] | null;
             class_note?: components["schemas"]["ClassNote"] | null;
             /**

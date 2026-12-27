@@ -72,6 +72,9 @@ describe('nextTries', () => {
       nextTries(verdict, overfit, unfinished).map((item) => item.title)
     expect(left('evaluations', verdictOf('unclear'))).toEqual(['評価のエラーを確認する'])
     expect(left('payoff', verdictOf('unclear'))).toEqual(['損得で比べられるようにする'])
+    expect(left('no_prediction', verdictOf('unclear'))).toEqual([
+      '予測を使わずに決める場合と比べられるようにする',
+    ])
     expect(left('current', verdictOf('unclear'))).toEqual(['今のやり方と比べられるようにする'])
     expect(left('payoff', verdictOf('unclear'), OVERFIT)).toEqual([
       '損得で比べられるようにする',
