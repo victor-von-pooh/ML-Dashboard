@@ -17,7 +17,8 @@
     "search",
     "text_examples",
     "segment_errors",
-    "column_distance"
+    "column_distance",
+    "items"
   ],
   "whole": [
     "group_stability",
