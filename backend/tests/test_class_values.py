@@ -251,7 +251,7 @@ def test_rival_is_written_value(
                ENCODE), {"0": "1", "1": "2"}),
     # 後から他の列にかけた手順と, 別の名前の列に書いた手順は関係しない
     (recipe_of(ENCODE, {"op": "cast", "state": {"columns": ["rain"]}},
-               {"op": "standardize", "state": {"columns": [TARGET]}},
+               {"op": "standardize", "state": {"columns": ["rain"]}},
                {"op": "condition", "column": TARGET, "name": "wet"}),
      {"0": "1", "1": "2"}),
     # 番号をもう一度番号に変えたら, 2 回とも戻す
@@ -289,6 +289,15 @@ def test_rival_is_written_value(
                 "negative": "不要"}, {**ENCODE, "state": {
         "columns": [TARGET], "categories": {TARGET: ["不要", "要る"]}
     }}), {"0": "不要", "1": "要る"}),
+    # 番号に変えた後に目盛りを変えると番号がずれるが, 外れ値を丸めるだけ
+    # ならずれない
+    *((recipe_of(ENCODE, {"op": op, "state": {"columns": [TARGET]}}), None)
+      for op in ("standardize", "minmax", "log")),
+    (recipe_of(ENCODE, {"op": "clip", "state": {"columns": [TARGET]}}),
+     {"0": "1", "1": "2"}),
+    # 番号に変える前に目盛りを変えると, 番号は変えた後の数を指す
+    (recipe_of({"op": "minmax", "state": {"columns": [TARGET]}}, ENCODE),
+     None),
     # 番号に変えたが, 番号ごとの値の記録が無い
     (recipe_of({"op": "label_encode", "state": {"columns": [TARGET]}}), None),
     # 番号に変えていない, 別の列だけを番号に変えた, 分類でない
@@ -977,6 +986,9 @@ def test_listed_class(
     (({"op": "condition", "column": TARGET, "value": 2},), "0", "1", None,
      "常に「0」を返すモデル"),
     ((ENCODE, {"op": "condition", "column": TARGET, "value": 1}), "0", "1",
+     None, "常に「0」を返すモデル"),
+    # 番号に変えた後に目盛りを変えると, どの値を指すかが分からない
+    ((ENCODE, {"op": "minmax", "state": {"columns": [TARGET]}}), "0", "1",
      None, "常に「0」を返すモデル"),
 ])
 def test_counted_class_after_other_steps(
