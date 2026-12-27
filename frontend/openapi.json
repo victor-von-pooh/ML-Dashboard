@@ -8762,6 +8762,11 @@
             "title": "Composed",
             "default": false
           },
+          "composed_on_data": {
+            "type": "boolean",
+            "title": "Composed On Data",
+            "default": false
+          },
           "brief": {
             "anyOf": [
               {

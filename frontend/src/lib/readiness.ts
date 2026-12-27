@@ -162,7 +162,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
 export function readinessItems(readiness: ProjectReadiness, inStudio = false): ReadinessItem[] {
   const items: ReadinessItem[] = [
     readiness.dataset_unused
-      ? { label: 'データセット', state: 'ok', text: '式だけで決まる問題なので、使いません' }
+      ? { label: 'データセット', state: 'ok', text: '書いた式だけで学習するので、使いません' }
       : {
           ...pathItem(
             'データセット',

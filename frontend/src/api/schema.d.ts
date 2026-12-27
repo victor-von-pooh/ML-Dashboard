@@ -3786,6 +3786,11 @@ export interface components {
              * @default false
              */
             composed: boolean;
+            /**
+             * Composed On Data
+             * @default false
+             */
+            composed_on_data: boolean;
             brief?: components["schemas"]["RunBrief"] | null;
             class_note?: components["schemas"]["ClassNote"] | null;
             /**

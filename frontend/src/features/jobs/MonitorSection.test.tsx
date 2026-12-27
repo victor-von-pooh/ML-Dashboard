@@ -135,6 +135,26 @@ afterEach(() => {
 })
 
 describe('MonitorSection (監視する指標)', () => {
+  it('同じ理由で使えない問題は, 1 行にまとめて出す', async () => {
+    const reason =
+      '監視する指標は、書き出した学習のコードが決めます。指標の欄は、空のままで学習できます。'
+    const composed = ['画像を戻す', '装置の配置', '熱の方程式', '発電の配分', '倉庫の場所'].map(
+      (problem, index): ProblemTraining => ({
+        ...DISTANCE,
+        problem,
+        problem_path: `/home/problems/composed${index}/problem.yaml`,
+        reason,
+      }),
+    )
+    stubTrainings([composed[0]!, DISTANCE, ...composed.slice(1), SALES])
+    setup({})
+    expect(
+      await screen.findByText(`画像を戻す、装置の配置、熱の方程式 ほか 2 件: ${reason}`),
+    ).toBeVisible()
+    expect(screen.getByText(`機械の異常の検知: ${DISTANCE.reason}`)).toBeVisible()
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
   it('このプロジェクトを記録した問題の値を初めに入れ, 出どころを出す', async () => {
     stubTrainings([CHURN, SALES, DISTANCE])
     const state = setup({})

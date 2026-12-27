@@ -267,7 +267,7 @@ def test_problem_training_decided_by_script(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    監視する値を書き出した学習のコードが決める問題の設定 (書いた式から組み
+    監視する指標を書き出した学習のコードが決める問題の設定 (書いた式から組み
     立てる課題など) を, 学習しない問題と伝えないことを確かめる関数
 
     Parameters

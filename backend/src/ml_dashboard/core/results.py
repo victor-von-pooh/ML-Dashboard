@@ -80,6 +80,7 @@ from ml_dashboard.core.projects import (
 from ml_dashboard.core.runs import (
     RunNotFoundError,
     is_run_dir,
+    load_yaml,
     make_run_id,
     resolve_run_file,
 )
@@ -1584,6 +1585,7 @@ def read_results(
             safe_verdict(run_dir, evaluations, written), written, evaluations
         ), run_dir, problem
     )
+    composed = is_composed(evaluations)
     results = RunResults(
         task=read_task(run_dir, project, store, notices),
         evaluations=evaluations,
@@ -1594,7 +1596,8 @@ def read_results(
         notices=notices,
         verdict=verdict,
         unfinished=unfinished_of(run_dir, verdict),
-        composed=is_composed(evaluations),
+        composed=composed,
+        composed_on_data=composed and learns_from_data(run_dir),
         brief=safe_brief(
             written, evaluations, None if unit is None else unit.name
         ),
@@ -1720,6 +1723,33 @@ def is_composed(evaluations: list[Evaluation]) -> bool:
     )
 
     return composed
+
+
+def learns_from_data(run_dir: Path) -> bool:
+    """
+    式を組み立てた実験が, 学習用のデータでモデルを学習したかを返す関数
+
+    Parameters
+    ----------
+    run_dir: Path
+        実験のディレクトリ
+
+    Returns
+    ----------
+    learned: bool
+        config.yaml にデータの項目があり, 式で使うモデルがあれば True.
+        config.yaml を読めなければ False
+    """
+    try:
+        config = load_yaml(run_dir / "config.yaml")
+    except Exception:
+        return False
+    compose = config.get("compose")
+    learned = bool(config.get("data")) and isinstance(
+        compose, dict
+    ) and bool(compose.get("models"))
+
+    return learned
 
 
 def with_card_notes(

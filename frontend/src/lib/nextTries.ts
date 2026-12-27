@@ -88,12 +88,12 @@ const SETTINGS: TryItem = {
 }
 
 // 式を組み立てて学習した実験. 比べる相手との差を見分ける行の数や, 答えの手がかりになる列は無いことが
-// あるので, データや別の雛形の候補は出さず, 学習の設定で変えられることだけを勧める
+// あるので, データや別の雛形の候補は出さない. 何を変えるか (学習の回数, 重み, 試す回数など) は課題で
+// 違い, 判定の文 (ML-Quest) がその課題に合わせて書くので, 別のことを勧めないようにここでは繰り返さない
 const COMPOSED: TryItem = {
   kind: 'settings',
-  title: '設定を変えて学び直す',
-  reason:
-    '守れていない条件があるときは、その式の重みを大きくします。値が悪いときは、学習率を下げるか、エポック数を増やします。',
+  title: '設定を変えてやり直す',
+  reason: '変える所は、上の判定の文にあります。変えてから、もう一度実行します。',
 }
 
 // 理由に何を上回ったかは書かない. 判定のカードの見出し (ML-Quest の判定の文) が, 問題の設定で答えた
@@ -167,7 +167,7 @@ function dataItem(rows: number | null, unit: string): TryItem {
  * 判定と覚えすぎの兆しから, 次に試すことを先に勧めるものから並べる (多くて 3 個)
  *
  * @param verdict - 結果の良し悪しの判定
- * @param overfit - 覚えすぎの兆し (無ければ null)
+ * @param overfit - 覚えすぎの兆し (無いか, 覚えすぎの起こらない実験なら null)
  * @param unfinished - 比べ終えていないもの (無ければ null)
  * @param composed - 式を組み立てて学習した実験か
  * @returns 候補 (無ければ空)
@@ -186,7 +186,7 @@ export function nextTries(
   let items: (TryItem | null)[]
   // 赤は, 比べた分だけで負けたと分かっているので, 直し方の候補をそのまま並べる
   if (unfinished && level !== 'good' && level !== 'bad') items = [FINISH[unfinished], fix]
-  else if (composed) items = level === 'unclear' ? [COMPOSED] : []
+  else if (composed) items = level === 'unclear' ? [COMPOSED, fix] : [fix]
   else if (level === 'good') items = [INFER, fix, modelItem(level)]
   else if (level === 'unclear')
     items = fix

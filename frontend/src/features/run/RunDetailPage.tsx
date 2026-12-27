@@ -235,11 +235,12 @@ export function RunDetailPage() {
   const verdictHolds =
     data.status === 'completed' &&
     (results.isPending || (verdict != null && headingLevel(verdict) === 'bad' && !proceeded))
-  // 次に試すこと (判定が無ければ空)
+  // 次に試すこと (判定が無ければ空). 式だけで決まる課題は, 値が途中から悪くなっても覚えすぎではない
+  const memorizes = !results.data?.composed || results.data.composed_on_data
   const tries = verdict
     ? nextTries(
         verdict,
-        overfitOf(history.data, data.best, data.early_stopped_epoch),
+        memorizes ? overfitOf(history.data, data.best, data.early_stopped_epoch) : null,
         results.data?.unfinished,
         results.data?.composed,
       )

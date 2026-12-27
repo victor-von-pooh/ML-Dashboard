@@ -67,7 +67,7 @@ describe('readinessItems', () => {
       sample({ dataset: { key: 'data.dataset' }, dataset_unused: true }),
     )
     expect(dataset?.state).toBe('ok')
-    expect(dataset?.text).toBe('式だけで決まる問題なので、使いません')
+    expect(dataset?.text).toBe('書いた式だけで学習するので、使いません')
     expect(dataset?.hint).toBeUndefined()
     expect(dataset?.stage).toBeUndefined()
   })
