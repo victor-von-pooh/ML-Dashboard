@@ -108,3 +108,8 @@ export function className(name: string | null | undefined): string {
 export function axisLabel(axis: string, units: string | null | undefined): string {
   return units ? `${axis} (${units})` : axis
 }
+
+/** 実験の 1 件ごとの誤差の表のファイル (evaluations/items_<分割>.csv. 数値の配列の実験が書く) か */
+export function isItemErrorsFile(file: { path: string }): boolean {
+  return /^evaluations\/items_[^_/]+\.csv$/.test(file.path)
+}

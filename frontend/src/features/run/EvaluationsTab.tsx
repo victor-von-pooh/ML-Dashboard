@@ -18,11 +18,24 @@ import {
   isUpliftEvaluation,
   metricLabel,
 } from '../../lib/metrics'
-import { decisionFieldName, evaluationColumnName, metricName, scoreName } from '../../lib/names'
-import { curveSeries, formatCell, formatPercent, numericColumns } from '../../lib/results'
+import {
+  decisionFieldName,
+  evaluationColumnName,
+  metricName,
+  rowUnitName,
+  scoreName,
+} from '../../lib/names'
+import {
+  curveSeries,
+  formatCell,
+  formatPercent,
+  isItemErrorsFile,
+  numericColumns,
+} from '../../lib/results'
 import { STAGE_NAMES } from '../../lib/stage'
 import { EvaluationCell } from '../runs/EvaluationColumns'
 import { CsvSample } from './CsvSample'
+import { ItemErrors } from './ItemErrors'
 
 // 1 つの曲線に重ねる列の上限 (系列の色の数)
 const MAX_CURVE_SERIES = 8
@@ -127,7 +140,11 @@ function EvaluationTable({ evaluation }: { evaluation: Evaluation }) {
                       formatCell(value)
                     ) : (
                       // 表の欄は max-width が効かないので, 中の箱で幅を決めて折り返す
-                      <div className="max-w-64 min-w-24 break-words">{formatCell(value)}</div>
+                      <div className="max-w-64 min-w-24 break-words">
+                        {column === 'unit' && typeof value === 'string'
+                          ? rowUnitName(value)
+                          : formatCell(value)}
+                      </div>
                     )}
                   </td>
                 )
@@ -648,8 +665,9 @@ function DemandOrders({ url, file }: { url: string; file: RunFile }) {
  * データ全体の評価 (ML-Found の evaluations/). 守る指標を先頭に (並びはバックエンド).
  * 異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注の評価を持つ実験は,
  * 先頭に読み方と, config の K, 件数の上限, 値段の候補と上限, 水準と損と発注の数の上限を
- * 出す. 需要の予測と発注の実験は, 最後に商品ごとの発注の数の表 (files に
- * demand_orders.csv があれば) を出す
+ * 出す. 数値の配列の実験は, 1 件ごとの誤差の表 (files に evaluations/items_<分割>.csv があれば)
+ * も出す. 需要の予測と発注の実験は, 最後に商品ごとの発注の数の表 (files に demand_orders.csv が
+ * あれば) を出す
  */
 export function EvaluationsTab({
   evaluations,
@@ -670,6 +688,7 @@ export function EvaluationsTab({
   const price = evaluations.some((evaluation) => isPriceEvaluation(evaluation.name))
   const demand = evaluations.some((evaluation) => isDemandEvaluation(evaluation.name))
   const orders = demand ? files.find((file) => file.path === DEMAND_ORDERS_FILE) : undefined
+  const items = files.filter(isItemErrorsFile)
   return (
     <div className="space-y-4">
       {anomaly && <AnomalyNote config={config} />}
@@ -716,6 +735,9 @@ export function EvaluationsTab({
             </p>
           )}
         </Card>
+      ))}
+      {items.map((file) => (
+        <ItemErrors key={file.path} url={runFileUrl(projectId, runId, file.path)} file={file} />
       ))}
       {orders && <DemandOrders url={runFileUrl(projectId, runId, orders.path)} file={orders} />}
     </div>

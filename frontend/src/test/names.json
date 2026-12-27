@@ -592,6 +592,14 @@
       "rows": "数えた件の数"
     }
   },
+  "column_prefixes": {
+    "items": {
+      "rmse:": "{name} の RMSE"
+    }
+  },
+  "row_units": {
+    "item": "件"
+  },
   "decision_fields": {
     "under_cost": "1 単位足りないときの損",
     "over_cost": "1 単位余ったときの損",

@@ -356,6 +356,13 @@ class Names(BaseModel):
     # 判定の文を件で数える実験で, evaluation_columns の代わりに使う列の
     # 名前 (ML-Quest の ITEM_COLUMN_NAMES. 無い列は evaluation_columns)
     item_columns: dict[str, dict[str, str]]
+    # 名前がデータで決まる列 (数値の配列の 1 件ごとの誤差の rmse:<チャンネル>
+    # など) の, 評価の種類ごとの名前の始まりと画面の名前 (ML-Quest の
+    # COLUMN_PREFIX_NAMES. {name} に始まりの後ろの名前を入れる)
+    column_prefixes: dict[str, dict[str, str]]
+    # 判定の表の unit の列の値 (item など) から, 数える単位の名前 (件) への
+    # 辞書 (ML-Quest の判定の ITEM_ROWS と ITEM_UNIT)
+    row_units: dict[str, str]
     # 意思決定の欄の名前 (キーは problem.yaml の decision の項目)
     decision_fields: dict[str, str]
     # 意思決定の型ごとに名前の変わる欄 (型から, 欄と名前の辞書への辞書)
@@ -397,11 +404,12 @@ def get_names() -> Names:
         引数), scheduler_params (Scheduler の引数), methods (作り方),
         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
         evaluation_columns (評価の種類ごとの列の名前), item_columns (判定
-        の文を件で数える実験の列の名前), decision_fields
-        (意思決定の欄), decision_type_fields (意思決定の型ごとに名前の
-        変わる欄), level_badges (判定のバッジの語), metric_better (指標の
-        向き), metric_notes (指標の共通の意味の文). 学習・評価の画面は
-        タスクの名前を出さないので, タスクの表は返さない
+        の文を件で数える実験の列の名前), column_prefixes (名前がデータで
+        決まる列の名前), row_units (判定の表の unit の値から数える単位),
+        decision_fields (意思決定の欄), decision_type_fields (意思決定の
+        型ごとに名前の変わる欄), level_badges (判定のバッジの語),
+        metric_better (指標の向き), metric_notes (指標の共通の意味の文).
+        学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
     """
     optimizer_params, scheduler_params = optim_param_names()
     names = Names(
@@ -426,6 +434,13 @@ def get_names() -> Names:
         item_columns={
             kind: dict(columns)
             for kind, columns in ml_quest.ITEM_COLUMN_NAMES.items()
+        },
+        column_prefixes={
+            kind: dict(heads)
+            for kind, heads in ml_quest.COLUMN_PREFIX_NAMES.items()
+        },
+        row_units={
+            ml_quest.verdict.ITEM_ROWS: ml_quest.verdict.ITEM_UNIT
         },
         decision_fields=dict(ml_quest.DECISION_FIELD_NAMES),
         decision_type_fields={
