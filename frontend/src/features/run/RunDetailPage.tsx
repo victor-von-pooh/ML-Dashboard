@@ -176,6 +176,7 @@ export function RunDetailPage() {
   const setTab = (id: TabId) => setParams(id === 'charts' ? {} : { tab: id }, { replace: true })
   // 「ログを開く」を押した回数 (「詳しく見る」を開き, ログのタブへ送る)
   const [logShown, setLogShown] = useState(0)
+  const detail = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (logShown === 0) return
     const element = document.getElementById(`${idBase}-tab-log`)
@@ -377,6 +378,11 @@ export function RunDetailPage() {
           onShowLog={() => {
             setParams({ tab: 'log', level: 'error' }, { replace: true })
             setLogShown((count) => count + 1)
+            // たたんでいれば, 見出しのボタンを押して開く (欄は 5 つのアプリで共通の部品で, 開いたかを
+            // 中だけで持つ. 作り直すと, 書きかけのメモが消える)
+            detail.current
+              ?.querySelector<HTMLElement>(':scope > section > h2 > [aria-expanded="false"]')
+              ?.click()
           }}
           relaunchTo={
             relaunch.data?.reason
@@ -528,169 +534,166 @@ export function RunDetailPage() {
 
       {/* ③ 詳しく見る欄. 何の実験か, メモ, 詳細のタブは見るだけなので, たたんで置く.
           URL でタブを指して開いたときは, 指すタブを見せるために開いて始める */}
-      <Fold
-        key={`fold:${data.id}`}
-        title="詳しく見る"
-        defaultOpen={params.has('tab')}
-        openCount={logShown}
-      >
-        {results.data?.task && (
+      <div ref={detail}>
+        <Fold key={`fold:${data.id}`} title="詳しく見る" defaultOpen={params.has('tab')}>
+          {results.data?.task && (
+            <div className="mb-6">
+              <TaskPanel task={results.data.task} />
+            </div>
+          )}
+
           <div className="mb-6">
-            <TaskPanel task={results.data.task} />
+            <NotePanel key={data.id} projectId={projectId} runId={data.id} />
           </div>
-        )}
 
-        <div className="mb-6">
-          <NotePanel key={data.id} projectId={projectId} runId={data.id} />
-        </div>
-
-        <Tabs<TabId>
-          idBase={idBase}
-          label="実験の詳細"
-          value={tab}
-          onChange={setTab}
-          items={[
-            { id: 'charts', label: '学習曲線' },
-            // 読む間に URL で開いたタブは, 選んだ状態を保つために数なしで出す
-            ...(evaluations.length > 0 || (results.isPending && tab === 'evaluations')
-              ? [
-                  {
-                    id: 'evaluations' as const,
-                    label: '評価',
-                    count: results.isPending ? undefined : evaluations.length,
-                  },
-                ]
-              : []),
-            ...(sampleNames > 0 || (results.isPending && tab === 'samples')
-              ? [
-                  {
-                    id: 'samples' as const,
-                    label: '見本',
-                    count: results.isPending ? undefined : sampleNames,
-                  },
-                ]
-              : []),
-            ...(results.data?.policy || (results.isPending && tab === 'policy')
-              ? [{ id: 'policy' as const, label: '方策' }]
-              : []),
-            ...(trajectories.length > 0 || (results.isPending && tab === 'trajectories')
-              ? [
-                  {
-                    id: 'trajectories' as const,
-                    label: '軌跡',
-                    count: results.isPending ? undefined : trajectories.length,
-                  },
-                ]
-              : []),
-            ...(series.length > 0
-              ? [{ id: 'images' as const, label: '画像の推移', count: series.length }]
-              : []),
-            { id: 'config', label: '学習の設定', count: Object.keys(data.diff).length },
-            { id: 'model', label: 'モデル' },
-            { id: 'env', label: '環境' },
-            { id: 'log', label: 'ログ' },
-            { id: 'files', label: 'ファイル', count: data.files.length },
-          ]}
-        />
-        {/* 実験の役割に合う, 指標の意味の文 (読む前と, 問題の設定のコピーが無い実験は共通の文) */}
-        <MetricNotesContext.Provider value={results.data?.metric_notes ?? NO_NOTES}>
-          <div className="mt-4" {...tabPanelProps(idBase, tab)}>
-            {tab === 'charts' &&
-              (history.data ? (
-                <MetricCharts
-                  history={history.data}
-                  best={data.best}
-                  earlyStoppedEpoch={data.early_stopped_epoch}
-                  validInterval={validInterval(data.config)}
-                  untrained={untrained}
-                />
-              ) : history.error ? (
-                <ErrorBox error={history.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
-            {tab === 'evaluations' &&
-              (results.data ? (
-                // 判定で数えた単位 (ファイルのデータの実験は件. 評価の表の列の名前を言い分ける)
-                <CountUnitContext.Provider value={results.data.verdict?.unit ?? ROW_UNIT}>
-                  <EvaluationsTab
-                    evaluations={evaluations}
-                    config={data.config}
-                    files={data.files}
+          <Tabs<TabId>
+            idBase={idBase}
+            label="実験の詳細"
+            value={tab}
+            onChange={setTab}
+            items={[
+              { id: 'charts', label: '学習曲線' },
+              // 読む間に URL で開いたタブは, 選んだ状態を保つために数なしで出す
+              ...(evaluations.length > 0 || (results.isPending && tab === 'evaluations')
+                ? [
+                    {
+                      id: 'evaluations' as const,
+                      label: '評価',
+                      count: results.isPending ? undefined : evaluations.length,
+                    },
+                  ]
+                : []),
+              ...(sampleNames > 0 || (results.isPending && tab === 'samples')
+                ? [
+                    {
+                      id: 'samples' as const,
+                      label: '見本',
+                      count: results.isPending ? undefined : sampleNames,
+                    },
+                  ]
+                : []),
+              ...(results.data?.policy || (results.isPending && tab === 'policy')
+                ? [{ id: 'policy' as const, label: '方策' }]
+                : []),
+              ...(trajectories.length > 0 || (results.isPending && tab === 'trajectories')
+                ? [
+                    {
+                      id: 'trajectories' as const,
+                      label: '軌跡',
+                      count: results.isPending ? undefined : trajectories.length,
+                    },
+                  ]
+                : []),
+              ...(series.length > 0
+                ? [{ id: 'images' as const, label: '画像の推移', count: series.length }]
+                : []),
+              { id: 'config', label: '学習の設定', count: Object.keys(data.diff).length },
+              { id: 'model', label: 'モデル' },
+              { id: 'env', label: '環境' },
+              { id: 'log', label: 'ログ' },
+              { id: 'files', label: 'ファイル', count: data.files.length },
+            ]}
+          />
+          {/* 実験の役割に合う, 指標の意味の文 (読む前と, 問題の設定のコピーが無い実験は共通の文) */}
+          <MetricNotesContext.Provider value={results.data?.metric_notes ?? NO_NOTES}>
+            <div className="mt-4" {...tabPanelProps(idBase, tab)}>
+              {tab === 'charts' &&
+                (history.data ? (
+                  <MetricCharts
+                    history={history.data}
+                    best={data.best}
+                    earlyStoppedEpoch={data.early_stopped_epoch}
+                    validInterval={validInterval(data.config)}
+                    untrained={untrained}
+                  />
+                ) : history.error ? (
+                  <ErrorBox error={history.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {/* 読み直しに失敗しても, 前に読めた中身を出し続ける */}
+              {tab === 'evaluations' &&
+                (results.data ? (
+                  // 判定で数えた単位 (ファイルのデータの実験は件. 評価の表の列の名前を言い分ける)
+                  <CountUnitContext.Provider value={results.data.verdict?.unit ?? ROW_UNIT}>
+                    <EvaluationsTab
+                      evaluations={evaluations}
+                      config={data.config}
+                      files={data.files}
+                      projectId={projectId}
+                      runId={data.id}
+                    />
+                  </CountUnitContext.Provider>
+                ) : results.error ? (
+                  <ErrorBox error={results.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {tab === 'samples' &&
+                (results.data ? (
+                  <SamplesTab
+                    samples={samples}
+                    projectId={projectId}
+                    runId={data.id}
+                    history={history.data}
+                    historyFailed={history.error != null && !history.data}
+                    best={data.best}
+                    validInterval={validInterval(data.config)}
+                  />
+                ) : results.error ? (
+                  <ErrorBox error={results.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {tab === 'policy' &&
+                (results.data?.policy ? (
+                  <PolicyTab
+                    policy={results.data.policy}
+                    outcomes={results.data.policy_outcomes}
+                    history={history.data}
+                    best={data.best}
+                  />
+                ) : results.error ? (
+                  <ErrorBox error={results.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {tab === 'trajectories' &&
+                (results.data ? (
+                  <TrajectoriesTab
+                    trajectories={trajectories}
                     projectId={projectId}
                     runId={data.id}
                   />
-                </CountUnitContext.Provider>
-              ) : results.error ? (
-                <ErrorBox error={results.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {tab === 'samples' &&
-              (results.data ? (
-                <SamplesTab
-                  samples={samples}
-                  projectId={projectId}
-                  runId={data.id}
-                  history={history.data}
-                  historyFailed={history.error != null && !history.data}
-                  best={data.best}
-                  validInterval={validInterval(data.config)}
-                />
-              ) : results.error ? (
-                <ErrorBox error={results.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {tab === 'policy' &&
-              (results.data?.policy ? (
-                <PolicyTab
-                  policy={results.data.policy}
-                  outcomes={results.data.policy_outcomes}
-                  history={history.data}
-                  best={data.best}
-                />
-              ) : results.error ? (
-                <ErrorBox error={results.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {tab === 'trajectories' &&
-              (results.data ? (
-                <TrajectoriesTab
-                  trajectories={trajectories}
-                  projectId={projectId}
-                  runId={data.id}
-                />
-              ) : results.error ? (
-                <ErrorBox error={results.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {tab === 'images' && (
-              <ImageTimeline series={series} projectId={projectId} runId={data.id} />
-            )}
-            {tab === 'config' && <ConfigTab run={data} />}
-            {tab === 'model' && <ModelTab run={data} />}
-            {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
-            {tab === 'log' &&
-              (log.data ? (
-                // 「ログを開く」を押すたびに, エラーの記録だけを選んだ形に戻す
-                <LogTab
-                  key={logShown}
-                  entries={log.data}
-                  errorsOnly={params.get('level') === 'error'}
-                />
-              ) : log.error ? (
-                <ErrorBox error={log.error} live={false} />
-              ) : (
-                <Spinner />
-              ))}
-            {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
-          </div>
-        </MetricNotesContext.Provider>
-      </Fold>
+                ) : results.error ? (
+                  <ErrorBox error={results.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {tab === 'images' && (
+                <ImageTimeline series={series} projectId={projectId} runId={data.id} />
+              )}
+              {tab === 'config' && <ConfigTab run={data} />}
+              {tab === 'model' && <ModelTab run={data} />}
+              {tab === 'env' && <EnvTab run={data} projectId={projectId} />}
+              {tab === 'log' &&
+                (log.data ? (
+                  // 「ログを開く」を押すたびに, エラーの記録だけを選んだ形に戻す
+                  <LogTab
+                    key={logShown}
+                    entries={log.data}
+                    errorsOnly={params.get('level') === 'error'}
+                  />
+                ) : log.error ? (
+                  <ErrorBox error={log.error} live={false} />
+                ) : (
+                  <Spinner />
+                ))}
+              {tab === 'files' && <FilesTab run={data} projectId={projectId} />}
+            </div>
+          </MetricNotesContext.Provider>
+        </Fold>
+      </div>
     </>
   )
 }

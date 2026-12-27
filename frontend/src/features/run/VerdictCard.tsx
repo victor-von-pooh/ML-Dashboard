@@ -30,11 +30,12 @@ const COLUMN_MARKS: Record<Level, { mark: string; text: string }> = {
   unknown: { mark: '?', text: 'text-ink-2' },
 }
 
-// 比べ終えていないものごとの, 黄の注意の文の途中 (「…まま進めることになります。」に続く)
-const LEFT: Record<Unfinished, string> = {
-  evaluations: '評価がそろわない',
-  payoff: '答えた損得で数えない',
-  current: '今のやり方と比べない',
+// 黄の注意の文の途中 (「進めることになります。」に続く). 比べ終えていなければ, 何が残っているかで変える
+const LEFT: Record<Unfinished | 'close', string> = {
+  evaluations: '評価がそろわないまま',
+  payoff: '答えた損得で数えないまま',
+  current: '今のやり方と比べないまま',
+  close: '差がはっきりしないまま',
 }
 
 /** 列ごとの判定の値. accuracy は文献と同じく % で出す */
@@ -320,8 +321,7 @@ export function VerdictCard({
       {chain ? <ChainBody chain={chain} /> : <PartBody verdict={verdict} />}
       {level === 'unclear' && (
         <p className="mt-1 text-xs text-warning-text">
-          次の段階へ進めますが、
-          {unfinished ? LEFT[unfinished] : '差がはっきりしない'}まま進めることになります。
+          次の段階へ進めますが、{LEFT[unfinished ?? 'close']}進めることになります。
         </p>
       )}
       {chain && <PartSection verdict={verdict} />}
