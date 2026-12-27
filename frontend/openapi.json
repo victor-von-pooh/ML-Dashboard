@@ -2535,6 +2535,288 @@
           }
         }
       }
+    },
+    "/api/projects/{project_id}/runs/{name}/{date}/{time}/simulation": {
+      "get": {
+        "summary": "Read Simulation",
+        "description": "実験の環境のコピーと, 方策を比べるときにそのまま渡せる評価を返す関数\n\n環境は動かさない. 画面を開くだけで呼んでよい\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\n\nReturns\n----------\nsimulation: PolicySimulation\n    環境のコピー, 成功を知らせるか, 評価",
+        "operationId": "read_simulation",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          },
+          {
+            "name": "time",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Time"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicySimulation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Copy Simulation",
+        "description": "環境のコピーが無い前の実験に, 今のプロジェクトの環境をコピーする関数\n\nどのファイルを読むかを調べるために, 環境を 1 度だけ作って初めの状態に\nする. コピーが既にあれば何もしない\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\nsimulator: bool = False\n    シミュレータだけで動くことを, 使う人が確かめたか\n\nReturns\n----------\nsimulation: PolicySimulation\n    環境のコピー, 成功を知らせるか, 評価",
+        "operationId": "copy_simulation",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          },
+          {
+            "name": "date",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Date"
+            }
+          },
+          {
+            "name": "time",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Time"
+            }
+          },
+          {
+            "name": "simulator",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Simulator"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicySimulation"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "400": {
+            "description": "動かせない方策か環境, 違う形の評価"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policy-measurements": {
+      "post": {
+        "summary": "Start Policy Measurement",
+        "description": "1 つか 2 つの方策を, 渡された環境と条件で動かし始める関数\n\n同じ要求が動いていればそれを返し, 前に同じ条件で動かしていれば, 動かさ\nずに終わった結果を返す\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: PolicyMeasurementRequest\n    評価, 問い, 方策\n\nReturns\n----------\nfound: PolicyMeasurement\n    動かした記録 (進み具合は番号で読む)",
+        "operationId": "start_policy_measurement",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PolicyMeasurementRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyMeasurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "400": {
+            "description": "動かせない方策か環境, 違う形の評価"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policy-measurements/{measurement_id}": {
+      "get": {
+        "summary": "Read Policy Measurement",
+        "description": "方策を動かした進み具合と, 終わっていれば結果を返す関数\n\nParameters\n----------\nrequest: Request\n    リクエスト\nmeasurement_id: str\n    記録の番号\n\nReturns\n----------\nfound: PolicyMeasurement\n    動かした記録",
+        "operationId": "read_policy_measurement",
+        "parameters": [
+          {
+            "name": "measurement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Measurement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyMeasurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/policy-measurements/{measurement_id}/stop": {
+      "post": {
+        "summary": "Stop Policy Measurement",
+        "description": "動いている方策を止める関数 (もう一度始めると, 続きから動かす)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nmeasurement_id: str\n    記録の番号\n\nReturns\n----------\nfound: PolicyMeasurement\n    動かした記録",
+        "operationId": "stop_policy_measurement",
+        "parameters": [
+          {
+            "name": "measurement_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Measurement Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PolicyMeasurement"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -3386,6 +3668,44 @@
           "items"
         ],
         "title": "EnvSection"
+      },
+      "EnvironmentCopy": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path"
+          },
+          "env_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Env Id"
+          },
+          "copied_late": {
+            "type": "boolean",
+            "title": "Copied Late"
+          },
+          "left_out": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Left Out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "env_id",
+          "copied_late",
+          "left_out"
+        ],
+        "title": "EnvironmentCopy"
       },
       "EnvironmentJob": {
         "properties": {
@@ -5342,6 +5662,135 @@
         ],
         "title": "PolicyGuards"
       },
+      "PolicyMeasurement": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "failed",
+              "stopped",
+              "interrupted"
+            ],
+            "title": "Status"
+          },
+          "started_at": {
+            "type": "string",
+            "title": "Started At"
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "progress": {
+            "items": {
+              "$ref": "#/components/schemas/TrialProgress"
+            },
+            "type": "array",
+            "title": "Progress",
+            "default": []
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "started_at"
+        ],
+        "title": "PolicyMeasurement"
+      },
+      "PolicyMeasurementRequest": {
+        "properties": {
+          "evaluation": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evaluation"
+          },
+          "question": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Question"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/PolicyRef"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PolicyRef"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "simulator": {
+            "type": "boolean",
+            "title": "Simulator",
+            "default": false
+          },
+          "compared": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Compared",
+            "default": 2
+          },
+          "extended": {
+            "type": "boolean",
+            "title": "Extended",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "evaluation",
+          "policy"
+        ],
+        "title": "PolicyMeasurementRequest"
+      },
       "PolicyOutcome": {
         "properties": {
           "name": {
@@ -5416,6 +5865,54 @@
           "guarded"
         ],
         "title": "PolicyOutcome"
+      },
+      "PolicyRef": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "run_id": {
+            "type": "string",
+            "title": "Run Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "run_id"
+        ],
+        "title": "PolicyRef"
+      },
+      "PolicySimulation": {
+        "properties": {
+          "environment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EnvironmentCopy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "evaluation": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Evaluation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "environment",
+          "success",
+          "evaluation"
+        ],
+        "title": "PolicySimulation"
       },
       "PolicySpace": {
         "properties": {
@@ -9094,6 +9591,33 @@
           "has_info"
         ],
         "title": "TrajectoryInfo"
+      },
+      "TrialProgress": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "measurement",
+              "other"
+            ],
+            "title": "Role"
+          },
+          "done": {
+            "type": "integer",
+            "title": "Done"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "done",
+          "total"
+        ],
+        "title": "TrialProgress"
       },
       "ValidateRequest": {
         "properties": {

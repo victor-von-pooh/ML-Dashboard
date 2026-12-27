@@ -18,6 +18,7 @@ from ml_dashboard.api.environment import router as environment_router
 from ml_dashboard.api.jobs import router as jobs_router
 from ml_dashboard.api.notes import router as notes_router
 from ml_dashboard.api.owned import router as owned_router
+from ml_dashboard.api.policy_trials import router as policy_trials_router
 from ml_dashboard.api.requirements import router as requirements_router
 from ml_dashboard.api.routes import router
 from ml_dashboard.core.batches import BatchManager
@@ -27,6 +28,7 @@ from ml_dashboard.core.jobs import JobManager
 from ml_dashboard.core.model_spec import COPY_REFUSED_CODE, CopyRefusedError
 from ml_dashboard.core.notes import NoteStore
 from ml_dashboard.core.parts import PartMiddleware
+from ml_dashboard.core.policy_trials import PolicyTrials
 from ml_dashboard.core.projects import ProjectError, ProjectStore
 from ml_dashboard.core.settings import (
     get_data_dir,
@@ -59,7 +61,7 @@ VERSION = "0.1.0"
 # API だけのアプリに加える router (どれも頭なし)
 ROUTERS = [
     router, jobs_router, batches_router, notes_router, requirements_router,
-    environment_router, owned_router, colab_router
+    environment_router, owned_router, colab_router, policy_trials_router
 ]
 
 
@@ -426,6 +428,7 @@ def create_api(
     app.state.jobs = JobManager(home)
     app.state.batches = BatchManager(home)
     app.state.environments = EnvironmentJobs(home, app.state.store)
+    app.state.policy_trials = PolicyTrials(home)
     app.state.notes = NoteStore(home)
     app.state.problems_dir = problems_dir or get_problems_dir()
     app.state.max_jobs = get_max_jobs()
