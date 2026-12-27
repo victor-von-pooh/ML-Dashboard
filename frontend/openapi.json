@@ -2365,7 +2365,7 @@
     "/api/problems/owned/delete": {
       "post": {
         "summary": "Delete Owned",
-        "description": "問題につながる, 保存場所の中の物を消す関数\n\n共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,\nメモ, 環境のジョブの記録を消す. 学習のプロジェクトのフォルダ (実験と\n.venv) は消さない. 途中の処理があれば何も消さずに 409\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: OwnedRequest\n    問題の識別子と学習のプロジェクトの場所\n\nReturns\n----------\nsummary: OwnedSummary\n    消した物と残した物の数",
+        "description": "問題につながる, 保存場所の中の物を消す関数\n\n共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,\nメモ, 環境のジョブの記録と, 前の問題から預かった学習の設定を消す. 学習の\nプロジェクトのフォルダ (実験と .venv) は消さない. 途中の処理があれば\n何も消さずに 409\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: OwnedRequest\n    問題の識別子と学習のプロジェクトの場所\n\nReturns\n----------\nsummary: OwnedSummary\n    消した物と残した物の数",
         "operationId": "delete_owned",
         "requestBody": {
           "content": {
@@ -2814,6 +2814,110 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/api/problems/carry": {
+      "post": {
+        "summary": "Carry Settings",
+        "description": "前の問題で選んだモデルを学習した設定を, 次の問題の始まりの設定として預かる\n関数\n\n今の設定を写しておくので, 後で前の問題を変えても消しても, 次の問題は\n変わらない. 引き継げないときも, 理由を画面に出すために記録を残す. 同じ\n問題にもう一度頼まれたら, 前の記録と入れ替える\n\nParameters\n----------\nrequest: Request\n    リクエスト\nbody: SettingsCarry\n    次の問題と前の問題の場所と, 選んだモデルを学習した実験\n\nReturns\n----------\ncarried: SettingsCarried\n    預かった設定か, 引き継がなかった理由\n\nRaises\n----------\nHTTPException\n    保存場所に無い問題は 404, 読めないか, 記録を書けなければ 422",
+        "operationId": "carry_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettingsCarry"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SettingsCarried"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "問題か学習の設定を読めないか, 保存場所に書けない"
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/carried": {
+      "get": {
+        "summary": "Read Carried",
+        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
+        "operationId": "read_carried",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "config_path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Config Path"
+            }
+          },
+          {
+            "name": "script",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Script"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/StartSettings"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Read Carried"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "422": {
+            "description": "問題か学習の設定を読めないか, 保存場所に書けない"
           }
         }
       }
@@ -9341,6 +9445,71 @@
         ],
         "title": "ScanRequest"
       },
+      "SettingsCarried": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "前の問題の名前"
+          },
+          "settings": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Settings",
+            "description": "預かった設定の, . でつないだ項目と値 (引き継がなければ空)"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "引き継がなかった理由 (引き継げば無し)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "settings"
+        ],
+        "title": "SettingsCarried"
+      },
+      "SettingsCarry": {
+        "properties": {
+          "path": {
+            "type": "string",
+            "title": "Path",
+            "description": "次の問題の problem.yaml の場所"
+          },
+          "previous": {
+            "type": "string",
+            "title": "Previous",
+            "description": "前の問題の problem.yaml の場所"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run",
+            "description": "選んだモデルを学習した実験 (前の問題の学習のプロジェクトの実験の保存場所からの <名前>/<日付>/<時刻>. 分からなければ無し)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "path",
+          "previous"
+        ],
+        "title": "SettingsCarry"
+      },
       "StageProgress": {
         "properties": {
           "state": {
@@ -9392,6 +9561,102 @@
           "summary"
         ],
         "title": "StageProgress"
+      },
+      "StartEntry": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": ". でつないだ項目"
+          },
+          "value": {
+            "title": "Value",
+            "description": "前の問題の値"
+          },
+          "template": {
+            "title": "Template",
+            "description": "今の雛形の値 (無ければ null)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "template"
+        ],
+        "title": "StartEntry"
+      },
+      "StartSettings": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "description": "前の問題の名前"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/StartEntry"
+            },
+            "type": "array",
+            "title": "Entries",
+            "default": []
+          },
+          "skipped": {
+            "items": {
+              "$ref": "#/components/schemas/StartSkipped"
+            },
+            "type": "array",
+            "title": "Skipped",
+            "default": []
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason",
+            "description": "全ての設定を引き継がなかった理由"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StartSettings"
+      },
+      "StartSkipped": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "title": "Key",
+            "description": ". でつないだ項目"
+          },
+          "value": {
+            "title": "Value",
+            "description": "前の問題の値"
+          },
+          "template": {
+            "title": "Template",
+            "description": "今の雛形の値 (無ければ null)"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "description": "引き継がなかった理由"
+          }
+        },
+        "type": "object",
+        "required": [
+          "key",
+          "value",
+          "template",
+          "reason"
+        ],
+        "title": "StartSkipped"
       },
       "StopRequest": {
         "properties": {

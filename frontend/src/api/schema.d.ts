@@ -1600,8 +1600,9 @@ export interface paths {
          * @description 問題につながる, 保存場所の中の物を消す関数
          *
          *     共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,
-         *     メモ, 環境のジョブの記録を消す. 学習のプロジェクトのフォルダ (実験と
-         *     .venv) は消さない. 途中の処理があれば何も消さずに 409
+         *     メモ, 環境のジョブの記録と, 前の問題から預かった学習の設定を消す. 学習の
+         *     プロジェクトのフォルダ (実験と .venv) は消さない. 途中の処理があれば
+         *     何も消さずに 409
          *
          *     Parameters
          *     ----------
@@ -1906,6 +1907,92 @@ export interface paths {
          *         動かした記録
          */
         post: operations["stop_policy_measurement"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/problems/carry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Carry Settings
+         * @description 前の問題で選んだモデルを学習した設定を, 次の問題の始まりの設定として預かる
+         *     関数
+         *
+         *     今の設定を写しておくので, 後で前の問題を変えても消しても, 次の問題は
+         *     変わらない. 引き継げないときも, 理由を画面に出すために記録を残す. 同じ
+         *     問題にもう一度頼まれたら, 前の記録と入れ替える
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     body: SettingsCarry
+         *         次の問題と前の問題の場所と, 選んだモデルを学習した実験
+         *
+         *     Returns
+         *     ----------
+         *     carried: SettingsCarried
+         *         預かった設定か, 引き継がなかった理由
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         保存場所に無い問題は 404, 読めないか, 記録を書けなければ 422
+         */
+        post: operations["carry_settings"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/carried": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Carried
+         * @description 学習を始める画面に入れる, 前の問題の設定を返す関数
+         *
+         *     次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,
+         *     入れられるかは開くたびに確かめる
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     project_id: str
+         *         プロジェクトの ID
+         *     config_path: str
+         *         選んだ experiment の config の, プロジェクトからの相対パス
+         *     script: Optional[str] = None
+         *         学習のスクリプトの名前
+         *
+         *     Returns
+         *     ----------
+         *     settings: Optional[StartSettings]
+         *         入れる設定と引き継がなかった設定 (頼まれていない問題は None)
+         *
+         *     Raises
+         *     ----------
+         *     HTTPException
+         *         プロジェクトか config が無ければ 404, 読めなければ 422
+         */
+        get: operations["read_carried"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3857,6 +3944,44 @@ export interface components {
             /** Path */
             path: string;
         };
+        /** SettingsCarried */
+        SettingsCarried: {
+            /**
+             * Name
+             * @description 前の問題の名前
+             */
+            name: string;
+            /**
+             * Settings
+             * @description 預かった設定の, . でつないだ項目と値 (引き継がなければ空)
+             */
+            settings: {
+                [key: string]: unknown;
+            };
+            /**
+             * Reason
+             * @description 引き継がなかった理由 (引き継げば無し)
+             */
+            reason?: string | null;
+        };
+        /** SettingsCarry */
+        SettingsCarry: {
+            /**
+             * Path
+             * @description 次の問題の problem.yaml の場所
+             */
+            path: string;
+            /**
+             * Previous
+             * @description 前の問題の problem.yaml の場所
+             */
+            previous: string;
+            /**
+             * Run
+             * @description 選んだモデルを学習した実験 (前の問題の学習のプロジェクトの実験の保存場所からの <名前>/<日付>/<時刻>. 分からなければ無し)
+             */
+            run?: string | null;
+        };
         /** StageProgress */
         StageProgress: {
             /**
@@ -3869,6 +3994,70 @@ export interface components {
             /** Back */
             back?: ("problem" | "data" | "model") | null;
             next?: components["schemas"]["NextStep"] | null;
+        };
+        /** StartEntry */
+        StartEntry: {
+            /**
+             * Key
+             * @description . でつないだ項目
+             */
+            key: string;
+            /**
+             * Value
+             * @description 前の問題の値
+             */
+            value: unknown;
+            /**
+             * Template
+             * @description 今の雛形の値 (無ければ null)
+             */
+            template: unknown;
+        };
+        /** StartSettings */
+        StartSettings: {
+            /**
+             * Name
+             * @description 前の問題の名前
+             */
+            name: string;
+            /**
+             * Entries
+             * @default []
+             */
+            entries: components["schemas"]["StartEntry"][];
+            /**
+             * Skipped
+             * @default []
+             */
+            skipped: components["schemas"]["StartSkipped"][];
+            /**
+             * Reason
+             * @description 全ての設定を引き継がなかった理由
+             */
+            reason?: string | null;
+        };
+        /** StartSkipped */
+        StartSkipped: {
+            /**
+             * Key
+             * @description . でつないだ項目
+             */
+            key: string;
+            /**
+             * Value
+             * @description 前の問題の値
+             */
+            value: unknown;
+            /**
+             * Template
+             * @description 今の雛形の値 (無ければ null)
+             */
+            template: unknown;
+            /**
+             * Reason
+             * @description 引き継がなかった理由
+             */
+            reason: string;
         };
         /** StopRequest */
         StopRequest: {
@@ -6281,6 +6470,83 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    carry_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SettingsCarry"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SettingsCarried"];
+                };
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 問題か学習の設定を読めないか, 保存場所に書けない */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    read_carried: {
+        parameters: {
+            query: {
+                config_path: string;
+                script?: string | null;
+            };
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StartSettings"] | null;
+                };
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 問題か学習の設定を読めないか, 保存場所に書けない */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
