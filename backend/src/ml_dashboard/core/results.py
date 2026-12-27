@@ -9,6 +9,7 @@ from typing import Any, Literal, Optional
 from ml_quest import count_unit
 from ml_quest.verdict import (
     NOT_RECORDED,
+    PLAIN_TITLE,
     UNCOUNTED_TITLE,
     UNREADABLE,
     UNTESTED_UNCLEAR,
@@ -1671,9 +1672,10 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
     ----------
     unfinished: Optional[Unfinished]
         できていない評価の記録があれば evaluations (読めない記録も),
-        問題の設定で答えた損得で数えていなければ payoff, 今のやり方と比べて
-        いなければ current. どれでもないか, 見出しが段をつないだ判定なら
-        None (見出しの色はこの段の比べ残しでは決まらないため)
+        問題の設定で答えた損得で数えていなければ payoff, 損得を列の名前で書いた
+        課題で, 予測を使わずに決める場合と比べていなければ no_prediction, 今の
+        やり方と比べていなければ current. どれでもないか, 見出しが段をつないだ
+        判定なら None (見出しの色はこの段の比べ残しでは決まらないため)
     """
     if verdict.chain is not None and verdict.chain.level is not None:
         return None
@@ -1682,6 +1684,8 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
         unfinished = "evaluations"
     elif verdict.title == UNCOUNTED_TITLE:
         unfinished = "payoff"
+    elif verdict.title == PLAIN_TITLE:
+        unfinished = "no_prediction"
     elif UNTESTED_UNCLEAR in (verdict.text or ""):
         unfinished = "current"
 

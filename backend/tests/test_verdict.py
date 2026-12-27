@@ -6,7 +6,12 @@ import yaml
 from fastapi.testclient import TestClient
 from ml_quest import example_problem
 from ml_quest.problem import set_value
-from ml_quest.verdict import NOT_RECORDED, TOO_LARGE, UNREADABLE
+from ml_quest.verdict import (
+    NOT_RECORDED,
+    PLAIN_TITLE,
+    TOO_LARGE,
+    UNREADABLE,
+)
 from test_briefs import umbrella_problem, write_problem
 from test_evaluation_summary import write_evaluation
 
@@ -192,6 +197,77 @@ def test_list_and_detail_verdict_without_record(
         assert verdict["level"] == level
         untested = "「計画の値」とは比べていません" in verdict["text"]
         assert untested is not current
+    assert opened["title"] == listed["title"]
+    assert opened["text"] == listed["text"]
+
+
+@pytest.mark.parametrize("extra, level, unfinished", [
+    ((), "unclear", "no_prediction"),
+    (("no_prediction",), "good", None),
+    (("missing",), "unclear", "evaluations"),
+])
+def test_column_payoff_without_plain_rival(
+    client: TestClient, project_dir: Path, extra: tuple[str, ...],
+    level: str, unfinished: Optional[str]
+) -> None:
+    """
+    損得を列の名前で書いた課題で, 予測を使わずに決める場合と比べていない前の
+    実験を, 一覧でも開いた画面でも上回ったと判定せず, 比べ終えていないことを
+    返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    extra: tuple[str, ...]
+        足す物 (予測を使わずに決める相手の行か, 評価が欠けた記録)
+    level: str
+        判定
+    unfinished: Optional[str]
+        比べ終えていないもの
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    problem = example_problem("解約の引き止め")
+    for key, value in (
+        ("action.current", None), ("data.source", "data/data.csv"),
+        ("action.decision", {"type": "triage", "miss_cost": "loss",
+                             "false_alarm_cost": 200}),
+    ):
+        set_value(problem, key, value)
+    write_problem(run_dir, problem)
+    write_evaluation(run_dir, "trivial_test", [{
+        "rows": 120, "correct": 110, "trivial_correct": 60,
+        "trivial_answer": "no", "trivial_kind": "constant",
+    }], baseline=None)
+    kinds = ["constant", *(kind for kind in extra if kind != "missing")]
+    write_evaluation(run_dir, "decision_test", [{
+        "rows": 120, "value": 5000.0, "trivial_value": 5600.0,
+        "trivial_name": f"相手 {kind}", "trivial_kind": kind,
+        "diff_mean": -5.0, "diff_sd": 5.0,
+        "diff_counts": [[-10.0, 60], [0.0, 60]], "better": "lower",
+        "unit": "人", "where": "損得の値が分かるテスト用の",
+    } for kind in kinds], baseline=None)
+    if "missing" in extra:
+        write_evaluation(run_dir, "failed_evaluations", [{
+            "name": "テスト用の分割の指標", "reason": "エラー",
+            "next": "エラーの内容を train.log で確かめてください。",
+        }], baseline=None)
+    project = f"/api/projects/{register(client, project_dir)}"
+    listed = next(
+        run["verdict"] for run in client.get(f"{project}/runs").json()
+        if run["id"] == RUN
+    )
+    results = client.get(f"{project}/runs/{RUN}/results").json()
+    opened = results["verdict"]
+    assert results["unfinished"] == unfinished
+    assert (listed["level"], opened["level"]) == (level, level)
+    assert (opened["title"] == PLAIN_TITLE) == (unfinished is not None)
     assert opened["title"] == listed["title"]
     assert opened["text"] == listed["text"]
 

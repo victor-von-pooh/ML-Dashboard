@@ -589,31 +589,40 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.getByText('学習完了')).toBeInTheDocument()
     })
 
-    it('損得を数えていなければ, 差がはっきりしないとは書かず, 判定の文の直し方を先に勧める', async () => {
-      const verdict: Verdict = {
-        ...RED,
-        level: 'unclear',
+    it.each([
+      {
+        unfinished: 'payoff' as const,
         title: '損得を数えていないので、上回ったとは言えません',
-        chance: null,
-      }
-      stubApi('/api/train', {
-        jobs: [jobOf('finished')],
-        bundle: true,
-        runGate: null,
-        verdict,
-        unfinished: 'payoff',
-      })
-      renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
-        onStageChange: vi.fn(),
-        nextStage: 'infer',
-      })
-      await screen.findByRole('heading', { level: 2, name: verdict.title }, SLOW)
-      expect(screen.getByText(/答えた損得で数えないまま進めることになります/)).toBeInTheDocument()
-      expect(
-        screen.getByRole('heading', { name: '損得で比べられるようにする' }),
-      ).toBeInTheDocument()
-      expect(screen.queryByText('別のモデルを試す')).toBeNull()
-    })
+        left: /答えた損得で数えないまま進めることになります/,
+        next: '損得で比べられるようにする',
+      },
+      {
+        unfinished: 'no_prediction' as const,
+        title: '予測を使わずに決める場合と比べていないので、上回ったとは言えません',
+        left: /予測を使わずに決める場合と比べないまま進めることになります/,
+        next: '予測を使わずに決める場合と比べられるようにする',
+      },
+    ])(
+      '比べ終えていなければ, 差がはっきりしないとは書かず, 比べ終えることを先に勧める ($unfinished)',
+      async ({ unfinished, title, left, next }) => {
+        const verdict: Verdict = { ...RED, level: 'unclear', title, chance: null }
+        stubApi('/api/train', {
+          jobs: [jobOf('finished')],
+          bundle: true,
+          runGate: null,
+          verdict,
+          unfinished,
+        })
+        renderAt(`/projects/p1/runs/${RUN_ID}`, '/train', '/api/train', true, {
+          onStageChange: vi.fn(),
+          nextStage: 'infer',
+        })
+        await screen.findByRole('heading', { level: 2, name: title }, SLOW)
+        expect(screen.getByText(left)).toBeInTheDocument()
+        expect(screen.getByRole('heading', { name: next })).toBeInTheDocument()
+        expect(screen.queryByText('別のモデルを試す')).toBeNull()
+      },
+    )
 
     it('判定できなければ理由を出し, 次の段階へのボタンは止めない', async () => {
       await openWith({

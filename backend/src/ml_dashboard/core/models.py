@@ -910,7 +910,7 @@ class ClassNote(BaseModel):
 
 
 # 比べる相手を上回ったと言うのに, 比べ終えていないもの
-Unfinished = Literal["evaluations", "payoff", "current"]
+Unfinished = Literal["evaluations", "payoff", "no_prediction", "current"]
 
 
 class RunResults(BaseModel):
@@ -928,9 +928,10 @@ class RunResults(BaseModel):
     # 判定できない)
     verdict: Optional[Verdict] = None
     # 比べ終えていないもの (無ければ None). 学習の後の評価 (evaluations),
-    # 問題の設定で答えた損得 (payoff), 今のやり方 (current). 判定が緑でない
-    # 理由がモデルの良し悪しではないので, 画面は別のモデルやデータではなく,
-    # 比べ終えることを先に勧める
+    # 問題の設定で答えた損得 (payoff), 予測を使わずに決める場合
+    # (no_prediction. 損得を列の名前で書いた前の実験), 今のやり方 (current).
+    # 判定が緑でない理由がモデルの良し悪しではないので, 画面は別のモデルや
+    # データではなく, 比べ終えることを先に勧める
     unfinished: Optional[Unfinished] = None
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
