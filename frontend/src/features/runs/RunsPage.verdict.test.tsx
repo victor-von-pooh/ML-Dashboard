@@ -177,6 +177,49 @@ describe('当たりとして数えたクラスの違う実験', () => {
   })
 })
 
+describe('ずれを数えた値の単位の違う実験', () => {
+  const MIXED = /テスト用のずれを数えた値の単位が違う実験が混ざっています/
+  const counted = (value_unit: string | null) => ({
+    values: [],
+    guard: null,
+    notice: null,
+    positive: null,
+    value_unit,
+  })
+
+  it('違う単位で数えた実験が並ぶときは, 知らせと実験ごとの単位を出す', async () => {
+    runs = [
+      run(4, { evaluations: counted('元の単位') }),
+      run(3, { evaluations: counted('対数変換をかけた後の単位') }),
+      run(2, { evaluations: counted(null) }),
+      run(1, { name: 'other', evaluations: counted('標準化をかけた後の単位') }),
+    ]
+    renderProject()
+    const rows = within(await screen.findByRole('table', {}, SLOW))
+      .getAllByRole('row')
+      .slice(1)
+    expect(screen.getByText(MIXED)).toBeInTheDocument()
+    expect(within(rows[0]!).getByText('テスト用のずれは元の単位')).toBeInTheDocument()
+    expect(
+      within(rows[1]!).getByText('テスト用のずれは対数変換をかけた後の単位'),
+    ).toBeInTheDocument()
+    expect(within(rows[2]!).queryByText(/^テスト用のずれは/)).toBeNull()
+    expect(within(rows[3]!).queryByText(/^テスト用のずれは/)).toBeNull()
+  })
+
+  it('単位が同じか, 名前の違う実験とだけ違うときは何も出さない', async () => {
+    runs = [
+      run(3, { evaluations: counted('元の単位') }),
+      run(2, { evaluations: counted('元の単位') }),
+      run(1, { name: 'other', evaluations: counted('標準化をかけた後の単位') }),
+    ]
+    renderProject()
+    await screen.findByRole('table', {}, SLOW)
+    expect(screen.queryByText(MIXED)).toBeNull()
+    expect(screen.queryByText(/^テスト用のずれは/)).toBeNull()
+  })
+})
+
 describe('実験の一覧の判定と絞り込み', () => {
   it('表の左端の学習の評価の列に良し悪しのバッジを出し, 完了していない実験は「-」にする', async () => {
     runs = [

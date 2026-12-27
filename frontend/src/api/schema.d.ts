@@ -3253,6 +3253,8 @@ export interface components {
             notice?: string | null;
             /** Positive */
             positive?: string | null;
+            /** Value Unit */
+            value_unit?: string | null;
         };
         /** RunFile */
         RunFile: {

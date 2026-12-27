@@ -7494,6 +7494,17 @@
               }
             ],
             "title": "Positive"
+          },
+          "value_unit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Unit"
           }
         },
         "type": "object",

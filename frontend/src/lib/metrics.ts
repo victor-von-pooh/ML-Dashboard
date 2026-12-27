@@ -473,9 +473,11 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
   },
   target_errors: {
     column: null,
-    mae: 'データの列の値と同じ単位',
+    mae: '予測と正解の差の絶対値の平均',
     trivial_mae: '学習用の行の平均をいつも答えたときのずれ',
     rows: null,
+    value_unit:
+      'この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
   },
   // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
   current_untested: {

@@ -6,6 +6,7 @@ import { StageApp } from '../../StageApp'
 
 const SLOW = { timeout: 5000 }
 const MIXED = /当たりとして数えたクラスが違う実験が混ざっています/
+const MIXED_UNIT = /テスト用のずれを数えた値の単位が違う実験が混ざっています/
 
 /** 損の合計と, 当たりとして数えたクラスを持つ実験の詳細 */
 function detail(
@@ -116,5 +117,51 @@ describe('比較の画面の, 当たりとして数えたクラス', () => {
     expect(await card.findAllByRole('row')).toHaveLength(4)
     expect(card.queryByText(MIXED)).toBeNull()
     expect(card.queryByText(/^当たりは/)).toBeNull()
+  })
+})
+
+describe('比較の画面の, ずれを数えた値の単位', () => {
+  /** 列ごとのずれと, 数えた値の単位を持つ実験の詳細 */
+  function errors(hour: number, unit: string | null, mae: number, name?: string): RunDetail {
+    const run = detail(hour, null, mae, name)
+    return {
+      ...run,
+      evaluations: {
+        values: [{ evaluation: 'target_errors_test', column: 'mae', value: mae, diff: false }],
+        guard: null,
+        notice: null,
+        positive: null,
+        value_unit: unit,
+      },
+    } as unknown as RunDetail
+  }
+
+  it('違う単位で数えた実験を比べるときは, 評価の表に知らせと単位を出す', async () => {
+    runs = [
+      errors(1, '対数変換をかけた後の単位', 0.2),
+      errors(2, '元の単位', 3000),
+      errors(3, null, 5),
+    ]
+    const card = await openCompare()
+    expect(await card.findByText(MIXED_UNIT)).toBeInTheDocument()
+    expect(card.queryByText(MIXED)).toBeNull()
+    const rows = card.getAllByRole('row').slice(1)
+    expect(
+      within(rows[0]!).getByText('テスト用のずれは対数変換をかけた後の単位'),
+    ).toBeInTheDocument()
+    expect(within(rows[1]!).getByText('テスト用のずれは元の単位')).toBeInTheDocument()
+    expect(within(rows[2]!).queryByText(/^テスト用のずれは/)).toBeNull()
+  })
+
+  it('同じ単位の実験だけか, 違うのが別の名前の実験だけなら何も出さない', async () => {
+    runs = [
+      errors(1, '元の単位', 3000),
+      errors(2, '元の単位', 2800),
+      errors(3, '標準化をかけた後の単位', 0.2, 'other'),
+    ]
+    const card = await openCompare()
+    expect(await card.findAllByRole('row')).toHaveLength(4)
+    expect(card.queryByText(MIXED_UNIT)).toBeNull()
+    expect(card.queryByText(/^テスト用のずれは/)).toBeNull()
   })
 })

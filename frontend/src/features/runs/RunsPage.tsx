@@ -54,6 +54,7 @@ import {
   initialDesc,
   matchesValueFilters,
   mixedPositives,
+  mixedUnits,
   parseValueFilters,
   problemMetrics,
   sameLabelKeys,
@@ -75,6 +76,7 @@ import {
   GuardBadge,
 } from './EvaluationColumns'
 import { PositiveBadge, PositiveNote } from './PositiveClass'
+import { UnitBadge, UnitNote } from './ValueUnit'
 
 // 並べ替えの名前. 評価の列は ev:<評価の名前>:<列>
 type FixedSortKey = 'started' | 'best' | 'duration' | 'epochs'
@@ -469,7 +471,9 @@ function RunsPage({ projectId }: { projectId: string }) {
 
   const visibleIds = new Set(visible.map((run) => run.id))
   // 当たりとして数えたクラスは, 並んでいる名前が同じ実験の中で違うときだけ出す
+  // (ずれを数えた値の単位も同じ)
   const mixed = mixedPositives(visible)
+  const units = mixedUnits(visible)
   const hiddenSelected = selected.filter((id) => !visibleIds.has(id)).length
 
   const totalTime = all.reduce((sum, run) => sum + (run.duration_sec ?? 0), 0)
@@ -596,6 +600,11 @@ function RunsPage({ projectId }: { projectId: string }) {
                 <PositiveNote />
               </div>
             )}
+            {units.size > 0 && (
+              <div className="mb-2">
+                <UnitNote />
+              </div>
+            )}
             {visible.length > 0 && (
               // relative: 表の中の sr-only (position: absolute) の基準をこの枠にする.
               // 無いと, 中の要素が枠の外を基準に置かれて枠からはみ出し, ページの横幅を広げる
@@ -698,6 +707,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                         }
                         onToggle={() => toggle(run.id)}
                         mixed={mixed.has(run.name)}
+                        mixedUnit={units.has(run.name)}
                         hasGuard={hasGuard}
                         modelLabel={
                           hasModel
@@ -1017,6 +1027,7 @@ function RunRow({
   isBest,
   onToggle,
   mixed,
+  mixedUnit,
   hasGuard,
   modelLabel,
   leadColumns,
@@ -1036,6 +1047,8 @@ function RunRow({
   onToggle: () => void
   /** 名前が同じで, 当たりとして数えたクラスの違う実験が並んでいるか */
   mixed: boolean
+  /** 名前が同じで, ずれを数えた値の単位の違う実験が並んでいるか */
+  mixedUnit: boolean
   /** 守る指標の列を出すか */
   hasGuard: boolean
   /** モデルの定義の名前. 列を出さない場合は null, 記録の無い実験は空 */
@@ -1112,6 +1125,7 @@ function RunRow({
           {formatDateTime(run.started_at)}
         </div>
         {mixed && <PositiveBadge evaluations={run.evaluations} />}
+        {mixedUnit && <UnitBadge evaluations={run.evaluations} />}
         {note && (note.tags.length > 0 || note.note) && (
           <div className="mt-0.5 flex max-w-72 flex-wrap items-center gap-1">
             {note.tags.slice(0, 3).map((item) => (

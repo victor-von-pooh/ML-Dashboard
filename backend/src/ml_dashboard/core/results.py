@@ -75,6 +75,7 @@ from ml_dashboard.core.runs import (
     make_run_id,
     resolve_run_file,
 )
+from ml_dashboard.core.value_units import read_value_unit
 from ml_dashboard.unexpected import log_caught, message_of
 
 # 守り付きの評価 (ML-Found の evaluate_policy の行) の終わり方の並びと,
@@ -1576,7 +1577,9 @@ def read_results(
                 safe_verdict(evaluations, written), written, evaluations
             ), run_dir, problem
         ),
-        brief=safe_brief(written, evaluations),
+        brief=safe_brief(
+            written, evaluations, read_value_unit(run_dir, evaluations)
+        ),
         class_note=note,
         metric_notes=notes
     )
@@ -1585,7 +1588,8 @@ def read_results(
 
 
 def safe_brief(
-    problem: Optional[dict[str, Any]], evaluations: list[Evaluation]
+    problem: Optional[dict[str, Any]], evaluations: list[Evaluation],
+    unit: Optional[str] = None
 ) -> Optional[RunBrief]:
     """
     問題の言葉の見出しと要点を作り, 予期しないエラーでは出さない関数
@@ -1596,6 +1600,8 @@ def safe_brief(
         実験にコピーした問題の設定 (無ければ None)
     evaluations: list[Evaluation]
         実験の評価
+    unit: Optional[str] = None
+        ずれを数えた値の単位 (分からなければ None)
 
     Returns
     ----------
@@ -1603,7 +1609,7 @@ def safe_brief(
         見出しと要点 (作れなければ None. 補助の情報なので画面を止めない)
     """
     try:
-        brief = run_brief(problem, evaluations)
+        brief = run_brief(problem, evaluations, unit)
     except Exception as error:
         log_caught(error, "実験の要点を作れません")
         brief = None

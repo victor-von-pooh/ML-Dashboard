@@ -30,6 +30,7 @@ import {
   findValue,
   initialDesc,
   mixedPositives,
+  mixedUnits,
   readEvaluationSort,
   sameLabelKeys,
   writeEvaluationSort,
@@ -66,6 +67,7 @@ import {
   GuardBadge,
 } from '../runs/EvaluationColumns'
 import { PositiveBadge, PositiveNote } from '../runs/PositiveClass'
+import { UnitBadge, UnitNote } from '../runs/ValueUnit'
 import { ConfigKeyCell } from '../../components/ConfigKeyCell'
 import { STAGE_NAMES } from '../../lib/stage'
 import { ImageCompare } from './ImageCompare'
@@ -603,7 +605,9 @@ function EvaluationCompare({
   const hasGuard = slots.some((slot) => slot.run.evaluations?.guard)
   const noticed = slots.filter((slot) => slot.run.evaluations?.notice)
   // 当たりとして数えたクラスは, 名前が同じ実験の中で違うときだけ出す
+  // (ずれを数えた値の単位も同じ)
   const mixed = mixedPositives(slots.map((slot) => slot.run))
+  const units = mixedUnits(slots.map((slot) => slot.run))
   if (columns.length === 0 && !hasGuard && noticed.length === 0) return null
 
   // 値の無い実験は末尾. 並べ替えない場合は選んだ順
@@ -648,6 +652,11 @@ function EvaluationCompare({
       {mixed.size > 0 && (
         <div className="px-4 pt-3">
           <PositiveNote />
+        </div>
+      )}
+      {units.size > 0 && (
+        <div className="px-4 pt-3">
+          <UnitNote />
         </div>
       )}
       {noticed.map((slot) => (
@@ -712,6 +721,9 @@ function EvaluationCompare({
                         {label(slot.id)}
                         {mixed.has(slot.run.name) && (
                           <PositiveBadge evaluations={slot.run.evaluations} />
+                        )}
+                        {units.has(slot.run.name) && (
+                          <UnitBadge evaluations={slot.run.evaluations} />
                         )}
                       </span>
                     </span>

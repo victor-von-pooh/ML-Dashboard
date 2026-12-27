@@ -33,6 +33,7 @@ from ml_dashboard.core.results import (
     to_evaluation,
 )
 from ml_dashboard.core.run_inputs import RECIPE_FILE
+from ml_dashboard.core.value_units import read_value_unit
 from ml_dashboard.unexpected import message_of
 
 # 一覧と比較に出す評価の分割 (検証用はモデルの選びに使ったので, テスト用.
@@ -739,7 +740,7 @@ def build_summary(
     ----------
     summary: RunEvaluations
         値 (守る指標の表を先に), 守る指標の判定, 出せなかったファイルの
-        理由, 当たりとして数えたクラス
+        理由, 当たりとして数えたクラス, ずれを数えた値の単位
     """
     # 形と名前の合う評価のうち, テスト用と全ての行の評価だけの行 (守る指標
     # の表を先に名前の順)
@@ -763,6 +764,7 @@ def build_summary(
     positive = listed_class(
         run_dir, [evaluation for evaluation, _ in tests], written
     )
+    unit = read_value_unit(run_dir, [evaluation for evaluation, _ in tests])
     notice = skipped_notice(skipped)
 
     # 列にする値と, 守る指標の表の判定
@@ -809,7 +811,7 @@ def build_summary(
     )
     summary = RunEvaluations(
         values=values[:MAX_LIST_VALUES], guard=guard, notice=notice,
-        positive=positive
+        positive=positive, value_unit=unit
     )
 
     return summary
@@ -847,8 +849,8 @@ def summarize_evaluations(
 
     # ファイル (リンクはリンクそのもの) の名前, i-node, 大きさ, 更新の時刻,
     # 種類と権限, 状態の変更の時刻 (chmod など) が同じなら, 前に求めた結果.
-    # 推論パッケージの説明と前処理のレシピは評価より後に書かれ, 相手の名前と
-    # 当たりとして数えたクラスを変えるので一緒に見る
+    # 推論パッケージの説明と前処理のレシピは評価より後に書かれ, 相手の名前,
+    # 当たりとして数えたクラス, 値の単位を変えるので一緒に見る
     files = evaluation_files(run_dir)
     stats: list[tuple[str, int, int, int, int, int]] = []
     for path in [*files, run_dir / BUNDLE_FILE, run_dir / RECIPE_FILE]:

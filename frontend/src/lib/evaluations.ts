@@ -78,15 +78,33 @@ export function findValue(
  * 変わるので, 混ざっていれば数だけでは比べられない. 比べる相手は「最も良い実験」と同じく名前が同じ
  * 実験で, 別の問題の実験とは比べない. クラスの分からない実験は数えない (間違った知らせを出さないため)
  */
-export function mixedPositives(
-  runs: { name: string; evaluations?: RunEvaluations | null }[],
+export function mixedPositives(runs: NamedEvaluations[]): Set<string> {
+  return mixedNames(runs, (evaluations) => evaluations.positive)
+}
+
+/**
+ * テスト用のずれを数えた値の単位が違う実験が混ざっている, 実験の名前. 目的変数に対数などを
+ * かけたデータでは, 前の学習のスクリプトはかけた後の値で, 今のスクリプトは元の単位で数えるので,
+ * 混ざっていれば数だけでは比べられない. 比べる相手と, 分からない実験の扱いは mixedPositives と同じ
+ */
+export function mixedUnits(runs: NamedEvaluations[]): Set<string> {
+  return mixedNames(runs, (evaluations) => evaluations.value_unit)
+}
+
+type NamedEvaluations = { name: string; evaluations?: RunEvaluations | null }
+
+/** 数え方 (read の値) の違う実験が混ざっている, 実験の名前. 値の無い実験は数えない */
+function mixedNames(
+  runs: NamedEvaluations[],
+  read: (evaluations: RunEvaluations) => string | null | undefined,
 ): Set<string> {
-  const classes = new Map<string, Set<string>>()
+  const ways = new Map<string, Set<string>>()
   for (const { name, evaluations } of runs) {
-    if (evaluations?.positive == null) continue
-    classes.set(name, (classes.get(name) ?? new Set()).add(evaluations.positive))
+    const way = evaluations ? read(evaluations) : null
+    if (way == null) continue
+    ways.set(name, (ways.get(name) ?? new Set()).add(way))
   }
-  return new Set([...classes].filter(([, found]) => found.size > 1).map(([name]) => name))
+  return new Set([...ways].filter(([, found]) => found.size > 1).map(([name]) => name))
 }
 
 /**
