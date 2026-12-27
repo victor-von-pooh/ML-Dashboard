@@ -7,6 +7,7 @@
 求める (答えの決まりが後で変わったときに, 前の言葉の答えを返さないため)
 """
 
+import atexit
 import csv
 import hashlib
 import json
@@ -15,23 +16,29 @@ import shutil
 import subprocess
 import tempfile
 import threading
-from collections.abc import Callable
-from dataclasses import asdict, dataclass
+from collections.abc import Callable, Sequence
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 from typing import Any, Literal, Optional
 
 import ml_quest
 from ml_quest import environment_copy
-from ml_quest.conclusion import environment_limits
+from ml_quest.conclusion import Choice, Usable, environment_limits
 from ml_quest.theme import has_evaluation_shape, has_question_shape
 from omegaconf import OmegaConf
 from pydantic import BaseModel, Field
 
 from ml_dashboard.core import policy_runner
 from ml_dashboard.core.jobs import child_env, now_iso
+from ml_dashboard.core.policy_runner import (
+    STOP_ENDS,
+    file_digest,
+    is_changed,
+    read_rows,
+)
 from ml_dashboard.core.requirements import stop_group
 from ml_dashboard.core.results import is_plain_file, read_policy
-from ml_dashboard.core.runs import read_json
+from ml_dashboard.core.runs import pid_alive, read_json
 from ml_dashboard.unexpected import message_of
 
 # 実験に残した環境のコピーのディレクトリ (ML-Quest の train.py が書く)
@@ -71,8 +78,12 @@ NOT_CONFIRMED = (
 )
 BAD_EVALUATION = (
     "評価の形が違います。測り方 (method) は environment にし、主な項目と、"
-    "データ (data) の環境の場所 (source)、始めの種 (seed)、回数 (episodes) を"
-    "書いてください。"
+    "データ (data) の環境の場所 (source)、始めの乱数の種 (seed)、回数 "
+    "(episodes) を書いてください。"
+)
+NO_SOURCE = (
+    "この実験には環境のコピーがまだ無いので、動かせません。環境が実機につなが"
+    "らないことを確かめてから、今の環境をコピーしてください。"
 )
 BAD_METRIC = (
     "環境で動かして測れるのは、成功 (success) と報酬の和 (reward) です。"
@@ -106,8 +117,8 @@ OTHER_SPACE = (
     "2 つの方策で{name}の形が違うので、同じ環境では比べられません。"
 )
 SEED_USED = (
-    "種 {first} から {last} は、この方策の学習か検証に使った種と重なって"
-    "います。始めの種を {free} にしてください。"
+    "乱数の種 {first} から {last} は、この方策の学習か検証に使ったものと重なっ"
+    "ています。始めの乱数の種を {free} にしてください。"
 )
 NO_SUCCESS = (
     "環境が成功を知らせないので、成功の回数を数えられません。報酬の和 "
@@ -115,6 +126,52 @@ NO_SUCCESS = (
 )
 UNTOLD = (
     "環境が成功を知らせなかった {count} 回は、成功しなかったと数えています。"
+)
+NOT_MOVED = (
+    "実験 {run_id} の方策は、{total} 回とも 1 歩も動かずに止まったので、測れて"
+    "いません。{reason}方策の重みが壊れているか、安全上の制約の範囲が狭すぎる"
+    "かもしれません。実験の画面で、学習中の損失や報酬が数になっているかと、"
+    "方策のタブの安全上の制約の範囲を確かめてください。"
+)
+STOP_REASON = "理由の例: {reason}。"
+STOPPED = "{total} 回のうち {count} 回は、安全上の制約で途中で止めました。"
+HANDED_OVER = (
+    "{total} 回のうち {count} 回は、安全上の制約で途中から元の制御に引き渡し"
+    "ました。"
+)
+FELL_BACK = (
+    "{total} 回のうち {count} 回で、安全上の制約から外れたときの動きを使い"
+    "ました。"
+)
+NOT_COUNTED = "これらの回は、成功に数えていません。"
+REST_REWARD = "報酬の和は、止めずに終えた {count} 回だけの平均です。"
+NO_REWARD = "全て途中で止めたので、報酬の和の平均は出せません。"
+STOPPED_REWARD = (
+    "安全上の制約で途中で止めた回があるので、報酬の和では比べられません。早く"
+    "止めるほど、減点を受けずに終わるためです。"
+)
+USE_SUCCESS = (
+    "この環境は成功を知らせるので、成功率 (success) で比べてください。"
+)
+TELL_SUCCESS = (
+    "env.py で、成功したかを info の {key} に入れて学習し直すと、成功率で比べ"
+    "られます。"
+)
+SEE_GUARDS = (
+    "止めた原因は、実験の方策のタブにある安全上の制約の範囲で確かめられます。"
+)
+ALIKE = (
+    "何回動かしても同じ動きになるので、1 回分のことしか分かりません。始まりの"
+    "状態が乱数の種ごとに変わる環境で学習し直すと、言い切れるようになります。"
+)
+ALIKE_GAP = "何回動かしても同じ動きになるので、差の信頼区間を出せません。"
+LOST_FILES = (
+    "環境が読む {names} が、学習の後に変わったか無くなっているので、動かせま"
+    "せん。学習したときの中身に戻すか、今の環境で学習し直してください。"
+)
+SECRET_FILES = (
+    "環境が読む {names} は、鍵や認証の情報が入っているかもしれないので中身を"
+    "記録していません。学習したときと同じ中身かは確かめられません。"
 )
 UNSURE_CHANGED = (
     "{names} は学習の後に変わっています。環境がこのファイルを使っているかは"
@@ -208,11 +265,16 @@ class Policy:
 
 @dataclass(frozen=True)
 class Surroundings:
-    # 環境のコピーの一覧, 中身の印, 学習の後に変わったもの, 知らせる文
+    # 環境のコピーの一覧と, 学習のときの中身の印, コピーの sha256
     record: dict[str, Any]
     folder: Path
     mark: str
+    files: dict[str, str]
+    # 学習の途中か後に変わったもの, 変わっていて動かせないもの, 鍵が入って
+    # いそうで確かめられないもの, 知らせる文
     changed: list[str]
+    lost: list[str]
+    secrets: list[str]
     notes: list[str]
 
 
@@ -232,26 +294,6 @@ def digest_of(content: Any) -> str:
     """
     text = json.dumps(content, ensure_ascii=False, sort_keys=True)
     digest = hashlib.sha256(text.encode()).hexdigest()
-
-    return digest
-
-
-def file_digest(path: Path) -> str:
-    """
-    ファイルの sha256 を返す関数
-
-    Parameters
-    ----------
-    path: Path
-        ファイル
-
-    Returns
-    ----------
-    digest: str
-        16 進の文字列 (64 文字)
-    """
-    with path.open("rb") as file:
-        digest = hashlib.file_digest(file, "sha256").hexdigest()
 
     return digest
 
@@ -300,33 +342,26 @@ def original_place(record: dict[str, Any], item: dict[str, Any]) -> Path:
     return place
 
 
-def is_changed(place: Path, item: dict[str, Any]) -> bool:
+def lost_files(record: dict[str, Any]) -> list[str]:
     """
-    コピーしなかったファイルが, 学習の後に変わったかを返す関数
+    環境が読むのにコピーしなかったファイルのうち, 変わったものを返す関数
 
     Parameters
     ----------
-    place: Path
-        元の場所
-    item: dict[str, Any]
-        一覧の left_out の 1 件
+    record: dict[str, Any]
+        環境のコピーの一覧
 
     Returns
     ----------
-    changed: bool
-        無くなったか, 中身が違うか. ハッシュの無いもの (鍵が入っていそうな
-        ファイルと, 環境が使うか分からないファイル) は, 大きさと更新した
-        時刻で決める
+    names: list[str]
+        学習のときと中身が違うか, 無くなったもの (鍵が入っていそうなものは,
+        中身を記録していないので除く)
     """
-    if not place.is_file():
-        return True
-    state = place.stat()
-    if (state.st_size, state.st_mtime_ns) == (item["size"], item["modified"]):
-        return False
-    changed = (item["sha256"] is None
-               or file_digest(place) != item["sha256"])
+    names = [item["path"] for item in record["left_out"]
+             if item["read"] and item["reason"] != "secret"
+             and is_changed(original_place(record, item), item)]
 
-    return changed
+    return names
 
 
 def read_copy(folder: Path) -> dict[str, Any]:
@@ -377,31 +412,43 @@ def read_surroundings(folder: Path) -> Surroundings:
         コピーが無いか, 一覧にあるファイルが足りない場合
     """
     record = read_copy(folder)
-    parts = []
+    files = {}
+    changed = []
     for item in record["files"]:
-        place = folder / environment_copy.COPY_DIR / item["path"]
+        name = item["path"]
+        place = folder / environment_copy.COPY_DIR / name
         if not place.is_file():
             raise ValueError(
-                f"環境のコピーに {item['path']} がないので、動かせません。"
+                f"環境のコピーに {name} がないので、動かせません。"
             )
-        parts.append([item["path"], file_digest(place)])
+        files[name] = file_digest(place)
+        if item["rewritten"] or item["sha256"] not in (None, files[name]):
+            changed.append(name)
 
-    # コピーしなかったファイルは, 今のものを使う
-    changed, unsure = [], []
+    # コピーしなかったファイルは, 学習のときと同じ中身だけを使うので, 学習の
+    # ときの印を残す. 鍵が入っていそうなものは確かめられないので, 今の状態
+    parts: list[list[Any]] = [[name, digest] for name, digest in files.items()]
+    unsure, secrets = [], []
     for item in record["left_out"]:
+        name = item["path"]
         place = original_place(record, item)
-        moved = is_changed(place, item)
+        state = [item["size"], item["modified"]]
         if not item["read"]:
-            unsure += [item["path"]] if moved else []
+            if item["reason"] != "secret" and is_changed(place, item):
+                unsure.append(name)
             continue
-        changed += [item["path"]] if moved else []
-        state = place.stat() if moved and place.is_file() else None
-        parts.append([item["path"], item["sha256"] if not moved else
-                      state and [state.st_size, state.st_mtime_ns]])
+        if item["reason"] == "secret" and is_changed(place, item):
+            secrets.append(name)
+            state = list(environment_copy.file_state(place))
+        parts.append([name, item["sha256"] or state])
+        if item["rewritten"]:
+            changed.append(name)
     mark = digest_of([record["env_id"], record["entry_point"], parts])
-    notes = ([UNSURE_CHANGED.format(names="、".join(unsure))]
-             if unsure else [])
-    found = Surroundings(record, folder, mark, changed, notes)
+    notes = [UNSURE_CHANGED.format(
+        names=environment_copy.shown_names(unsure)
+    )] if unsure else []
+    found = Surroundings(record, folder, mark, files, changed,
+                         lost_files(record), secrets, notes)
 
     return found
 
@@ -609,7 +656,7 @@ def copy_late(
             "copier": environment_copy.__file__, "project": str(project_dir),
             "place": str(place / ENVIRONMENT_DIR), "details": details,
             "results": [str(folder) for folder in results],
-            "error": str(place / "error.json"),
+            "error": str(place / "error.json"), "parent": os.getpid(),
         })
         process = start_runner(python, place / "order.json", project_dir,
                                place / "output.log")
@@ -763,6 +810,8 @@ def check_request(body: PolicyMeasurementRequest) -> dict[str, Any]:
     evaluation = body.evaluation
     data = evaluation.get("data")
     options = data.get("options") if isinstance(data, dict) else None
+    if isinstance(data, dict) and data.get("source", "") is None:
+        raise ValueError(NO_SOURCE)
     if (not has_evaluation_shape(evaluation)
             or evaluation["method"] != "environment"
             or not isinstance(data, dict) or not isinstance(options, dict)
@@ -791,33 +840,84 @@ def check_request(body: PolicyMeasurementRequest) -> dict[str, Any]:
     return found
 
 
-def read_rows(path: Path, count: int) -> list[dict[str, Any]]:
+def is_stopped(row: dict[str, Any]) -> bool:
     """
-    1 回ごとの結果を, 初めから決めた回数まで読む関数
+    安全上の制約で途中で止めたか, 元の制御に引き渡した回かを返す関数
 
     Parameters
     ----------
-    path: Path
-        rows.jsonl
-    count: int
-        回数
+    row: dict[str, Any]
+        1 回の結果
 
     Returns
     ----------
-    rows: list[dict[str, Any]]
-        結果 (書きかけの行より前まで)
+    stopped: bool
+        実際に使うときも, 方策が仕事を終えていない回か
     """
-    rows: list[dict[str, Any]] = []
-    try:
-        with path.open(encoding="utf-8") as file:
-            for line in file:
-                if len(rows) == count or not line.endswith("\n"):
-                    break
-                rows.append(json.loads(line))
-    except FileNotFoundError:
-        pass
+    stopped = row["end"] in STOP_ENDS
 
-    return rows
+    return stopped
+
+
+def is_won(row: dict[str, Any]) -> bool:
+    """
+    成功に数える回かを返す関数
+
+    Parameters
+    ----------
+    row: dict[str, Any]
+        1 回の結果
+
+    Returns
+    ----------
+    won: bool
+        環境が成功を知らせ, 途中で止めていないか
+    """
+    won = bool(row["success"]) and not is_stopped(row)
+
+    return won
+
+
+def notes_of(rows: list[dict[str, Any]], counted: list[str]) -> list[str]:
+    """
+    1 つの方策の数のそばに出す, 数え方の注意の文を作る関数
+
+    Parameters
+    ----------
+    rows: list[dict[str, Any]]
+        1 回ごとの結果
+    counted: list[str]
+        測る項目の名前
+
+    Returns
+    ----------
+    notes: list[str]
+        途中で止めた回, 引き渡した回, 外れたときの動きを使った回, 環境が
+        成功を知らせなかった回の数 (無ければ書かない)
+    """
+    total = len(rows)
+    stopped = [row for row in rows if is_stopped(row)]
+    notes = []
+    for end, text in (("stop", STOPPED), ("handover", HANDED_OVER)):
+        count = sum(row["end"] == end for row in rows)
+        if count:
+            notes.append(text.format(total=total, count=count))
+    if stopped:
+        notes += [NOT_COUNTED] if "success" in counted else []
+        notes += ([STOP_REASON.format(reason=stopped[0]["reasons"][0])]
+                  if stopped[0]["reasons"] else [])
+    if stopped and "reward" in counted:
+        notes.append(REST_REWARD.format(count=total - len(stopped))
+                     if len(stopped) < total else NO_REWARD)
+    used = sum(row["fallback"] > 0 for row in rows)
+    if used:
+        notes.append(FELL_BACK.format(total=total, count=used))
+    untold = sum(row["success"] is None and not is_stopped(row)
+                 for row in rows)
+    if "success" in counted and untold:
+        notes.append(UNTOLD.format(count=untold))
+
+    return notes
 
 
 def items_of(
@@ -837,13 +937,14 @@ def items_of(
     Returns
     ----------
     items: list[dict[str, Any]]
-        1 件ごとの数 (識別子は種)
+        1 件ごとの数 (識別子は種). 途中で止めた回の報酬は, 終わりまで
+        動かした回と比べられないので, 測れなかったものにする
     """
     items = [{
         "id": str(row["seed"]),
         "groups": {"動き": "同じ"} if alike else {},
-        "values": {"success": [int(bool(row["success"])), 1],
-                   "reward": [row["reward"], 1]},
+        "values": {"success": [int(is_won(row)), 1],
+                   "reward": None if is_stopped(row) else [row["reward"], 1]},
     } for row in rows]
 
     return items
@@ -873,7 +974,8 @@ def told_value(make: Callable[[], Any]) -> tuple[Any, Optional[str]]:
 
 def answer_of(
     question: dict[str, Any], result: dict[str, Any],
-    other: Optional[dict[str, Any]], limits: list[str]
+    other: Optional[dict[str, Any]], limits: list[str],
+    blocked: Sequence[str] = (), alike: bool = False
 ) -> dict[str, Any]:
     """
     測った結果から, 問いの答えを求める関数
@@ -888,6 +990,11 @@ def answer_of(
         比べる方策を測った結果
     limits: list[str]
         環境で動かしたことの限界の文
+    blocked: Sequence[str] = ()
+        測れた数からは答えられない理由と, 次にすること. あれば, 数がどう
+        でも「まだ分からない」にする
+    alike: bool = False
+        全ての回が同じ動きだったか
 
     Returns
     ----------
@@ -902,17 +1009,82 @@ def answer_of(
         答えの無い問い方の場合
     """
     kind = question["kind"]
+    found: Choice | Usable
     if kind == "choose" and other is not None:
-        choice = ml_quest.judge_choice(result, other, question.get("margin"))
-        answer = {"kind": kind, **asdict(choice)}
+        found = ml_quest.judge_choice(result, other, question.get("margin"))
+        key = "answer"
     elif kind == "usable":
-        usable = ml_quest.judge_usable(result, question.get("line"))
-        answer = {"kind": kind, "label": usable.label(), **asdict(usable)}
+        found = ml_quest.judge_usable(result, question.get("line"))
+        key = "level"
     else:
         raise ValueError(NO_ANSWER)
+    if blocked:
+        found = replace(found, **{key: "unknown"}, reasons=[],
+                        missing=list(blocked))
+    elif alike and getattr(found, key) == "unknown":
+        found = replace(found, missing=[ALIKE])
+    answer = {"kind": kind, **asdict(found)}
+    if isinstance(found, Usable):
+        answer["label"] = found.label()
     answer["limits"] = [*answer["limits"], *limits]
 
     return answer
+
+
+def blocked_by_stops(
+    rows: list[dict[str, Any]], job: dict[str, Any]
+) -> list[str]:
+    """
+    途中で止めた回があって報酬の和では比べられない理由と, 次にすることを返す
+    関数
+
+    Parameters
+    ----------
+    rows: list[dict[str, Any]]
+        答えに使う方策の, 1 回ごとの結果
+    job: dict[str, Any]
+        動かした記録
+
+    Returns
+    ----------
+    texts: list[str]
+        理由と, 次にすること (止めた回が無ければ空)
+    """
+    if not any(is_stopped(row) for row in rows):
+        return []
+    texts = [STOPPED_REWARD]
+    if any(row["success"] is not None for row in rows):
+        texts.append(USE_SUCCESS)
+    elif job["success_key"]:
+        texts.append(TELL_SUCCESS.format(key=job["success_key"]))
+    texts.append(SEE_GUARDS)
+
+    return texts
+
+
+def is_across(result: dict[str, Any], line: Optional[float]) -> bool:
+    """
+    信頼区間が, 使ってよい線か守る線をまたいでいるかを返す関数
+
+    Parameters
+    ----------
+    result: dict[str, Any]
+        測った結果
+    line: Optional[float]
+        使ってよい線 (無ければ None)
+
+    Returns
+    ----------
+    across: bool
+        またいでいる項目があるか (回数を増やすと, はっきりすることがある)
+    """
+    main, *guards = result["metrics"]
+    pairs = [(main, line), *((entry, entry["line"]) for entry in guards)]
+    across = any(edge is not None and entry["low"] is not None
+                 and entry["low"] <= edge <= entry["high"]
+                 for entry, edge in pairs)
+
+    return across
 
 
 def gap_of(result: dict[str, Any], other: dict[str, Any]) -> dict[str, Any]:
@@ -970,28 +1142,37 @@ def result_view(
     Raises
     ----------
     ValueError
-        成功を数えるのに, 環境が成功を知らせていない場合
+        1 歩も動かなかった方策があるか, 成功を数えるのに, 環境が成功を
+        知らせていない場合
     """
     # 動かした結果
     evaluation = body.evaluation
-    episodes = evaluation["data"]["options"]["episodes"]
-    trials = [read_rows(root / key / "rows.jsonl", episodes)
+    options = evaluation["data"]["options"]
+    episodes = options["episodes"]
+    trials = [read_rows(root / key / "rows.jsonl", options["seed"], episodes)
               for key in job["keys"]]
     infos = [read_json(root / key / "info.json") for key in job["keys"]]
     counted = [entry["name"] for entry in
                [evaluation["metric"], *(evaluation.get("guards") or [])]]
-    untold = [sum(row["success"] is None for row in rows) for rows in trials]
-    if "success" in counted and sum(untold) == episodes * len(trials):
+    refs = [ref for ref in (body.policy, body.other) if ref is not None]
+    for rows, ref in zip(trials, refs, strict=True):
+        if all(row["length"] == 0 for row in rows):
+            reasons = rows[0]["reasons"]
+            raise ValueError(NOT_MOVED.format(
+                run_id=ref.run_id, total=episodes,
+                reason=STOP_REASON.format(reason=reasons[0]) if reasons else ""
+            ))
+    ended = [row for rows in trials for row in rows if not is_stopped(row)]
+    if ("success" in counted and ended
+            and all(row["success"] is None for row in ended)):
         raise ValueError(NO_SUCCESS)
 
     # 測った結果
     alike = all(len({row["trace"] for row in rows}) == 1 for rows in trials)
-    refs = [body.policy, body.other]
     contents = []
-    for rows, info, ref, weights, missing in zip(
-        trials, infos, refs, job["weights"], untold, strict=False
+    for rows, info, ref, weights in zip(
+        trials, infos, refs, job["weights"], strict=True
     ):
-        assert ref is not None
         # (ライブラリが違えば同じ環境ではないので, 印に入れる)
         content = ml_quest.measured(
             evaluation,
@@ -1000,10 +1181,7 @@ def result_view(
             digest_of([job["environment"], info["versions"]]),
             learned_checked=job["learned_checked"]
         )
-        notes = list(job["notes"])
-        if "success" in counted and missing:
-            notes.append(UNTOLD.format(count=missing))
-        contents.append((content, notes))
+        contents.append((content, notes_of(rows, counted) + job["notes"]))
     result = contents[0][0]
     other = contents[1][0] if len(contents) > 1 else None
 
@@ -1016,22 +1194,45 @@ def result_view(
         copied_late=job["copied_late"],
         changed=job["changed"] + changed_versions(job["packages"], infos)
     )
+    secrets = sorted({*job["secrets"], *(name for rows in trials
+                                         for row in rows
+                                         for name in row["unsure"])})
+    if secrets:
+        limits.append(SECRET_FILES.format(
+            names=environment_copy.shown_names(secrets)
+        ))
+
+    # 途中で止めた回があれば, 報酬の和では答えない. 「使ってよいか」には,
+    # 比べる方策を使わない
     question = body.question
+    alone = question is not None and question["kind"] == "usable"
+    blocked = [] if "reward" not in counted else blocked_by_stops(
+        [row for rows in trials[:1 if alone else None] for row in rows], job
+    )
     answer, answer_reason = (None, None) if question is None else told_value(
-        lambda: answer_of(question, result, other, limits)
+        lambda: answer_of(question, result, other, limits, blocked, alike)
     )
     gap, gap_reason = (None, None) if other is None else told_value(
         lambda: gap_of(result, other)
     )
+    if (gap is not None and counted[0] == "reward"
+            and any(is_stopped(row) for rows in trials for row in rows)):
+        gap, gap_reason = None, STOPPED_REWARD
+    elif gap is not None and alike:
+        gap["reason"] = ALIKE_GAP
 
-    # 片方だけが成功した回数と, 増やして測り直すか. 全ての回が同じ動きなら,
-    # 増やしても変わらない
-    wins = [sum(bool(first["success"]) and not second["success"]
+    # 片方だけが成功した回数と, 増やして測り直すか. 全ての回が同じ動きか,
+    # 途中で止めた回があって答えられないなら, 増やしても変わらない
+    wins = [sum(is_won(first) and not is_won(second)
                 for first, second in zip(*pair, strict=True))
             for pair in ((trials[0], trials[-1]), (trials[-1], trials[0]))]
-    unsure = (answer is not None and answer.get("answer") == "unknown"
-              and not alike and not body.extended
-              and episodes < MORE_EPISODES)
+    open_answer = answer is not None and (
+        answer.get("answer") == "unknown"
+        or (answer.get("level") == "unknown"
+            and is_across(result, (question or {}).get("line")))
+    )
+    unsure = (open_answer and not alike and not blocked
+              and not body.extended and episodes < MORE_EPISODES)
     shown = [{"id": digest_of(content), "notes": notes,
               **{key: value for key, value in content.items()
                  if key != "items"}} for content, notes in contents]
@@ -1087,10 +1288,12 @@ class PolicyTrials:
         self.trials = data_dir / "policy_trials"
         self.jobs = data_dir / "policy_measurements"
 
-        # 動いているスレッドとプロセス, 止める要求, 排他のロック
+        # 動いているスレッドとプロセス, 止める要求, アプリが終わるところか,
+        # 排他のロック
         self.threads: dict[str, threading.Thread] = {}
         self.processes: dict[str, list[subprocess.Popen[str]]] = {}
         self.stopping: set[str] = set()
+        self.closing = False
         self.lock = threading.Lock()
 
         # 同じ方策を 2 つの記録から同時に動かさないように, 1 つずつ動かす
@@ -1144,7 +1347,17 @@ class PolicyTrials:
             "changed": around.changed, "notes": around.notes,
             "copied_late": bool(record.get("copied_late")),
             "packages": record["packages"],
+            "success_key": record["success_key"] if record["entry_point"]
+            else None,
+            "secrets": around.secrets,
         }
+
+        # 前に動かした結果は学習のときの環境のものなので, 今のファイルが
+        # 変わっていても使える
+        if around.lost and not self.ready(job):
+            raise ValueError(LOST_FILES.format(
+                names=environment_copy.shown_names(around.lost)
+            ))
 
         # 全てそろっていれば動かさない
         with self.lock:
@@ -1160,6 +1373,8 @@ class PolicyTrials:
                 target=self.run, args=(job, policies, python, around, data),
                 daemon=True
             )
+            if not self.threads:
+                atexit.register(self.close)
             self.threads[job["id"]] = thread
             thread.start()
         found = self.describe(job)
@@ -1197,13 +1412,24 @@ class PolicyTrials:
                 self.check_stop(job["id"])
             try:
                 self.change(job, status="running")
-                self.run_all(job, policies, python, around, data)
+                ran = self.run_all(job, policies, python, around, data)
 
                 # 前に動かした結果とライブラリが違えば, 両方を動かし直す
                 if self.is_mixed(job["keys"]):
+                    ran = self.run_all(job, policies, python, around, data,
+                                       fresh=True)
+
+                # シミュレータが直に読むファイルは, 動かしている間の記録に
+                # 出ないので, 終わった後にもう一度見る
+                lost = lost_files(around.record) if ran else []
+                if lost:
                     for key in job["keys"]:
-                        shutil.rmtree(self.trials / key, ignore_errors=True)
-                    self.run_all(job, policies, python, around, data)
+                        (self.trials / key / "rows.jsonl").unlink(
+                            missing_ok=True
+                        )
+                    raise ValueError(LOST_FILES.format(
+                        names=environment_copy.shown_names(lost)
+                    ))
             finally:
                 self.turn.release()
         except StopRequested:
@@ -1211,11 +1437,15 @@ class PolicyTrials:
         except Exception as raised:
             status = "failed"
             error = message_of(raised, "方策を動かせませんでした", str(raised))
+
+        # アプリが終わるところなら, 続きから動かせる記録のまま残す
+        if self.closing and status != "done":
+            return
         self.change(job, status=status, error=error, finished_at=now_iso())
 
     def check_stop(self, job_id: str) -> None:
         """
-        使う人が止めていれば, 例外にする関数
+        使う人が止めたか, アプリが終わるところなら, 例外にする関数
 
         Parameters
         ----------
@@ -1229,9 +1459,9 @@ class PolicyTrials:
         Raises
         ----------
         StopRequested
-            止めた場合
+            止める場合
         """
-        if job_id in self.stopping:
+        if job_id in self.stopping or self.closing:
             raise StopRequested
 
     def is_mixed(self, keys: list[str]) -> bool:
@@ -1248,7 +1478,7 @@ class PolicyTrials:
         mixed: bool
             バージョンが違う結果があるか
         """
-        versions = [read_json(self.trials / key / "info.json")["versions"]
+        versions = [read_json(self.trials / key / "info.json").get("versions")
                     for key in keys]
         mixed = any(found != versions[0] for found in versions)
 
@@ -1256,8 +1486,8 @@ class PolicyTrials:
 
     def run_all(
         self, job: dict[str, Any], policies: list[Policy], python: str,
-        around: Surroundings, data: dict[str, Any]
-    ) -> None:
+        around: Surroundings, data: dict[str, Any], fresh: bool = False
+    ) -> bool:
         """
         足りない回数だけ, 方策ごとのプロセスを同時に動かす関数
 
@@ -1273,10 +1503,13 @@ class PolicyTrials:
             環境
         data: dict[str, Any]
             source, seed, episodes, max_steps
+        fresh: bool = False
+            前の結果を捨てて, 初めから動かすか
 
         Returns
         ----------
-        None
+        ran: bool
+            動かしたか (前の結果が全てそろっていれば False)
 
         Raises
         ----------
@@ -1285,20 +1518,26 @@ class PolicyTrials:
         StopRequested
             使う人が止めた場合
         """
-        place = self.jobs / job["id"]
-        shutil.rmtree(place, ignore_errors=True)
+        # 同じ保存先のダッシュボードが 2 つあっても, 動いているものの
+        # ファイルを消さないように, プロセスごとのディレクトリを使う
+        place = self.jobs / job["id"] / str(os.getpid())
+        for old in place.parent.glob("[0-9]*"):
+            if old == place or not pid_alive(int(old.name)):
+                shutil.rmtree(old, ignore_errors=True)
         started = []
         try:
             for index, (key, policy) in enumerate(
                 zip(job["keys"], policies, strict=True)
             ):
                 # (同じ方策どうしを渡されたら, 1 度だけ動かす)
-                if key in job["keys"][:index] or self.finished(
-                    key, data["episodes"]
+                if key in job["keys"][:index] or not fresh and self.finished(
+                    key, data
                 ):
                     continue
+                self.check_stop(job["id"])
                 work = place / str(index)
-                order = self.write_order(work, key, policy, around, data)
+                order = self.write_order(work, key, policy, around, data,
+                                         fresh)
                 process = start_runner(
                     python, order, work / "files", work / "output.log"
                 )
@@ -1320,10 +1559,13 @@ class PolicyTrials:
                 self.processes.pop(job["id"], None)
             for work, _ in started:
                 shutil.rmtree(work / "files", ignore_errors=True)
+        ran = bool(started)
+
+        return ran
 
     def write_order(
         self, work: Path, key: str, policy: Policy, around: Surroundings,
-        data: dict[str, Any]
+        data: dict[str, Any], fresh: bool
     ) -> Path:
         """
         環境のファイルを並べ, スクリプトへの指示を書く関数
@@ -1340,14 +1582,17 @@ class PolicyTrials:
             環境
         data: dict[str, Any]
             seed, episodes, max_steps
+        fresh: bool
+            前の結果を捨てて, 初めから動かすか
 
         Returns
         ----------
         order: Path
             指示のファイル
         """
-        # 環境が書くファイルでコピーを変えないように, 動かすたびに並べる.
-        # コピーしなかったファイルは, 元の場所のものを使う
+        # 環境が書くファイルで, 残したコピーとほかの方策の環境を変えないように,
+        # 方策ごとに動かすたびに並べる. コピーしなかったファイルは, 元の場所の
+        # ものを使う
         files = work / "files"
         record = around.record
         source = around.folder / environment_copy.COPY_DIR
@@ -1362,12 +1607,10 @@ class PolicyTrials:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.symlink_to(original)
 
-        # 途中まで動かしてあれば, 続きから. 書きかけの行は除く
+        # 途中まで動かしてあれば続きから動かすが, どこまで済んだかは,
+        # スクリプトが結果に書く順番を取ってから見る
         folder = self.trials / key
         folder.mkdir(parents=True, exist_ok=True)
-        rows = read_rows(folder / "rows.jsonl", data["episodes"])
-        text = "".join(json.dumps(row) + "\n" for row in rows)
-        (folder / "rows.jsonl").write_text(text, encoding="utf-8")
         order = work / "order.json"
         write_json(order, {
             "mode": "trials", "env_id": record["env_id"],
@@ -1377,15 +1620,18 @@ class PolicyTrials:
             "rows": str(folder / "rows.jsonl"),
             "versions": str(folder / "versions.json"),
             "info": str(folder / "info.json"),
+            "lock": str(folder / "lock"), "fresh": fresh,
             "error": str(work / "error.json"),
             "seed": data["seed"], "episodes": data["episodes"],
-            "done": len(rows), "max_steps": data["max_steps"],
+            "max_steps": data["max_steps"],
             "packages": list(record["packages"]), "parent": os.getpid(),
+            "copier": environment_copy.__file__, "files": around.files,
+            "project": record["project_dir"], "left_out": record["left_out"],
         })
 
         return order
 
-    def finished(self, key: str, episodes: int) -> bool:
+    def finished(self, key: str, data: dict[str, Any]) -> bool:
         """
         方策を決めた回数だけ動かしてあるかを返す関数
 
@@ -1393,8 +1639,8 @@ class PolicyTrials:
         ----------
         key: str
             1 回ごとの結果の名前
-        episodes: int
-            回数
+        data: dict[str, Any]
+            seed, episodes
 
         Returns
         ----------
@@ -1402,10 +1648,10 @@ class PolicyTrials:
             結果と, 終わりの記録がそろっているか
         """
         folder = self.trials / key
-        finished = (
-            (folder / "info.json").is_file()
-            and len(read_rows(folder / "rows.jsonl", episodes)) == episodes
-        )
+        rows = read_rows(folder / "rows.jsonl", data["seed"],
+                         data["episodes"])
+        finished = (len(rows) == data["episodes"]
+                    and bool(read_json(folder / "info.json")))
 
         return finished
 
@@ -1424,8 +1670,7 @@ class PolicyTrials:
             残っているか
         """
         options = job["request"]["evaluation"]["data"]["options"]
-        ready = all(self.finished(key, options["episodes"])
-                    for key in job["keys"])
+        ready = all(self.finished(key, options) for key in job["keys"])
 
         return ready
 
@@ -1547,13 +1792,14 @@ class PolicyTrials:
         """
         assert job is not None
         body = PolicyMeasurementRequest.model_validate(job["request"])
-        episodes = body.evaluation["data"]["options"]["episodes"]
+        options = body.evaluation["data"]["options"]
+        episodes = options["episodes"]
         roles: tuple[Literal["measurement", "other"], ...] = (
             "measurement", "other"
         )
         progress = [
             TrialProgress(role=role, total=episodes, done=len(read_rows(
-                self.trials / key / "rows.jsonl", episodes
+                self.trials / key / "rows.jsonl", options["seed"], episodes
             ))) for key, role in zip(job["keys"], roles, strict=False)
         ]
         found = PolicyMeasurement(
@@ -1608,8 +1854,29 @@ class PolicyTrials:
         return found
 
 
+    def close(self) -> None:
+        """
+        アプリの終わりに, 動いている方策を止める関数 (終えた回の結果は残り,
+        次に続きから動かせる)
+
+        Parameters
+        ----------
+        None
+
+        Returns
+        ----------
+        None
+        """
+        self.closing = True
+        with self.lock:
+            processes = [process for items in self.processes.values()
+                         for process in items]
+        for process in processes:
+            stop_group(process)
+
+
 class StopRequested(Exception):
-    # 使う人が止めた
+    # 使う人が止めたか, アプリが終わるところ
     pass
 
 
