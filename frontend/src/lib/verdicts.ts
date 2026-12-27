@@ -31,3 +31,14 @@ export function chainCopy(verdict: Verdict): ChainCopy | null {
 export function headingLevel(verdict: Verdict): Verdict['level'] {
   return chainCopy(verdict)?.level ?? verdict.level
 }
+
+/**
+ * 良し悪しを決めずに, 比べた結果だけを伝える判定か (式を組み立てて学習した実験). 判定できないときと
+ * 同じ灰で届くが, 判定できない理由は無く, 比べた結果の文がある
+ *
+ * @param verdict - 結果の良し悪しの判定
+ * @returns 比べた結果だけを伝える判定なら true
+ */
+export function isUndecided(verdict: Verdict): boolean {
+  return verdict.level === 'unknown' && !verdict.reason && !!verdict.text
+}

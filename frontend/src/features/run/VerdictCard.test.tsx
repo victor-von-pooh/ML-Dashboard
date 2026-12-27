@@ -268,6 +268,33 @@ describe('VerdictCard', () => {
     expect(screen.queryByText('学習の当たり方')).toBeNull()
   })
 
+  it('式を組み立てて学習した実験の黄には, 差がはっきりしないと書かない', () => {
+    render(
+      <MemoryRouter>
+        <VerdictCard
+          verdict={{ ...MANY, columns: [], chance: null, title: '学習の前より悪い値があります' }}
+          composed
+          proceeded={false}
+          onProceed={() => {}}
+          onShowFixes={() => {}}
+        />
+      </MemoryRouter>,
+    )
+    expect(
+      screen.getByText('次の段階へ進めますが、注意する所を残したまま進めることになります。'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(/差がはっきりしない/)).toBeNull()
+  })
+
+  it('良し悪しを決めない判定の見出しには, 分からないと読まれる ? の印を付けない', () => {
+    const told: Verdict = { ...MANY, level: 'unknown', columns: [], chance: null }
+    const { container } = renderCard(told)
+    expect(container.querySelector('.lucide-info')).toBeInTheDocument()
+    cleanup()
+    const lost = renderCard({ ...told, text: null, reason: '評価を読めませんでした。' })
+    expect(lost.container.querySelector('.lucide-info')).toBeNull()
+  })
+
   it('段に分けた問題の後ろの段は, この段だけで数えた判定であることを見出しの下に添える', () => {
     const note =
       'この段だけで数えた判定です。前の段の予測を入れた判定は、推論の段階の結論に出ます。'

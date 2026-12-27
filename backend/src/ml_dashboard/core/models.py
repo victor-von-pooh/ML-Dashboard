@@ -933,6 +933,9 @@ class RunResults(BaseModel):
     # 判定が緑でない理由がモデルの良し悪しではないので, 画面は別のモデルや
     # データではなく, 比べ終えることを先に勧める
     unfinished: Optional[Unfinished] = None
+    # 式を組み立てて学習した実験か. 比べる相手やデータの列を持たないことが
+    # あるので, 画面は判定が黄のときの文と次に試すことを替える
+    composed: bool = False
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
     # 問題の答えと違うクラスを当たりとして数えたことの知らせ (同じか, 分から
@@ -1062,6 +1065,9 @@ class ModelShapeCheck(BaseModel):
 class ProjectReadiness(BaseModel):
     # 学習の準備. データセット, モデルの定義, 学習に使う Python の環境
     dataset: ConfigPath
+    # データを使わないプロジェクトか (書いた式だけで学習し, 既定の学習の設定に
+    # データの項目が無い). 書き忘れと区別し, 足りないものとして出さないため
+    dataset_unused: bool = False
     # config に model.spec が無い場合は None
     model_spec: Optional[ConfigPath] = None
     # config の model.placeholder が true か (定義のファイルが無くても仮の

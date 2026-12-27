@@ -1,5 +1,12 @@
 import clsx from 'clsx'
-import { CircleCheck, CircleHelp, CircleX, TriangleAlert, type LucideIcon } from 'lucide-react'
+import {
+  CircleCheck,
+  CircleHelp,
+  CircleX,
+  Info,
+  TriangleAlert,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import type { Verdict } from '../../api/client'
@@ -8,7 +15,7 @@ import { formatMetric } from '../../lib/format'
 import { STAGE_NAMES, useStage } from '../../lib/stage'
 import { evaluationColumnName } from '../../lib/names'
 import type { Unfinished } from '../../lib/nextTries'
-import { chainCopy, headingLevel, type ChainCopy } from '../../lib/verdicts'
+import { chainCopy, headingLevel, isUndecided, type ChainCopy } from '../../lib/verdicts'
 
 type Level = Verdict['level']
 type ColumnVerdict = Verdict['columns'][number]
@@ -31,12 +38,13 @@ const COLUMN_MARKS: Record<Level, { mark: string; text: string }> = {
 }
 
 // 黄の注意の文の途中 (「進めることになります。」に続く). 比べ終えていなければ, 何が残っているかで変える
-const LEFT: Record<Unfinished | 'close', string> = {
+const LEFT: Record<Unfinished | 'close' | 'composed', string> = {
   evaluations: '評価がそろわないまま',
   payoff: '答えた損得で数えないまま',
   no_prediction: '予測を使わずに決める場合と比べないまま',
   current: '今のやり方と比べないまま',
   close: '差がはっきりしないまま',
+  composed: '注意する所を残したまま',
 }
 
 /** 列ごとの判定の値. accuracy は文献と同じく % で出す */
@@ -282,6 +290,7 @@ function ChainNote({ note }: { note: string }) {
 export function VerdictCard({
   verdict,
   unfinished = null,
+  composed = false,
   proceeded,
   onProceed,
   onShowFixes,
@@ -289,6 +298,8 @@ export function VerdictCard({
   verdict: Verdict
   /** 比べ終えていないもの (黄の注意の文を変える. 無ければ null) */
   unfinished?: Unfinished | null
+  /** 式を組み立てて学習した実験か (黄の注意の文を変える) */
+  composed?: boolean
   /** 赤で「承知の上で進む」を押したか (押したら次の段階への案内を出す) */
   proceeded: boolean
   onProceed: () => void
@@ -308,7 +319,8 @@ export function VerdictCard({
   const chain = chainCopy(verdict)
   const level = headingLevel(verdict)
   const tone = TONES[level]
-  const Icon = tone.icon
+  // 比べた結果だけを伝える判定には, 分からないと読まれる ? の印を付けない
+  const Icon = !chain && isUndecided(verdict) ? Info : tone.icon
   const decision = verdict.measure === 'decision'
   return (
     <section
@@ -322,7 +334,8 @@ export function VerdictCard({
       {chain ? <ChainBody chain={chain} /> : <PartBody verdict={verdict} />}
       {level === 'unclear' && (
         <p className="mt-1 text-xs text-warning-text">
-          次の段階へ進めますが、{LEFT[unfinished ?? 'close']}進めることになります。
+          次の段階へ進めますが、{LEFT[unfinished ?? (composed ? 'composed' : 'close')]}
+          進めることになります。
         </p>
       )}
       {chain && <PartSection verdict={verdict} />}

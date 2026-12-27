@@ -3242,6 +3242,11 @@ export interface components {
         /** ProjectReadiness */
         ProjectReadiness: {
             dataset: components["schemas"]["ConfigPath"];
+            /**
+             * Dataset Unused
+             * @default false
+             */
+            dataset_unused: boolean;
             model_spec?: components["schemas"]["ConfigPath"] | null;
             /**
              * Model Placeholder
@@ -3776,6 +3781,11 @@ export interface components {
             verdict?: components["schemas"]["Verdict"] | null;
             /** Unfinished */
             unfinished?: ("evaluations" | "payoff" | "no_prediction" | "current") | null;
+            /**
+             * Composed
+             * @default false
+             */
+            composed: boolean;
             brief?: components["schemas"]["RunBrief"] | null;
             class_note?: components["schemas"]["ClassNote"] | null;
             /**

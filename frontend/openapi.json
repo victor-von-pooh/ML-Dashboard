@@ -6897,6 +6897,11 @@
           "dataset": {
             "$ref": "#/components/schemas/ConfigPath"
           },
+          "dataset_unused": {
+            "type": "boolean",
+            "title": "Dataset Unused",
+            "default": false
+          },
           "model_spec": {
             "anyOf": [
               {
@@ -8751,6 +8756,11 @@
               }
             ],
             "title": "Unfinished"
+          },
+          "composed": {
+            "type": "boolean",
+            "title": "Composed",
+            "default": false
           },
           "brief": {
             "anyOf": [

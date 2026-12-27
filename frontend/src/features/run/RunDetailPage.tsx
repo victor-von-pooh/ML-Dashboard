@@ -241,6 +241,7 @@ export function RunDetailPage() {
         verdict,
         overfitOf(history.data, data.best, data.early_stopped_epoch),
         results.data?.unfinished,
+        results.data?.composed,
       )
     : []
   // 学習の記録が無く評価だけを持つ実験 (学習曲線の代わりに評価のタブへ案内する)
@@ -366,6 +367,7 @@ export function RunDetailPage() {
         <VerdictCard
           verdict={verdict}
           unfinished={results.data?.unfinished}
+          composed={results.data?.composed}
           proceeded={proceeded}
           onProceed={() => setProceededRun(`${projectId}/${runId}`)}
           onShowFixes={() => triesRef.current?.focus()}

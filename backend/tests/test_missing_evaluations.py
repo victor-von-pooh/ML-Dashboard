@@ -439,6 +439,44 @@ def test_unfinished_reason(
     assert results["unfinished"] == expected
 
 
+@pytest.mark.parametrize("row, composed", [
+    # ML-Found が書く, 式ごとの値の表
+    ({"name": "方程式", "formula": "d(u, t) == d(u, x, x)", "kind": "満たす",
+      "value": 0.1, "value_baseline": 0.9, "worst": 0.4}, True),
+    # 使う人が同じ名前で書いた別の表
+    ({"name": "用語", "value": 0.1}, False),
+])
+def test_composed_run(
+    client: TestClient, project_dir: Path, row: dict[str, Any], composed: bool
+) -> None:
+    """
+    式を組み立てて学習した実験を, 式ごとの値の表で見分けることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    row: dict[str, Any]
+        terms の表の行
+    composed: bool
+        期待する結果
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    finish(run_dir)
+    write_evaluation(run_dir, "terms", [row], baseline=None)
+    project_id = register(client, project_dir)
+    results = client.get(
+        f"/api/projects/{project_id}/runs/{RUN}/results"
+    ).json()
+    assert results["composed"] is composed
+
+
 def test_script_words_match_screen() -> None:
     """
     実験の記録が無いときに画面が見分ける文 (lib/failure.ts) が, ML-Quest の

@@ -549,7 +549,8 @@ def training_of(path: Path) -> ProblemTraining:
     ----------
     training: ProblemTraining
         監視する指標と向き. 渡せない場合は理由 (読めない, 渡せる答えが
-        そろっていない, 学習しない距離に基づく異常スコアなど)
+        そろっていない, 学習しない距離に基づく異常スコア, 監視する値を
+        学習のコードが決める問題など)
     """
     # 読み方, バージョンの移し方, 渡せるかの確認は ML-Quest に任せる. 読めない
     # 場合の名前はディレクトリの名前
@@ -592,20 +593,25 @@ def training_of(path: Path) -> ProblemTraining:
         recorded, str
     ) else None
 
-    # 学習しない問題の設定 (異常の検知の距離に基づく異常スコア) と, 学習の
-    # コードを自分で用意する問題の設定 (合う雛形が無い) は値が None.
+    # 値が None なのは, 学習しない問題の設定 (異常の検知の距離に基づく異常
+    # スコア), 学習のコードを自分で用意する問題の設定 (合う雛形が無い), 監視
+    # する値を書き出した学習のコードが決める問題の設定 (書いた式から組み立て
+    # る課題など).
     # 選べなくなった作り方の答えが残った古い問題は, 上の handoff が止める
     values = stages.get("training") if isinstance(stages, dict) else None
     monitor = values.get("monitor") if isinstance(values, dict) else None
     mode = values.get("mode") if isinstance(values, dict) else None
     form = stages.get("form") if isinstance(stages, dict) else None
     own = isinstance(form, dict) and form.get("own") is True
+    kind = values.get("target_kind") if isinstance(values, dict) else None
     if monitor is None:
         reason = (
             "学習のコードを自分で用意する問題なので、監視する指標は自分の"
             "コードで決めます。" if own else
             "学習しない (距離に基づく異常スコア) 問題なので、"
-            "監視する指標がありません。"
+            "監視する指標がありません。" if kind == "anomaly" else
+            "監視する値は、書き出した学習のコードが決めます。監視する指標の欄"
+            "は、空のままで学習できます。"
         )
         training = ProblemTraining(
             problem=title, problem_path=str(path), project_path=project_path,

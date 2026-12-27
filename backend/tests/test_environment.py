@@ -364,6 +364,38 @@ def test_ready_project(client: TestClient, project_dir: Path) -> None:
     assert response.status_code == 400
 
 
+def test_project_without_data(client: TestClient, project_dir: Path) -> None:
+    """
+    書いた式だけで学習するプロジェクトは, データの設定が無くてもデータを使わ
+    ないプロジェクトとし, 書き忘れとは分けることを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    None
+    """
+    config = project_dir / "configs" / "default" / "train.yaml"
+    project_id = register(client, project_dir)
+    composed = "compose:\n  terms:\n    近さ: {formula: mean(dist(p))}\n"
+    for text, unused in (
+        # 式だけの課題, データの場所を書き忘れた課題, 自分で書いたスクリプト
+        (composed, True), (composed + "data:\n  batch_size: 64\n", False),
+        ("experiment:\n  name: mine\n", False)
+    ):
+        config.write_text(text, encoding="utf-8")
+        readiness = client.get(
+            f"/api/projects/{project_id}/readiness"
+        ).json()
+        assert readiness["dataset_unused"] is unused, text
+        assert readiness["dataset"]["value"] is None
+
+
 def test_placeholder_model(client: TestClient, project_dir: Path) -> None:
     """
     config に仮のモデルの目印があれば, モデルの定義のファイルが無くても

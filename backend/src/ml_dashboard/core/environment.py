@@ -175,6 +175,30 @@ def read_config_path(cfg: Any, key: str, project_dir: Path) -> ConfigPath:
     return status
 
 
+def uses_no_data(cfg: Any) -> bool:
+    """
+    データを使わずに学習するプロジェクトかを返す関数
+
+    書いた式から組み立てる課題 (ML-Found の compose) のうち, 装置の配置や
+    方程式のように式だけで決まるものは, 既定の学習の設定に data を書かない.
+    式がデータを使う課題では data を書くので, データセットの場所だけを消した
+    場合は書き忘れとして扱う
+
+    Parameters
+    ----------
+    cfg: Any
+        default の config (DictConfig)
+
+    Returns
+    ----------
+    unused: bool
+        compose があり, data が無ければ True
+    """
+    unused = "compose" in cfg and "data" not in cfg
+
+    return unused
+
+
 def known_requirements() -> dict[str, str]:
     """
     ダッシュボードの ML-Found の登録簿の機能と入れ方の種類を返す関数
@@ -518,6 +542,7 @@ def check_readiness(
     requires_error = None
     model_spec = None
     placeholder = False
+    unused = False
     try:
         cfg = OmegaConf.load(project_dir / DEFAULT_CONFIG)
     except Exception as error:
@@ -529,6 +554,7 @@ def check_readiness(
         )
     else:
         dataset = read_config_path(cfg, DATASET_KEY, project_dir)
+        unused = uses_no_data(cfg)
         model_spec, placeholder = read_model_target(cfg, project_dir)
         requires, requires_error = read_requires(cfg)
 
@@ -628,7 +654,7 @@ def check_readiness(
         and project.python == python
     )
     readiness = ProjectReadiness(
-        dataset=dataset, model_spec=model_spec,
+        dataset=dataset, dataset_unused=unused, model_spec=model_spec,
         model_placeholder=placeholder, model_shape=model_shape,
         python=project.python,
         target_python=python, managed=managed, environment_exists=exists,

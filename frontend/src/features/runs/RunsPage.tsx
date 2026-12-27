@@ -69,6 +69,7 @@ import { StarButton } from '../run/NotePanel'
 import { useStage } from '../../lib/stage'
 import { chooseBest, mixedUnits, unitLabels } from '../../lib/units'
 import { useShortPath } from '../../lib/useShortPath'
+import { isUndecided } from '../../lib/verdicts'
 import {
   ColumnLabel,
   EvaluationCell,
@@ -111,9 +112,19 @@ function notRecorded(verdict: Verdict | null | undefined): boolean {
   return verdict?.recorded === false
 }
 
-/** 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null) */
+/**
+ * 実験の判定のバッジ (「学習の評価: 良い」の形. 判定の無い実験は null). 良し悪しを決めない実験は,
+ * 「判定できない」と読まれないように, バッジの代わりに比べた結果の見出しを出す
+ */
 function RunVerdict({ verdict }: { verdict: Verdict | null | undefined }) {
   if (!verdict) return null
+  if (isUndecided(verdict))
+    return (
+      <span className="text-xs text-ink-2">
+        <span className="sr-only">学習の評価: </span>
+        {verdict.title}
+      </span>
+    )
   return (
     <VerdictBadge
       text={`学習の評価: ${levelBadge(verdict.level)}`}

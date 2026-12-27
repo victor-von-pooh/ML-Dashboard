@@ -124,6 +124,12 @@ EVALUATIONS_LINK_NOTICE = (
 MAX_SKIPPED_SHOWN = 10
 MAX_SHOWN_NAME = 80
 
+# 式を組み立てて学習した実験に ML-Found が書く, 式ごとの値の表の名前と列
+TERMS_NAME = "terms"
+TERMS_COLUMNS = {
+    "name", "formula", "kind", "value", "value_baseline", "worst"
+}
+
 # 評価の種類 (曲線は横軸の列がある場合だけ)
 EVALUATION_KINDS = ("table", "curve")
 
@@ -1588,6 +1594,7 @@ def read_results(
         notices=notices,
         verdict=verdict,
         unfinished=unfinished_of(run_dir, verdict),
+        composed=is_composed(evaluations),
         brief=safe_brief(
             written, evaluations, None if unit is None else unit.name
         ),
@@ -1690,6 +1697,29 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
         unfinished = "current"
 
     return unfinished
+
+
+def is_composed(evaluations: list[Evaluation]) -> bool:
+    """
+    式を組み立てて学習した実験かを, 評価の表から判定する関数
+
+    Parameters
+    ----------
+    evaluations: list[Evaluation]
+        実験の評価
+
+    Returns
+    ----------
+    composed: bool
+        ML-Found が式ごとの値を書いた表 (evaluations/terms.json) があれば
+        True. 同じ名前の別の表と見分けるために, 列の名前も見る
+    """
+    composed = any(
+        item.name == TERMS_NAME and TERMS_COLUMNS <= set(item.columns)
+        for item in evaluations
+    )
+
+    return composed
 
 
 def with_card_notes(

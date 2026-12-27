@@ -161,14 +161,16 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
  */
 export function readinessItems(readiness: ProjectReadiness, inStudio = false): ReadinessItem[] {
   const items: ReadinessItem[] = [
-    {
-      ...pathItem(
-        'データセット',
-        readiness.dataset,
-        `${STAGE_NAMES.data}の段階でデータセットをこの場所に書き出します`,
-      ),
-      stage: 'data',
-    },
+    readiness.dataset_unused
+      ? { label: 'データセット', state: 'ok', text: '式だけで決まる問題なので、使いません' }
+      : {
+          ...pathItem(
+            'データセット',
+            readiness.dataset,
+            `${STAGE_NAMES.data}の段階でデータセットをこの場所に書き出します`,
+          ),
+          stage: 'data',
+        },
   ]
   if (readiness.model_spec) {
     const hint = `${STAGE_NAMES.model}の段階で定義をこの場所に置きます`

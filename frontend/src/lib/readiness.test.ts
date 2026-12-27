@@ -14,6 +14,7 @@ function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
     },
     model_spec: null,
     model_placeholder: false,
+    dataset_unused: false,
     python: '/usr/bin/python3',
     target_python: '/p/.venv/bin/python',
     managed: true,
@@ -59,6 +60,16 @@ describe('readinessItems', () => {
       ['モデルの定義', 'ok'],
       ['学習の環境', 'missing'],
     ])
+  })
+
+  it('データを使わない問題では, データセットの設定が無いことを足りないものとしない', () => {
+    const [dataset] = readinessItems(
+      sample({ dataset: { key: 'data.dataset' }, dataset_unused: true }),
+    )
+    expect(dataset?.state).toBe('ok')
+    expect(dataset?.text).toBe('式だけで決まる問題なので、使いません')
+    expect(dataset?.hint).toBeUndefined()
+    expect(dataset?.stage).toBeUndefined()
   })
 
   it('仮のモデルの目印があれば, 無い定義を知らせるだけにする', () => {
