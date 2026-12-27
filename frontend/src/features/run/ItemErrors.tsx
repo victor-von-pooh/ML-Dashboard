@@ -181,24 +181,23 @@ export function ItemErrors({ url, file }: { url: string; file: RunFile }) {
         </span>
       }
     >
-      {large && (
-        <div className="space-y-1">
-          <DownloadLink
-            url={url}
-            sample={{
-              name,
-              kind: 'file',
-              path: file.path,
-              size: file.size,
-              newer_version: false,
-            }}
-          />
-          <p className="text-xs text-ink-3">大きいので表にしていません (2 MiB まで)</p>
-        </div>
-      )}
-      {table.error && <ErrorBox error={table.error} live={false} />}
-      {!large && table.isPending && <Spinner />}
-      {table.data && <ItemErrorsTable table={table.data} name={name} />}
+      <div className="space-y-2">
+        {table.error && <ErrorBox error={table.error} live={false} />}
+        {!large && table.isPending && <Spinner />}
+        {table.data && <ItemErrorsTable table={table.data} name={name} />}
+        {/* 表に出すのは先頭の件だけなので, 残りを見られるようにいつも出す */}
+        <DownloadLink
+          url={url}
+          sample={{
+            name,
+            kind: 'file',
+            path: file.path,
+            size: file.size,
+            newer_version: false,
+          }}
+        />
+        {large && <p className="text-xs text-ink-3">大きいので表にしていません (2 MiB まで)</p>}
+      </div>
     </Card>
   )
 }

@@ -417,8 +417,8 @@ describe('EvaluationsTab', () => {
     expect(screen.getByText(/SI-SDR がモデルのほうが高い件の数/)).toBeInTheDocument()
   })
 
-  it('数値の配列の判定の表は, チャンネルごとの行と, 件で数えたことを「件」で出す', () => {
-    // ML-Quest の部品の組の数値の配列が書く evaluations/trivial_test.json の形 (2 チャンネルを別々に
+  it('数値の配列の判定の表は, チャンネルごとに 1 行を出し, 数え方を「件」と出す', () => {
+    // ML-Quest の数値の配列の部品が書く evaluations/trivial_test.json の形 (2 チャンネルを別々に
     // 判定した行. 数える単位は unit の item)
     const rival = '位置ごとの平均を返すモデル'
     const trivial: Evaluation = {
@@ -916,8 +916,8 @@ describe('EvaluationsTab', () => {
 })
 
 describe('EvaluationsTab (数値の配列の 1 件ごとの誤差)', () => {
-  // ML-Quest の部品の組の数値の配列が書く evaluations/items_test.csv の形. 並びは書いた順
-  // (チャンネルごとに判定する配列では scaled_rmse の大きい順) と違うことがあるので, 画面で並べ直す
+  // ML-Quest の数値の配列の部品が書く evaluations/items_test.csv の形. 本物は scaled_rmse の
+  // 大きい順に並んでいるが, 画面が自分で並べることを確かめるため, 順を崩してある
   const csv = [
     'file_name,scaled_rmse,rmse,mae,relative_l2,mean_rmse,flat_rmse,input_rmse,rmse:y0,rmse:y1',
     'x[15],0.8467,8.168,4.697,0.0271,5.011,5.2,4.939,11.55,0.005818',
@@ -925,10 +925,10 @@ describe('EvaluationsTab (数値の配列の 1 件ごとの誤差)', () => {
     'x[29],0.8422,10.13,6.672,0.0344,14.0,12.68,2.158,14.33,0.003892',
   ].join('\n')
 
-  function renderItems(size = csv.length) {
+  function renderItems(size = csv.length, body = csv, status = 200) {
     vi.stubGlobal(
       'fetch',
-      vi.fn(async () => new Response(csv, { status: 200 })),
+      vi.fn(async () => new Response(body, { status })),
     )
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     render(
@@ -990,6 +990,32 @@ describe('EvaluationsTab (数値の配列の 1 件ごとの誤差)', () => {
     expect(firsts()).toEqual(['x[15]', 'x[29]', 'x[31]'])
     // 並べ方を替えたら, 既定の並びの説明は出さない
     expect(screen.queryByText(/の大きい件から並べています/)).toBeNull()
+  })
+
+  it('空の欄は向きによらず最後に並べ, 200 件を超えたら残りをダウンロードで見られるようにする', async () => {
+    const lines = Array.from({ length: 201 }, (_, i) => `x[${i}],${i === 0 ? '' : i}`)
+    renderItems(1000, ['file_name,rmse', ...lines].join('\n'))
+    const table = await screen.findByRole('table', { name: '1 件ごとの誤差' })
+    const names = () =>
+      within(table)
+        .getAllByRole('row')
+        .slice(1)
+        .map((row) => within(row).getAllByRole('cell')[0]!.textContent)
+    expect(names()).toHaveLength(200)
+    expect(names()[0]).toBe('x[200]')
+    expect(names()).not.toContain('x[0]')
+    fireEvent.click(within(table).getByRole('button', { name: /RMSE/ }))
+    expect(names()[0]).toBe('x[1]')
+    expect(names()).not.toContain('x[0]')
+    expect(screen.getByText('201 件のうち、先頭の 200 件を出しています')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /items_test\.csv をダウンロード/ })).toBeInTheDocument()
+  })
+
+  it('読めないときは理由とダウンロードを出す', async () => {
+    renderItems(csv.length, '', 500)
+    expect(await screen.findByText(/読めませんでした/)).toBeInTheDocument()
+    expect(screen.queryByRole('table')).toBeNull()
+    expect(screen.getByRole('link', { name: /items_test\.csv をダウンロード/ })).toBeInTheDocument()
   })
 
   it('大きいファイルは表にせず, ダウンロードだけを出す', () => {
