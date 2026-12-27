@@ -1056,8 +1056,8 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface"]
 
 [[package]]
 name = "ml-inference"
-version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#2cac7e219b9d7a8429e96ff901717aa7cfcfa154" }
+version = "0.1.1"
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#31700f62c221738574631511e4ad87ecc400e95d" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
@@ -1083,7 +1083,7 @@ dependencies = [
 
 [[package]]
 name = "ml-quest"
-version = "0.1.0"
+version = "0.1.1"
 source = { editable = "../ML-Quest" }
 dependencies = [
     { name = "pandas" },
