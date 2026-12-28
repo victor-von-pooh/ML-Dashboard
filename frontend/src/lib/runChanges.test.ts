@@ -113,6 +113,86 @@ describe('実験の違いと名前の案', () => {
     ])
   })
 
+  describe('式を組み立てた課題の数', () => {
+    /** 学習の設定の差分だけが違う, 2 つの実験の違い */
+    const texts = (before: Record<string, unknown>, after: Record<string, unknown>) =>
+      changesBetween(
+        run('u/2026-12-09/01-00-00', '2026-12-09T01:00:00', null, undefined, before),
+        run('u/2026-12-09/02-00-00', '2026-12-09T02:00:00', null, undefined, after),
+      ).map((change) => change.text)
+    const price = { default: [2, 3, 5, 4, 6], experiment: [2, 3, 5, 8, 6] }
+    const demand = { default: 'sum(出力) / 150 == 1', experiment: 'sum(出力) / 180 == 1' }
+
+    it('どの数をいくつからいくつにしたかで言い, 一緒に外れた既知の値は言わない', () => {
+      const diff = {
+        'compose.constants.単価': price,
+        'compose.terms.需要.formula': demand,
+        'compose.measures.費用の合計.known': { default: 13, experiment: null },
+      }
+      expect(texts({}, diff)).toEqual([
+        '単価 の 4 番目: 4 → 8',
+        '需要 の式の 1 つ目の数: 150 → 180',
+      ])
+      // 元の数に戻したときも, 既定の値に戻したでなく数で言う
+      expect(texts(diff, {})).toEqual([
+        '単価 の 4 番目: 8 → 4',
+        '需要 の式の 1 つ目の数: 180 → 150',
+      ])
+      // 続けて同じ数を変えたら, 前の実験の数から
+      const more = { ...price, experiment: [2, 3, 5, 10, 6] }
+      expect(
+        texts({ 'compose.constants.単価': price }, { 'compose.constants.単価': more }),
+      ).toEqual(['単価 の 4 番目: 8 → 10'])
+    })
+
+    it('範囲, 繰り返しの中の式, 点を含む名前も読む', () => {
+      expect(
+        texts(
+          {},
+          {
+            'compose.loops.50 回.state.pos.next': {
+              default: 'pos + 0.1 * vel',
+              experiment: 'pos + 0.2 * vel',
+            },
+            'compose.places.x': { default: [0, 1], experiment: [0, 2] },
+            'compose.places.t.high': { default: 1, experiment: 3 },
+            'compose.unknowns.no.1.low': { default: -3, experiment: -5 },
+          },
+        ),
+      ).toEqual([
+        'pos の次の値 の式の数: 0.1 → 0.2',
+        't の上限: 1 → 3',
+        'x の範囲 の上限: 1 → 2',
+        'no.1 の下限: -3 → -5',
+      ])
+    })
+
+    it('多くの数を変えたら個数を, 式や表の形を変えたらそのことを言う', () => {
+      const changed = (before: unknown, after: unknown) =>
+        texts({}, { 'compose.constants.D': { default: before, experiment: after } })
+      expect(changed([1, 2, 3], [2, 4, 6])).toEqual(['D の 3 個の数を変えた'])
+      expect(changed([1, 2, 3], [1, 2])).toEqual(['D の値を変えた'])
+      expect(changed('2 * a', '2 * a + b')).toEqual(['D の式を変えた'])
+      expect(changed('sum(a)', 'mean(a)')).toEqual(['D の式を変えた'])
+      expect(changed('<未定義>', 3)).toEqual(['D を足した'])
+      expect(changed(3, '<未定義>')).toEqual(['D を外した'])
+    })
+
+    it('重みと, 既知の値だけの違いも言葉にする', () => {
+      expect(texts({}, { 'compose.terms.間隔.weight': { default: 1, experiment: 10 } })).toEqual([
+        '間隔 の重みを 10 にした',
+      ])
+      const known = (value: unknown) =>
+        texts({}, { 'compose.measures.費用.known': { default: 13, experiment: value } })
+      expect(known(null)).toEqual(['費用 の既知の値を外した'])
+      expect(known(12.5)).toEqual(['費用 の既知の値を 12.5 にした'])
+      // 数を書く所でない項目は, 項目の名前のまま
+      expect(texts({}, { 'compose.steps': { default: 20, experiment: 40 } })).toEqual([
+        'compose.steps を 40 にした',
+      ])
+    })
+  })
+
   it('英字で終わる名前の後ろに空白を入れる', () => {
     const off = run('u/2026-12-09/06-00-00', '2026-12-09T06:00:00', null, undefined, {})
     const on = run('u/2026-12-09/07-00-00', '2026-12-09T07:00:00', null, undefined, {

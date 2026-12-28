@@ -1,4 +1,5 @@
 import type { RunNote, RunSummary } from '../api/client'
+import { isKnownKey, numberChange } from './composeNumbers'
 import { configLabel, configValueText } from './configNames'
 import { stepName } from './names'
 
@@ -31,6 +32,13 @@ function experimentValue(entry: unknown): unknown {
   return entry && typeof entry === 'object' && !Array.isArray(entry) && 'experiment' in entry
     ? (entry as { experiment: unknown }).experiment
     : entry
+}
+
+/** config の差分の 1 項目の, default の値. 分からなければ undefined */
+function defaultValue(entry: unknown): unknown {
+  return entry && typeof entry === 'object' && !Array.isArray(entry) && 'default' in entry
+    ? (entry as { default: unknown }).default
+    : undefined
 }
 
 /**
@@ -398,10 +406,26 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   // 既定の値に戻した項目は 1 つの文にまとめ, 最初に戻した項目の場所に置く
   const reset: string[] = []
   let resetAt = -1
-  for (const key of keys) {
+  const changed = keys.filter(
+    (key) => !same(experimentValue(before.diff[key]), experimentValue(after.diff[key])),
+  )
+  // 既知の値は, 式の中の数を変えると一緒に外れる. ユーザーが変えたものではないので言わない
+  const numbers = changed.some((key) => key.startsWith('compose.') && !isKnownKey(key))
+  for (const key of changed) {
+    if (numbers && isKnownKey(key)) continue
     const was = experimentValue(before.diff[key])
     const now = experimentValue(after.diff[key])
-    if (same(was, now)) continue
+    // 式を組み立てた課題の数は, どの数をいくつからいくつにしたかで言う
+    const present = (value: unknown) => (value === UNDEFINED_MARK ? undefined : value)
+    const words = numberChange(
+      key,
+      present(was === undefined ? defaultValue(after.diff[key]) : was),
+      present(now === undefined ? defaultValue(before.diff[key]) : now),
+    )
+    if (words) {
+      changes.push(...words.map((text) => ({ kind: 'config' as const, text })))
+      continue
+    }
     const label = configLabel(key)
     if (now === undefined) {
       if (resetAt < 0) resetAt = changes.length

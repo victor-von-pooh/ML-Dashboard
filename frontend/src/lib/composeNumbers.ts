@@ -273,6 +273,23 @@ function indexNames(compose: Settings): Set<string> {
   return found
 }
 
+/** 設定の項目の名前に添える言葉 */
+const PLACE_NAMES: Record<string, string> = {
+  start: '始めの値',
+  next: '次の値',
+  low: '下限',
+  high: '上限',
+}
+
+/** 数を持つ所の, 画面に出す名前 (path は compose の中での場所) */
+function entryName(path: string[]): string {
+  const [part, name] = path
+  if (part === 'loops') return `${path[3]} の${PLACE_NAMES[path[4]!]}`
+  if (part === 'unknowns' || part === 'places')
+    return `${name} の${PLACE_NAMES[path[2] ?? ''] ?? '範囲'}`
+  return name!
+}
+
 /**
  * 学習の設定 (default と合わせたもの) から, 変えられる数を持つ所を集める.
  * 式を組み立てる課題でなければ空
@@ -281,49 +298,37 @@ export function numberEntries(config: unknown): NumberEntry[] {
   const compose = dictOf(dictOf(config).compose)
   const entries: NumberEntry[] = []
   const indexes = indexNames(compose)
-  const add = (part: NumberPart, name: string, path: string[], value: unknown) => {
+  const add = (part: NumberPart, path: string[], value: unknown) => {
     const spots = spotsOf(value)
     if (spots.length > 0)
       entries.push({
         part,
-        name,
+        name: entryName(path),
         path: ['compose', ...path],
         value: value as NumberValue,
         spots,
-        whole: part === 'constants' && indexes.has(name),
+        whole: part === 'constants' && indexes.has(path[1]!),
       })
   }
   for (const [name, value] of Object.entries(dictOf(compose.constants)))
-    add(typeof value === 'string' ? 'formulas' : 'constants', name, ['constants', name], value)
+    add(typeof value === 'string' ? 'formulas' : 'constants', ['constants', name], value)
   for (const [name, value] of Object.entries(dictOf(compose.values)))
-    if (typeof value === 'string') add('formulas', name, ['values', name], value)
+    if (typeof value === 'string') add('formulas', ['values', name], value)
   for (const [loop, item] of Object.entries(dictOf(compose.loops)))
     for (const [name, state] of Object.entries(dictOf(dictOf(item).state)))
-      for (const [key, label] of [
-        ['start', '始めの値'],
-        ['next', '次の値'],
-      ] as const)
-        add(
-          'formulas',
-          `${name} の${label}`,
-          ['loops', loop, 'state', name, key],
-          dictOf(state)[key],
-        )
+      for (const key of ['start', 'next'])
+        add('formulas', ['loops', loop, 'state', name, key], dictOf(state)[key])
   for (const part of ['terms', 'measures', 'uses'])
     for (const [name, item] of Object.entries(dictOf(compose[part])))
-      add('formulas', name, [part, name, 'formula'], dictOf(item).formula)
+      add('formulas', [part, name, 'formula'], dictOf(item).formula)
   for (const part of ['unknowns', 'places'])
     for (const [name, item] of Object.entries(dictOf(compose[part]))) {
       // 場所の範囲は [下限, 上限] とも書ける
-      if (Array.isArray(item)) add('ranges', `${name} の範囲`, [part, name], item)
+      if (Array.isArray(item)) add('ranges', [part, name], item)
       else
-        for (const [key, label] of [
-          ['low', '下限'],
-          ['high', '上限'],
-        ] as const) {
+        for (const key of ['low', 'high']) {
           const value = dictOf(item)[key]
-          if (typeof value === 'number')
-            add('ranges', `${name} の${label}`, [part, name, key], value)
+          if (typeof value === 'number') add('ranges', [part, name, key], value)
         }
     }
   return entries
@@ -418,4 +423,89 @@ export function spotLabel(entry: NumberEntry, spot: NumberSpot): string {
   if (limit) return `${entry.name} の${limit}`
   if (spot.at.length === 1) return `${entry.name} の ${spot.at[0]! + 1} 番目`
   return `${entry.name} の ${spot.at[0]! + 1} 行 ${spot.at[1]! + 1} 列`
+}
+
+/** 変えた数を 1 つずつ言う上限. 超えたら個数だけを言う (名前の案の長さに収めるため) */
+const MAX_NAMED_SPOTS = 2
+
+/** 学習の設定の差分の, 点区切りの項目を場所に分ける形 (名前には点を含められる) */
+const ENTRY_KEYS = [
+  /^(constants|values|places)\.(.+)$/,
+  /^(loops)\.(.+?)\.(state)\.(.+)\.(start|next)$/,
+  /^(terms|measures|uses)\.(.+)\.(formula)$/,
+  /^(unknowns|places)\.(.+)\.(low|high)$/,
+]
+const KNOWN_KEY = /^compose\.measures\.(.+)\.known$/
+const WEIGHT_KEY = /^compose\.terms\.(.+)\.weight$/
+
+/** 学習の設定の差分の点区切りの項目を, compose の中での場所にする. 数を書く所でなければ null */
+function pathAt(key: string): string[] | null {
+  const inner = key.slice('compose.'.length)
+  // 後ろに書いた形ほど細かいので, 後ろから当てる
+  const pattern = ENTRY_KEYS.findLast((item) => item.test(inner))
+  return pattern?.exec(inner)?.slice(1) ?? null
+}
+
+/** その場所の値を, 数を持つ所として読む. 数を持たなければ null */
+function entryAt(path: string[], value: unknown): NumberEntry | null {
+  const nested = path.reduceRight<unknown>((child, name) => ({ [name]: child }), value)
+  return numberEntries({ compose: nested })[0] ?? null
+}
+
+/** 数の所を除いた字. 同じなら, 式の形も表の大きさも同じ */
+function outline(entry: NumberEntry): string {
+  if (typeof entry.value !== 'string') return entry.spots.map((spot) => spot.at.join('/')).join()
+  let text = ''
+  let from = 0
+  for (const spot of entry.spots) {
+    text += `${entry.value.slice(from, spot.start)}#`
+    from = spot.end
+  }
+  return (text + entry.value.slice(from)).replaceAll(/\s/g, '')
+}
+
+/** 同じ場所の 2 つの値が, 数だけの違いか (式の形か表の大きさが違えば false) */
+export function sameOutline(a: NumberEntry, b: NumberEntry): boolean {
+  return a.spots.length === b.spots.length && outline(a) === outline(b)
+}
+
+/** 学習の設定の項目が, 数を変えると外す既知の値か */
+export function isKnownKey(key: string): boolean {
+  return KNOWN_KEY.test(key)
+}
+
+/**
+ * 式を組み立てる課題の学習の設定の 1 項目の違いを, 変えた数で言う
+ * (例: 単価 の 4 番目: 4 → 8). 推論の段階の答えの表と同じ言い方にする. 式を組み立てる課題の項目でなければ null.
+ * 片方に無い値は undefined で渡す
+ */
+export function numberChange(key: string, before: unknown, after: unknown): string[] | null {
+  if (!key.startsWith('compose.')) return null
+  const known = KNOWN_KEY.exec(key)?.[1]
+  if (known) {
+    if (typeof after === 'number') return [`${known} の既知の値を ${after} にした`]
+    return [`${known} の既知の値を${after == null ? '外した' : '変えた'}`]
+  }
+  const weight = WEIGHT_KEY.exec(key)?.[1]
+  if (weight)
+    return [
+      typeof after === 'number' ? `${weight} の重みを ${after} にした` : `${weight} の重みを変えた`,
+    ]
+  const path = pathAt(key)
+  if (!path) return null
+  const name = entryName(path)
+  if (before == null) return [`${name} を足した`]
+  if (after == null) return [`${name} を外した`]
+  const was = entryAt(path, before)
+  const now = entryAt(path, after)
+  if (!was || !now || !sameOutline(was, now)) {
+    const formula = typeof before === 'string' || typeof after === 'string'
+    return [`${name} の${formula ? '式' : '値'}を変えた`]
+  }
+  const changed = now.spots.flatMap((spot, index) => {
+    const old = was.spots[index]!
+    return sameNumber(old.text, spot.text) ? [] : [{ spot, old }]
+  })
+  if (changed.length > MAX_NAMED_SPOTS) return [`${now.name} の ${changed.length} 個の数を変えた`]
+  return changed.map(({ spot, old }) => `${spotLabel(now, spot)}: ${old.text} → ${spot.text}`)
 }
