@@ -18,7 +18,8 @@
     "text_examples",
     "segment_errors",
     "column_distance",
-    "items"
+    "items",
+    "written"
   ],
   "whole": [
     "group_stability",
