@@ -24,6 +24,12 @@ describe('formulaSpots', () => {
     expect(texts('at(u, x=0.5) == 1e-3')).toEqual(['0.5', '1e-3'])
   })
 
+  it('大きさと番号を決める引数の中の数を除く', () => {
+    expect(texts('sum_at(重さ, 車, 4) <= 10')).toEqual(['10'])
+    expect(texts('ones(3, 2) * 5 + zeros(3, 2)')).toEqual(['5'])
+    expect(texts('reshape(2 * x, 3, 4) + linspace(0, 1, 50)')).toEqual(['2', '0', '1'])
+  })
+
   it('負の符号は数に含め、引き算の記号は含めない', () => {
     expect(texts('x^3 + y^3 = -1')).toEqual(['-1'])
     expect(texts('-0.5 * (x - 8) >= -30')).toEqual(['-0.5', '8', '-30'])
@@ -136,6 +142,23 @@ describe('numberEntries', () => {
     expect(labels('x の範囲')).toEqual(['x の範囲 の下限', 'x の範囲 の上限'])
     expect(labels('t の下限')).toEqual(['t の下限'])
     expect(labels('D')).toEqual(['D'])
+  })
+
+  it('番号か大きさに使う数と表を見分ける', () => {
+    const whole = (compose: object) =>
+      numberEntries({ compose })
+        .filter((entry) => entry.whole)
+        .map((entry) => entry.name)
+    const constants = { 組: [[0, 1]], 台数: 4, 単価: [2, 3], 番: [0, 1], 重さ: [3, 1] }
+    expect(
+      whole({
+        constants,
+        // 途中の計算を通して番号に使う表も含める
+        values: { 左: '組[:, 0]', 積: 'sum_at(重さ, 番, 台数)' },
+        terms: { 差: { formula: 'sum(単価 * (x[左] - x[int(重さ / 2)]))' } },
+      }),
+    ).toEqual(['組', '台数', '番'])
+    expect(whole({ constants, terms: { 差: { formula: 'sum(単価[0] * x)' } } })).toEqual([])
   })
 
   it('重み、更新の回数、求める値の大きさは数に入れない', () => {

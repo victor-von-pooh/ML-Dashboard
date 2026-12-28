@@ -31,6 +31,8 @@ export interface NumberEntry {
   name: string
   value: NumberValue
   spots: NumberSpot[]
+  /** 番号か大きさに使う値か (小数にすると, 学習の前に止まる) */
+  whole: boolean
 }
 
 type Settings = Record<string, unknown>
@@ -44,22 +46,38 @@ const NUMBER = /(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/y
 const NAME = /[\p{L}_][\p{L}\p{N}_]*/uy
 
 /** 並べて書く引数が, 数でなく形や個数や番号の関数 (値は, 対象にする引数の番号. null は全て) */
-const SHAPE_ARGUMENTS: Record<string, number[] | null> = {
+const SHAPE_ARGUMENTS: Readonly<Record<string, number[] | null>> = {
   arange: null,
   eye: null,
   linspace: [2],
+  max_at: [2],
+  min_at: [2],
   normal: null,
   one_hot: [1],
+  ones: null,
   put: [1],
   randint: null,
-  reshape: null,
+  reshape: [1, 2, 3, 4, 5, 6, 7],
   roll: [1],
   stft: [1, 2],
+  sum_at: [2],
   uniform: null,
   zeros: null,
 }
 /** 名前を付けて書く引数のうち, 形を決めるもの */
 const SHAPE_NAMES = ['dim', 'pad', 'stride']
+/** 番号の並びを受け取る関数と, その引数の番号 */
+const INDEX_ARGUMENTS: Readonly<Record<string, number>> = {
+  ce: 1,
+  logp: 1,
+  max_at: 1,
+  min_at: 1,
+  one_hot: 0,
+  put: 1,
+  sum_at: 1,
+}
+/** 小数を整数にする関数 (中の値は, 番号に使っても小数でよい) */
+const ROUNDING = ['ceil', 'floor', 'int', 'round']
 
 /** 読んでいる括弧 1 つ分 */
 interface Bracket {
@@ -69,26 +87,45 @@ interface Bracket {
   index: number
   /** 中の数を全て除くか (番号の [ ] や, べき乗の指数) */
   skipped: boolean
+  /** 中の名前を番号に使うか */
+  indexing: boolean
   /** 名前を付けて書いた引数の途中なら, その名前 */
   keyword: string
 }
 
-function skips(bracket: Bracket): boolean {
-  if (bracket.skipped || SHAPE_NAMES.includes(bracket.keyword)) return true
+/** 今の引数が, 数でなく形や個数や番号か */
+function shapes(bracket: Bracket): boolean {
+  if (SHAPE_NAMES.includes(bracket.keyword)) return true
   if (!Object.hasOwn(SHAPE_ARGUMENTS, bracket.name) || bracket.keyword !== '') return false
   const indexes = SHAPE_ARGUMENTS[bracket.name]
   return indexes === null || indexes!.includes(bracket.index)
 }
 
+function skips(bracket: Bracket): boolean {
+  return bracket.skipped || shapes(bracket)
+}
+
+/** 式から読み取ったもの */
+interface FormulaReading {
+  /** 変えても式の形が変わらない数 */
+  spots: NumberSpot[]
+  /** 使っている名前 */
+  names: Set<string>
+  /** そのうち, 番号か大きさに使っている名前 */
+  indexes: Set<string>
+}
+
 /**
- * 式の中の, 変えても式の形が変わらない数.
+ * 式の中の, 変えても式の形が変わらない数と, 使っている名前を読む.
  *
  * べき乗の指数, [ ] の中の番号, dim などの軸, zeros(3, 2) などの大きさは, 変えると別の式に
  * なるので除く
  */
-export function formulaSpots(formula: string): NumberSpot[] {
+function readFormula(formula: string): FormulaReading {
   const spots: NumberSpot[] = []
-  const stack: Bracket[] = [{ name: '', index: 0, skipped: false, keyword: '' }]
+  const names = new Set<string>()
+  const indexes = new Set<string>()
+  const stack: Bracket[] = [{ name: '', index: 0, skipped: false, indexing: false, keyword: '' }]
   // 直前の字の並び (空白は除く). 名前か数か閉じ括弧の後の - は引き算, それ以外は負の符号
   let before = ''
   let sign = -1
@@ -109,6 +146,8 @@ export function formulaSpots(formula: string): NumberSpot[] {
     NAME.lastIndex = place
     const name = NAME.exec(formula)?.[0]
     if (name) {
+      names.add(name)
+      if (top.indexing || shapes(top) || INDEX_ARGUMENTS[top.name] === top.index) indexes.add(name)
       place += name.length
       before = name
       sign = -1
@@ -138,7 +177,13 @@ export function formulaSpots(formula: string): NumberSpot[] {
     if (letter === '(' || letter === '[') {
       const skipped = letter === '[' || before.endsWith('^') || skips(top)
       const called = letter === '(' && WORD.test(before.slice(-1)) && before !== '1'
-      stack.push({ name: called ? before : '', index: 0, skipped, keyword: '' })
+      stack.push({
+        name: called ? before : '',
+        index: 0,
+        skipped,
+        indexing: letter === '[' || (top.indexing && !(called && ROUNDING.includes(before))),
+        keyword: '',
+      })
       before = letter
     } else if (letter === ')' || letter === ']') {
       if (stack.length > 1) stack.pop()
@@ -167,7 +212,12 @@ export function formulaSpots(formula: string): NumberSpot[] {
     sign = -1
     place += 1
   }
-  return spots
+  return { spots, names, indexes }
+}
+
+/** 式の中の, 変えても式の形が変わらない数 */
+export function formulaSpots(formula: string): NumberSpot[] {
+  return readFormula(formula).spots
 }
 
 function cells(table: Table, at: number[] = []): NumberSpot[] {
@@ -200,6 +250,29 @@ function dictOf(value: unknown): Settings {
     : {}
 }
 
+/** 設定の中の, 式の文字を全て返す */
+function formulasIn(value: unknown): string[] {
+  if (typeof value === 'string') return [value]
+  if (value === null || typeof value !== 'object') return []
+  return Object.values(value).flatMap(formulasIn)
+}
+
+/**
+ * 番号か大きさに使う名前. 途中の計算の名前を番号に使うなら (i = 組[:, 0] と x[i]), その式の中の名前も
+ * 番号に使うとみなす
+ */
+function indexNames(compose: Settings): Set<string> {
+  const found = new Set(formulasIn(compose).flatMap((text) => [...readFormula(text).indexes]))
+  const values = dictOf(compose.values)
+  // 足した名前も続けて見る (Set は, 読んでいる間に足した値も後で読む)
+  for (const name of found) {
+    const formula = values[name]
+    if (typeof formula === 'string' && !/\b(?:ceil|floor|int|round)\(/.test(formula))
+      for (const inner of readFormula(formula).names) found.add(inner)
+  }
+  return found
+}
+
 /**
  * 学習の設定 (default と合わせたもの) から, 変えられる数を持つ所を集める.
  * 式を組み立てる課題でなければ空
@@ -207,10 +280,18 @@ function dictOf(value: unknown): Settings {
 export function numberEntries(config: unknown): NumberEntry[] {
   const compose = dictOf(dictOf(config).compose)
   const entries: NumberEntry[] = []
+  const indexes = indexNames(compose)
   const add = (part: NumberPart, name: string, path: string[], value: unknown) => {
     const spots = spotsOf(value)
     if (spots.length > 0)
-      entries.push({ part, name, path: ['compose', ...path], value: value as NumberValue, spots })
+      entries.push({
+        part,
+        name,
+        path: ['compose', ...path],
+        value: value as NumberValue,
+        spots,
+        whole: part === 'constants' && indexes.has(name),
+      })
   }
   for (const [name, value] of Object.entries(dictOf(compose.constants)))
     add(typeof value === 'string' ? 'formulas' : 'constants', name, ['constants', name], value)

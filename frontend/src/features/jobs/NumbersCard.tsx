@@ -22,8 +22,11 @@ import {
 } from '../../lib/composeNumbers'
 import { formatDuration } from '../../lib/format'
 import { STAGE_NAMES } from '../../lib/stage'
-import { changedEntries, currentConfig, writeNumbers, type NumberBase } from './numberEdits'
+import { changedEntries, currentConfig, writeNumbers } from './numberEdits'
 import { useResolvedConfig } from './useResolvedConfig'
+
+/** default だけを読むときの, 実験用の学習の設定の中身 */
+const NO_CHANGES = '{}\n'
 
 /** 開いて始める, 数のある式の数の上限 (多いときはたたみ, 名前を付けた数を先に見せる) */
 const OPEN_FORMULAS = 6
@@ -33,7 +36,7 @@ interface Editing {
   disabled: boolean
   /** エラーの文を出す要素 */
   messageId: string
-  /** 変える前の値. 変える前に無い所は null */
+  /** 問題での値. 問題に無い所は null */
   before: (entry: NumberEntry) => NumberEntry | null
   onChange: (entry: NumberEntry, value: NumberValue) => void
   onError: (key: string, message: string | null) => void
@@ -61,7 +64,7 @@ function NumberInput({
   const label = spotLabel(entry, spot)
   const key = JSON.stringify([entry.path, spot.at])
   const original = editing.before(entry)
-  // 学習の設定の中身で式を書き直していれば, どの数が元のどの数かは分からない
+  // 学習の設定の中身で式を書き直していれば, どの数が問題のどの数かは分からない
   const before =
     original?.spots.length === entry.spots.length
       ? original.spots.find((item) => JSON.stringify(item.at) === JSON.stringify(spot.at))
@@ -81,6 +84,8 @@ function NumberInput({
     if (number === null) fail(`「${label}」は、数で書いてください。`)
     else if (spot.positive && number.value < 0)
       fail(`「${label}」はべき乗の元の数なので、0 以上にしてください。`)
+    else if (entry.whole && !Number.isInteger(number.value))
+      fail(`「${label}」は番号か大きさに使うので、整数で書いてください。`)
     else {
       fail(null)
       setRaw(number.text)
@@ -95,8 +100,8 @@ function NumberInput({
       onBlur={commit}
       onKeyDown={(event) => event.key === 'Enter' && commit()}
       disabled={editing.disabled}
-      aria-label={changed ? `${label}（変える前は ${before.text}）` : label}
-      title={changed ? `変える前は ${before.text}` : undefined}
+      aria-label={changed ? `${label}（問題では ${before.text}）` : label}
+      title={changed ? `問題では ${before.text}` : undefined}
       aria-invalid={invalid}
       aria-describedby={invalid ? editing.messageId : undefined}
       style={{ width: `${Math.min(Math.max(raw.length, 4), 14) + 3}ch` }}
@@ -136,6 +141,10 @@ function ScaleField({ entry, editing }: { entry: NumberEntry; editing: Editing }
     </div>
   )
 }
+
+/** 整数だけを持つ値か */
+const integers = (entry: NumberEntry | null) =>
+  entry !== null && entry.spots.every((spot) => Number.isInteger(Number(spot.text)))
 
 /** 数の表の欄. 1 列の並びは番号を付けて横に並べ, 2 次元の表は行と列で並べる */
 function TableField({ entry, editing }: { entry: NumberEntry; editing: Editing }) {
@@ -189,8 +198,13 @@ function TableField({ entry, editing }: { entry: NumberEntry; editing: Editing }
           </table>
         </div>
       )}
-      {entry.part === 'constants' && entry.spots.length > 1 && (
+      {entry.part === 'constants' && !entry.whole && entry.spots.length > 1 && (
         <ScaleField entry={entry} editing={editing} />
+      )}
+      {integers(editing.before(entry)) && !integers(entry) && (
+        <p className="text-xs text-warning-text">
+          整数だけの表に小数が入りました。番号や個数の表なら、整数に直してください。
+        </p>
       )}
     </div>
   )
@@ -241,7 +255,7 @@ function Fields({ entries, editing }: { entries: NumberEntry[]; editing: Editing
   )
 }
 
-/** 変えた数の一覧の文 (例: 単価 の 4 番目 4 → 8) */
+/** 問題と違う数の一覧の文 (例: 単価 の 4 番目: 4 → 8). 推論の段階の答えの表と同じ言い方にする */
 function changesText(changes: ReturnType<typeof changedEntries>): string {
   return changes
     .flatMap(({ entry, before }) => {
@@ -251,7 +265,7 @@ function changesText(changes: ReturnType<typeof changedEntries>): string {
         const old = before.spots[index]!
         return sameNumber(old.text, spot.text)
           ? []
-          : [`${spotLabel(entry, spot)} ${old.text} → ${spot.text}`]
+          : [`${spotLabel(entry, spot)}: ${old.text} → ${spot.text}`]
       })
     })
     .join('、')
@@ -261,14 +275,16 @@ function changesText(changes: ReturnType<typeof changedEntries>): string {
  * 式を組み立てた課題の, 式に書いた決まった数を変える欄.
  *
  * 変えた数は学習の設定の中身に書くので, 始め方 (環境, 学習する場所) は学習の起動の画面の
- * ものをそのまま使う. 式を組み立てた課題でないか, 変えられる数が無ければ何も出さない
+ * ものをそのまま使う. 式を組み立てた課題でないか, 変えられる数が無ければ何も出さない.
+ *
+ * 違いは, 元にした実験でなく, 問題の数 (default) から数える. 数を変えた実験から開いたときに,
+ * 問題と違う数のままだと分かり, 問題の数に戻せば既知の値も戻せるようにするため
  */
 export function NumbersCard({
   projectId,
   script,
   place,
   defaultConfig,
-  original,
   text,
   run,
   onChange,
@@ -277,31 +293,26 @@ export function NumbersCard({
   script: string
   place: JobPlace
   defaultConfig?: string
-  /** 数を変える前の, 実験用の学習の設定の中身 */
-  original: string
-  /** 画面の今の中身 */
+  /** 実験用の学習の設定の, 画面の今の中身 */
   text: string
   /** 元にした実験 (実験から開いたときだけ) */
   run?: RunDetail
   onChange: (text: string) => void
 }) {
   const messageId = useId()
-  const resolved = useResolvedConfig(projectId, script, original, place, defaultConfig)
+  const resolved = useResolvedConfig(projectId, script, NO_CHANGES, place, defaultConfig)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  // 元に戻したら, 読めない字の残った欄も作り直す
+  // 問題の数に戻したら, 読めない字の残った欄も作り直す
   const [version, setVersion] = useState(0)
   const config = resolved.data?.config
-  const base = useMemo<NumberBase | null>(
-    () => (config?.compose ? { text: original, config } : null),
-    [config, original],
-  )
-  const now = useMemo(() => (base ? currentConfig(base, text) : null), [base, text])
+  const problem = config?.compose ? config : null
+  const now = useMemo(() => (problem ? currentConfig(problem, text) : null), [problem, text])
   const title = run ? '数を変えて解き直す' : '式の中の数を変える'
 
   // 式を組み立てた実験から開いたときは, 欄を出すと分かっているので場所を取っておく
-  if (base === null) {
-    if (run === undefined) return null
-    const error = resolved.error ?? (resolved.data ? (resolved.data.error ?? null) : null)
+  if (problem === null) {
+    const error = resolved.error ?? resolved.data?.error ?? null
+    if (run === undefined || (resolved.data && !error)) return null
     return (
       <Card title={title} className="mb-4">
         {error ? (
@@ -315,16 +326,16 @@ export function NumbersCard({
     )
   }
 
-  // 書きかけで読めない間は, 変える前の数を押せない形で出す
-  const all = numberEntries(now ?? base.config)
+  // 書きかけで読めない間は, 問題の数を押せない形で出す
+  const all = numberEntries(now ?? problem)
   if (all.length === 0) return null
   const entries = all.filter((entry) => !tooLarge(entry))
   const large = all.filter(tooLarge)
-  const changes = now === null ? [] : changedEntries(base, now)
-  const originals = new Map(numberEntries(base.config).map((item) => [item.path.join('/'), item]))
-  const known = knownNumbers(base.config)
+  const changes = now === null ? [] : changedEntries(problem, now)
+  const originals = new Map(numberEntries(problem).map((item) => [item.path.join('/'), item]))
+  const known = knownNumbers(problem)
   const write = (items: { path: string[]; value: NumberValue }[]) =>
-    onChange(writeNumbers(text, base, items))
+    onChange(writeNumbers(text, problem, items))
   const editing: Editing = {
     disabled: now === null,
     messageId,
@@ -360,7 +371,7 @@ export function NumbersCard({
             write(changes.flatMap(({ before }) => (before ? [before] : [])))
           }}
         >
-          元の数に戻す
+          問題の数に戻す
         </Button>
       }
     >
@@ -369,14 +380,14 @@ export function NumbersCard({
           <p>
             数だけを変えて「学習を開始」を押すと、同じ式を新しい数で解きます。
             {run &&
-              hasModels(base.config) &&
+              hasModels(problem) &&
               `この課題はモデルを学習するので、数を変えると学習を初めからやり直します${duration ? `（前の実験の学習時間は ${duration}）` : ''}。`}
-            {duration && !hasModels(base.config) && `前の実験は ${duration}で解けました。`}
+            {duration && !hasModels(problem) && `前の実験は ${duration}で解けました。`}
           </p>
           {known.length > 0 && (
             <p>
               既知の値（{known.map((item) => `${item.name} ${item.value}`).join('、')}
-              ）は今の数での値なので、数を変えると外します。
+              ）は問題の数での値なので、数を変えると外します。
             </p>
           )}
         </div>
@@ -408,13 +419,13 @@ export function NumbersCard({
           className={clsx('h-5 truncate text-sm', message ? 'text-critical-text' : 'text-ink')}
         >
           {message ??
-            (changes.length > 0 ? `変えた数: ${changesText(changes)}` : '数は変えていません。')}
+            (changes.length > 0 ? `問題と違う数: ${changesText(changes)}` : '問題の数のままです。')}
         </p>
         <p className="text-xs text-ink-3">
           {large.length > 0 &&
             `大きい表（${large.map((entry) => entry.name).join('、')}）は欄が多くなるので出していません。`}
           式の形、表の大きさ
-          {base.config.data !== undefined && '、データから読む値'}
+          {problem.data !== undefined && '、データから読む値'}
           は、ここでは変えられません。{STAGE_NAMES.problem}の段階で直してください。
         </p>
       </div>

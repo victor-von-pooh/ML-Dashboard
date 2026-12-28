@@ -260,10 +260,6 @@ function LaunchForm({
     [fileText, carriedSettings],
   )
   const original = carriedOff ? fileText : carriedText
-  // 数を変える欄で, 変える前とみなす中身. 実験の上書き (overrides) を重ねて開いたときは, 重ねた
-  // 中身がその実験の設定
-  const numbersOriginal =
-    fromRun?.config_path != null && configPath === fromRun.config_path ? runText : original
   // 式を組み立てて学習した実験から開いたときは, 数を変える欄を画面の始めに出す
   const run = useRun(projectId, runId ?? '', fromRun !== null)
   const composedRun = run.data?.config.compose != null ? run.data : null
@@ -799,7 +795,6 @@ function LaunchForm({
             script={selectedScript}
             place={placeState.place}
             defaultConfig={defaultConfig}
-            original={numbersOriginal}
             text={text}
             run={composedRun}
             onChange={editText}
@@ -1144,7 +1139,6 @@ function LaunchForm({
                     script={selectedScript}
                     place={placeState.place}
                     defaultConfig={defaultConfig}
-                    original={numbersOriginal}
                     text={text}
                     onChange={editText}
                   />

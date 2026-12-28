@@ -585,6 +585,7 @@ describe('LaunchPage の式の中の数', () => {
   }
   const READY = { ...READINESS, environment_exists: true, commands: [], ready: true }
 
+  /** 画面を開く. config は問題から書き出した設定, text は実験用の学習の設定の中身 */
   const open = async (config: object = { compose }, text = '# 差分\n{}\n', path?: string) => {
     const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job2' }))
     show(
@@ -628,11 +629,11 @@ describe('LaunchPage の式の中の数', () => {
     await write('出力 の上限', '80')
     expect(
       screen.getByText(
-        '変えた数: 単価 の 2 番目 3 → 8、予算 100 → 120、需給 の式の 1 つ目の数 150 → 180、出力 の上限 60 → 80',
+        '問題と違う数: 単価 の 2 番目: 3 → 8、予算: 100 → 120、需給 の式の 1 つ目の数: 150 → 180、出力 の上限: 60 → 80',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: '予算（変える前は 100）' })).toHaveValue('120')
-    expect(screen.getByText(/既知の値（費用 13）は今の数での値なので/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '予算（問題では 100）' })).toHaveValue('120')
+    expect(screen.getByText(/既知の値（費用 13）は問題の数での値なので/)).toBeInTheDocument()
     expect(await start(createJob)).toEqual({
       compose: {
         constants: { 単価: [2, 8], 予算: 120 },
@@ -643,16 +644,50 @@ describe('LaunchPage の式の中の数', () => {
     })
   })
 
-  it('表の全ての値に同じ数を掛けられ、元の数に戻すと何も書き足さない', async () => {
+  it('表の全ての値に同じ数を掛けられ、問題の数に戻すと何も書き足さない', async () => {
     const createJob = await open()
     await write('単価 の全ての値に掛ける数', '1.5')
     fireEvent.click(screen.getByRole('button', { name: '掛ける' }))
     expect(await field(/^単価 の 1 番目/)).toHaveValue('3')
     expect(await field(/^単価 の 2 番目/)).toHaveValue('4.5')
-    fireEvent.click(screen.getByRole('button', { name: '元の数に戻す' }))
+    // 整数だけの表が小数になったら, 番号や個数の表かもしれないと伝える
+    expect(screen.getByText(/整数だけの表に小数が入りました。/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '問題の数に戻す' }))
     expect(await field('単価 の 1 番目')).toHaveValue('2')
-    expect(screen.getByText('数は変えていません。')).toBeInTheDocument()
+    expect(screen.getByText('問題の数のままです。')).toBeInTheDocument()
+    expect(screen.queryByText(/整数だけの表に小数が入りました。/)).not.toBeInTheDocument()
     expect(await start(createJob)).toEqual({})
+  })
+
+  it('数を変えた実験から開くと問題との違いを出し、戻すと既知の値も戻す', async () => {
+    const createJob = await open(
+      { compose },
+      'compose:\n  constants:\n    予算: 120\n  measures:\n    費用:\n      known: null\n',
+    )
+    expect(await field('予算（問題では 100）')).toHaveValue('120')
+    expect(screen.getByText('問題と違う数: 予算: 100 → 120')).toBeInTheDocument()
+    await write('予算（問題では 100）', '100')
+    expect(screen.getByText('問題の数のままです。')).toBeInTheDocument()
+    expect(await start(createJob)).toEqual({})
+  })
+
+  it('番号に使う表は、整数だけを受け付け、全ての値に掛ける欄を出さない', async () => {
+    const createJob = await open({
+      compose: {
+        ...compose,
+        constants: { 組: [0, 1] },
+        terms: { 近さ: { formula: 'sum(出力[組])' } },
+      },
+    })
+    await write('組 の 2 番目', '1.5')
+    expect(
+      screen.getByText('「組 の 2 番目」は番号か大きさに使うので、整数で書いてください。'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '掛ける' })).not.toBeInTheDocument()
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    expect(await screen.findByText(/フォームにエラーのある欄があります/)).toBeInTheDocument()
+    expect(createJob).not.toHaveBeenCalled()
   })
 
   it('数でない字のままでは始めず、理由を出す', async () => {
