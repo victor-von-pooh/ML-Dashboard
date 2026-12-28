@@ -26,25 +26,31 @@ export function DownloadLink({ url, sample }: { url: string; sample: Sample }) {
   )
 }
 
-/** 表の下に書く, 全部の行の数と, そのうち何行を出しているかの文 */
-function rowsText(table: CsvTable, shown: number): string {
-  if (table.estimated !== null) {
-    return `約 ${table.estimated.toLocaleString()} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています。全ての行は、ダウンロードしたファイルにあります`
-  }
-  const count = table.rows.length.toLocaleString()
-  return table.rows.length > shown
-    ? `${count} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています`
-    : `${count} 行`
+/**
+ * 表の下に書く, ファイルの行の数と, そのうち何行を出しているかの文. partial は, 学習のコードが
+ * 始めの件だけをファイルに残したか. 全部で何件あるかは, 見本の説明に書いてある
+ */
+function rowsText(table: CsvTable, shown: number, partial: boolean): string {
+  const { estimated, rows } = table
+  const count = `${estimated === null ? '' : '約 '}${(estimated ?? rows.length).toLocaleString()} 行`
+  const text =
+    estimated !== null || rows.length > shown
+      ? `${count}のうち、先頭の ${shown.toLocaleString()} 行を出しています`
+      : count
+  if (partial) return `${text}。ファイルに残したのは、全ての件のうちの始めの件だけです`
+  return estimated === null ? text : `${text}。全ての行は、ダウンロードしたファイルにあります`
 }
 
 /** CSV の表. columns を渡すとその順に並べる (表に無い列は空) */
 function CsvGrid({
   table,
   label,
+  partial,
   columns = table.columns,
 }: {
   table: CsvTable
   label: string
+  partial: boolean
   columns?: string[]
 }) {
   const shown = table.rows.slice(0, MAX_CSV_ROWS)
@@ -96,7 +102,7 @@ function CsvGrid({
         </table>
       </div>
       <p className="text-xs text-ink-3">
-        {rowsText(table, shown.length)}
+        {rowsText(table, shown.length, partial)}
         {' · '}
         {table.columns.length.toLocaleString()} 列
       </p>
@@ -104,14 +110,14 @@ function CsvGrid({
   )
 }
 
-/** CSV の見本を表で見る. 表は先頭の行だけで, 全ての行はダウンロードで受け取れる */
+/** CSV の見本を表で見る. 表は先頭の行だけで, 残りの行はダウンロードで受け取れる */
 export function CsvSample({ url, sample, label }: { url: string; sample: Sample; label: string }) {
   const table = useCsv(url, sample)
   return (
     <div className="space-y-2">
       {table.error && <ErrorBox error={table.error} live={false} />}
       {table.isPending && <Spinner />}
-      {table.data && <CsvGrid table={table.data} label={label} />}
+      {table.data && <CsvGrid table={table.data} label={label} partial={sample.partial === true} />}
       <DownloadLink url={url} sample={sample} />
     </div>
   )
@@ -141,7 +147,14 @@ function CompareSide({
       </figcaption>
       {table.error && <ErrorBox error={table.error} live={false} />}
       {table.isPending && <Spinner />}
-      {table.data && <CsvGrid table={table.data} label={label} columns={columns} />}
+      {table.data && (
+        <CsvGrid
+          table={table.data}
+          label={label}
+          partial={sample.partial === true}
+          columns={columns}
+        />
+      )}
     </figure>
   )
 }

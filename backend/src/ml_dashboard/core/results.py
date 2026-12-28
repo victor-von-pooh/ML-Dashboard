@@ -1118,7 +1118,8 @@ def to_sample(run_dir: Path, item: Any) -> Optional[Sample]:
             sample_classes(data.get("classes")) if kind == "mask" else None
         ),
         newer_version=data.get("newer_version") is True,
-        title=text_or_none(data.get("title"))
+        title=text_or_none(data.get("title")),
+        partial=True if data.get("partial") is True else None
     )
 
     return sample

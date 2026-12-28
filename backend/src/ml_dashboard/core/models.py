@@ -716,6 +716,8 @@ class Sample(BaseModel):
     newer_version: bool = False
     # 画面の見出し (式を組み立てた実験の, 使う値の名前. 無ければ None)
     title: Optional[str] = None
+    # 大きすぎるので, 表に始めの件だけを残したか (書いていなければ None)
+    partial: Optional[bool] = None
 
 
 class SampleCloud(BaseModel):
