@@ -439,6 +439,12 @@ def test_unfinished_reason(
     assert results["unfinished"] == expected
 
 
+# ML-Found が計算だけの実験に書く, 計算した式の表の行
+CALCULATED = {
+    "name": "値段", "formula": "mean(もうけ)", "kind": "確認に使う値",
+    "value": 7.93
+}
+
 # ML-Found が書く, 式ごとの値の表の行
 TERM = {
     "name": "方程式", "formula": "d(u, t) == d(u, x, x)", "kind": "満たす",
@@ -494,6 +500,50 @@ def test_composed_run(
     ).json()
     assert results["composed"] is composed
     assert results["composed_on_data"] is on_data
+
+
+@pytest.mark.parametrize("row, composed", [
+    # 計算した式ごとの値の表があれば, 小さくする式の表 (terms) が無くても,
+    # 式の課題として図と表を出す
+    (CALCULATED, True),
+    # 乱数を使った計算は, 5 回の値の幅の列が増える
+    ({**CALCULATED, "lowest": 7.9, "highest": 8.0, "mean": 7.95,
+      "count": 5}, True),
+    # 同じ名前の別の表は数えない
+    ({"name": "値段", "value": 7.93}, False)
+])
+def test_calculated_run(
+    client: TestClient, project_dir: Path, row: dict[str, Any],
+    composed: bool
+) -> None:
+    """
+    学ぶものが無い, 計算だけの実験も, 式の課題として扱うことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    row: dict[str, Any]
+        calculated の表の行
+    composed: bool
+        式の課題として扱うか
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / RUN
+    finish(run_dir)
+    write_evaluation(run_dir, "calculated", [row], baseline=None)
+    project_id = register(client, project_dir)
+    results = client.get(
+        f"/api/projects/{project_id}/runs/{RUN}/results"
+    ).json()
+    assert results["composed"] is composed
+    # 学習用のデータで学習したモデルではないので, 過学習の案は出さない
+    assert results["composed_on_data"] is False
 
 
 def test_script_words_match_screen() -> None:
