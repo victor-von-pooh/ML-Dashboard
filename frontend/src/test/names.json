@@ -74,7 +74,8 @@
     "standardize_array": "配列の標準化",
     "segment_frames": "区間を刻みごとのクラスに変換",
     "align_audio": "正解の音声を入力にそろえる",
-    "align_array": "正解の配列をそろえる"
+    "align_array": "正解の配列をそろえる",
+    "neighbor_rows": "前後の行の値を並べる"
   },
   "ends": {
     "terminated": "終了 (terminated)",

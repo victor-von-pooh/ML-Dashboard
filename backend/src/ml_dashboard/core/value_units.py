@@ -40,7 +40,7 @@ from ml_dashboard.unexpected import log_caught
 SAME_UNIT_STEPS = (
     "aggregate_rows", "fill_dates", "drop_columns", "drop_missing",
     "drop_duplicates", "normalize_text", "filter_rows", "cast", "impute",
-    "clip", "one_hot", "datetime_parts", "lag"
+    "clip", "one_hot", "datetime_parts", "lag", "neighbor_rows"
 )
 
 # 目的変数がクラスか目印で, 値の単位の無い課題 (ML-EDA のレシピの task)
