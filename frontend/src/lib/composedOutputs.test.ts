@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Evaluation, Sample } from '../api/client'
-import { composedOutputs } from './composedOutputs'
+import { composedOutputs, outputCells } from './composedOutputs'
 
 function sample(name: string, kind: string, file: string, title?: string): Sample {
   return { name, kind, path: `samples/${name}/${file}`, size: 10, newer_version: false, title }
@@ -65,6 +65,39 @@ describe('composedOutputs', () => {
     expect(names(composedOutputs(fields, [evaluation('solution', 'table')]))).toEqual([
       ['求めた値', ['solution']],
       ['学んだモデルの値', ['field_u_2', 'field_u_10']],
+    ])
+  })
+})
+
+describe('outputCells', () => {
+  it('同じ件の音を, 波の図の次の 1 マスにまとめる', () => {
+    const sounds = ['use_1_2_sound_1', 'use_1_1_sound_2', 'use_1_1_sound_1', 'use_1_1_sound_10']
+    const [group] = composedOutputs(
+      sounds.map((name) => sample(name, 'audio', 'final.wav', '高い音')),
+      [evaluation('use_1_2'), evaluation('use_1_1')],
+    )
+    expect(outputCells(group!.outputs).map((cell) => cell.map((output) => output.name))).toEqual([
+      ['use_1_1'],
+      ['use_1_1_sound_1', 'use_1_1_sound_2', 'use_1_1_sound_10'],
+      ['use_1_2'],
+      ['use_1_2_sound_1'],
+    ])
+  })
+
+  it('件の無い値の音もまとめ, 音でないものは 1 つずつ分ける', () => {
+    const [group] = composedOutputs(
+      [
+        sample('use_3_sound_1', 'audio', 'final.wav'),
+        sample('use_3_sound_2', 'audio', 'final.wav'),
+        sample('use_3_values', 'file', 'final.csv'),
+        sample('use_3', 'image', 'final.png'),
+      ],
+      [],
+    )
+    expect(outputCells(group!.outputs).map((cell) => cell.map((output) => output.name))).toEqual([
+      ['use_3'],
+      ['use_3_sound_1', 'use_3_sound_2'],
+      ['use_3_values'],
     ])
   })
 })
