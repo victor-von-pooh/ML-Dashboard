@@ -888,6 +888,30 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     expect(screen.getByText('装置の場所 = p。')).toBeInTheDocument()
   })
 
+  it('同じ件の音は, ほかの件の音と混ぜずに 1 か所に並べる', async () => {
+    const sound = (item: number, order: number, caption: string) => ({
+      ...sample,
+      name: `use_1_${item}_sound_${order}`,
+      kind: 'audio',
+      path: `samples/use_1_${item}_sound_${order}/final.wav`,
+      caption,
+    })
+    const samples = [
+      sound(1, 2, '求めた音 1'),
+      sound(2, 1, 'もとの音 2'),
+      sound(1, 1, 'もとの音 1'),
+    ]
+    stubApi('/api', { jobs: [], bundle: true, runGate: null, results: { composed: true, samples } })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    const cellOf = async (caption: string) =>
+      (await screen.findByText(caption, {}, SLOW)).closest('figure')!.parentElement!
+    const first = await cellOf('もとの音 1')
+    const captions = Array.from(first.querySelectorAll('figcaption'), (item) => item.textContent)
+    expect(captions).toEqual(['もとの音 1', '求めた音 1'])
+    expect(first.querySelectorAll('audio')).toHaveLength(2)
+    expect(await cellOf('もとの音 2')).not.toBe(first)
+  })
+
   it('学習で良くならず始めの解を答えにした実験では, そのことと次に試すことを出す', async () => {
     const state: ApiState = {
       jobs: [],

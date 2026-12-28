@@ -25,6 +25,8 @@ const SOLUTION_NAME = /^solution_./
 export const SOLUTION_TABLE = 'solution'
 // 学んだモデルの値の図は field_<モデルの名前か番号>_<出力の番号>
 const FIELD_NAME = /^field_./
+// 使う値を音にした見本は use_<番号>_<件>_sound_<順> (件の無い値では, 件の番号も無い)
+const SOUND_NAME = /^(use_\d+(?:_\d+)?)_sound_\d+$/
 
 /** まとめる先. どちらの名前でもなければ null */
 function groupOf(name: string): string | null {
@@ -94,4 +96,18 @@ export function composedOutputs(samples: Sample[], evaluations: Evaluation[]): C
     group(SOLUTION_TABLE, '求めた値', (name) => name === SOLUTION_TABLE),
     group('field', '学んだモデルの値', (name) => FIELD_NAME.test(name)),
   ].filter((item) => item.outputs.length > 0)
+}
+
+/**
+ * 出すものを, 画面に並べる 1 マスずつに分ける. 聞き比べる音が離れないように, 同じ件の音 (元の音,
+ * 求めた音, 比べる音) は 1 つのマスにまとめる
+ */
+export function outputCells(outputs: ComposedOutput[]): ComposedOutput[][] {
+  const cells = new Map<string, ComposedOutput[]>()
+  for (const output of outputs) {
+    const item = SOUND_NAME.exec(output.name)?.[1]
+    const key = item ? `${item}_sound` : output.name
+    cells.set(key, [...(cells.get(key) ?? []), output])
+  }
+  return [...cells.values()]
 }
