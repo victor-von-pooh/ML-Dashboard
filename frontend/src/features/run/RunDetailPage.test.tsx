@@ -888,6 +888,32 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     expect(screen.getByText('装置の場所 = p。')).toBeInTheDocument()
   })
 
+  it('学習で良くならず始めの解を答えにした実験では, そのことと次に試すことを出す', async () => {
+    const state: ApiState = {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      run: {
+        best: { monitor: 'valid/loss', mode: 'min', epoch: 3, value: 0.6 },
+        final_weights: 'begin',
+      },
+      results: { composed: true, samples: [sample] },
+    }
+    const told = /無作為に試した中で最も良い解を答えにしました。学習率を下げて再実行すると/
+    stubApi('/api', state)
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByText(told, {}, SLOW)).toBeInTheDocument()
+    // 学習のベストのエポックの重みではないことが, 値の近くでも分かる
+    expect(screen.getByText('final_model.pt は学習を始めた解')).toBeInTheDocument()
+    cleanup()
+
+    // ベストのエポックを答えにした実験には出さない
+    stubApi('/api', { ...state, run: { ...state.run, final_weights: 'best' } })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(await screen.findByText('final_model.pt はベストモデル', {}, SLOW)).toBeInTheDocument()
+    expect(screen.queryByText(told)).not.toBeInTheDocument()
+  })
+
   it('式に書いた数があれば、その数を変えて解き直す画面へ進める', async () => {
     const config = { compose: { constants: { 単価: [2, 3] }, unknowns: { 出力: { shape: [2] } } } }
     stubApi('/api', {

@@ -3575,7 +3575,7 @@ export interface components {
             /** Has Git Diff */
             has_git_diff: boolean;
             /** Final Weights */
-            final_weights?: ("best" | "last" | "partial") | null;
+            final_weights?: ("best" | "last" | "partial" | "begin") | null;
             /** Model Summary */
             model_summary?: components["schemas"]["ModelParam"][] | null;
             /** Model Summary Rows */
