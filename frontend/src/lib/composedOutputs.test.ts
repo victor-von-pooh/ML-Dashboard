@@ -59,4 +59,12 @@ describe('composedOutputs', () => {
     ])
     expect(composedOutputs([], [evaluation('terms', 'table')])).toEqual([])
   })
+
+  it('使う値も名前を付けた表も無ければ, 学んだモデルの値の図も出す', () => {
+    const fields = ['field_u_10', 'field_u_2'].map((name) => sample(name, 'image', 'final.png'))
+    expect(names(composedOutputs(fields, [evaluation('solution', 'table')]))).toEqual([
+      ['求めた値', ['solution']],
+      ['学んだモデルの値', ['field_u_2', 'field_u_10']],
+    ])
+  })
 })

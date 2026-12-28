@@ -6,7 +6,7 @@ import { EvaluationCurve, EvaluationTable } from './EvaluationsTab'
 import { SampleContent } from './SamplesTab'
 
 /** 1 つの図か表かファイルと, その説明 */
-function Output({
+export function Output({
   output,
   projectId,
   runId,

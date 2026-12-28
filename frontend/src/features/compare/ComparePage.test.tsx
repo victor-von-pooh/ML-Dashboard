@@ -41,8 +41,14 @@ function detail(
 }
 
 let runs: RunDetail[] = []
+/** 実験の結果 (実験の ID から. 無い実験は 404) */
+let results: Record<string, Record<string, unknown>> = {}
+/** 実験のファイルの中身 (実験の ID から) */
+let files: Record<string, string> = {}
 
 beforeEach(() => {
+  results = {}
+  files = {}
   vi.stubGlobal(
     'fetch',
     vi.fn(async (input: RequestInfo | URL) => {
@@ -56,6 +62,10 @@ beforeEach(() => {
       if (path.endsWith('/history')) return Response.json({ columns: ['epoch'], rows: [] })
       const run = runs.find((item) => path === `/projects/p1/runs/${item.id}`)
       if (run) return Response.json(run)
+      const [id, found] =
+        Object.entries(results).find(([id]) => path.startsWith(`/projects/p1/runs/${id}/`)) ?? []
+      if (id && path.endsWith('/results')) return Response.json(found)
+      if (id && path.includes('/files/')) return new Response(files[id])
       return Response.json({ detail: 'not found' }, { status: 404 })
     }),
   )
@@ -214,5 +224,109 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     const list = within(await screen.findByRole('region', { name: '実験' }, SLOW))
     await waitFor(() => expect(list.queryByText(/単位/)).toBeNull())
     expect(list.getAllByRole('row')).toHaveLength(3)
+  })
+})
+
+describe('比較の画面の, 式を組み立てた実験の数と答え', () => {
+  /** 単価と需要を変えて解いた実験. 発電量の表と費用を返す */
+  function solved(hour: number, price: number, cost: number, amounts: string, formula = 'sum') {
+    const run = {
+      ...detail(hour, null, cost),
+      config: {
+        compose: {
+          constants: { 単価: [2, price] },
+          terms: { 費用: { formula: `${formula}(単価 * 出力)` } },
+        },
+      },
+    } as unknown as RunDetail
+    results[run.id] = {
+      evaluations: [
+        {
+          name: 'terms',
+          kind: 'table',
+          columns: ['name', 'kind', 'value', 'worst'],
+          rows: [{ name: '費用', kind: '小さくする', value: cost, worst: null }],
+        },
+      ],
+      samples: [
+        {
+          name: 'solution_1',
+          title: '発電量',
+          kind: 'file',
+          path: 'samples/solution_1/final.csv',
+          size: 20,
+          newer_version: false,
+        },
+      ],
+      trajectories: [],
+      policy_outcomes: [],
+      notices: [],
+      verdict: { title: '条件を全て守っています' },
+    }
+    files[run.id] = amounts
+    return run
+  }
+
+  /** 表の行ごとの, 欄の字 */
+  const cells = (table: HTMLElement) =>
+    within(table)
+      .getAllByRole('row')
+      .map((row) => Array.from(row.children, (cell) => cell.textContent))
+
+  it('変えた数, 結果の値, 求めた値の表を, 差と一緒に並べる', async () => {
+    runs = [solved(1, 3, 500, '番号,値\n1,60\n2,40\n'), solved(2, 8, 600, '番号,値\n1,60\n2,20\n')]
+    await openCompare()
+    const card = within(await screen.findByRole('region', { name: '変えた数と答え' }, SLOW))
+    const values = cells(await card.findByRole('table', { name: '変えた数と結果の値' }, SLOW))
+    expect(values).toContainEqual(['単価 の 2 番目', '3', '8', '+5'])
+    expect(values).toContainEqual([
+      '学習の評価',
+      '条件を全て守っています',
+      '条件を全て守っています',
+      '',
+    ])
+    expect(values).toContainEqual(['費用小さくする式の値', '500', '600', '+100 (+20.0 %)'])
+    const table = await card.findByRole('table', { name: '求めた値「発電量」の比較' }, SLOW)
+    // 同じ番号の列は 1 回だけ, 違う値の列は実験ごとに並ぶ
+    expect(cells(table).slice(2)).toEqual([
+      ['1', '60', '60', '0'],
+      ['2', '40', '20', '-20'],
+    ])
+    expect(card.queryByText(/式も違う実験です/)).not.toBeInTheDocument()
+  })
+
+  it('大きい数も書いたまま出し, 順番か割り当ての番号には差を出さない', async () => {
+    runs = [
+      solved(1, 123456, 500, '番号,値\n1,2\n2,1\n'),
+      solved(2, 123461, 600, '番号,値\n1,0\n2,1\n'),
+    ]
+    for (const run of runs)
+      (run.config.compose as Record<string, unknown>).unknowns = { 発電量: { choice: 3 } }
+    await openCompare()
+    const card = within(await screen.findByRole('region', { name: '変えた数と答え' }, SLOW))
+    const values = cells(await card.findByRole('table', { name: '変えた数と結果の値' }, SLOW))
+    expect(values).toContainEqual(['単価 の 2 番目', '123456', '123461', '+5'])
+    const table = await card.findByRole('table', { name: '求めた値「発電量」の比較' }, SLOW)
+    expect(cells(table).slice(2)).toEqual([
+      ['1', '2', '0'],
+      ['2', '1', '1'],
+    ])
+    expect(within(table).getByRole('cell', { name: '0' })).toHaveClass('font-semibold')
+    expect(card.getByText(/順番や割り当ての値は、0 から数えた番号です。/)).toBeInTheDocument()
+  })
+
+  it('式も違うか, 表の大きさが違えば, そのことを伝えて実験ごとに出す', async () => {
+    runs = [solved(1, 3, 500, '番号,値\n1,60\n'), solved(2, 3, 9, '番号,値\n1,60\n2,20\n', 'max')]
+    await openCompare()
+    const card = within(await screen.findByRole('region', { name: '変えた数と答え' }, SLOW))
+    expect(await card.findByText(/式も違う実験です/, {}, SLOW)).toBeInTheDocument()
+    expect(card.getByText('式の中の数は同じです。')).toBeInTheDocument()
+    expect(await card.findByText(/行をそろえずに実験ごとに出しています/, {}, SLOW)).toBeVisible()
+  })
+
+  it('式を組み立てていない実験が混ざれば出さない', async () => {
+    runs = [solved(1, 3, 500, '番号,値\n1,60\n'), detail(2, null, 30)]
+    await openCompare()
+    expect(screen.queryByRole('region', { name: '変えた数と答え' })).not.toBeInTheDocument()
   })
 })

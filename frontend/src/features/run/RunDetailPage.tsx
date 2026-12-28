@@ -387,7 +387,11 @@ export function RunDetailPage() {
         />
       )}
       {results.data?.composed && !running && (
-        <SolveAgainCard run={data} relaunchTo={relaunch.data?.reason ? null : relaunchTo} />
+        <SolveAgainCard
+          projectId={projectId}
+          run={data}
+          relaunchTo={relaunch.data?.reason ? null : relaunchTo}
+        />
       )}
       {verdict && (
         <NextTriesCard

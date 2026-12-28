@@ -144,6 +144,17 @@ describe('numberEntries', () => {
     expect(labels('D')).toEqual(['D'])
   })
 
+  it('値ごとに違う範囲も集め、番号で呼ぶ', () => {
+    const [low, high] = numberEntries({
+      compose: { unknowns: { 出力: { shape: [2], low: [150, 100], high: 600 } } },
+    })
+    expect(low!.spots.map((spot) => spotLabel(low!, spot))).toEqual([
+      '出力 の下限 の 1 番目',
+      '出力 の下限 の 2 番目',
+    ])
+    expect(spotLabel(high!, high!.spots[0]!)).toBe('出力 の上限')
+  })
+
   it('番号か大きさに使う数と表を見分ける', () => {
     const whole = (compose: object) =>
       numberEntries({ compose })
