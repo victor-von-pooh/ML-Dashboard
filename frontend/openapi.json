@@ -9367,6 +9367,17 @@
               }
             ],
             "title": "Title"
+          },
+          "partial": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partial"
           }
         },
         "type": "object",

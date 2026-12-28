@@ -3935,6 +3935,8 @@ export interface components {
             newer_version: boolean;
             /** Title */
             title?: string | null;
+            /** Partial */
+            partial?: boolean | null;
         };
         /** SampleClass */
         SampleClass: {

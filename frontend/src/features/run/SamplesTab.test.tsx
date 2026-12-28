@@ -199,6 +199,47 @@ describe('SamplesTab', () => {
     ).toHaveLength(2)
   })
 
+  it('始めの件だけを残した表では, 全ての行がファイルにあるとは書かない', async () => {
+    // small だけは 2 行の表. ほかは, 64 KiB ずつ届く大きい表 (読むのをやめるまで続く)
+    const encoder = new TextEncoder()
+    const head = '駅の名前,予想\n'
+    const endless = () =>
+      new ReadableStream<Uint8Array>({
+        start: (controller) => controller.enqueue(encoder.encode(head)),
+        pull: (controller) => controller.enqueue(encoder.encode('駅,0.1\n'.repeat(8192))),
+      })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(
+        async (url: string) =>
+          new Response(url.includes('small') ? `${head}駅,0.1\n駅,0.2\n` : endless(), {
+            status: 200,
+          }),
+      ),
+    )
+    const large = { size: 64 * 1024 * 1024 }
+    const samples = [
+      sample('small', 'file', 'samples/small/final.csv', { partial: true }),
+      sample('large', 'file', 'samples/large/final.csv', { ...large, partial: true }),
+      // 印の無い, 前に学習した実験
+      sample('before', 'file', 'samples/before/final.csv', large),
+    ]
+    render(wrap(<SamplesTab samples={samples} projectId="p" runId="table/2026-11-22/10-00-00" />))
+    const cut = 'ファイルに残したのは、全ての件のうちの始めの件だけです'
+    // 見本の一覧と, 2 つの表を並べる所の両方に出る
+    expect((await screen.findAllByText(new RegExp(`^2 行。${cut}`))).length).toBeGreaterThan(0)
+    expect(
+      (await screen.findAllByText(new RegExp(`^約 .+ 行を出しています。${cut}`))).length,
+    ).toBeGreaterThan(0)
+    expect(
+      (
+        await screen.findAllByText(
+          /行を出しています。全ての行は、ダウンロードしたファイルにあります/,
+        )
+      ).length,
+    ).toBe(1)
+  })
+
   it('2 MiB を超える CSV の見本は, 始めの方だけを読んで先頭の 200 行を表に出す', async () => {
     // 1 行が 15 バイトの表. 64 KiB (4,096 行) ずつ渡し, 何回目まで読んだかを数える
     const line = (index: number) => `駅${String(index).padStart(6, '0')},0.12\n`
@@ -232,7 +273,7 @@ describe('SamplesTab', () => {
     expect(rows[200]).toHaveTextContent('駅0001990.12')
     expect(
       screen.getByText(
-        /^約 4,500,000 行のうち、先頭の 200 行を出しています。残りの行は、ダウンロードしたファイルで見られます/,
+        /^約 4,500,000 行のうち、先頭の 200 行を出しています。全ての行は、ダウンロードしたファイルにあります/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /final\.csv をダウンロード/ })).toBeInTheDocument()

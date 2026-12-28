@@ -267,7 +267,7 @@ def test_results_titles(client: TestClient, project_dir: Path) -> None:
     write_results(run_dir)
     index = run_dir / "samples" / "index.json"
     data = json.loads(index.read_text(encoding="utf-8"))
-    data["samples"][0]["title"] = "装置の場所"
+    data["samples"][0].update(title="装置の場所", partial=True)
     write_json(index, data)
     path = run_dir / "evaluations" / "recall.json"
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -279,6 +279,7 @@ def test_results_titles(client: TestClient, project_dir: Path) -> None:
     assert titles["by_group"] is None
     samples = results["samples"]
     assert samples[0]["title"] == "装置の場所"
+    assert samples[0]["partial"] is True and samples[-1]["partial"] is None
     assert samples[-1]["title"] is None
 
 
