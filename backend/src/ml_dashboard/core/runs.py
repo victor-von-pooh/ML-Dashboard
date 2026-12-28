@@ -75,7 +75,7 @@ CHECKPOINT_SUFFIXES = {".pt", ".pth", ".ckpt", ".safetensors"}
 TEXT_SUFFIXES = {".yaml", ".yml", ".csv", ".log", ".patch", ".json", ".txt"}
 
 # run.json の final_weights の値 (final_model.pt の重み)
-FINAL_WEIGHTS = ("best", "last", "partial")
+FINAL_WEIGHTS = ("best", "last", "partial", "begin")
 
 # 更新ごとの学習率をグラフに渡す点の数の上限
 MAX_LR_STEPS = 5000

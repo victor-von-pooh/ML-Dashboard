@@ -8037,7 +8037,8 @@
                 "enum": [
                   "best",
                   "last",
-                  "partial"
+                  "partial",
+                  "begin"
                 ]
               },
               {

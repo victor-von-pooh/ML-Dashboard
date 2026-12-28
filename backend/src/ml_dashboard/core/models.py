@@ -568,8 +568,11 @@ class RunDetail(RunSummary):
     files: list[RunFile]
     has_git_diff: bool
     # final_model.pt の重み (best, last, エポックの途中で止めて戻せなかった
-    # partial), run.json が無い実験は None
-    final_weights: Optional[Literal["best", "last", "partial"]] = None
+    # partial, 学習しても良くならず, 学習を始めた解に戻した begin). run.json が
+    # 無い実験は None
+    final_weights: Optional[
+        Literal["best", "last", "partial", "begin"]
+    ] = None
     # パラメータとバッファの一覧 (model_summary.csv, 多い場合は先頭だけ) と
     # 全体の行数, ファイルが無い実験は None
     model_summary: Optional[list[ModelParam]] = None

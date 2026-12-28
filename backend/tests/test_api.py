@@ -523,10 +523,11 @@ def test_run_detail_history_log(
     assert detail["seed"] == 42
     assert detail["final_weights"] is None
     run_dir = project_dir / "outputs/demo/2026-11-08/10-00-00"
-    (run_dir / "run.json").write_text(
-        '{"status": "stopped", "final_weights": "partial"}'
-    )
-    assert client.get(base).json()["final_weights"] == "partial"
+    for weights in ("begin", "partial"):
+        (run_dir / "run.json").write_text(
+            json.dumps({"status": "stopped", "final_weights": weights})
+        )
+        assert client.get(base).json()["final_weights"] == weights
 
     # ベストモデルを選ばない設定の実験は, 指標の推移からもベストを求めない
     assert client.get(base).json()["best"] is not None

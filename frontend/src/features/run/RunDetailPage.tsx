@@ -94,6 +94,7 @@ const FINAL_WEIGHTS: Record<string, string> = {
   best: 'final_model.pt はベストモデル',
   last: 'final_model.pt は最後のエポック',
   partial: 'final_model.pt は途中までの重み',
+  begin: 'final_model.pt は学習を始めた解',
 }
 
 /** 意味の文を読む前の空の表 (描くたびに新しい辞書を作らないため) */
@@ -476,6 +477,13 @@ export function RunDetailPage() {
           <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
           エポックの途中で止め、前のエポックの重みに戻せなかったので、final_model.pt
           は途中までの重みです
+        </p>
+      )}
+      {/* 値を直接求める課題で, 学習のどのエポックも, 学習を始めた解より悪かったとき */}
+      {data.final_weights === 'begin' && (
+        <p className="mb-4 flex items-start gap-1.5 text-sm text-warning-text">
+          <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
+          学習しても良くならなかったので、無作為に試した中で最も良い解を答えにしました。学習率を下げて再実行すると、もっと良い解が見つかることがあります。
         </p>
       )}
 
