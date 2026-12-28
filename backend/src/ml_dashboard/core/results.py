@@ -131,6 +131,10 @@ TERMS_COLUMNS = {
     "name", "formula", "kind", "value", "value_baseline", "worst"
 }
 
+# 学ぶものが無い, 計算だけの実験に ML-Found が書く, 計算した式の表の名前と列
+CALCULATED_NAME = "calculated"
+CALCULATED_COLUMNS = {"name", "formula", "kind", "value"}
+
 # 評価の種類 (曲線は横軸の列がある場合だけ)
 EVALUATION_KINDS = ("table", "curve")
 
@@ -1707,7 +1711,7 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
 
 def is_composed(evaluations: list[Evaluation]) -> bool:
     """
-    式を組み立てて学習した実験かを, 評価の表から判定する関数
+    式を組み立てて学習したか計算した実験かを, 評価の表から判定する関数
 
     Parameters
     ----------
@@ -1717,12 +1721,14 @@ def is_composed(evaluations: list[Evaluation]) -> bool:
     Returns
     ----------
     composed: bool
-        ML-Found が式ごとの値を書いた表 (evaluations/terms.json) があれば
-        True. 同じ名前の別の表と見分けるために, 列の名前も見る
+        ML-Found が式ごとの値を書いた表 (evaluations/terms.json) か, 計算だけ
+        の実験の式を書いた表 (evaluations/calculated.json) があれば True. 同じ
+        名前の別の表と見分けるために, 列の名前も見る
     """
+    columns = {TERMS_NAME: TERMS_COLUMNS, CALCULATED_NAME: CALCULATED_COLUMNS}
     composed = any(
-        item.name == TERMS_NAME and TERMS_COLUMNS <= set(item.columns)
-        for item in evaluations
+        columns[item.name] <= set(item.columns)
+        for item in evaluations if item.name in columns
     )
 
     return composed
