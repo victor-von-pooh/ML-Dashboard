@@ -118,6 +118,17 @@ export function useResults(projectId: string, runId: string, live = false) {
   })
 }
 
+/** 複数の実験の評価と見本をまとめて取得する */
+export function useResultsList(projectId: string, runIds: string[]) {
+  const api = useApi()
+  return useQueries({
+    queries: runIds.map((runId) => ({
+      queryKey: keys.results(projectId, runId),
+      queryFn: () => api.getResults(projectId, runId),
+    })),
+  })
+}
+
 /** 記録した軌跡からの方策の見積もり. 要求を決めた (見積もるを押した) ときだけ取得する */
 export function usePolicyEstimate(projectId: string, runId: string, body: EstimateRequest | null) {
   const api = useApi()

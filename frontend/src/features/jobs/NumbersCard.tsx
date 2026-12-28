@@ -198,7 +198,7 @@ function TableField({ entry, editing }: { entry: NumberEntry; editing: Editing }
           </table>
         </div>
       )}
-      {entry.part === 'constants' && !entry.whole && entry.spots.length > 1 && (
+      {!entry.whole && entry.spots.length > 1 && limitLabel(entry, entry.spots[0]!) === null && (
         <ScaleField entry={entry} editing={editing} />
       )}
       {integers(editing.before(entry)) && !integers(entry) && (
@@ -383,6 +383,7 @@ export function NumbersCard({
               hasModels(problem) &&
               `この課題はモデルを学習するので、数を変えると学習を初めからやり直します${duration ? ` (前の実験の学習時間は ${duration})` : ''}。`}
             {duration && !hasModels(problem) && `前の実験は ${duration}で解けました。`}
+            {run && '終わると、実験の画面から前の答えと並べて比べられます。'}
           </p>
           {known.length > 0 && (
             <p>

@@ -12,6 +12,8 @@ export type ComposedOutput = { name: string; downloadOnly: boolean } & (
 export interface ComposedGroup {
   key: string
   title: string
+  /** 1 つの求める値だけの表なら, その名前 */
+  unknown: string | null
   outputs: ComposedOutput[]
 }
 
@@ -19,8 +21,10 @@ export interface ComposedGroup {
 // 名前を付けた求める値の表は solution_<名前か番号>
 const USE_NAME = /^use_(\d+)(?:_|$)/
 const SOLUTION_NAME = /^solution_./
-// 求めた値をまとめた評価
-const SOLUTION_TABLE = 'solution'
+/** 求めた値をまとめた評価 */
+export const SOLUTION_TABLE = 'solution'
+// 学んだモデルの値の図は field_<モデルの名前か番号>_<出力の番号>
+const FIELD_NAME = /^field_./
 
 /** まとめる先. どちらの名前でもなければ null */
 function groupOf(name: string): string | null {
@@ -42,10 +46,11 @@ const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric
  * まとまりの見出し. 使う値の題は使う値の名前, 求めた値の題は求める値の名前 (p などの
  * 名前だけでは何の表か分からないので, 言葉を添える). 題の無い実験はファイルの名前から
  */
-function heading(key: string, title: string | null | undefined): string {
+function heading(key: string, title: string | null | undefined) {
   const use = USE_NAME.exec(key)
-  if (use) return title ?? `使う値 ${use[1]}`
-  return `求めた値「${title ?? key.slice('solution_'.length)}」`
+  if (use) return { title: title ?? `使う値 ${use[1]}`, unknown: null }
+  const unknown = title ?? key.slice('solution_'.length)
+  return { title: `求めた値「${unknown}」`, unknown }
 }
 
 /** 式を組み立てた実験の見本と評価を, 使う値と求めた値ごとにまとめる */
@@ -71,22 +76,22 @@ export function composedOutputs(samples: Sample[], evaluations: Evaluation[]): C
     const drawn = outputs.some((output) => rank(output) === 0)
     return {
       key,
-      title: heading(key, title),
+      ...heading(key, title),
       outputs: outputs
         .map((output) => ({ ...output, downloadOnly: drawn && output.name === `${key}_values` }))
         .sort((a, b) => rank(a) - rank(b) || byName(a.name, b.name)),
     }
   })
   if (result.length > 0) return result
-  // 使う値も名前を付けた表も無ければ, 求めた値をまとめた表
-  const solution = evaluations.find((evaluation) => evaluation.name === SOLUTION_TABLE)
-  return solution
-    ? [
-        {
-          key: SOLUTION_TABLE,
-          title: '求めた値',
-          outputs: [{ name: SOLUTION_TABLE, evaluation: solution, downloadOnly: false }],
-        },
-      ]
-    : []
+  // 使う値も名前を付けた表も無ければ, 求めた値をまとめた表と, 学んだモデルの値の図
+  const group = (key: string, title: string, found: (name: string) => boolean): ComposedGroup => ({
+    key,
+    title,
+    unknown: null,
+    outputs: all.filter((output) => found(output.name)).sort((a, b) => byName(a.name, b.name)),
+  })
+  return [
+    group(SOLUTION_TABLE, '求めた値', (name) => name === SOLUTION_TABLE),
+    group('field', '学んだモデルの値', (name) => FIELD_NAME.test(name)),
+  ].filter((item) => item.outputs.length > 0)
 }

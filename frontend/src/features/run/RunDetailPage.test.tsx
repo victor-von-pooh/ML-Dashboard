@@ -103,6 +103,10 @@ interface ApiState {
   bundle: boolean
   /** 実験の詳細の替える項目 (省くと runOf のまま) */
   run?: Partial<RunDetail>
+  /** OTHER_ID の実験の詳細の替える項目 */
+  other?: Partial<RunDetail>
+  /** 実験の一覧 (省くと空) */
+  runs?: RunDetail[]
   /** 実験の詳細の答えを待たせる間の約束 (null は待たせない) */
   runGate: Promise<void> | null
   /** 結果の良し悪しの判定 (省くと返さない) */
@@ -136,7 +140,7 @@ function stubApi(base: string, state: ApiState) {
     for (const id of [RUN_ID, OTHER_ID]) {
       const run = `/projects/p1/runs/${id}`
       if (path === run) {
-        if (id === OTHER_ID) return Response.json(runOf(true, OTHER_ID))
+        if (id === OTHER_ID) return Response.json({ ...runOf(true, OTHER_ID), ...state.other })
         // 待たせる前に決めた中身を返す (待つ間に書き出した推論パッケージは, 次の読み直しで見える)
         const bundle = state.bundle
         if (state.runGate) await state.runGate
@@ -167,7 +171,8 @@ function stubApi(base: string, state: ApiState) {
     if (path === '/projects/p1/notes') return Response.json({})
     if (path === '/projects/p1') return Response.json(PROJECT)
     if (path === '/projects') return Response.json([PROJECT])
-    if (path === '/batches' || path === '/projects/p1/runs') return Response.json([])
+    if (path === '/projects/p1/runs') return Response.json(state.runs ?? [])
+    if (path === '/batches') return Response.json([])
     return Response.json({ detail: 'not found' }, { status: 404 })
   })
   vi.stubGlobal('fetch', fetchMock)
@@ -900,6 +905,49 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     )
     // モデルの無い課題では, 学習に時間がかかると書かない
     expect(screen.queryByText(/モデルを学習し直す/)).not.toBeInTheDocument()
+  })
+
+  it('同じ式を解いた前の実験があれば、答えを並べて比べる画面へ進める', async () => {
+    const solved = (price: number, formula = 'sum(単価 * 出力)') => ({
+      config: { compose: { constants: { 単価: [2, price] }, terms: { 費用: { formula } } } },
+    })
+    const open = (other: Partial<RunDetail>) => {
+      const state: ApiState = {
+        jobs: [],
+        bundle: true,
+        runGate: null,
+        run: solved(8),
+        other,
+        runs: [runOf(true), { ...runOf(true, OTHER_ID), ...other }],
+        results: { composed: true, samples: [sample] },
+      }
+      const fetchMock = stubApi('/api', state)
+      renderAt(`/projects/p1/runs/${RUN_ID}`)
+      return fetchMock
+    }
+    const before = { started_at: '2025-12-31T00:00:00' }
+    open({ ...solved(3), ...before })
+    const query = new URLSearchParams([
+      ['run', OTHER_ID],
+      ['run', RUN_ID],
+    ])
+    expect(await screen.findByRole('link', { name: '前の答えと比べる' }, SLOW)).toHaveAttribute(
+      'href',
+      `/projects/p1/compare?${query.toString()}`,
+    )
+    cleanup()
+
+    // 式の違う実験は, 前の答えとして出さない
+    const fetchMock = open({ ...solved(3, 'max(単価 * 出力)'), ...before })
+    expect(await screen.findByRole('link', { name: '数を変える' }, SLOW)).toBeInTheDocument()
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(([input]) =>
+          decodeURIComponent(String(input)).endsWith(OTHER_ID),
+        ),
+      ).toBe(true),
+    )
+    expect(screen.queryByRole('link', { name: /答え/ })).not.toBeInTheDocument()
   })
 
   it('変えられる数が無ければ、数を変える入口を出さない', async () => {

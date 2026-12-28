@@ -1,25 +1,16 @@
-import { useQuery } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Download } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { useApi, type Sample } from '../../api/client'
-import { fetchApi } from '../../components/common-utils'
 import { Card, ErrorBox, Spinner } from '../../components/ui'
-import { alignColumns, parseCsv, type CsvTable } from '../../lib/csv'
+import { alignColumns, type CsvTable } from '../../lib/csv'
 import { formatBytes } from '../../lib/format'
 import { sampleEpochLabel, type SampleGroup } from '../../lib/results'
+import { useCsv } from './useCsv'
 
-// 表にして見る CSV の大きさの上限と, 出す行の数
-const MAX_CSV_BYTES = 2 * 1024 * 1024
+// 表に出す行の数
 const MAX_CSV_ROWS = 200
-
-/** 実験のファイルを文字で読み, CSV の表にする */
-async function fetchCsv(url: string): Promise<CsvTable> {
-  const response = await fetchApi(url)
-  if (!response.ok) throw new Error(`読めませんでした (${response.status})`)
-  return parseCsv(await response.text())
-}
 
 export function DownloadLink({ url, sample }: { url: string; sample: Sample }) {
   const file = sample.path.slice(sample.path.lastIndexOf('/') + 1)
@@ -43,18 +34,6 @@ function TooLarge({ url, sample }: { url: string; sample: Sample }) {
       <p className="text-xs text-ink-3">大きいので表にしていません (2 MiB まで)</p>
     </div>
   )
-}
-
-/** 見本の CSV を読む (上限を超えるファイルは読まない) */
-function useCsv(url: string, sample: Sample) {
-  const large = sample.size > MAX_CSV_BYTES
-  const table = useQuery({
-    queryKey: ['sample-csv', url, sample.size, sample.created_at],
-    queryFn: () => fetchCsv(url),
-    enabled: !large,
-    staleTime: Infinity,
-  })
-  return { large, table }
 }
 
 /** CSV の表. columns を渡すとその順に並べる (表に無い列は空) */

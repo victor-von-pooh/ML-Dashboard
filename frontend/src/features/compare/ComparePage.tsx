@@ -8,6 +8,7 @@ import { encodeRunId, type History, type RunDetail } from '../../api/client'
 import { keys, useHistories, useNotes, useProject, useRunDetails, useRuns } from '../../api/hooks'
 import { runTitle } from '../../lib/runChanges'
 import { ChangesCard } from './ChangesCard'
+import { ComposedCompare } from './ComposedCompare'
 import { LineChart } from '../../components/LineChart'
 import {
   Card,
@@ -167,6 +168,10 @@ export function ComparePage() {
   const position = new Map(ordered.map((slot, index) => [slot.id, index]))
   const ready = slots.filter((slot): slot is Required<Omit<Slot, 'error'>> & Slot =>
     Boolean(slot.run && slot.history),
+  )
+  // 学習中の実験はまだ答えが無いので, 終わってから並べる
+  const composed = ready.filter(
+    (slot) => slot.run.config.compose != null && slot.run.status !== 'running',
   )
   // 評価の表は, 定義で分ける場合は定義の順に並べる
   const readyOrdered = [...ready].sort(
@@ -381,6 +386,20 @@ export function ComparePage() {
             {`選んだ実験は、名前から詳細を開けます。${STAGE_NAMES.infer}の段階では、選んだ実験の重みとコピーした定義 (model_spec.yaml) を使います。`}
             {'プロジェクトの既定の学習の設定にある model.spec は書き換えません。'}
           </p>
+        )}
+
+        {/* 式を組み立てて学習した実験は, 答えの違いを先に出す */}
+        {composed.length > 1 && (
+          <ComposedCompare
+            runs={composed.map((slot) => ({
+              id: slot.id,
+              name: notes.data?.[slot.id]?.title || timeLabel(slot.id),
+              label: label(slot.id),
+              color: slot.color,
+              run: slot.run,
+            }))}
+            projectId={projectId}
+          />
         )}
 
         <EvaluationCompare

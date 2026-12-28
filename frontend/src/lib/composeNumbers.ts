@@ -327,8 +327,10 @@ export function numberEntries(config: unknown): NumberEntry[] {
       if (Array.isArray(item)) add('ranges', [part, name], item)
       else
         for (const key of ['low', 'high']) {
+          // 値ごとに違う範囲は, 求める値と同じ形の並びで書ける
           const value = dictOf(item)[key]
-          if (typeof value === 'number') add('ranges', [part, name, key], value)
+          if (typeof value === 'number' || Array.isArray(value))
+            add('ranges', [part, name, key], value)
         }
     }
   return entries
@@ -408,7 +410,9 @@ export function hasModels(config: unknown): boolean {
 
 /** [下限, 上限] と書いた範囲での, 数の呼び方. ほかの値なら null */
 export function limitLabel(entry: NumberEntry, spot: NumberSpot): string | null {
-  if (entry.part !== 'ranges' || spot.at.length !== 1 || entry.spots.length !== 2) return null
+  // 値ごとの下限か上限の並び (path の終わりが low か high) は, 組ではない
+  const pair = entry.part === 'ranges' && entry.path.length === 3 && entry.spots.length === 2
+  if (!pair || spot.at.length !== 1) return null
   return spot.at[0] === 0 ? '下限' : '上限'
 }
 
@@ -453,7 +457,7 @@ function entryAt(path: string[], value: unknown): NumberEntry | null {
 }
 
 /** 数の所を除いた字. 同じなら, 式の形も表の大きさも同じ */
-function outline(entry: NumberEntry): string {
+export function numberOutline(entry: NumberEntry): string {
   if (typeof entry.value !== 'string') return entry.spots.map((spot) => spot.at.join('/')).join()
   let text = ''
   let from = 0
@@ -462,11 +466,6 @@ function outline(entry: NumberEntry): string {
     from = spot.end
   }
   return (text + entry.value.slice(from)).replaceAll(/\s/g, '')
-}
-
-/** 同じ場所の 2 つの値が, 数だけの違いか (式の形か表の大きさが違えば false) */
-export function sameOutline(a: NumberEntry, b: NumberEntry): boolean {
-  return a.spots.length === b.spots.length && outline(a) === outline(b)
 }
 
 /** 学習の設定の項目が, 数を変えると外す既知の値か */
@@ -498,7 +497,7 @@ export function numberChange(key: string, before: unknown, after: unknown): stri
   if (after == null) return [`${name} を外した`]
   const was = entryAt(path, before)
   const now = entryAt(path, after)
-  if (!was || !now || !sameOutline(was, now)) {
+  if (!was || !now || numberOutline(was) !== numberOutline(now)) {
     const formula = typeof before === 'string' || typeof after === 'string'
     return [`${name} の${formula ? '式' : '値'}を変えた`]
   }
