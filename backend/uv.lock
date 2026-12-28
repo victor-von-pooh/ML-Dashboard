@@ -1058,7 +1058,7 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface", "pef
 [[package]]
 name = "ml-inference"
 version = "0.1.2"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#d8aed317201412e752e81f5f2f5a4608f1715be1" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#3686ace4d8c934591393eeea773c030d5d7882c9" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
