@@ -721,6 +721,7 @@ def test_lists_and_brief_agree(
     (LOG, lead_step("point"), STANDARDIZE),
     (ahead_step("rent"), {"op": "drop_missing", "columns": "auto"}),
     ({"op": "clip", "columns": [TARGET], "state": {"columns": [TARGET]}},),
+    ({"op": "neighbor_rows", "columns": [TARGET], "offsets": [-1]}, LOG),
 ])
 def test_value_steps_match_quest(
     name: str, changes: dict[str, Any], steps: tuple[dict[str, Any], ...]
