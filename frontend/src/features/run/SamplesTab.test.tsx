@@ -199,17 +199,47 @@ describe('SamplesTab', () => {
     ).toHaveLength(2)
   })
 
-  it('2 MiB を超える CSV の見本は読まず, ダウンロードと表にしない旨を出す', () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
+  it('2 MiB を超える CSV の見本は, 始めの方だけを読んで先頭の 200 行を表に出す', async () => {
+    // 1 行が 15 バイトの表. 64 KiB (4,096 行) ずつ渡し, 何回目まで読んだかを数える
+    const line = (index: number) => `駅${String(index).padStart(6, '0')},0.12\n`
+    const encoder = new TextEncoder()
+    let sent = 0
+    let cancelled = false
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        const start = sent * 4096
+        sent += 1
+        const rows = Array.from({ length: 4096 }, (_, row) => line(start + row)).join('')
+        controller.enqueue(encoder.encode(start === 0 ? `頂点の名前,予想\n${rows}` : rows))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response(body, { status: 200 })),
+    )
+    // 64 MiB (約 450 万行) のファイル
     const samples = [
-      sample('generated', 'file', 'samples/generated/final.csv', { size: 3 * 1024 * 1024 }),
+      sample('generated', 'file', 'samples/generated/final.csv', { size: 64 * 1024 * 1024 }),
     ]
     render(wrap(<SamplesTab samples={samples} projectId="p" runId="table/2026-11-22/10-00-00" />))
+    const table = await screen.findByRole('table', { name: 'generated の学習の後 (表)' })
+    const rows = within(table).getAllByRole('row')
+    expect(rows).toHaveLength(201)
+    expect(rows[1]).toHaveTextContent('駅0000000.12')
+    expect(rows[200]).toHaveTextContent('駅0001990.12')
+    expect(
+      screen.getByText(
+        /^約 4,500,000 行のうち、先頭の 200 行を出しています。全ての行は、ダウンロードしたファイルにあります/,
+      ),
+    ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /final\.csv をダウンロード/ })).toBeInTheDocument()
-    expect(screen.getByText('大きいので表にしていません (2 MiB まで)')).toBeInTheDocument()
-    expect(screen.queryByRole('table')).toBeNull()
-    expect(fetchMock).not.toHaveBeenCalled()
+
+    // 2 MiB を超えた所で読むのを止める (行の数を数えるために, 残りを読まない)
+    expect(cancelled).toBe(true)
+    expect(sent).toBeLessThan(40)
   })
 
   it('CSV の見本が 1 つだけなら並べる欄を出さない', async () => {

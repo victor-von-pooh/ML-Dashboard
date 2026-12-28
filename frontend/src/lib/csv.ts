@@ -6,6 +6,8 @@ export interface CsvTable {
   rows: string[][]
   // 数の値だけを持つ列 (空の値は除いて見る. 右に寄せる)
   numeric: Set<string>
+  // ファイルの始めの方だけを読んだ表の, 全部でおよそ何行か (全て読んだ表は null)
+  estimated: number | null
 }
 
 /** 表として見る見本か (CSV のファイル. ML-Found は .csv を file の種類で書く) */
@@ -67,9 +69,18 @@ function isNumberCell(value: string): boolean {
   return value.trim() !== '' && Number.isFinite(Number(value))
 }
 
-/** CSV の文字を表にする. 頭の行が列の名前で, 行の長さは列の数に揃える */
-export function parseCsv(text: string): CsvTable {
-  const [head = [], ...body] = parseCsvRows(text)
+/**
+ * CSV の文字を表にする. 頭の行が列の名前で, 行の長さは列の数に揃える
+ *
+ * @param text - CSV の文字
+ * @param part - ファイルのどれだけの割合を読んだか. 1 より小さければ途中で切れた文字な
+ *   ので, 欠けているかもしれない最後の行を除き, 全部の行の数を割合から見積もる
+ */
+export function parseCsv(text: string, part = 1): CsvTable {
+  const [head = [], ...lines] = parseCsvRows(text)
+  const body = part < 1 ? lines.slice(0, -1) : lines
+  // 見積もりは正確でないので, 上から 2 桁に丸める
+  const estimated = part < 1 ? Number((body.length / part).toPrecision(2)) : null
   const columns = head
   const rows = body.map((row) => columns.map((_, position) => row[position] ?? ''))
   const numeric = new Set(
@@ -78,7 +89,7 @@ export function parseCsv(text: string): CsvTable {
       return values.length > 0 && values.every(isNumberCell)
     }),
   )
-  return { columns, rows, numeric }
+  return { columns, rows, numeric, estimated }
 }
 
 /**
