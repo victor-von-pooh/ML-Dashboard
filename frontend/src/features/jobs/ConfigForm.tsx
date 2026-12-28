@@ -22,9 +22,9 @@ import {
   setYamlValue,
 } from '../../lib/yamlEdit'
 import { stateName } from '../../lib/names'
-import { useDebounced } from '../../lib/useDebounced'
 import { MonitorSection } from './MonitorSection'
 import type { AutoFilledMonitor } from './useMonitorAutoFill'
+import { useResolvedConfig } from './useResolvedConfig'
 
 type Config = Record<string, unknown>
 
@@ -628,17 +628,8 @@ export function ConfigForm({
     queryFn: api.getRegistry,
     staleTime: Infinity,
   })
-  const debounced = useDebounced(text, 400)
-
   // default と合わせた今の config (フォームの初期値と, 書いていない項目の値)
-  const resolved = useQuery({
-    queryKey: [
-      ...['projects', projectId, 'resolve', script, debounced],
-      ...(place === 'local' ? [] : [place]),
-    ],
-    queryFn: () => api.validateConfig(projectId, debounced, script, undefined, place),
-    placeholderData: (previous) => previous,
-  })
+  const resolved = useResolvedConfig(projectId, script, text, place)
 
   // 一時的に読めない config になっても, 最後に読めた値でフォームを出し続ける
   // 引数の値のエラー (範囲の外など) は読めた config も返るので, フォームで直せる

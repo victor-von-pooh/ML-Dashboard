@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { parse } from 'yaml'
 
 import {
   ApiContext,
@@ -570,5 +571,154 @@ describe('LaunchPage の前の問題の設定', () => {
     await start()
     expect(sent(createJob).config_text).toBe(text)
     expect(getCarried).not.toHaveBeenCalled()
+  })
+})
+
+describe('LaunchPage の式の中の数', () => {
+  const RUN = 'demo/2026-12-01/10-00-00'
+  const TERM = 'sum(出力) / 150 == 1'
+  const compose = {
+    constants: { 単価: [2, 3], 予算: 100 },
+    unknowns: { 出力: { shape: [2], low: 0, high: 60 } },
+    terms: { 需給: { formula: TERM, weight: 5 } },
+    measures: { 費用: { formula: 'sum(単価 * 出力)', known: 13 } },
+  }
+  const READY = { ...READINESS, environment_exists: true, commands: [], ready: true }
+
+  /** 画面を開く. config は問題から書き出した設定, text は実験用の学習の設定の中身 */
+  const open = async (config: object = { compose }, text = '# 差分\n{}\n', path?: string) => {
+    const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job2' }))
+    show(
+      {
+        createJob,
+        getReadiness: async () => READY,
+        getConfig: async (_id: string, path: string) => ({ path, text }),
+        getRun: async () => ({ id: RUN, config, duration_sec: 12, status: 'completed' }),
+        getRelaunch: async () => ({
+          reason: null,
+          script: 'train.py',
+          default_config: null,
+          config_path: null,
+          config_text: text,
+          notes: [],
+        }),
+        validateConfig: async () => ({ ok: true, error: null, diff: {}, config }),
+      },
+      path ?? `/projects/demo/launch?${new URLSearchParams({ run: RUN })}`,
+    )
+    return createJob
+  }
+  const field = (name: string | RegExp) => screen.findByRole<HTMLInputElement>('textbox', { name })
+  const write = async (name: string | RegExp, value: string) => {
+    const input = await field(name)
+    fireEvent.change(input, { target: { value } })
+    fireEvent.blur(input)
+  }
+  const start = async (createJob: ReturnType<typeof vi.fn>) => {
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1))
+    return parse((createJob.mock.calls[0]![1] as { config_text: string }).config_text) as object
+  }
+
+  it('表、1 つの数、式の中の数、範囲を変えて学習を始め、既知の値を外す', async () => {
+    const createJob = await open()
+    await write('単価 の 2 番目', '8')
+    await write('予算', '１２０')
+    await write('需給 の式の 1 つ目の数', '180')
+    await write('出力 の上限', '80')
+    expect(
+      screen.getByText(
+        '問題と違う数: 単価 の 2 番目: 3 → 8、予算: 100 → 120、需給 の式の 1 つ目の数: 150 → 180、出力 の上限: 60 → 80',
+      ),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '予算 (問題では 100)' })).toHaveValue('120')
+    expect(
+      screen.getByText(/既知の値 \(費用 13\) は問題に書いた数での値なので/),
+    ).toBeInTheDocument()
+    expect(await start(createJob)).toEqual({
+      compose: {
+        constants: { 単価: [2, 8], 予算: 120 },
+        unknowns: { 出力: { high: 80 } },
+        terms: { 需給: { formula: 'sum(出力) / 180 == 1' } },
+        measures: { 費用: { known: null } },
+      },
+    })
+  })
+
+  it('表の全ての値に同じ数を掛けられ、問題に書いた数に戻すと何も書き足さない', async () => {
+    const createJob = await open()
+    await write('単価 の全ての値に掛ける数', '1.5')
+    fireEvent.click(screen.getByRole('button', { name: '掛ける' }))
+    expect(await field(/^単価 の 1 番目/)).toHaveValue('3')
+    expect(await field(/^単価 の 2 番目/)).toHaveValue('4.5')
+    // 整数だけの表が小数になったら, 番号や個数の表かもしれないと伝える
+    expect(screen.getByText(/整数だけの表に小数が入りました。/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '問題に書いた数に戻す' }))
+    expect(await field('単価 の 1 番目')).toHaveValue('2')
+    expect(screen.getByText('問題に書いた数のままです。')).toBeInTheDocument()
+    expect(screen.queryByText(/整数だけの表に小数が入りました。/)).not.toBeInTheDocument()
+    expect(await start(createJob)).toEqual({})
+  })
+
+  it('数を変えた実験から開くと問題との違いを出し、戻すと既知の値も戻す', async () => {
+    const createJob = await open(
+      { compose },
+      'compose:\n  constants:\n    予算: 120\n  measures:\n    費用:\n      known: null\n',
+    )
+    expect(await field('予算 (問題では 100)')).toHaveValue('120')
+    expect(screen.getByText('問題と違う数: 予算: 100 → 120')).toBeInTheDocument()
+    await write('予算 (問題では 100)', '100')
+    expect(screen.getByText('問題に書いた数のままです。')).toBeInTheDocument()
+    expect(await start(createJob)).toEqual({})
+  })
+
+  it('番号に使う表は、整数だけを受け付け、全ての値に掛ける欄を出さない', async () => {
+    const createJob = await open({
+      compose: {
+        ...compose,
+        constants: { 組: [0, 1] },
+        terms: { 近さ: { formula: 'sum(出力[組])' } },
+      },
+    })
+    await write('組 の 2 番目', '1.5')
+    expect(
+      screen.getByText('「組 の 2 番目」は番号か大きさに使うので、整数で書いてください。'),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '掛ける' })).not.toBeInTheDocument()
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    expect(await screen.findByText(/フォームにエラーのある欄があります/)).toBeInTheDocument()
+    expect(createJob).not.toHaveBeenCalled()
+  })
+
+  it('数でない字のままでは始めず、理由を出す', async () => {
+    const createJob = await open()
+    await write('予算', '多め')
+    expect(screen.getByText('「予算」は、数で書いてください。')).toBeInTheDocument()
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    expect(await screen.findByText(/フォームにエラーのある欄があります/)).toBeInTheDocument()
+    expect(createJob).not.toHaveBeenCalled()
+  })
+
+  it('モデルのある課題では、学習を初めからやり直すことを前の時間と一緒に出す', async () => {
+    await open({ compose: { ...compose, models: { u: { inputs: ['x'] } } } })
+    expect(
+      await screen.findByText(/学習を初めからやり直します \(前の実験の学習時間は 12.0 秒\)。/),
+    ).toBeInTheDocument()
+  })
+
+  it('式を組み立てていない実験では出さない', async () => {
+    await open({ trainer: { epochs: 3 } })
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    expect(screen.queryByText('数を変えて解き直す')).not.toBeInTheDocument()
+  })
+
+  it('実験から開かなければ、「調整する」の中に出す', async () => {
+    await open({ compose }, '{}\n', '/projects/demo/launch')
+    fireEvent.click(await screen.findByRole('button', { name: /調整する/ }))
+    expect(await screen.findByRole('heading', { name: '式の中の数を変える' })).toBeInTheDocument()
+    expect(await field('予算')).toHaveValue('100')
   })
 })

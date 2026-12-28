@@ -1,7 +1,15 @@
 import { isMap, parse, parseDocument } from 'yaml'
 
-/** experiment の config の中身に, 点区切りの項目の値を書き込む (コメントは残す) */
-export function setYamlValue(text: string, key: string, value: unknown): string {
+/** 項目の場所. 点区切りの文字か, 名前の並び (式の名前のように点を含んでもよいもの) */
+type YamlKey = string | string[]
+
+const pathOf = (key: YamlKey) => (typeof key === 'string' ? key.split('.') : key)
+
+/**
+ * experiment の config の中身に, 項目の値を書き込む (コメントは残す). 数の表のような
+ * 入れ子の配列は, 1 行の [[1, 2], [3, 4]] の形で書く
+ */
+export function setYamlValue(text: string, key: YamlKey, value: unknown): string {
   const document = parseDocument(text)
   if (document.errors.length > 0) throw new Error(document.errors[0]?.message)
 
@@ -12,8 +20,8 @@ export function setYamlValue(text: string, key: string, value: unknown): string 
     empty.commentBefore = document.contents?.commentBefore
     document.contents = empty as never
   }
-  const path = key.split('.')
-  document.setIn(path, value)
+  const path = pathOf(key)
+  document.setIn(path, Array.isArray(value) ? document.createNode(value, { flow: true }) : value)
   // params: {} のような 1 行の辞書に書き足した場合も, 複数行の辞書で書く
   for (let depth = 1; depth <= path.length; depth += 1) {
     const node = document.getIn(path.slice(0, depth), true)
@@ -23,18 +31,18 @@ export function setYamlValue(text: string, key: string, value: unknown): string 
 }
 
 /** 点区切りの項目の値を読む. 読めない YAML と無い項目は undefined */
-export function getYamlValue(text: string, key: string): unknown {
+export function getYamlValue(text: string, key: YamlKey): unknown {
   const document = parseDocument(text)
   if (document.errors.length > 0) return undefined
-  const value: unknown = document.getIn(key.split('.'))
+  const value: unknown = document.getIn(pathOf(key))
   return value
 }
 
 /** 点区切りの項目を消す. 消した結果, 空になった親の辞書も消す */
-export function deleteYamlValue(text: string, key: string): string {
+export function deleteYamlValue(text: string, key: YamlKey): string {
   const document = parseDocument(text)
   if (document.errors.length > 0) throw new Error(document.errors[0]?.message)
-  const path = key.split('.')
+  const path = pathOf(key)
   document.deleteIn(path)
   for (let depth = path.length - 1; depth > 0; depth -= 1) {
     const parent = document.getIn(path.slice(0, depth))
