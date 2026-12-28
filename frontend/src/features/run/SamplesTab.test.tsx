@@ -232,7 +232,7 @@ describe('SamplesTab', () => {
     expect(rows[200]).toHaveTextContent('駅0001990.12')
     expect(
       screen.getByText(
-        /^約 4,500,000 行のうち、先頭の 200 行を出しています。全ての行は、ダウンロードしたファイルにあります/,
+        /^約 4,500,000 行のうち、先頭の 200 行を出しています。残りの行は、ダウンロードしたファイルで見られます/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /final\.csv をダウンロード/ })).toBeInTheDocument()

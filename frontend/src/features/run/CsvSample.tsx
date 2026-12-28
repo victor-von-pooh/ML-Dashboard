@@ -26,10 +26,13 @@ export function DownloadLink({ url, sample }: { url: string; sample: Sample }) {
   )
 }
 
-/** 表の下に書く, 全部の行の数と, そのうち何行を出しているかの文 */
+/**
+ * 表の下に書く, ファイルの行の数と, そのうち何行を出しているかの文. 学習のコードが始めの件だけを
+ * 残したファイルもあり, それは見本の説明に書いてある. ここでは, ファイルにある行のことだけを書く
+ */
 function rowsText(table: CsvTable, shown: number): string {
   if (table.estimated !== null) {
-    return `約 ${table.estimated.toLocaleString()} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています。全ての行は、ダウンロードしたファイルにあります`
+    return `約 ${table.estimated.toLocaleString()} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています。残りの行は、ダウンロードしたファイルで見られます`
   }
   const count = table.rows.length.toLocaleString()
   return table.rows.length > shown
@@ -104,7 +107,7 @@ function CsvGrid({
   )
 }
 
-/** CSV の見本を表で見る. 表は先頭の行だけで, 全ての行はダウンロードで受け取れる */
+/** CSV の見本を表で見る. 表は先頭の行だけで, 残りの行はダウンロードで受け取れる */
 export function CsvSample({ url, sample, label }: { url: string; sample: Sample; label: string }) {
   const table = useCsv(url, sample)
   return (
