@@ -632,8 +632,10 @@ describe('LaunchPage の式の中の数', () => {
         '問題と違う数: 単価 の 2 番目: 3 → 8、予算: 100 → 120、需給 の式の 1 つ目の数: 150 → 180、出力 の上限: 60 → 80',
       ),
     ).toBeInTheDocument()
-    expect(screen.getByRole('textbox', { name: '予算（問題では 100）' })).toHaveValue('120')
-    expect(screen.getByText(/既知の値（費用 13）は問題の数での値なので/)).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: '予算 (問題では 100)' })).toHaveValue('120')
+    expect(
+      screen.getByText(/既知の値 \(費用 13\) は問題に書いた数での値なので/),
+    ).toBeInTheDocument()
     expect(await start(createJob)).toEqual({
       compose: {
         constants: { 単価: [2, 8], 予算: 120 },
@@ -644,7 +646,7 @@ describe('LaunchPage の式の中の数', () => {
     })
   })
 
-  it('表の全ての値に同じ数を掛けられ、問題の数に戻すと何も書き足さない', async () => {
+  it('表の全ての値に同じ数を掛けられ、問題に書いた数に戻すと何も書き足さない', async () => {
     const createJob = await open()
     await write('単価 の全ての値に掛ける数', '1.5')
     fireEvent.click(screen.getByRole('button', { name: '掛ける' }))
@@ -652,9 +654,9 @@ describe('LaunchPage の式の中の数', () => {
     expect(await field(/^単価 の 2 番目/)).toHaveValue('4.5')
     // 整数だけの表が小数になったら, 番号や個数の表かもしれないと伝える
     expect(screen.getByText(/整数だけの表に小数が入りました。/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '問題の数に戻す' }))
+    fireEvent.click(screen.getByRole('button', { name: '問題に書いた数に戻す' }))
     expect(await field('単価 の 1 番目')).toHaveValue('2')
-    expect(screen.getByText('問題の数のままです。')).toBeInTheDocument()
+    expect(screen.getByText('問題に書いた数のままです。')).toBeInTheDocument()
     expect(screen.queryByText(/整数だけの表に小数が入りました。/)).not.toBeInTheDocument()
     expect(await start(createJob)).toEqual({})
   })
@@ -664,10 +666,10 @@ describe('LaunchPage の式の中の数', () => {
       { compose },
       'compose:\n  constants:\n    予算: 120\n  measures:\n    費用:\n      known: null\n',
     )
-    expect(await field('予算（問題では 100）')).toHaveValue('120')
+    expect(await field('予算 (問題では 100)')).toHaveValue('120')
     expect(screen.getByText('問題と違う数: 予算: 100 → 120')).toBeInTheDocument()
-    await write('予算（問題では 100）', '100')
-    expect(screen.getByText('問題の数のままです。')).toBeInTheDocument()
+    await write('予算 (問題では 100)', '100')
+    expect(screen.getByText('問題に書いた数のままです。')).toBeInTheDocument()
     expect(await start(createJob)).toEqual({})
   })
 
@@ -703,7 +705,7 @@ describe('LaunchPage の式の中の数', () => {
   it('モデルのある課題では、学習を初めからやり直すことを前の時間と一緒に出す', async () => {
     await open({ compose: { ...compose, models: { u: { inputs: ['x'] } } } })
     expect(
-      await screen.findByText(/学習を初めからやり直します（前の実験の学習時間は 12.0 秒）。/),
+      await screen.findByText(/学習を初めからやり直します \(前の実験の学習時間は 12.0 秒\)。/),
     ).toBeInTheDocument()
   })
 

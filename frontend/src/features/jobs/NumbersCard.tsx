@@ -100,7 +100,7 @@ function NumberInput({
       onBlur={commit}
       onKeyDown={(event) => event.key === 'Enter' && commit()}
       disabled={editing.disabled}
-      aria-label={changed ? `${label}（問題では ${before.text}）` : label}
+      aria-label={changed ? `${label} (問題では ${before.text})` : label}
       title={changed ? `問題では ${before.text}` : undefined}
       aria-invalid={invalid}
       aria-describedby={invalid ? editing.messageId : undefined}
@@ -277,8 +277,8 @@ function changesText(changes: ReturnType<typeof changedEntries>): string {
  * 変えた数は学習の設定の中身に書くので, 始め方 (環境, 学習する場所) は学習の起動の画面の
  * ものをそのまま使う. 式を組み立てた課題でないか, 変えられる数が無ければ何も出さない.
  *
- * 違いは, 元にした実験でなく, 問題の数 (default) から数える. 数を変えた実験から開いたときに,
- * 問題と違う数のままだと分かり, 問題の数に戻せば既知の値も戻せるようにするため
+ * 違いは, 元にした実験でなく, 問題に書いた数 (default) から数える. 数を変えた実験から開いたときに,
+ * 問題と違う数のままだと分かり, 問題に書いた数に戻せば既知の値も戻せるようにするため
  */
 export function NumbersCard({
   projectId,
@@ -302,7 +302,7 @@ export function NumbersCard({
   const messageId = useId()
   const resolved = useResolvedConfig(projectId, script, NO_CHANGES, place, defaultConfig)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  // 問題の数に戻したら, 読めない字の残った欄も作り直す
+  // 問題に書いた数に戻したら, 読めない字の残った欄も作り直す
   const [version, setVersion] = useState(0)
   const config = resolved.data?.config
   const problem = config?.compose ? config : null
@@ -326,7 +326,7 @@ export function NumbersCard({
     )
   }
 
-  // 書きかけで読めない間は, 問題の数を押せない形で出す
+  // 書きかけで読めない間は, 問題に書いた数を押せない形で出す
   const all = numberEntries(now ?? problem)
   if (all.length === 0) return null
   const entries = all.filter((entry) => !tooLarge(entry))
@@ -371,7 +371,7 @@ export function NumbersCard({
             write(changes.flatMap(({ before }) => (before ? [before] : [])))
           }}
         >
-          問題の数に戻す
+          問題に書いた数に戻す
         </Button>
       }
     >
@@ -381,13 +381,13 @@ export function NumbersCard({
             数だけを変えて「学習を開始」を押すと、同じ式を新しい数で解きます。
             {run &&
               hasModels(problem) &&
-              `この課題はモデルを学習するので、数を変えると学習を初めからやり直します${duration ? `（前の実験の学習時間は ${duration}）` : ''}。`}
+              `この課題はモデルを学習するので、数を変えると学習を初めからやり直します${duration ? ` (前の実験の学習時間は ${duration})` : ''}。`}
             {duration && !hasModels(problem) && `前の実験は ${duration}で解けました。`}
           </p>
           {known.length > 0 && (
             <p>
-              既知の値（{known.map((item) => `${item.name} ${item.value}`).join('、')}
-              ）は問題の数での値なので、数を変えると外します。
+              既知の値 ({known.map((item) => `${item.name} ${item.value}`).join('、')})
+              は問題に書いた数での値なので、数を変えると外します。
             </p>
           )}
         </div>
@@ -400,7 +400,7 @@ export function NumbersCard({
         {formulas.length > 0 && (
           <details open={constants.length === 0 || formulas.length <= OPEN_FORMULAS}>
             <summary className={clsx(heading, 'cursor-pointer')}>
-              式の中に書いた数（{formulas.length} つの式）
+              式の中に書いた数 ({formulas.length} つの式)
             </summary>
             <Fields entries={formulas} editing={editing} />
           </details>
@@ -419,11 +419,13 @@ export function NumbersCard({
           className={clsx('h-5 truncate text-sm', message ? 'text-critical-text' : 'text-ink')}
         >
           {message ??
-            (changes.length > 0 ? `問題と違う数: ${changesText(changes)}` : '問題の数のままです。')}
+            (changes.length > 0
+              ? `問題と違う数: ${changesText(changes)}`
+              : '問題に書いた数のままです。')}
         </p>
         <p className="text-xs text-ink-3">
           {large.length > 0 &&
-            `大きい表（${large.map((entry) => entry.name).join('、')}）は欄が多くなるので出していません。`}
+            `大きい表 (${large.map((entry) => entry.name).join('、')}) は欄が多くなるので出していません。`}
           式の形、表の大きさ
           {problem.data !== undefined && '、データから読む値'}
           は、ここでは変えられません。{STAGE_NAMES.problem}の段階で直してください。

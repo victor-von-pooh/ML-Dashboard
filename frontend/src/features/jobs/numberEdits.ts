@@ -42,7 +42,7 @@ export function currentConfig(problem: Settings, text: string): Settings | null 
 
 const keyOf = (path: string[]) => JSON.stringify(path)
 
-/** 問題の数と違う所. 今の値と, 問題での値を返す (問題に無い所は null) */
+/** 問題に書いた数と違う所. 今の値と, 問題での値を返す (問題に無い所は null) */
 export function changedEntries(
   problem: Settings,
   now: Settings,
@@ -62,8 +62,8 @@ function put(text: string, path: string[], value: unknown, same: boolean): strin
 /**
  * 数を変えた値を書いた中身を返す.
  *
- * 数で書いた既知の値は問題の数での値なので, 1 つでも変えたら外す (null). 残すと, 新しい答えを
- * 前の課題の値と比べて良し悪しを決めてしまうため. 全て問題の数に戻したら戻す
+ * 数で書いた既知の値は問題に書いた数での値なので, 1 つでも変えたら外す (null). 残すと, 新しい答えを
+ * 前の課題の値と比べて良し悪しを決めてしまうため. 全て問題に書いた数に戻したら戻す
  */
 export function writeNumbers(
   text: string,
