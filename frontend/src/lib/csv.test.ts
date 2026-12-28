@@ -30,7 +30,18 @@ describe('CSV の見本', () => {
     // 空の値は欠損として数えない. 数でない値を持つ列は数の列にしない
     expect([...table.numeric]).toEqual(['age'])
     expect(parseCsv('a,b\n1\n').rows).toEqual([['1', '']])
-    expect(parseCsv('')).toEqual({ columns: [], rows: [], numeric: new Set() })
+    expect(parseCsv('')).toEqual({ columns: [], rows: [], numeric: new Set(), estimated: null })
+  })
+
+  it('途中で切れた文字では, 欠けた最後の行を除き, 全部の行の数を見積もる', () => {
+    // 0.1234 と書いた行が 0.1 で切れても, 違う値として表に出さない
+    const table = parseCsv('頂点,予想\n駅,0.5\n港,0.25\n市場,0.1', 0.001)
+    expect(table.rows).toEqual([
+      ['駅', '0.5'],
+      ['港', '0.25'],
+    ])
+    expect(table.estimated).toBe(2000)
+    expect(parseCsv('a\n1\n2').estimated).toBeNull()
   })
 
   it('並べる表の列は左の順に, 右だけの列を後ろに足す', () => {

@@ -26,14 +26,15 @@ export function DownloadLink({ url, sample }: { url: string; sample: Sample }) {
   )
 }
 
-/** 表にしない大きな CSV の見本 (ダウンロードと, 表にしない旨) */
-function TooLarge({ url, sample }: { url: string; sample: Sample }) {
-  return (
-    <div className="space-y-1">
-      <DownloadLink url={url} sample={sample} />
-      <p className="text-xs text-ink-3">大きいので表にしていません (2 MiB まで)</p>
-    </div>
-  )
+/** 表の下に書く, 全部の行の数と, そのうち何行を出しているかの文 */
+function rowsText(table: CsvTable, shown: number): string {
+  if (table.estimated !== null) {
+    return `約 ${table.estimated.toLocaleString()} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています。全ての行は、ダウンロードしたファイルにあります`
+  }
+  const count = table.rows.length.toLocaleString()
+  return table.rows.length > shown
+    ? `${count} 行のうち、先頭の ${shown.toLocaleString()} 行を出しています`
+    : `${count} 行`
 }
 
 /** CSV の表. columns を渡すとその順に並べる (表に無い列は空) */
@@ -95,9 +96,7 @@ function CsvGrid({
         </table>
       </div>
       <p className="text-xs text-ink-3">
-        {table.rows.length > MAX_CSV_ROWS
-          ? `${table.rows.length.toLocaleString()} 行のうち、先頭の ${MAX_CSV_ROWS.toLocaleString()} 行を出しています`
-          : `${table.rows.length.toLocaleString()} 行`}
+        {rowsText(table, shown.length)}
         {' · '}
         {table.columns.length.toLocaleString()} 列
       </p>
@@ -105,10 +104,9 @@ function CsvGrid({
   )
 }
 
-/** CSV の見本を表で見る. 大きいファイルはダウンロードだけ */
+/** CSV の見本を表で見る. 表は先頭の行だけで, 全ての行はダウンロードで受け取れる */
 export function CsvSample({ url, sample, label }: { url: string; sample: Sample; label: string }) {
-  const { large, table } = useCsv(url, sample)
-  if (large) return <TooLarge url={url} sample={sample} />
+  const table = useCsv(url, sample)
   return (
     <div className="space-y-2">
       {table.error && <ErrorBox error={table.error} live={false} />}
@@ -133,7 +131,7 @@ function CompareSide({
 }) {
   const { runFileUrl } = useApi()
   const url = runFileUrl(projectId, runId, sample.path)
-  const { large, table } = useCsv(url, sample)
+  const table = useCsv(url, sample)
   const label = `${sample.name} の${sampleEpochLabel(sample.epoch)} (並べた表)`
   return (
     <figure className="min-w-0 space-y-1">
@@ -141,9 +139,8 @@ function CompareSide({
         <span className="font-mono text-ink">{sample.name}</span>
         {sample.caption && <span className="ml-2 text-xs text-ink-2">{sample.caption}</span>}
       </figcaption>
-      {large && <TooLarge url={url} sample={sample} />}
       {table.error && <ErrorBox error={table.error} live={false} />}
-      {!large && table.isPending && <Spinner />}
+      {table.isPending && <Spinner />}
       {table.data && <CsvGrid table={table.data} label={label} columns={columns} />}
     </figure>
   )
@@ -206,8 +203,8 @@ export function CsvCompare({
   const rightSample = groups[rightIndex]!.entries.at(-1)!
   const leftUrl = runFileUrl(projectId, runId, leftSample.path)
   const rightUrl = runFileUrl(projectId, runId, rightSample.path)
-  const leftTable = useCsv(leftUrl, leftSample).table.data
-  const rightTable = useCsv(rightUrl, rightSample).table.data
+  const leftTable = useCsv(leftUrl, leftSample).data
+  const rightTable = useCsv(rightUrl, rightSample).data
   const columns =
     leftTable && rightTable ? alignColumns(leftTable.columns, rightTable.columns) : undefined
   return (
