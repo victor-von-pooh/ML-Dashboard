@@ -121,6 +121,7 @@
     "group": "クラスタリング",
     "effect": "効果を見積もる",
     "act": "観測から動作を決める",
+    "compose": "式で組み立てる",
     "own": "合う雛形は無い"
   },
   "splits": {
@@ -249,6 +250,7 @@
     "ranking": "Recall@K と NDCG",
     "search": "Recall@K と NDCG@K",
     "text_examples": "正解の文とモデルが出した文の例",
+    "written": "学習の前と後に、モデルが実際に書いた文",
     "segment_errors": "クラスごとの区間の秒",
     "column_distance": "作った表と本物の表の列ごとの分布の近さ",
     "items": "1 件ごとの誤差",
@@ -558,6 +560,13 @@
       "errors": "誤った文字の数",
       "characters": "正解の文字の数"
     },
+    "written": {
+      "model": "モデル",
+      "prompt": "読ませた文",
+      "target": "正解の文",
+      "prediction": "学習した後に書いた文",
+      "before": "学習する前に書いた文"
+    },
     "segment_errors": {
       "label": "クラス",
       "target_seconds": "正解の区間の秒",
@@ -575,7 +584,9 @@
       "mean_rmse": "位置ごとの平均を返すモデルの RMSE",
       "flat_rmse": "全ての位置で同じ平均を返すモデルの RMSE",
       "input_rmse": "入力をそのまま返すモデルの RMSE",
-      "linear_rmse": "入力を線形に補間するモデルの RMSE"
+      "linear_rmse": "入力を線形に補間するモデルの RMSE",
+      "magnitude_rmse": "入力の大きさを返すモデルの RMSE",
+      "linear_magnitude_rmse": "入力の大きさを線形に補間するモデルの RMSE"
     },
     "column_distance": {
       "column": "列",

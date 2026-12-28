@@ -496,6 +496,9 @@ describe('指標の良い向き', () => {
     )
     expect(evaluationTitle('text_examples_valid')).toBe('正解の文とモデルが出した文の例')
     expect(metricLabel('prediction', 'text_examples_test')?.label).toBe('モデルが出した文')
+    // 言語モデルの調整の, 学習の前と後の文
+    expect(evaluationTitle('written_test')).toBe('学習の前と後に、モデルが実際に書いた文')
+    expect(metricLabel('before', 'written_test')?.label).toBe('学習する前に書いた文')
     expect(evaluationTitle('column_distance_valid')).toBe(getNames().metrics.column_distance)
     expect(metricLabel('train_distance', 'column_distance_test')?.label).toBe(
       '学習用の本物との分布の距離',
