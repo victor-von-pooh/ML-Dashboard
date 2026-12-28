@@ -883,6 +883,40 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     expect(screen.getByText('装置の場所 = p。')).toBeInTheDocument()
   })
 
+  it('式に書いた数があれば、その数を変えて解き直す画面へ進める', async () => {
+    const config = { compose: { constants: { 単価: [2, 3] }, unknowns: { 出力: { shape: [2] } } } }
+    stubApi('/api', {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      run: { config },
+      results: { composed: true, samples: [sample] },
+    })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    const link = await screen.findByRole('link', { name: '数を変える' }, SLOW)
+    expect(link).toHaveAttribute(
+      'href',
+      `/projects/p1/launch?${new URLSearchParams({ run: RUN_ID }).toString()}`,
+    )
+    // モデルの無い課題では, 学習に時間がかかると書かない
+    expect(screen.queryByText(/モデルを学習し直す/)).not.toBeInTheDocument()
+  })
+
+  it('変えられる数が無ければ、数を変える入口を出さない', async () => {
+    stubApi('/api', {
+      jobs: [],
+      bundle: true,
+      runGate: null,
+      run: { config: { compose: { terms: { 近さ: { formula: 'mean(dist(p))' } } } } },
+      results: { composed: true, samples: [sample] },
+    })
+    renderAt(`/projects/p1/runs/${RUN_ID}`)
+    expect(
+      await screen.findByRole('heading', { name: '学習で求めたもの' }, SLOW),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: '数を変える' })).not.toBeInTheDocument()
+  })
+
   it('式を組み立てていない実験には出さない', async () => {
     stubApi('/api', { jobs: [], bundle: true, runGate: null, results: { samples: [sample] } })
     renderAt(`/projects/p1/runs/${RUN_ID}`)

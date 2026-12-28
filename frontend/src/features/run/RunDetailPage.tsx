@@ -51,6 +51,7 @@ import { RunTitleField } from './RunTitleField'
 import { TaskPanel } from './TaskPanel'
 import { ClassNoteCard } from './ClassNoteCard'
 import { ComposedOutputs } from './ComposedOutputs'
+import { SolveAgainCard } from './SolveAgainCard'
 import { VerdictCard } from './VerdictCard'
 import { NextTries } from './NextTries'
 import { nextTries, overfitOf } from '../../lib/nextTries'
@@ -278,6 +279,8 @@ export function RunDetailPage() {
     data.final_weights && data.final_weights !== 'partial'
       ? FINAL_WEIGHTS[data.final_weights]
       : undefined
+  // 学習の起動の画面 (この実験の設定から始める)
+  const relaunchTo = `/projects/${projectId}/launch?${new URLSearchParams({ run: data.id }).toString()}`
   const bestStat = (
     <Stat
       label="ベスト"
@@ -325,7 +328,7 @@ export function RunDetailPage() {
           // 読めなかった場合は, 起動の画面でエラーを出すのでそのまま開ける
           !relaunch.data?.reason ? (
             <Link
-              to={`/projects/${projectId}/launch?${new URLSearchParams({ run: data.id }).toString()}`}
+              to={relaunchTo}
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line bg-surface px-3 text-sm font-medium text-ink transition-colors hover:bg-surface-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
               <Play className="size-4" aria-hidden />
@@ -383,6 +386,9 @@ export function RunDetailPage() {
           runId={data.id}
         />
       )}
+      {results.data?.composed && !running && (
+        <SolveAgainCard run={data} relaunchTo={relaunch.data?.reason ? null : relaunchTo} />
+      )}
       {verdict && (
         <NextTriesCard
           items={tries}
@@ -396,11 +402,7 @@ export function RunDetailPage() {
               ?.querySelector<HTMLElement>(':scope > section > h2 > [aria-expanded="false"]')
               ?.click()
           }}
-          relaunchTo={
-            relaunch.data?.reason
-              ? null
-              : `/projects/${projectId}/launch?${new URLSearchParams({ run: data.id }).toString()}`
-          }
+          relaunchTo={relaunch.data?.reason ? null : relaunchTo}
           relaunchReason={relaunch.data?.reason ?? null}
           headingRef={triesRef}
         />

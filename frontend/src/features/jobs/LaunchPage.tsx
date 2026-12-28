@@ -32,6 +32,7 @@ import {
   useRecheckRequirements,
   useRelaunch,
   useRequiresStatus,
+  useRun,
   useValidateConfig,
 } from '../../api/hooks'
 import { ConfigKeyName } from '../../components/ConfigKeyCell'
@@ -61,6 +62,7 @@ import {
   isLaunchDraft,
   rememberLaunch,
 } from './launchDraft'
+import { NumbersCard } from './NumbersCard'
 import { PlaceCard } from './PlaceCard'
 import { RunningJobs } from './RunningJobs'
 import { useColabPlace } from './useColabPlace'
@@ -258,6 +260,13 @@ function LaunchForm({
     [fileText, carriedSettings],
   )
   const original = carriedOff ? fileText : carriedText
+  // 数を変える欄で, 変える前とみなす中身. 実験の上書き (overrides) を重ねて開いたときは, 重ねた
+  // 中身がその実験の設定
+  const numbersOriginal =
+    fromRun?.config_path != null && configPath === fromRun.config_path ? runText : original
+  // 式を組み立てて学習した実験から開いたときは, 数を変える欄を画面の始めに出す
+  const run = useRun(projectId, runId ?? '', fromRun !== null)
+  const composedRun = run.data?.config.compose != null ? run.data : null
   // 読み込みの間は, 元の中身が分からないので書き換えていないものとして扱い. 前の問題の設定は,
   // 問題の答えを変えると入れられるかが変わるので, 開いてから読み直すまで待つ
   const loadingCarried = carriedPath !== null && !carried.isFetchedAfterMount
@@ -386,6 +395,7 @@ function LaunchForm({
   // フォームにエラーのある欄 (読めない値, 範囲の外) があれば開始しない. その欄の
   // 値は YAML に書き込んでいないので, 開始すると前の値で学習してしまうため
   const formRef = useRef<HTMLDivElement>(null)
+  const numbersRef = useRef<HTMLDivElement>(null)
   const [formError, setFormError] = useState<string | null>(null)
 
   const selectConfig = (path: string) => {
@@ -533,11 +543,14 @@ function LaunchForm({
 
   // フォームにエラーのある欄があれば, 知らせて止める (使えない欄は除く)
   const formInvalid = () => {
-    const invalid = formRef.current?.querySelector<HTMLElement>(
-      '[aria-invalid="true"]:not(:disabled)',
-    )
+    const invalid = [numbersRef.current, formRef.current]
+      .map((form) => form?.querySelector<HTMLElement>('[aria-invalid="true"]:not(:disabled)'))
+      .find((field) => field != null)
     if (invalid) {
       setFormError('フォームにエラーのある欄があります。直してから開始してください。')
+      // 式の中の数の欄は, たたむ欄の中にあることがある
+      const details = invalid.closest('details')
+      if (details) details.open = true
       // たたんだ「調整する」の中の欄には移れないので, 先に開いてから移る
       // 欄を隠しているたたむ欄 (中身の id を aria-controls で指すボタン) を探す
       const panel = invalid.closest<HTMLElement>('[hidden]')
@@ -775,6 +788,23 @@ function LaunchForm({
             )
           }}
         />
+      )}
+
+      {composedRun && (
+        <div ref={numbersRef}>
+          <NumbersCard
+            // 学習の設定を選び直したら, 書きかけの字とエラーも作り直す
+            key={`${selectedScript}:${configPath ?? 'none'}`}
+            projectId={projectId}
+            script={selectedScript}
+            place={placeState.place}
+            defaultConfig={defaultConfig}
+            original={numbersOriginal}
+            text={text}
+            run={composedRun}
+            onChange={editText}
+          />
+        </div>
       )}
 
       <LaunchSummary
@@ -1105,7 +1135,20 @@ function LaunchForm({
                 </div>
               </Card>
 
-              <div ref={formRef}>
+              <div ref={formRef} className="space-y-4">
+                {/* 実験から開いたときは, 画面の始めに出している */}
+                {!composedRun && !loadingConfig && (
+                  <NumbersCard
+                    key={`numbers:${selectedScript}:${configPath ?? 'none'}`}
+                    projectId={projectId}
+                    script={selectedScript}
+                    place={placeState.place}
+                    defaultConfig={defaultConfig}
+                    original={numbersOriginal}
+                    text={text}
+                    onChange={editText}
+                  />
+                )}
                 <ConfigForm
                   // config かスクリプトを選び直したら, フォームの状態 (選び直した名前など) も作り直す
                   key={`${selectedScript}:${configPath ?? 'none'}`}
