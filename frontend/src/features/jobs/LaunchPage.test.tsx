@@ -227,8 +227,9 @@ describe('LaunchPage の環境に入れるもの', () => {
   })
 
   it('足りない機能も入れてから始めるので、開始を止めない', async () => {
+    let checked: (readiness: unknown) => void = () => {}
     show({
-      getReadiness: async () => ({ ...OLD, requires: ['inference'], missing: ['inference'] }),
+      getReadiness: () => new Promise((resolve) => (checked = resolve)),
       getRequiresStatus: async () => ({
         requires: ['inference'],
         missing: [inference],
@@ -236,6 +237,12 @@ describe('LaunchPage の環境に入れるもの', () => {
         error: null,
       }),
     })
+    // 環境を確認している間は、開始できないと決めつけずに待つ
+    expect(await screen.findByText(/環境を確認しています/)).toBeVisible()
+    await waitFor(() => expect(startButton()).toBeDisabled())
+    expect(screen.queryByText(/足りない追加の依存があるので開始できません/)).toBeNull()
+
+    await act(async () => checked({ ...OLD, requires: ['inference'], missing: ['inference'] }))
     expect(
       await screen.findByText(/足りない機能 \(inference\) があり、ライブラリ \(ML-Found\) も/),
     ).toBeVisible()
@@ -331,6 +338,32 @@ describe('LaunchPage の環境に入れるもの', () => {
     ).toBeVisible()
     expect(screen.queryByText('環境のジョブが動いています。')).toBeNull()
     expect(startButton()).toBeDisabled()
+  })
+
+  it('自分で選んだ Python に足りない機能は、アプリから入れないので、入れ方を見せて止める', async () => {
+    const startEnvironmentJob = vi.fn()
+    show({
+      startEnvironmentJob,
+      getReadiness: async () => ({
+        ...OLD,
+        managed: false,
+        requires: ['inference'],
+        missing: ['inference'],
+        libraries: [],
+        prepares: false,
+      }),
+      getRequiresStatus: async () => ({
+        requires: ['inference'],
+        missing: [inference],
+        unknown: [],
+        error: null,
+      }),
+    })
+    const stopped = await screen.findByRole('region', { name: '開始を止めた追加の依存' })
+    expect(stopped).toHaveTextContent('足りない追加の依存があるので開始できません')
+    expect(stopped).toHaveTextContent('pip install ml-inference')
+    expect(startButton()).toBeDisabled()
+    expect(screen.queryByText(/「学習を開始」を押すと/)).toBeNull()
   })
 
   it('自分で選んだ Python では、違うことだけを伝えて、そのまま始める', async () => {

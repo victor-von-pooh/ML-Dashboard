@@ -324,11 +324,15 @@ function LaunchForm({
   const onColab = placeState.onColab
   // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る).
   // できている環境に入れる場合は, 既定の学習の設定に書いた機能だけを入れるので, 書き換えた
-  // 中身だけにある機能が足りなければ止める
+  // 中身だけにある機能が足りなければ止める. 環境を確認し終えるまでは決めない (開いた直後だけ
+  // 「開始できません」と出て消えるため. その間はボタンを止めて, 確認していることを出す)
   const createsFirst = environment.state.needed && environment.state.creates
   const installed = environment.state.needed ? (readiness.data?.requires ?? []) : []
   const installsLater =
-    onColab || createsFirst || missingRequirements.every((item) => installed.includes(item.name))
+    onColab ||
+    createsFirst ||
+    environment.loading ||
+    missingRequirements.every((item) => installed.includes(item.name))
   const blockedByRequires =
     (!installsLater && missingRequirements.length > 0) ||
     ((onColab || !createsFirst) && requiresError !== null)

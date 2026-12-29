@@ -121,6 +121,11 @@ for name in demo rl; do
   chmod +x "$WORK/$name/.venv/bin/python"
 done
 rsync -a --exclude outputs --exclude .venv "$WORK/demo/" "$WORK/bare/"
+# ユーザーが自分で選んだ Python を使うプロジェクトの確認には, 強化学習のコピー
+# rl_own と, プロジェクトの外に置いた Python を使う (アプリからは入れない)
+rsync -a --exclude .venv "$WORK/rl/" "$WORK/rl_own/"
+mkdir -p "$WORK/own_python/bin"
+cp "$WORK/rl/.venv/bin/python" "$WORK/own_python/bin/python"
 
 # データの保存場所と ML-Pathfinder の保存場所も作業用のディレクトリにし,
 # 決まったトークンで起動. 確認の学習で計算機のスリープを止めない
