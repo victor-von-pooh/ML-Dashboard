@@ -64,7 +64,11 @@ const COLUMN = [
 const NONFINITE = [/Error: Input contains (NaN|infinity)/i, /Error: .*contains NaN/]
 
 // 雛形の学習のスクリプトが, 学習の前に止まるときの文
-const DATASET = [/データセットを書き出してください/, /dataset\.yaml.*(No such file|がありません)/]
+const DATASET = [
+  /データセットを書き出してください/,
+  /dataset\.yaml.*(No such file|がありません)/,
+  / にデータセットがありません。$/m,
+]
 const SPLIT = /検証用の分割がありません/
 const MODEL = [
   /モデルの定義を置いてください/,
@@ -267,6 +271,8 @@ const EVALUATION_MISSING = /^学習は終わり, 推論パッケージは .+ に
 const SAMPLE_ENVIRONMENT = /学習を始めませんでした。env\.py の step に/
 // 何行にもわたる文の始まりを探す末尾の行の数
 const SCRIPT_LINES = 5
+// 式で組み立てた学習のコードが, 直す所を 1 つずつ書く行の始まり
+const LISTED = '- '
 
 /**
  * 雛形の学習のスクリプトが, 自分で理由の文を出して止まったときの, その文を返す
@@ -297,6 +303,32 @@ function scriptMessage(
   // 足りないものと見本の環境の案内は, 始まりの行から後ろをまとめる
   const start = lines.findIndex((line) => SCRIPT_START.test(line) || SAMPLE_ENVIRONMENT.test(line))
   return start >= 0 ? lines.slice(start).join(' ') : last
+}
+
+/**
+ * 式で組み立てた学習のコードが, 直す所を並べて止まったときの文を返す
+ *
+ * コードは, 何が起きたかを 1 行目に, 直す所を「- 」で始まる行に 1 つずつ書いて, 終了コード 1 で
+ * 終わる. 最後の行だけを出すと何が起きたかが分からないので, 全ての行を返す
+ *
+ * @param error - 実験に残ったエラーの文 (無ければ null)
+ * @param output - 標準出力
+ * @param returnCode - 終了コード (無ければ null)
+ * @returns 何が起きたかの文と, 直す所をつないだ文 (当てはまらなければ null)
+ */
+function listedMessage(
+  error: string | null | undefined,
+  output: string,
+  returnCode: number | null | undefined,
+): { title: string; fix: string } | null {
+  if (error || returnCode !== 1 || TRACEBACK.test(output)) return null
+  const lines = output.split('\n').filter((line) => line.trim() !== '')
+  const head = lines.findLastIndex((line) => !line.startsWith(LISTED))
+  const title = lines[head]?.trim() ?? ''
+  const listed = lines.slice(head + 1).map((line) => line.slice(LISTED.length).trim())
+  if (listed.length === 0 || !JAPANESE.test(title) || !title.endsWith('。')) return null
+  const fix = listed.map((line) => (line.endsWith('。') ? line : `${line}。`)).join('')
+  return { title, fix }
 }
 
 /**
@@ -481,6 +513,11 @@ export function failureCause({
       stage: 'model',
       rerun: true,
     }
+  }
+  // 直す所を並べた文には元のエラーの文も入るので, 文の一部から決める下の原因より先に見る
+  const listed = listedMessage(error, output, returnCode)
+  if (listed) {
+    return { kind: 'script', ...listed, stage: null, rerun: true }
   }
   const missing = PACKAGE.exec(text)
   if (missing && onColab) {

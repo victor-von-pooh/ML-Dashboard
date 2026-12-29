@@ -416,6 +416,48 @@ describe('failureCause', () => {
     )
   })
 
+  it('直す所を並べて止まったら, 何が起きたかと直す所の全てを出す', () => {
+    const output = [
+      'UserWarning: The `local_dir_use_symlinks` argument is deprecated',
+      '  warnings.warn(',
+      'モデル Enc「madebyollin/taesd」を読み込めません。',
+      '- madebyollin/taesd はこの PC に保存されていません。環境変数 HF_HUB_OFFLINE を消して再起動してください。',
+      '- モデルを替えるなら、問題の設定の Enc の行を直してください',
+      '',
+    ].join('\n')
+    const cause = fromOutput(output)
+    expect(cause.kind).toBe('script')
+    expect(cause.title).toBe('モデル Enc「madebyollin/taesd」を読み込めません。')
+    expect(cause.fix).toBe(
+      'madebyollin/taesd はこの PC に保存されていません。環境変数 HF_HUB_OFFLINE を消して再起動してください。モデルを替えるなら、問題の設定の Enc の行を直してください。',
+    )
+    expect(cause.rerun).toBe(true)
+    // 元のエラーの文に別の原因の言葉があっても, コードが書いた理由を先に出す
+    const cited = fromOutput(`モデル m を読み込めません。\n- 元のエラー: Connection refused`)
+    expect(cited.title).toBe('モデル m を読み込めません。')
+    // 直す所が多くても省かない
+    const faults = Array.from({ length: 20 }, (_, i) => `- 列 c${i} を直してください。`)
+    const many = fromOutput(['式に、直す所があります。', ...faults].join('\n'))
+    expect(many.title).toBe('式に、直す所があります。')
+    expect(many.fix.match(/直してください。/g)).toHaveLength(20)
+  })
+
+  it('直す所を並べた形でも, 例外で止まったときと別の出力では当てはめない', () => {
+    const listed = '直す所があります。\n- 列を直してください。'
+    expect(fromOutput(listed, -9).kind).toBe('killed')
+    expect(failureCause({ error: '壊れた', output: listed, returnCode: 1 }).kind).toBe('unknown')
+    expect(fromOutput(`Traceback (most recent call last):\n${listed}`).kind).toBe('unknown')
+    // 文でない行の後の箇条書きは, 何が起きたかの文が無いので, これまでどおり最後の行を出す
+    expect(fromOutput('進み具合\n- 列を直してください。').title).toBe(
+      '学習の前の確認で止まりました。',
+    )
+    // 段階へのボタンを出せる原因は, その案内を残す
+    const dataset = fromOutput(
+      '/p/outputs/dataset にデータセットがありません。\n- README の「次にすること」の 1 で、データの分析から書き出してください。',
+    )
+    expect(dataset.stage).toBe('data')
+  })
+
   it('手がかりが無ければ, 原因が分からないと書く', () => {
     const cause = fromOutput('ValueError: 壊れた値')
     expect(cause.kind).toBe('unknown')
