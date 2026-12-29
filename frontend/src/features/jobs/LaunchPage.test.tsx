@@ -35,8 +35,9 @@ const READINESS = {
   environment_exists: false,
   ml_found: null,
   installer: 'uv',
-  commands: ['uv venv'],
+  commands: [['uv', 'venv', '.venv']],
   switch_python: false,
+  prepares: true,
   ready: false,
   job: null,
 }
@@ -132,7 +133,12 @@ describe('LaunchPage の公開のモデル', () => {
     show({
       createJob,
       getPublicModels,
-      getReadiness: async () => ({ ...READINESS, environment_exists: true, commands: [] }),
+      getReadiness: async () => ({
+        ...READINESS,
+        environment_exists: true,
+        commands: [],
+        prepares: false,
+      }),
     })
     fireEvent.click(await screen.findByRole('checkbox', { name: /推論パッケージを作る/ }))
     expect(screen.getByRole('region', { name: '公開のモデル' })).toHaveTextContent('owner/small')
@@ -150,6 +156,204 @@ describe('LaunchPage の公開のモデル', () => {
         undefined,
       ),
     )
+  })
+})
+
+describe('LaunchPage の環境に入れるもの', () => {
+  const found = {
+    name: 'ML-Found',
+    installed: '2e7c0a21e0df6e71604f73cad1e01d0160b1b080',
+    wanted: '01b4a91b2ee635e67f95d0368e6dc33c101270c9',
+    action: 'replace',
+  }
+  // 環境はできているが, ML-Found が前に入れたバージョンのまま
+  const OLD = {
+    ...READINESS,
+    environment_exists: true,
+    ml_found: true,
+    requires: [] as string[],
+    missing: [] as string[],
+    outdated: [],
+    libraries: [found],
+    commands: [['uv', 'pip', 'install', '--reinstall-package', 'ml-found', 'ml-found @ git+x']],
+  }
+  const inference = {
+    name: 'inference',
+    description: '推論パッケージ',
+    checks: [],
+    match: 'all',
+    available: false,
+    install: { kind: 'pip', packages: ['ml-inference'], command: 'pip install ml-inference' },
+    note: null,
+  }
+  const waiting = () =>
+    vi.fn((_project: string, _commands: string[][], _then: unknown) => new Promise(() => {}))
+
+  it('違うバージョンのライブラリは、何を入れるかを見せてから、入れ直して始める', async () => {
+    const createJob = vi.fn()
+    const startEnvironmentJob = waiting()
+    // 前に入れたときのジョブが, 終わったまま残っている
+    const getEnvironmentJob = async () => ({
+      project_id: 'demo',
+      status: 'succeeded',
+      started_at: '2026-12-01T10:00:00+09:00',
+      return_code: 0,
+      commands: [['uv', 'pip', 'install']],
+      output: '前に入れたときの出力',
+      then_kind: 'job',
+      then_id: 'job0',
+      then_error: null,
+    })
+    show({ createJob, startEnvironmentJob, getReadiness: async () => OLD, getEnvironmentJob })
+    expect(
+      await screen.findByText(
+        /学習に使うライブラリ \(ML-Found\) が前に入れたバージョンのままで、このアプリのバージョンと違います。/,
+      ),
+    ).toBeVisible()
+    expect(screen.getByRole('list', { name: '入れ直すライブラリ' })).toHaveTextContent(
+      'ML-Found: 入っているのは 2e7c0a2、このアプリは 01b4a91',
+    )
+    expect(screen.getByText(/uv pip install --reinstall-package ml-found/)).toBeInTheDocument()
+
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    await waitFor(() => expect(startEnvironmentJob).toHaveBeenCalledTimes(1))
+    expect(startEnvironmentJob.mock.calls[0]?.[1]).toEqual(OLD.commands)
+    expect(startEnvironmentJob.mock.calls[0]?.[2]).toMatchObject({
+      then_job: { script: 'train.py' },
+    })
+    expect(await screen.findByText(/学習に使うライブラリを入れています。/)).toBeVisible()
+    expect(createJob).not.toHaveBeenCalled()
+  })
+
+  it('足りない機能も入れてから始めるので、開始を止めない', async () => {
+    show({
+      getReadiness: async () => ({ ...OLD, requires: ['inference'], missing: ['inference'] }),
+      getRequiresStatus: async () => ({
+        requires: ['inference'],
+        missing: [inference],
+        unknown: [],
+        error: null,
+      }),
+    })
+    expect(
+      await screen.findByText(/足りない機能 \(inference\) があり、ライブラリ \(ML-Found\) も/),
+    ).toBeVisible()
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    expect(screen.queryByText(/足りない追加の依存があるので開始できません/)).toBeNull()
+  })
+
+  it('書き換えた設定だけにある機能が足りなければ、入れるものに無いので止める', async () => {
+    show({
+      getReadiness: async () => OLD,
+      getRequiresStatus: async () => ({
+        requires: ['inference'],
+        missing: [inference],
+        unknown: [],
+        error: null,
+      }),
+    })
+    expect(
+      await screen.findByRole('region', { name: '開始を止めた追加の依存' }),
+    ).toBeInTheDocument()
+    expect(startButton()).toBeDisabled()
+  })
+
+  it('入れ直せなかったら、もう一度押すか、入れ直さずに始められる', async () => {
+    const createJob = vi.fn(async () => ({ id: 'job2' }))
+    let job: Record<string, unknown> | null = null
+    const startEnvironmentJob = vi.fn(async () => {
+      job = {
+        project_id: 'demo',
+        status: 'failed',
+        started_at: '2026-12-30T10:00:00+09:00',
+        return_code: 1,
+        commands: OLD.commands,
+        output: 'error: Failed to fetch: Could not resolve host: github.com',
+        then_kind: 'job',
+        then_id: null,
+        then_error: null,
+      }
+      return { ...job, status: 'running', output: '' }
+    })
+    show({
+      createJob,
+      startEnvironmentJob,
+      getReadiness: async () => OLD,
+      getEnvironmentJob: async () => job,
+    })
+    await screen.findByText(/前に入れたバージョンのまま/)
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    const asIs = await screen.findByRole(
+      'button',
+      { name: '入れ直さずに学習を開始' },
+      { timeout: 5000 },
+    )
+    expect(screen.getByText(/ネットワークにつながら/)).toBeInTheDocument()
+    expect(startButton()).toBeEnabled()
+    expect(createJob).not.toHaveBeenCalled()
+
+    fireEvent.click(asIs)
+    expect(await screen.findByText('やり直したジョブの画面')).toBeInTheDocument()
+    expect(createJob).toHaveBeenCalledTimes(1)
+    expect(startEnvironmentJob).toHaveBeenCalledTimes(1)
+  })
+
+  it('ほかの画面で先に押していたら、エラーでなくその進み具合を出す', async () => {
+    let pressed = false
+    const startEnvironmentJob = vi.fn(async () => {
+      pressed = true
+      throw new Error('環境のジョブが動いています。')
+    })
+    show({
+      startEnvironmentJob,
+      getReadiness: async () => OLD,
+      getEnvironmentJob: async () =>
+        pressed
+          ? {
+              project_id: 'demo',
+              status: 'running',
+              started_at: '2026-12-30T10:00:00+09:00',
+              commands: OLD.commands,
+              output: '',
+              then_kind: 'job',
+              then_id: null,
+              then_error: null,
+            }
+          : null,
+    })
+    await screen.findByText(/前に入れたバージョンのまま/)
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    expect(
+      await screen.findByText(/学習に使うライブラリを入れています。終わると学習を始めます。/),
+    ).toBeVisible()
+    expect(screen.queryByText('環境のジョブが動いています。')).toBeNull()
+    expect(startButton()).toBeDisabled()
+  })
+
+  it('自分で選んだ Python では、違うことだけを伝えて、そのまま始める', async () => {
+    const createJob = vi.fn(async () => ({ id: 'job2' }))
+    const startEnvironmentJob = vi.fn()
+    show({
+      createJob,
+      startEnvironmentJob,
+      getReadiness: async () => ({
+        ...OLD,
+        managed: false,
+        libraries: [{ ...found, action: 'keep' }],
+        commands: [],
+        prepares: false,
+      }),
+    })
+    expect(
+      await screen.findByText(/自分で選んだ Python の環境なので、アプリからは入れ直しません。/),
+    ).toBeVisible()
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    expect(await screen.findByText('やり直したジョブの画面')).toBeInTheDocument()
+    expect(startEnvironmentJob).not.toHaveBeenCalled()
   })
 })
 
@@ -462,7 +666,13 @@ describe('LaunchPage の前の問題の設定', () => {
     ],
   }
   // 環境は出来ているので, 押すとすぐに学習を始める
-  const READY = { ...READINESS, environment_exists: true, commands: [], ready: true }
+  const READY = {
+    ...READINESS,
+    environment_exists: true,
+    commands: [],
+    prepares: false,
+    ready: true,
+  }
   const open = (extra: Partial<Record<keyof Api, unknown>> = {}, path?: string) => {
     const createJob = vi.fn(async (_id: string, _body: unknown) => ({ id: 'job2' }))
     show(
@@ -614,7 +824,13 @@ describe('LaunchPage の式の中の数', () => {
     terms: { 需給: { formula: TERM, weight: 5 } },
     measures: { 費用: { formula: 'sum(単価 * 出力)', known: 13 } },
   }
-  const READY = { ...READINESS, environment_exists: true, commands: [], ready: true }
+  const READY = {
+    ...READINESS,
+    environment_exists: true,
+    commands: [],
+    prepares: false,
+    ready: true,
+  }
 
   /** 画面を開く. config は問題から書き出した設定, text は実験用の学習の設定の中身 */
   const open = async (config: object = { compose }, text = '# 差分\n{}\n', path?: string) => {

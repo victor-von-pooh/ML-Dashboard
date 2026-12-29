@@ -2492,6 +2492,23 @@ export interface components {
              */
             x_columns: string[];
         };
+        /** InstalledLibrary */
+        InstalledLibrary: {
+            /** Name */
+            name: string;
+            /** Commit */
+            commit?: string | null;
+            /**
+             * From Git
+             * @default false
+             */
+            from_git: boolean;
+            /**
+             * Complete
+             * @default true
+             */
+            complete: boolean;
+        };
         /** JobCreate */
         JobCreate: {
             /** Script */
@@ -2600,6 +2617,20 @@ export interface components {
             wanted: boolean;
             /** Size Bytes */
             size_bytes?: number | null;
+        };
+        /** LibraryDifference */
+        LibraryDifference: {
+            /** Name */
+            name: string;
+            /** Installed */
+            installed?: string | null;
+            /** Wanted */
+            wanted: string;
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "replace" | "keep" | "unknown";
         };
         /** LogEntry */
         LogEntry: {
@@ -3351,6 +3382,11 @@ export interface components {
              * @default []
              */
             outdated: string[];
+            /**
+             * Libraries
+             * @default []
+             */
+            libraries: components["schemas"]["LibraryDifference"][];
             /** Requires Error */
             requires_error?: string | null;
             /** Check Error */
@@ -3370,6 +3406,11 @@ export interface components {
              * @default false
              */
             switch_python: boolean;
+            /**
+             * Prepares
+             * @default false
+             */
+            prepares: boolean;
             /** Ready */
             ready: boolean;
             job?: components["schemas"]["EnvironmentJob"] | null;
@@ -3514,6 +3555,11 @@ export interface components {
              * @default []
              */
             requirements: components["schemas"]["Requirement"][];
+            /**
+             * Libraries
+             * @default []
+             */
+            libraries: components["schemas"]["InstalledLibrary"][];
             /** Error */
             error?: string | null;
             /** Ml Found */

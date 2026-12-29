@@ -8,17 +8,23 @@ import {
   useRecheckReadiness,
   useStartEnvironmentJob,
 } from '../../api/hooks'
-import { environmentAction } from '../../lib/readiness'
+import { canStartAsIs, createsEnvironment } from '../../lib/readiness'
 
 /** 環境のジョブが失敗で終わったとき (起動し直しで途切れたものを含む) の文 (原因を出力から決められなければこのまま出す) */
 export const ENVIRONMENT_FAILED = '環境を作れませんでした。下の出力で原因を確認してください。'
+export const INSTALL_FAILED =
+  '学習に使うライブラリを入れられませんでした。下の出力で原因を確認してください。'
 
 /** 学習の前に環境を作る流れの様子 */
 export type EnvironmentFirstState = {
-  /** 開始の前に環境を作るか */
+  /** 学習の準備 (読む前は null) */
+  readiness: ProjectReadiness | null
+  /** 開始の前に環境を作るか, 足りないものか違うバージョンのものを入れるか */
   needed: boolean
-  /** 入れるものが無く, 学習に使う Python の付け替えだけか */
-  switchOnly: boolean
+  /** 環境を作るか (false なら, できている環境に入れるだけ. 動いているジョブがあれば, そのジョブのこと) */
+  creates: boolean
+  /** 入れられなくても, 今の環境のまま学習を始められるか (足りないものは無く, 違うバージョンのライブラリを入れ直すだけのとき) */
+  skippable: boolean
   /** この画面の「学習を開始」から環境を作っているか */
   ours: boolean
   /** 最後の環境のジョブが, 終わった後に学習を始めるものか (画面を離れて戻ったときも分かる) */
@@ -32,22 +38,13 @@ export type EnvironmentFirstState = {
 }
 
 /**
- * 学習の前に環境を作るか. 入れる先がプロジェクトの .venv で, まだ無いか, ML-Found が入って
- * いないか, 学習に使う Python をその .venv に付け替えていないとき. 既にある環境に足りない
- * 機能だけを入れる場合は, 今まで通り追加の依存の通知と学習の準備のカードで入れる (環境は
- * できていて, 何を入れるかをユーザーが確かめられるため)
- */
-export function needsEnvironment(readiness: ProjectReadiness): boolean {
-  if (!readiness.managed || environmentAction(readiness) === null) return false
-  return !readiness.environment_exists || readiness.ml_found === false || readiness.switch_python
-}
-
-/**
  * 「学習を開始」の前に, プロジェクトの .venv を作るか足りないものを入れる流れ
  *
  * 入れる先がプロジェクトの .venv (ダッシュボードが作って管理する環境) のときだけ, 押した
- * 学習の開始の前に環境のジョブを挟む. ユーザーが選んだ他の環境は書き換えない (今まで通り,
- * 学習の準備のカードで確かめてから入れる). 押した時点の起動の中身は環境のジョブと一緒に
+ * 学習の開始の前に環境のジョブを挟む. 挟むかはサーバーが決める (準備の prepares). ユーザーが
+ * 選んだ他の環境は書き換えない (足りないものは, 学習の準備のカードで確かめてから入れる).
+ * 何を入れるかは, 押す前に開始のボタンの下の「詳しく見る」で確かめられる.
+ * 押した時点の起動の中身は環境のジョブと一緒に
  * サーバーに預け, ジョブが終わるとサーバーが準備を確かめ直して起動する (画面を離れても
  * 学習が始まるように). 画面にいれば起動した ID を返す. 起動できなかった理由は環境のジョブの
  * 記録に残るので, 戻ったときも出す. もう一度押すとやり直す
@@ -68,18 +65,26 @@ export function useEnvironmentFirst(projectId: string) {
   )
 
   const data = readiness.data
-  const needed = data !== undefined && needsEnvironment(data)
+  const needed = data?.prepares === true
   // 準備の結果のジョブは, ジョブを読み込む前だけ使う (学習の準備のカードと同じ)
   const current = job.isPending ? (data?.job ?? null) : (job.data ?? null)
   // 始めたジョブの終わりだけを見る (始める応答の前に残る前のジョブの結果で進まないため)
   const ours = startedAt !== null && (startedAt === '' || current?.started_at === startedAt)
   const status = ours && startedAt !== '' ? current?.status : undefined
+  // 動いているジョブの種類は, 準備より確かなコマンドから決める (始める前の確認の間は空)
+  const commands = current?.status === 'running' ? current.commands : []
+  const creates =
+    commands.length > 0
+      ? commands.some((command) => command.includes('venv'))
+      : data !== undefined && createsEnvironment(data)
   const thenError =
     current?.then_error && current.started_at !== cleared ? current.then_error : null
   const failure =
     error ??
     (status === 'failed' || status === 'interrupted'
-      ? ENVIRONMENT_FAILED
+      ? creates
+        ? ENVIRONMENT_FAILED
+        : INSTALL_FAILED
       : thenError !== null
         ? `環境はできましたが、学習を始められませんでした: ${thenError}`
         : null)
@@ -100,12 +105,17 @@ export function useEnvironmentFirst(projectId: string) {
 
   /**
    * 押した「学習を開始」を進める. 環境が要らなければ `direct` (起動して ID を返す) をすぐに呼ぶ.
-   * 要れば `then` を預けて環境のジョブを始め, サーバーが起動した ID を返す
+   * 要れば `then` を預けて環境のジョブを始め, サーバーが起動した ID を返す. `asIs` は,
+   * 入れられなかった後に, 今の環境のまま始めるとき
    */
-  const launch = (direct: () => Promise<string>, then: EnvironmentThen) => {
+  const launch = (direct: () => Promise<string>, then: EnvironmentThen, asIs = false) => {
     // 前の環境のジョブの起動できなかった理由は, 押し直したら出さない
     if (current) setCleared(current.started_at)
-    if (!needed || data === undefined) return direct()
+    if (!needed || data === undefined || asIs) {
+      setStartedAt(null)
+      setError(null)
+      return direct()
+    }
     return new Promise<string>((resolve, reject) => {
       waiting.current = { resolve, reject }
       setError(null)
@@ -120,6 +130,10 @@ export function useEnvironmentFirst(projectId: string) {
             setStartedAt(null)
             setError(caught.message)
             recheck.mutate()
+            // ほかの画面で押したジョブが動いていれば, エラーでなくその進み具合を出す
+            void job.refetch().then((found) => {
+              if (found.data?.status === 'running') setError(null)
+            })
             reject(caught)
           },
         },
@@ -127,15 +141,20 @@ export function useEnvironmentFirst(projectId: string) {
     })
   }
 
-  const pending = current !== null && launchPending(current)
+  // 始める応答の前は, 前に入れたときのジョブを出さない (終わったジョブの記録で, 押した後も
+  // 始まっていないように見えるため)
+  const shown = startedAt === '' && current?.status !== 'running' ? null : current
+  const pending = shown !== null && launchPending(shown)
   const running = current?.status === 'running' || (startedAt === '' && error === null)
   const state: EnvironmentFirstState = {
+    readiness: data ?? null,
     needed,
-    switchOnly: needed && data !== undefined && data.commands.length === 0,
+    creates,
+    skippable: needed && data !== undefined && canStartAsIs(data),
     ours: startedAt !== null && failure === null,
     launches: (current?.then_kind ?? null) !== null,
     pending,
-    job: current,
+    job: shown,
     failure,
   }
   return {

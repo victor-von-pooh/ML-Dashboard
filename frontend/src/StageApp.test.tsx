@@ -979,6 +979,7 @@ describe('学習を開始の前に環境を作る', () => {
     installer: 'uv',
     commands: ready ? [] : [['uv', 'venv', '.venv']],
     switch_python: !ready,
+    prepares: !ready,
     ready,
     job: null,
   })

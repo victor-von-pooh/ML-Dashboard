@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 
 import type { ProjectReadiness } from '../api/client'
-import { environmentAction, environmentJobState, readinessItems, reshapeHint } from './readiness'
+import {
+  canStartAsIs,
+  environmentAction,
+  environmentJobState,
+  keptText,
+  prepareText,
+  readinessItems,
+  reshapeHint,
+} from './readiness'
 
 /** 確かめた結果の例 (.venv が無いプロジェクト) */
 function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
@@ -26,12 +34,14 @@ function sample(patch: Partial<ProjectReadiness> = {}): ProjectReadiness {
     manual: [],
     unknown: [],
     outdated: [],
+    libraries: [],
     installer: 'uv',
     commands: [
       ['uv', 'venv'],
       ['uv', 'pip', 'install'],
     ],
     switch_python: true,
+    prepares: true,
     ready: false,
     ...patch,
   }
@@ -168,6 +178,86 @@ describe('readinessItems', () => {
     })
     expect(readinessItems(switchOnly)[1]?.state).toBe('missing')
     expect(environmentAction(switchOnly)).toBe('.venv を使う')
+  })
+})
+
+describe('違うバージョンのライブラリ', () => {
+  const library = (name: string, action: 'replace' | 'keep' | 'unknown') => ({
+    name,
+    installed: action === 'unknown' ? null : '2e7c0a2',
+    wanted: '01b4a91',
+    action,
+  })
+  const made = (patch: Partial<ProjectReadiness> = {}) =>
+    sample({
+      environment_exists: true,
+      ml_found: true,
+      missing: [],
+      switch_python: false,
+      commands: [['uv', 'pip', 'install']],
+      libraries: [library('ML-Found', 'replace')],
+      ...patch,
+    })
+
+  it('入れ直すものは注意として出し, 学習を開始でも入れ直すことを書く', () => {
+    const item = readinessItems(made())[1]
+    expect(item?.state).toBe('notice')
+    expect(item?.text).toBe(
+      '学習に使うライブラリ (ML-Found) が前に入れたバージョンのままで、このアプリのバージョンと違います',
+    )
+    expect(item?.hint).toContain('「学習を開始」を押すと、このアプリと同じバージョンに入れ直して')
+    expect(environmentAction(made())).toBe('ライブラリを入れ直す')
+    expect(prepareText(made())).toContain('ML-Found')
+  })
+
+  it('足りない機能と一緒なら, 両方を 1 回で入れることを書く', () => {
+    const both = made({ missing: ['inference'] })
+    const item = readinessItems(both)[1]
+    expect(item?.text).toBe('足りない機能: inference')
+    expect(item?.note).toContain('ML-Found')
+    expect(environmentAction(both)).toBe('足りないものを入れる')
+    expect(prepareText(both)).toMatch(
+      /足りない機能 \(inference\) があり、ライブラリ \(ML-Found\) も/,
+    )
+
+    // 入れている途中で止まったものも, 前のバージョンのままとは書かない
+    const halfway = made({ libraries: [{ ...library('ML-EDA', 'replace'), installed: null }] })
+    expect(prepareText(halfway)).toContain(
+      '学習に使うライブラリ (ML-EDA) が、入れている途中で止まっています。',
+    )
+    expect(prepareText(halfway)).not.toContain('前に入れたバージョン')
+    expect(canStartAsIs(halfway)).toBe(false)
+    expect(canStartAsIs(made())).toBe(true)
+    expect(canStartAsIs(both)).toBe(false)
+
+    // 足りない機能だけのときと, 環境が無いとき
+    const absent = prepareText(made({ missing: ['inference'], libraries: [] }))
+    expect(absent).toContain('足りない機能 (inference) があります。')
+    expect(absent).not.toContain('ライブラリ')
+    expect(prepareText(sample())).toContain('環境を作ってから学習を始めます')
+  })
+
+  it('入れ直さないものは, 誰の環境かを添えて違うことだけを伝える', () => {
+    const own = made({
+      managed: false,
+      commands: [],
+      libraries: [library('ML-Found', 'keep')],
+      prepares: false,
+    })
+    const item = readinessItems(own)[1]
+    expect(item?.state).toBe('notice')
+    expect(item?.hint).toContain('自分で選んだ Python の環境なので、アプリからは入れ直しません')
+    expect(environmentAction(own)).toBeNull()
+    expect(keptText({ ...own, managed: true })).toContain('プロジェクトで用意したライブラリなので')
+    expect(keptText(made())).toBeNull()
+  })
+
+  it('どのバージョンかが分からないものは, 学習の準備ができていることを変えずに小さく添える', () => {
+    const item = readinessItems(
+      made({ commands: [], libraries: [library('ML-EDA', 'unknown')], prepares: false }),
+    )[1]
+    expect(item?.state).toBe('ok')
+    expect(item?.note).toBe('ML-EDA は、どのバージョンかを確認できないので、そのまま使います')
   })
 })
 

@@ -321,13 +321,7 @@ function ReadinessBody({
                   次のコマンドを順に実行します。パッケージをネットワークから取得するので、
                   数分かかることがあります。
                 </p>
-                <ol className="list-decimal space-y-1 pl-5">
-                  {readiness.commands.map((command) => (
-                    <li key={command.join(' ')}>
-                      <code className="font-mono text-xs break-all">{command.join(' ')}</code>
-                    </li>
-                  ))}
-                </ol>
+                <CommandList commands={readiness.commands} />
               </>
             ) : null}
             {readiness.switch_python && (
@@ -353,6 +347,19 @@ function ReadinessBody({
         {job && <JobLog job={job} />}
       </div>
     </div>
+  )
+}
+
+/** 順に実行するコマンドの並び */
+export function CommandList({ commands }: { commands: string[][] }) {
+  return (
+    <ol className="list-decimal space-y-1 pl-5">
+      {commands.map((command) => (
+        <li key={command.join(' ')}>
+          <code className="font-mono text-xs break-all">{command.join(' ')}</code>
+        </li>
+      ))}
+    </ol>
   )
 }
 
