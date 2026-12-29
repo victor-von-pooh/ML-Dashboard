@@ -69,6 +69,8 @@ export interface EstimateRequest {
 export type Requirement = Schemas['Requirement']
 export type RequirementReport = Schemas['RequirementReport']
 export type RequiresStatus = Schemas['RequiresStatus']
+export type PublicModel = Schemas['PublicModel']
+export type PublicModels = Schemas['PublicModels']
 export type ProjectReadiness = Schemas['ProjectReadiness']
 export type EnvironmentJob = Schemas['EnvironmentJob']
 export type ConfigPath = Schemas['ConfigPath']
@@ -325,6 +327,17 @@ export function createApi(base: string, part: string | null = null) {
     // config の requires に書いた機能のうち足りないもの (開始のボタンを止めるのに使う)
     getRequiresStatus: (projectId: string, text: string, script?: string, defaultConfig?: string) =>
       call<RequiresStatus>(`${base}/projects/${encodeURIComponent(projectId)}/requires`, {
+        method: 'POST',
+        body: JSON.stringify({
+          text,
+          script: script || undefined,
+          default_config: defaultConfig || undefined,
+        }),
+      }),
+    // 学習で使う公開のモデルが手元にあるかと, 大きさ. 手元に無いモデルの大きさは Hugging Face
+    // から読むので, 返るまでに何秒かかかることがある
+    getPublicModels: (projectId: string, text: string, script?: string, defaultConfig?: string) =>
+      call<PublicModels>(`${base}/projects/${encodeURIComponent(projectId)}/public-models`, {
         method: 'POST',
         body: JSON.stringify({
           text,
