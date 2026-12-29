@@ -471,6 +471,32 @@ describe('ConfigForm (バッチサイズと再開の欄)', () => {
     expect(await screen.findByLabelText('バッチサイズ')).toHaveValue(32)
   })
 
+  it('設定にエポック数の説明が書いてあれば, 欄の下に出す', async () => {
+    stub({ ...base, hints: { trainer: { epochs: '初めの値は長めです。' } } }, false)
+    renderForm()
+    expect(await screen.findByLabelText('エポック数')).toHaveAccessibleDescription(
+      '初めの値は長めです。',
+    )
+  })
+
+  it.each([
+    undefined,
+    null,
+    '長めです。',
+    ['長めです。'],
+    { trainer: '長めです。' },
+    { trainer: { epochs: 910 } },
+    { trainer: { epochs: { text: '長めです。' } } },
+    { trainer: { epoch: '長めです。' }, data: { batch_size: '長めです。' } },
+  ])('エポック数の説明が無いか文でない設定 (%j) では, 何も足さない', async (hints) => {
+    stub({ ...base, data: { batch_size: 32 }, hints }, false)
+    renderForm()
+    const epochs = await screen.findByLabelText('エポック数')
+    expect(epochs).toHaveValue(3)
+    expect(epochs).not.toHaveAccessibleDescription()
+    expect(screen.queryByText(/長めです/)).toBeNull()
+  })
+
   it('実験の一覧を読めなければ, 再開の欄の下に理由を出す', async () => {
     stub(base, true)
     renderForm()
