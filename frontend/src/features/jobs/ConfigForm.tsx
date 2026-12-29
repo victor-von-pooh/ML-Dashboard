@@ -48,6 +48,16 @@ function writtenHint(config: Config, path: string): string | undefined {
   return typeof hint === 'string' ? hint : undefined
 }
 
+/**
+ * 検証の間隔の欄の下に出す説明. ベストモデルを選ばない学習 (trainer.select_best が false) では, 検証の値
+ * に関わらず最後のエポックの重みが残り, Early Stopping も使えないので, 文を替える
+ */
+function validHint(config: Config): string {
+  return getIn(config, 'trainer.select_best') === false
+    ? 'この値で割り切れるエポックと予定の最後のエポックだけ検証します (1 なら毎エポック)。この学習ではベストモデルを選ばず、最後のエポックの重みを残します。ReduceLROnPlateau の patience は検証の回数で数えます。'
+    : 'この値で割り切れるエポックと予定の最後のエポックだけ検証し、その中からベストモデルを選びます (1 なら毎エポック)。Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます。'
+}
+
 /** config の optimizers に名前付きで書いた Optimizer の名前 (無ければ空) */
 function namedOptimizers(config: Config): string[] {
   const named = config.optimizers
@@ -728,7 +738,7 @@ export function ConfigForm({
                 config={config}
                 disabled={stale}
                 onEdit={onEdit}
-                hint="この値で割り切れるエポックと予定の最後のエポックだけ検証し、その中からベストモデルを選びます (1 なら毎エポック)。Early Stopping と ReduceLROnPlateau の patience は検証の回数で数えます。"
+                hint={validHint(config)}
               />
             )}
             {/* 混合精度と勾配の蓄積を知らないバージョンの ML-Found の config では出さない */}
