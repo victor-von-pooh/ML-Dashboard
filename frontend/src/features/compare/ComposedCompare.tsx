@@ -150,6 +150,12 @@ function ValueTable({
   )
 }
 
+/** 行をそろえた表の 1 つの値. 書かせた文のような長い文字は, 表を横に伸ばさずに折り返す */
+function AlignedCell({ column, value }: { column: AlignedColumn; value: number | string | null }) {
+  if (column.numeric) return cellText(value)
+  return <div className="max-w-64 min-w-24 break-words">{cellText(value)}</div>
+}
+
 /** 行をそろえた求めた値の表. 値の違う列だけを実験ごとに並べ, 違う値を太字にする */
 function AlignedTable({
   columns,
@@ -227,13 +233,13 @@ function AlignedTable({
               <tr key={row} className="border-t border-line">
                 {columns.map((column) => {
                   const cell = clsx(
-                    'px-3 py-1 whitespace-nowrap',
-                    column.numeric && 'text-right tabular-nums',
+                    'px-3 py-1',
+                    column.numeric && 'text-right whitespace-nowrap tabular-nums',
                   )
                   if (column.shared)
                     return (
                       <td key={column.name} className={cell}>
-                        {cellText(column.cells[0]![row]!)}
+                        <AlignedCell column={column} value={column.cells[0]![row]!} />
                       </td>
                     )
                   return (
@@ -247,7 +253,7 @@ function AlignedTable({
                             column.differs[index]![row] && 'font-semibold',
                           )}
                         >
-                          {cellText(column.cells[index]![row]!)}
+                          <AlignedCell column={column} value={column.cells[index]![row]!} />
                         </td>
                       ))}
                       {withDifference(column) && (

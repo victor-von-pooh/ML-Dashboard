@@ -190,6 +190,18 @@ describe('alignTables', () => {
       evaluationCells(evaluation('solution', ['name', 'index'], [{ name: 'p', index: 0 }])),
     ).toEqual({ columns: ['name', '番号'], rows: [['p', 1]] })
   })
+
+  it('書かせた文の列は, 実験の画面と同じ名前で出す', () => {
+    const written = evaluation(
+      'written_test',
+      ['prompt', 'before', 'teacher_text'],
+      [{ prompt: 'a', before: 'b', teacher_text: 'c' }],
+    )
+    expect(evaluationCells(written)).toEqual({
+      columns: ['読ませた文', '学習する前に書いた文', 'teacher_text'],
+      rows: [['a', 'b', 'c']],
+    })
+  })
 })
 
 describe('differenceText', () => {

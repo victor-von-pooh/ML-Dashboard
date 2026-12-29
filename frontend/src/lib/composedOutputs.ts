@@ -1,5 +1,6 @@
 import type { Evaluation, Sample } from '../api/client'
 import { isCsvSample } from './csv'
+import { evaluationTitle } from './metrics'
 
 /**
  * 出すもの 1 つ. 見本か評価の片方を持つ. downloadOnly は図と同じ値の点ごとの表 (行が
@@ -25,6 +26,10 @@ const SOLUTION_NAME = /^solution_./
 export const SOLUTION_TABLE = 'solution'
 // 学んだモデルの値の図は field_<モデルの名前か番号>_<出力の番号>
 const FIELD_NAME = /^field_./
+// 言語モデルに書かせた文の表は written_<分割>
+const WRITTEN_NAME = /^written_./
+// 前と後の文を隣どうしで読み比べる, 列の順 (ここに無い列は後ろに残す)
+const WRITTEN_COLUMNS = ['model', 'prompt', 'before', 'prediction', 'target']
 // 使う値を音にした見本は use_<番号>_<件>_sound_<順> (件の無い値では, 件の番号も無い)
 const SOUND_NAME = /^(use_\d+(?:_\d+)?)_sound_\d+$/
 
@@ -55,7 +60,33 @@ function heading(key: string, title: string | null | undefined) {
   return { title: `求めた値「${unknown}」`, unknown }
 }
 
-/** 式を組み立てた実験の見本と評価を, 使う値と求めた値ごとにまとめる */
+/** 言語モデルに書かせた文の表ごとのまとまり */
+function writtenGroups(evaluations: Evaluation[]): ComposedGroup[] {
+  return evaluations
+    .filter((evaluation) => WRITTEN_NAME.test(evaluation.name))
+    .map((evaluation) => {
+      const { name, title, columns } = evaluation
+      const first = WRITTEN_COLUMNS.filter((column) => columns.includes(column))
+      const rest = columns.filter((column) => !first.includes(column))
+      return {
+        key: name,
+        title: title ?? evaluationTitle(name) ?? '書いた文',
+        unknown: null,
+        outputs: [
+          {
+            name,
+            evaluation: { ...evaluation, columns: [...first, ...rest] },
+            downloadOnly: false,
+          },
+        ],
+      }
+    })
+}
+
+/**
+ * 式を組み立てた実験の見本と評価を, 書かせた文, 使う値, 求めた値ごとにまとめる. 言語モデルの
+ * 良し悪しは数だけでは分からないので, 書かせた文を先に出す
+ */
 export function composedOutputs(samples: Sample[], evaluations: Evaluation[]): ComposedGroup[] {
   // 同じ名前の見本は後に書いた方
   const latest = new Map(samples.map((sample) => [sample.name, sample]))
@@ -84,7 +115,8 @@ export function composedOutputs(samples: Sample[], evaluations: Evaluation[]): C
         .sort((a, b) => rank(a) - rank(b) || byName(a.name, b.name)),
     }
   })
-  if (result.length > 0) return result
+  const written = writtenGroups(evaluations)
+  if (result.length > 0) return [...written, ...result]
   // 使う値も名前を付けた表も無ければ, 求めた値をまとめた表と, 学んだモデルの値の図
   const group = (key: string, title: string, found: (name: string) => boolean): ComposedGroup => ({
     key,
@@ -93,6 +125,7 @@ export function composedOutputs(samples: Sample[], evaluations: Evaluation[]): C
     outputs: all.filter((output) => found(output.name)).sort((a, b) => byName(a.name, b.name)),
   })
   return [
+    ...written,
     group(SOLUTION_TABLE, '求めた値', (name) => name === SOLUTION_TABLE),
     group('field', '学んだモデルの値', (name) => FIELD_NAME.test(name)),
   ].filter((item) => item.outputs.length > 0)
