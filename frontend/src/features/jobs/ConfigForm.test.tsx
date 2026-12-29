@@ -497,6 +497,23 @@ describe('ConfigForm (バッチサイズと再開の欄)', () => {
     expect(screen.queryByText(/長めです/)).toBeNull()
   })
 
+  it.each([
+    [undefined, true],
+    [true, true],
+    [false, false],
+  ])('ベストモデルを選ぶか (%j) に合わせて, 検証の間隔の説明を替える', async (selects, told) => {
+    const trainer = { ...base.trainer, valid_every_n_epochs: 1, select_best: selects }
+    stub({ ...base, trainer }, false)
+    renderForm()
+    const field = await screen.findByLabelText('検証の間隔')
+    expect(field).toHaveAccessibleDescription(
+      told
+        ? /その中からベストモデルを選びます/
+        : /ベストモデルを選ばず、最後のエポックの重みを残します/,
+    )
+    expect(screen.queryAllByText(/ベストモデルを選びます/)).toHaveLength(told ? 1 : 0)
+  })
+
   it('実験の一覧を読めなければ, 再開の欄の下に理由を出す', async () => {
     stub(base, true)
     renderForm()
