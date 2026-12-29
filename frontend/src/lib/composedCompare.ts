@@ -5,6 +5,7 @@ import type { NumberEntry } from './composeNumbers'
 import { SOLUTION_TABLE, type ComposedGroup } from './composedOutputs'
 import type { CsvTable } from './csv'
 import { formatMetric } from './format'
+import { metricLabel } from './metrics'
 
 type Settings = Record<string, unknown>
 
@@ -210,10 +211,15 @@ export interface PlainTable {
   rows: Cell[][]
 }
 
-/** 評価の表を, 見出しと行だけにする. 0 から数えた番号の列は, ほかの表と同じく 1 からにする */
+/**
+ * 評価の表を, 見出しと行だけにする. 0 から数えた番号の列は, ほかの表と同じく 1 からにする.
+ * 名前の分かる列 (書かせた文など) は, 実験の画面と同じ日本語の名前で出す
+ */
 export function evaluationCells(evaluation: Evaluation): PlainTable {
   return {
-    columns: evaluation.columns.map((column) => (column === 'index' ? '番号' : column)),
+    columns: evaluation.columns.map((column) =>
+      column === 'index' ? '番号' : (metricLabel(column, evaluation.name)?.label ?? column),
+    ),
     rows: evaluation.rows.map((row) =>
       evaluation.columns.map((column): Cell => {
         const value = row[column]

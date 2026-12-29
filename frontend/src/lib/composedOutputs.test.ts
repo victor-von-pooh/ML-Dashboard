@@ -67,6 +67,29 @@ describe('composedOutputs', () => {
       ['学んだモデルの値', ['field_u_2', 'field_u_10']],
     ])
   })
+
+  it('言語モデルに書かせた文を先に出し, 前と後の文を隣に並べる', () => {
+    const written = {
+      ...evaluation('written_test', 'table'),
+      columns: ['prompt', 'target', 'prediction', 'before', 'teacher_text'],
+    }
+    const solution = evaluation('solution', 'table')
+    const groups = composedOutputs([], [solution, written])
+    expect(names(groups)).toEqual([
+      ['学習の前と後に、モデルが実際に書いた文', ['written_test']],
+      ['求めた値', ['solution']],
+    ])
+    expect(groups[0]!.outputs[0]!.evaluation!.columns).toEqual([
+      'prompt',
+      'before',
+      'prediction',
+      'target',
+      'teacher_text',
+    ])
+    // 使う値があるときも先に出す
+    const used = composedOutputs([sample('use_1', 'image', 'final.png', '図')], [written])
+    expect(used.map((group) => group.key)).toEqual(['written_test', 'use_1'])
+  })
 })
 
 describe('outputCells', () => {
