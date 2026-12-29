@@ -5,6 +5,7 @@ import { groupImageSeries } from './images'
 import { getNames } from './names'
 import {
   curveSeries,
+  dotSizes,
   formatCell,
   formatPercent,
   groupSamples,
@@ -13,6 +14,7 @@ import {
   axisLabel,
   className,
   sampleEpochLabel,
+  type CurveSeries,
 } from './results'
 
 function sample(name: string, epoch: number | null, path: string, kind = 'image'): Sample {
@@ -146,6 +148,27 @@ describe('curveSeries', () => {
 
   it('表は系列を作らない', () => {
     expect(curveSeries(evaluation([{ a: 1 }], ['a'], null))).toEqual([])
+  })
+})
+
+describe('dotSizes', () => {
+  const series = (count: number, points: number): CurveSeries[] =>
+    Array.from({ length: count }, (_, index) => ({
+      column: `列 ${index}`,
+      points: Array.from({ length: points }, (__, x): [number, number] => [x, index]),
+    }))
+
+  it('少ない系列は, 値が同じでも両方が見えるように先の系列ほど大きくする', () => {
+    expect(dotSizes(series(1, 18))).toEqual([8])
+    expect(dotSizes(series(2, 18))).toEqual([12, 8])
+    expect(dotSizes(series(3, 18))).toEqual([16, 12, 8])
+  })
+
+  it('系列が多ければ同じ大きさにし, 点が多ければ小さくする', () => {
+    expect(dotSizes(series(4, 18))).toEqual([8, 8, 8, 8])
+    expect(dotSizes(series(2, 150))).toEqual([12, 8])
+    expect(dotSizes(series(2, 151))).toEqual([8, 5])
+    expect(dotSizes([])).toEqual([])
   })
 })
 

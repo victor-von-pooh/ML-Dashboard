@@ -685,6 +685,8 @@ class Evaluation(BaseModel):
     created_at: Optional[str] = None
     # 画面の見出し (式を組み立てた実験の, 使う値の名前. 無ければ None)
     title: Optional[str] = None
+    # 曲線の描き方. points なら点を線で結ばない. None なら線で結ぶ
+    draw: Optional[Literal["points"]] = None
     # 行が多く, 先頭だけを返した場合の全体の行数
     total_rows: int
 

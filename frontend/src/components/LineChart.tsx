@@ -37,6 +37,8 @@ export interface ChartSeries {
    * 点の並びからの推測に依らず, 値の無い点を飛ばしてつなぎ, 記録した全ての点に記号を付ける
    */
   sparse?: boolean
+  /** 点を線で結ばない系列の, 点の直径 (px). 指定すると sparse に依らず線を描かない */
+  dotSize?: number
 }
 
 export interface ChartMarker {
@@ -116,6 +118,8 @@ export function LineChart({
     const usable = logScale && series.every((s) => s.points.every(([, y]) => y == null || y > 0))
     const xs = series.flatMap((s) => s.points.map(([x]) => x))
     const legend = series.length > 1
+    // 凡例の印を図の印に合わせる (線は横棒, 線で結ばない点は丸)
+    const dots = series.every((s) => s.dotSize !== undefined)
 
     chart.setOption(
       {
@@ -138,9 +142,9 @@ export function LineChart({
               data: series.map((s) => s.name),
               pageIconColor: ink2,
               pageTextStyle: { color: ink3 },
-              icon: 'roundRect',
-              itemWidth: 12,
-              itemHeight: 4,
+              icon: dots ? 'circle' : 'roundRect',
+              itemWidth: dots ? 8 : 12,
+              itemHeight: dots ? 8 : 4,
               textStyle: { color: ink2, fontSize: 12 },
             }
           : {
@@ -208,20 +212,24 @@ export function LineChart({
             // 記録した全ての点に記号を付ける
             const style = pointStyle(s.points)
             const isolated = style.isolated
-            const sparse = s.sparse ?? style.sparse
+            const dotted = s.dotSize !== undefined
+            const sparse = !dotted && (s.sparse ?? style.sparse)
             const marked = (index: number) =>
-              isolated.has(index) || (sparse && s.points[index]?.[1] != null)
+              isolated.has(index) || ((dotted || sparse) && s.points[index]?.[1] != null)
+            const width = dotted ? 0 : 2
             return {
               type: 'line',
               name: s.name,
               data: s.points,
-              showSymbol: isolated.size > 0 || sparse,
+              showSymbol: dotted || isolated.size > 0 || sparse,
+              // 線で結ばない点は, 色が分かるように中を塗る
+              ...(dotted ? { symbol: 'circle' } : {}),
               symbolSize: (_: unknown, params: { dataIndex: number }) =>
-                marked(params.dataIndex) ? 8 : 0,
+                marked(params.dataIndex) ? (s.dotSize ?? 8) : 0,
               connectNulls: sparse,
-              lineStyle: { width: 2, color, type: s.dashed ? 'dashed' : 'solid' },
+              lineStyle: { width, color, type: s.dashed ? 'dashed' : 'solid' },
               itemStyle: { color },
-              emphasis: { focus: 'series', lineStyle: { width: 2.5 } },
+              emphasis: { focus: 'series', lineStyle: { width: width && 2.5 } },
             }
           }),
           // 凡例で系列を隠しても目印が消えないように, 目印は専用の系列に置く

@@ -1,6 +1,6 @@
 import json
 from pathlib import Path
-from typing import Any
+from typing import Any, Optional
 
 import pytest
 from fastapi.testclient import TestClient
@@ -281,6 +281,47 @@ def test_results_titles(client: TestClient, project_dir: Path) -> None:
     assert samples[0]["title"] == "装置の場所"
     assert samples[0]["partial"] is True and samples[-1]["partial"] is None
     assert samples[-1]["title"] is None
+
+
+@pytest.mark.parametrize("given, wanted", [
+    ({}, None), ({"draw": "points"}, "points"), ({"draw": None}, None),
+    # 知らない描き方と, 曲線でない評価の描き方は無視
+    ({"draw": "bars"}, None), ({"draw": ["points"]}, None),
+    ({"draw": "points", "kind": "table"}, None),
+    ({"draw": "points", "x": "無い列"}, None),
+])
+def test_curve_drawing(
+    client: TestClient, project_dir: Path, given: dict[str, object],
+    wanted: Optional[str]
+) -> None:
+    """
+    点を線で結ばないと書いた曲線だけ, その描き方を返すことを確かめる関数
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    given: dict[str, object]
+        評価のファイルに書く項目
+    wanted: Optional[str]
+        返る描き方
+
+    Returns
+    ----------
+    None
+    """
+    write_run(project_dir, "09-00-00")
+    run_dir = project_dir / "outputs" / RESULTS_RUN
+    write_results(run_dir)
+    path = run_dir / "evaluations" / "recall.json"
+    data = json.loads(path.read_text(encoding="utf-8"))
+    write_json(path, {**data, **given})
+    project_id = register(client, project_dir)
+    results = client.get(results_url(project_id, RESULTS_RUN)).json()
+    draws = {item["name"]: item["draw"] for item in results["evaluations"]}
+    assert draws == {"safety": None, "by_group": None, "recall": wanted}
 
 
 def test_results_legacy_and_missing(
