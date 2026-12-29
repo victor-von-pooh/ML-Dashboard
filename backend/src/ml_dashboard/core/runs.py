@@ -1373,7 +1373,7 @@ class RunData:
         self.run_dir = run_dir
 
         # config, ML-Found の状態, ログ, 指標の推移の読み込み
-        self.config = load_yaml(run_dir / "config.yaml")
+        self.config = without_hints(load_yaml(run_dir / "config.yaml"))
         self.status = read_json(run_dir / "run.json")
         log_format = section(self.config, "experiment").get("log_format")
         self.entries = cached_log(
@@ -2160,6 +2160,35 @@ def flatten_params(data: Any, prefix: str = "") -> dict[str, ParamValue]:
     flat = {prefix: value}
 
     return flat
+
+
+def without_hints(config: dict[str, Any]) -> dict[str, Any]:
+    """
+    学習を起動する画面で欄の下に出す説明 (hints) を, 実験の config から除く関数
+
+    計算の設定ではないので, 設定の一覧, 実験どうしの違い, 分析の列に出さない.
+    同じ名前の節でも, 文でない値があれば, そのプロジェクトが使う設定なので残す
+
+    Parameters
+    ----------
+    config: dict[str, Any]
+        実験の config
+
+    Returns
+    ----------
+    settings: dict[str, Any]
+        説明を除いた config
+    """
+    hints = config.get("hints")
+    told = isinstance(hints, dict) and all(
+        isinstance(text, str) for text in flatten_params(hints).values()
+    )
+    settings = {
+        key: value for key, value in config.items()
+        if not (told and key == "hints")
+    }
+
+    return settings
 
 
 def collect_params(output_dir: Path, run_dir: Path) -> Optional[RunParams]:

@@ -780,6 +780,50 @@ def test_flatten_params_edge_cases() -> None:
     }
 
 
+@pytest.mark.parametrize(("hints", "kept"), [
+    ("hints:\n  trainer:\n    epochs: 初めの値は長めです。\n", {}),
+    ("hints:\n  trainer:\n    epoch: 知らない項目の説明です。\n", {}),
+    ("hints:\n  count: 3\n  text: 説明です。\n",
+     {"hints.count": 3, "hints.text": "説明です。"}),
+    ("hints: 3\n", {"hints": 3}),
+])
+def test_hints_are_not_settings(
+    client: TestClient, project_dir: Path, hints: str, kept: dict[str, object]
+) -> None:
+    """
+    欄の下に出す説明を, 実験の設定にも分析の列にも出さないことを確かめる関数
+
+    文でない値を持つ節は, プロジェクトが自分で使う設定なので残す
+
+    Parameters
+    ----------
+    client: TestClient
+        API を呼ぶクライアント
+    project_dir: Path
+        プロジェクトのディレクトリ
+    hints: str
+        config に足す hints の節
+    kept: dict[str, object]
+        設定として残る項目と値
+
+    Returns
+    ----------
+    None
+    """
+    run_dir = project_dir / "outputs" / "demo" / "2026-11-08" / "10-00-00"
+    path = run_dir / "config.yaml"
+    path.write_text(path.read_text(encoding="utf-8") + hints, encoding="utf-8")
+    project_id = register(client, project_dir)
+    params = client.get(f"/api/projects/{project_id}/params").json()
+    run = next(item for item in params if item["id"].endswith("10-00-00"))
+    detail = client.get(f"/api/projects/{project_id}/runs/{run['id']}").json()
+
+    assert {key: value for key, value in run["params"].items()
+            if key.startswith("hints")} == kept
+    assert ("hints" in detail["config"]) == bool(kept)
+    assert detail["config"]["trainer"] and run["params"]["experiment.name"]
+
+
 def test_notes(client: TestClient, project_dir: Path) -> None:
     """
     実験のメモ, タグ, 星の保存と削除を確かめる関数

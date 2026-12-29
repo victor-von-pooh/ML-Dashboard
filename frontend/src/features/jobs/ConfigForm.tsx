@@ -39,6 +39,15 @@ function getIn(config: Config, key: string): unknown {
   }, config)
 }
 
+/**
+ * 学習の設定に書いてある, 欄の下に出す説明 (ML-Quest が書き出すときに, その値にした理由を, 値の書き場所と
+ * 同じ名前で hints の下に書く). 無いか文でなければ undefined
+ */
+function writtenHint(config: Config, path: string): string | undefined {
+  const hint = getIn(config, `hints.${path}`)
+  return typeof hint === 'string' ? hint : undefined
+}
+
 /** config の optimizers に名前付きで書いた Optimizer の名前 (無ければ空) */
 function namedOptimizers(config: Config): string[] {
   const named = config.optimizers
@@ -709,6 +718,7 @@ export function ConfigForm({
               config={config}
               disabled={stale}
               onEdit={onEdit}
+              hint={writtenHint(config, 'trainer.epochs')}
             />
             {/* 検証の間隔を知らないバージョンの ML-Found の config では出さない */}
             {getIn(config, 'trainer.valid_every_n_epochs') !== undefined && (
