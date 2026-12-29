@@ -13,7 +13,7 @@ import pytest
 from fastapi.testclient import TestClient
 from ml_modelcontrol import clear_pretrained_cache, pretrained
 
-from tests.test_requirements import register_with
+from test_api import register
 
 # 言語モデルを 2 つ (調整するものと, 固定した手本) と, 画像のモデルを使う設定
 CONFIG = """\
@@ -104,7 +104,7 @@ def find(
     ask: Callable[..., dict[str, Any]]
         画面で書き換えた中身と既定の設定を渡すと, 応答を返す関数
     """
-    project_id = register_with(client, project_dir)
+    project_id = register(client, project_dir)
 
     def ask(text: str = "", default: str = CONFIG) -> dict[str, Any]:
         path = project_dir / "configs" / "default" / "train.yaml"
