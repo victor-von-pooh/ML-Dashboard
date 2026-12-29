@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -13,12 +14,14 @@ from omegaconf import OmegaConf
 
 from ml_dashboard.core.device_check import DEVICE_CACHE
 from ml_dashboard.core.jobs import child_env, now_iso, output_tail
-from ml_dashboard.core.libraries import library_revisions
+from ml_dashboard.core.libraries import LIBRARY_NAMES, library_revisions
 from ml_dashboard.core.loader import import_ml_found
 from ml_dashboard.core.model_shape import SHAPE_CACHE, check_model_shape
 from ml_dashboard.core.models import (
     ConfigPath,
     EnvironmentJob,
+    InstalledLibrary,
+    LibraryDifference,
     ProjectReadiness,
     Requirement,
 )
@@ -46,6 +49,9 @@ MODEL_PLACEHOLDER_KEY = "model.placeholder"
 
 # プロジェクトに ML-Found を submodule で置く場合のディレクトリ
 FOUND_SUBMODULE = "ML-Found"
+
+# pip の指定の始めにあるパッケージの名前
+PACKAGE_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
 # 環境のジョブで git に足す設定. uv は git の依存を cache の db に fetch
 # した直後に, そこから clone して checkout する. git は fetch の後に自動の
@@ -223,6 +229,179 @@ def known_requirements() -> dict[str, str]:
     return kinds
 
 
+def owns_found(project_dir: Path) -> bool:
+    """
+    プロジェクトが ML-Found を submodule で持つかを返す関数
+
+    Parameters
+    ----------
+    project_dir: Path
+        プロジェクトのディレクトリ
+
+    Returns
+    ----------
+    owned: bool
+        submodule の ML-Found があれば True
+    """
+    owned = (project_dir / FOUND_SUBMODULE / "pyproject.toml").is_file()
+
+    return owned
+
+
+def compare_libraries(
+    libraries: list[InstalledLibrary], replaceable: bool
+) -> list[LibraryDifference]:
+    """
+    環境に入っている自前のライブラリを, このアプリのコミットと比べる関数
+
+    入れ直すのは, git の URL から入れた記録があってコミットが違うものと,
+    入れている途中で止まったものだけ. フォルダから入れたものと, 記録の
+    無いものは, ユーザーが自分で入れたものとみなして, 入れ直す対象にしない.
+    コミットの新しい古いは記録だけでは決められないので, 違うことだけを返す
+
+    Parameters
+    ----------
+    libraries: list[InstalledLibrary]
+        入っている自前のライブラリ
+    replaceable: bool
+        アプリが入れ直してよい環境か (アプリが作った .venv で, プロジェクトが
+        自分の ML-Found を持たない場合だけ True)
+
+    Returns
+    ----------
+    differences: list[LibraryDifference]
+        このアプリと違うもの (同じものと, このアプリのコミットが分から
+        ないものは含めない)
+    """
+    revisions = library_revisions()
+    differences = []
+    for library in libraries:
+        wanted = revisions.get(library.name)
+        halfway = replaceable and not library.complete
+        if wanted is None or (library.commit == wanted and not halfway):
+            continue
+        action: Literal["replace", "keep", "unknown"] = "keep"
+        if halfway or (replaceable and library.from_git):
+            action = "replace"
+        elif library.commit is None:
+            action = "unknown"
+        differences.append(LibraryDifference(
+            name=LIBRARY_NAMES[library.name],
+            installed=None if halfway else library.commit,
+            wanted=wanted, action=action
+        ))
+
+    return differences
+
+
+def lacks_library(name: str, installed: set[str]) -> bool:
+    """
+    機能が使う自前のライブラリのうち, 環境に無いものがあるかを返す関数
+
+    入れ直しの途中で止まると, 消した後で入れていないライブラリが残る.
+    登録簿の確認は機能の入口のモジュールだけを見るので, その機能が使う
+    ほかのライブラリが無くても使えると返る
+
+    Parameters
+    ----------
+    name: str
+        登録簿の機能の名前 (pip で入れるもの)
+    installed: set[str]
+        環境に入っている自前のライブラリ (pip で入れるときの名前)
+
+    Returns
+    ----------
+    lacks: bool
+        無いものがあれば True
+    """
+    import_ml_found()
+    from ml_found import environment_packages
+
+    own = {
+        package_name(item)
+        for item in environment_packages([name], include_found=False)
+    } & set(LIBRARY_NAMES)
+    lacks = not own <= installed
+
+    return lacks
+
+
+def replace_arguments(
+    names: list[str], packages: list[str], uv: Optional[str]
+) -> list[list[str]]:
+    """
+    自前のライブラリを, このアプリと同じコミットのものに入れ直す pip の
+    引数を返す関数
+
+    足りない機能も一緒に入れる. uv は 1 回で入れ直す (取得と組み立てが
+    全て済むまで, 入っているものを消さないので, 途中で失敗しても前の環境が
+    残る). pip は, コミットが違ってもバージョンの番号が同じなら入れ直さない
+    ので, 新しいバージョンに要るパッケージを先に入れてから, ライブラリだけを
+    入れ直す
+
+    Parameters
+    ----------
+    names: list[str]
+        入れ直すライブラリ (pip で入れるときの名前)
+    packages: list[str]
+        一緒に入れるものの pip の指定
+    uv: Optional[str]
+        uv のパス, 無ければ None
+
+    Returns
+    ----------
+    arguments: list[list[str]]
+        動かす順の, pip install に渡す引数
+    """
+    import_ml_found()
+    from ml_found import environment_packages
+
+    # 要る機能に無くても入っているもの (ほかのライブラリが使うものなど) も
+    # 入れ直すので, 登録簿の全ての指定から名前の合うものを選ぶ
+    known = environment_packages(
+        [name for name, kind in known_requirements().items() if kind == "pip"],
+        revisions=library_revisions()
+    )
+    own: list[str] = []
+    for name in names:
+        asked = [item for item in packages if package_name(item) == name]
+        own += asked or [
+            item for item in known if package_name(item) == name
+        ][:1]
+    others = [item for item in packages if item not in own]
+    if uv is not None:
+        options = [
+            word for name in names for word in ("--reinstall-package", name)
+        ]
+        arguments = [[*options, *own, *others]]
+        return arguments
+    arguments = [
+        [*own, *others], ["--force-reinstall", "--no-deps", *own]
+    ]
+
+    return arguments
+
+
+def package_name(package: str) -> str:
+    """
+    pip の指定からパッケージの名前を取り出す関数
+
+    Parameters
+    ----------
+    package: str
+        pip の指定 (ml-eda[parquet] @ git+https://... など)
+
+    Returns
+    ----------
+    name: str
+        小文字にした名前 (名前で始まらない指定は空文字)
+    """
+    match = PACKAGE_NAME_PATTERN.match(package)
+    name = "" if match is None else match.group().lower()
+
+    return name
+
+
 def found_package(project_dir: Path) -> list[str]:
     """
     ML-Found 自身を入れる pip の引数を返す関数
@@ -242,9 +421,8 @@ def found_package(project_dir: Path) -> list[str]:
     arguments: list[str]
         pip install に渡す引数
     """
-    submodule = project_dir / FOUND_SUBMODULE
-    if (submodule / "pyproject.toml").is_file():
-        arguments = ["-e", str(submodule)]
+    if owns_found(project_dir):
+        arguments = ["-e", str(project_dir / FOUND_SUBMODULE)]
         return arguments
     import_ml_found()
     from ml_found import environment_packages
@@ -566,11 +744,33 @@ def check_readiness(
     available: dict[str, Optional[bool]] = {}
     manual: list[Requirement] = []
     old_versions: dict[str, str] = {}
+    libraries: list[LibraryDifference] = []
+    replaced: list[str] = []
+    installed: set[str] = set()
+    replaceable = managed and not owns_found(project_dir)
     if exists:
         report = check_requirements(python, project_dir, refresh=refresh)
         ml_found = report.ml_found
         check_error = None if ml_found is False else report.error
         available = {item.name: item.available for item in report.requirements}
+        libraries = compare_libraries(report.libraries, replaceable)
+        installed = {item.name for item in report.libraries}
+        replaced = [
+            name for name, label in LIBRARY_NAMES.items()
+            if any(
+                item.name == label and item.action == "replace"
+                for item in libraries
+            )
+        ]
+
+        # 入れた記録があるのに読み込めない ML-Found (入れている途中で止まった
+        # ものなど) は, 同じコミットでも入れ直す (記録があるだけで入っている
+        # とされ, 直らないため)
+        if replaceable and ml_found is False and "ml-found" not in replaced:
+            replaced += [
+                item.name for item in report.libraries
+                if item.name == "ml-found"
+            ]
         old_versions = {
             item.name: describe_old_version(item)
             for item in report.requirements
@@ -590,7 +790,13 @@ def check_readiness(
     if exists and ml_found is True:
         missing = [
             name for name in requires
-            if name in kinds and available.get(name) is False
+            if name in kinds and (
+                available.get(name) is False
+                or (
+                    replaceable and name in pip_names and name in available
+                    and lacks_library(name, installed)
+                )
+            )
         ]
         to_install = [name for name in missing if name in pip_names]
 
@@ -617,17 +823,34 @@ def check_readiness(
             )
         ]
 
-    # 作れるのはプロジェクトの .venv だけ. 他の環境が無い場合は入れない
+    # 作れるのはプロジェクトの .venv だけ. 他の環境が無い場合は入れない.
+    # 違うバージョンのライブラリがあれば, 足りないものと一緒に入れ直す
     uv = find_uv()
     commands = []
     if not exists and managed:
         commands.append(venv_command(project_dir, uv))
-    if arguments and (exists or managed):
+    if replaced:
+        commands += [
+            install_command(python, item, uv)
+            for item in replace_arguments(replaced, arguments, uv)
+        ]
+    elif arguments and (exists or managed):
         commands.append(install_command(python, arguments, uv))
-    if outdated:
+    if outdated and "ml-found" not in replaced:
         commands.append(install_command(
             python, reinstall_arguments(project_dir, uv), uv
         ))
+
+    # 「学習を開始」から環境を作るか入れるのは, アプリが作る .venv だけ.
+    # 環境があるときは, プロジェクトが自分の ML-Found を持つ場合と, pip で
+    # 入らないものがまだ無い場合を除く (前者は書き換えず, 後者は入れても
+    # 学習を始められないため)
+    switch_python = managed and project.python != python
+    creates = not exists or ml_found is False or switch_python
+    fills = ml_found is True and replaceable and not manual
+    prepares = (
+        managed and (bool(commands) or switch_python) and (creates or fills)
+    )
 
     # 列の予測は, 定義とデータセットがあれば形を比べる (データセットの
     # 入力をそのままモデルに渡すので, 形が違えば学習が必ず失敗するため)
@@ -650,7 +873,7 @@ def check_readiness(
         dataset.exists is not False and dataset.error is None
         and spec_ready
         and exists and ml_found is True and not missing and not outdated
-        and requires_error is None
+        and not replaced and requires_error is None
         and project.python == python
     )
     readiness = ProjectReadiness(
@@ -664,10 +887,10 @@ def check_readiness(
             if name in missing
         },
         manual=manual, unknown=unknown, outdated=outdated,
-        requires_error=requires_error,
+        libraries=libraries, requires_error=requires_error,
         check_error=check_error, installer="uv" if uv else "venv",
-        commands=commands, ready=ready,
-        switch_python=managed and project.python != python
+        commands=commands, ready=ready, switch_python=switch_python,
+        prepares=prepares
     )
 
     return readiness
@@ -748,6 +971,14 @@ class EnvironmentJobs:
         directory = self.job_dir(project_id)
         job = None
         with self.lock:
+            # 始める前の確認の間は, 前のジョブの記録がまだ残っている. ほかの
+            # 画面に終わったものと見せないように, 動いている形で返す
+            if project_id in self.starting:
+                job = EnvironmentJob(
+                    project_id=project_id, status="running",
+                    started_at=now_iso()
+                )
+                return job
             data = read_json(directory / "job.json")
             if not data:
                 return job

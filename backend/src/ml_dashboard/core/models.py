@@ -998,11 +998,25 @@ class Requirement(BaseModel):
     note: Optional[str] = None
 
 
+class InstalledLibrary(BaseModel):
+    # プロジェクトの Python に入っている自前のライブラリ (ML-Found と段階の
+    # ライブラリ) の, pip で入れるときの名前と, 入れたコミット (分からなければ
+    # None). from_git は git の URL から入れたものか (False はフォルダから
+    # 入れたものなど, ユーザーが自分で入れたもの). complete は入れ終えて
+    # いるか (False は入れている途中で止まったもの)
+    name: str
+    commit: Optional[str] = None
+    from_git: bool = False
+    complete: bool = True
+
+
 class RequirementReport(BaseModel):
     # プロジェクトの Python で確かめた, 登録簿の全ての機能
     python: str
     checked_at: str
     requirements: list[Requirement] = []
+    # 入っている自前のライブラリ
+    libraries: list[InstalledLibrary] = []
     # 確かめられなかった理由 (Python が動かない, ML-Found に
     # describe_requirements が無いなど)
     error: Optional[str] = None
@@ -1100,6 +1114,19 @@ class ModelShapeCheck(BaseModel):
     note: Optional[str] = None
 
 
+class LibraryDifference(BaseModel):
+    # 学習の環境に入っている自前のライブラリのうち, このアプリと違う
+    # バージョンのもの. name は画面に出す名前, installed は入っている
+    # コミット (分からなければ None), wanted はこのアプリのコミット.
+    # action は, replace (入れ直す. installed が None なら, 入れている途中で
+    # 止まったもの), keep (違うが, ユーザーが用意したものなので入れ直さない),
+    # unknown (どのバージョンかが分からないので, そのまま使う)
+    name: str
+    installed: Optional[str] = None
+    wanted: str
+    action: Literal["replace", "keep", "unknown"]
+
+
 class ProjectReadiness(BaseModel):
     # 学習の準備. データセット, モデルの定義, 学習に使う Python の環境
     dataset: ConfigPath
@@ -1136,6 +1163,8 @@ class ProjectReadiness(BaseModel):
     unknown: list[str] = []
     # 環境の ML-Found が古いバージョンで, 登録簿に無いので確かめられない名前
     outdated: list[str] = []
+    # 入っている自前のライブラリのうち, このアプリと違うバージョンのもの
+    libraries: list[LibraryDifference] = []
     # requires の書き方のエラー
     requires_error: Optional[str] = None
     # 入っているかを確かめられなかった理由
@@ -1146,6 +1175,9 @@ class ProjectReadiness(BaseModel):
     # 入れ終えたら (入れるものが無ければすぐに), 学習に使う Python を
     # プロジェクトの .venv に付け替えるか
     switch_python: bool = False
+    # 「学習を開始」を押したときに, 環境を作るか入れてから学習を始めるか
+    # (False なら, 押すとすぐに学習を始める)
+    prepares: bool = False
     # 全てがそろっているか
     ready: bool
     # 最後の環境のジョブ

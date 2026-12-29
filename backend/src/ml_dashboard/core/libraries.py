@@ -7,7 +7,8 @@
 いれば記録されたコミット, ディレクトリから入っていれば (submodule の
 editable など) そのディレクトリの git の HEAD を使う. ML-Studio の中では
 ML-Studio が submodule で持つライブラリ, 単独の起動では ML-Dashboard の
-submodule と uv.lock が決めるコミットになる
+submodule と uv.lock が決めるコミットになる. 既にある環境に入っている
+ライブラリが同じコミットかも, 同じ記録から比べる
 """
 
 import importlib.metadata
@@ -19,8 +20,13 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import unquote, urlparse
 
-# 学習の環境に git の URL で入れる自前のライブラリ (pip で入れるときの名前)
-LIBRARIES = ("ml-found", "ml-eda", "ml-modelcontrol", "ml-inference")
+# 学習の環境に git の URL で入れる自前のライブラリ (pip で入れるときの名前と,
+# 画面に出す名前)
+LIBRARY_NAMES = {
+    "ml-found": "ML-Found", "ml-eda": "ML-EDA",
+    "ml-modelcontrol": "ML-ModelControl", "ml-inference": "ML-Inference"
+}
+LIBRARIES = tuple(LIBRARY_NAMES)
 
 # git を待つ時間の上限 (秒)
 GIT_TIMEOUT = 10
@@ -49,7 +55,26 @@ def read_direct_url(distribution: str) -> Optional[dict[str, Any]]:
         )
     except importlib.metadata.PackageNotFoundError:
         return None
-    if text is None:
+    direct_url = parse_direct_url(text)
+
+    return direct_url
+
+
+def parse_direct_url(text: Any) -> Optional[dict[str, Any]]:
+    """
+    direct_url.json の中身を辞書にする関数
+
+    Parameters
+    ----------
+    text: Any
+        ファイルの中身 (無ければ None)
+
+    Returns
+    ----------
+    direct_url: Optional[dict[str, Any]]
+        読んだ内容. 無いか読めない場合は None
+    """
+    if not isinstance(text, str):
         return None
     try:
         direct_url = json.loads(text)
@@ -92,6 +117,48 @@ def head_commit(directory: Path) -> Optional[str]:
     return commit
 
 
+def recorded_commit(
+    direct_url: Optional[dict[str, Any]]
+) -> tuple[Optional[str], bool]:
+    """
+    direct_url.json の内容から, 入れたパッケージのコミットを読む関数
+
+    Parameters
+    ----------
+    direct_url: Optional[dict[str, Any]]
+        direct_url.json の内容. PyPI などから入れたものは None
+
+    Returns
+    ----------
+    commit: Optional[str]
+        git の URL から入れた場合は記録されたコミット, ディレクトリから
+        入れた場合はそのディレクトリの git の HEAD. 分からなければ None
+    from_git: bool
+        git の URL から入れたものか (ディレクトリから入れたものと, 記録の
+        無いものは False)
+    """
+    commit = None
+    from_git = False
+    if direct_url is None:
+        return commit, from_git
+    vcs_info = direct_url.get("vcs_info")
+    if isinstance(vcs_info, dict) and vcs_info.get("vcs") == "git":
+        from_git = True
+        recorded = vcs_info.get("commit_id")
+        if isinstance(recorded, str) and COMMIT_PATTERN.fullmatch(recorded):
+            commit = recorded
+        return commit, from_git
+    url = direct_url.get("url")
+    if "dir_info" not in direct_url or not isinstance(url, str):
+        return commit, from_git
+    parsed = urlparse(url)
+    if parsed.scheme != "file":
+        return commit, from_git
+    commit = head_commit(Path(unquote(parsed.path)))
+
+    return commit, from_git
+
+
 def installed_commit(distribution: str) -> Optional[str]:
     """
     ダッシュボードの Python に入っているパッケージのコミットを返す関数
@@ -107,22 +174,7 @@ def installed_commit(distribution: str) -> Optional[str]:
         git の URL から入れた場合は記録されたコミット, ディレクトリから
         入れた場合はそのディレクトリの git の HEAD. 分からなければ None
     """
-    direct_url = read_direct_url(distribution)
-    if direct_url is None:
-        return None
-    vcs_info = direct_url.get("vcs_info")
-    if isinstance(vcs_info, dict) and vcs_info.get("vcs") == "git":
-        commit = vcs_info.get("commit_id")
-        if isinstance(commit, str) and COMMIT_PATTERN.fullmatch(commit):
-            return commit
-        return None
-    url = direct_url.get("url")
-    if "dir_info" not in direct_url or not isinstance(url, str):
-        return None
-    parsed = urlparse(url)
-    if parsed.scheme != "file":
-        return None
-    commit = head_commit(Path(unquote(parsed.path)))
+    commit, _ = recorded_commit(read_direct_url(distribution))
 
     return commit
 

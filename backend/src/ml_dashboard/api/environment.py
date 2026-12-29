@@ -1,4 +1,5 @@
 from functools import partial
+from pathlib import Path
 from typing import Literal, Optional
 
 from fastapi import APIRouter, FastAPI, HTTPException, Request
@@ -15,6 +16,8 @@ from ml_dashboard.api.jobs import (
 from ml_dashboard.api.routes import NOT_FOUND, get_project
 from ml_dashboard.core.environment import EnvironmentJobs, check_readiness
 from ml_dashboard.core.models import EnvironmentJob, ProjectReadiness
+from ml_dashboard.core.projects import ProjectError, get_output_dirs
+from ml_dashboard.core.runs import RunData, find_run_dirs, read_json
 from ml_dashboard.unexpected import message_of
 
 router = APIRouter()
@@ -184,7 +187,8 @@ def training_running(request: Request, project_id: str) -> bool:
     プロジェクトの学習のジョブが動いているかを返す関数
 
     動いている学習の環境のパッケージを入れ替えると, 後から読み込む所で
-    学習が壊れるため, 環境のジョブを始める前に確かめる
+    学習が壊れるため, 環境のジョブを始める前に確かめる. 画面から起動した
+    ジョブのほかに, 端末から直に始めた学習も実験の記録 (run.json) で見る
 
     Parameters
     ----------
@@ -196,40 +200,33 @@ def training_running(request: Request, project_id: str) -> bool:
     Returns
     ----------
     running: bool
-        動いている学習のジョブがある場合は True
+        動いている学習がある場合は True
     """
     # 状態は取得のたびに更新されるので, 一覧から今の状態を見る
-    jobs = get_jobs(request).list_jobs(project_map(request))
-    running = any(
+    projects = project_map(request)
+    jobs = get_jobs(request).list_jobs(projects)
+    if any(
         job.project_id == project_id and job.status == "running"
         for job in jobs
+    ):
+        return True
+
+    # 実行中と書いた記録だけを詳しく読み, プロセスが居るかまで確かめる
+    # (強制終了した学習の記録は実行中のまま残るため)
+    project = projects.get(project_id)
+    if project is None:
+        return False
+    try:
+        output_dirs = get_output_dirs(Path(project.path))
+    except ProjectError:
+        return False
+    running = any(
+        read_json(run_dir / "run.json").get("status") == "running"
+        and RunData(output_dir, run_dir).run_status() == "running"
+        for output_dir, run_dir in find_run_dirs(output_dirs)
     )
 
     return running
-
-
-def needs_environment(readiness: ProjectReadiness) -> bool:
-    """
-    学習の前にまだ環境を作る必要があるかを返す関数 (画面の
-    needsEnvironment と同じ決め方)
-
-    Parameters
-    ----------
-    readiness: ProjectReadiness
-        学習の準備
-
-    Returns
-    ----------
-    needed: bool
-        入れる先がプロジェクトの .venv で, まだ無いか, ML-Found が無いか,
-        学習に使う Python を付け替えていない場合は True
-    """
-    needed = readiness.managed and (
-        not readiness.environment_exists or readiness.ml_found is False
-        or readiness.switch_python
-    )
-
-    return needed
 
 
 def launch_after(
@@ -263,7 +260,7 @@ def launch_after(
     request = Request({"type": "http", "app": app})
     try:
         project = get_project(request, project_id)
-        if needs_environment(check_readiness(project, refresh=True)):
+        if check_readiness(project, refresh=True).prepares:
             raise RuntimeError(
                 "環境のジョブは終わりましたが、まだ足りないものがあります。"
             )
