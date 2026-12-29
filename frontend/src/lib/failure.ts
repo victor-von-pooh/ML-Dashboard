@@ -338,14 +338,17 @@ function listedMessage(
  * 学習の原因の表は環境の出力で取り違えるため)
  *
  * @param output - 環境のジョブの出力
+ * @param creates - 環境を作るジョブか (false なら, できている環境に入れるだけ)
  * @returns 原因と直し方 (決められなければ unknown)
  */
-export function environmentFailureCause(output: string): FailureCause {
+export function environmentFailureCause(output: string, creates = true): FailureCause {
   const text = tailOf(output, TAIL_LINES)
   if (NETWORK.some((pattern) => pattern.test(text))) {
     return {
       kind: 'network',
-      title: 'ネットワークにつながらず、学習に使う環境を作れませんでした。',
+      title: creates
+        ? 'ネットワークにつながらず、学習に使う環境を作れませんでした。'
+        : 'ネットワークにつながらず、学習に使うライブラリを入れられませんでした。',
       fix: 'ネットワークにつながっているかを確認してから、もう一度「学習を開始」を押してください。',
       stage: null,
       rerun: false,

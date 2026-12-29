@@ -12,7 +12,13 @@ from omegaconf import DictConfig, ListConfig, OmegaConf
 from pydantic import ValidationError
 
 from ml_dashboard.core.jobs import child_env
+from ml_dashboard.core.libraries import (
+    LIBRARIES,
+    parse_direct_url,
+    recorded_commit,
+)
 from ml_dashboard.core.models import (
+    InstalledLibrary,
     Requirement,
     RequirementCheck,
     RequirementReport,
@@ -24,7 +30,13 @@ from ml_dashboard.unexpected import message_of
 # ML-Found の確認の方法は find_spec でモジュールを探すだけなので, Gymnasium
 # などは読み込まない. 学習のスクリプトの出力と混ざらないように目印を付けて出力
 REPORT_MARK = "ML_DASHBOARD_REQUIREMENTS "
+# 入っている自前のライブラリの, 入れた元の記録 (direct_url.json. PyPI から
+# 入れたものなどは None) も添える. 入れ終えたものにはファイルの一覧 (RECORD)
+# があり, 一覧のファイルが全てあるので, そうでなければ入れ直しの途中で
+# 止まったものとする (読み込むときに作られる .pyc は, 消えていてもよい)
 CHECK_SCRIPT = f"""\
+import csv
+import importlib.metadata
 import json
 import sys
 
@@ -34,6 +46,21 @@ except ImportError as error:
     payload = {{"error": f"{{type(error).__name__}}: {{error}}"}}
 else:
     payload = {{"requirements": describe_requirements()}}
+payload["libraries"] = {{}}
+for name in {LIBRARIES!r}:
+    try:
+        found = importlib.metadata.distribution(name)
+    except importlib.metadata.PackageNotFoundError:
+        continue
+    record = found.read_text("RECORD")
+    files = [row[0] for row in csv.reader((record or "").splitlines()) if row]
+    payload["libraries"][name] = {{
+        "direct_url": found.read_text("direct_url.json"),
+        "complete": record is not None and all(
+            found.locate_file(item).exists()
+            for item in files if not item.endswith(".pyc")
+        )
+    }}
 print({REPORT_MARK!r} + json.dumps(payload))
 sys.stdout.flush()
 """
@@ -247,6 +274,39 @@ def parse_output(
     return payload
 
 
+def to_libraries(payload: dict[str, Any]) -> list[InstalledLibrary]:
+    """
+    確認のスクリプトの結果から, 入っている自前のライブラリとそのコミットを
+    読む関数
+
+    Parameters
+    ----------
+    payload: dict[str, Any]
+        スクリプトが出した辞書
+
+    Returns
+    ----------
+    libraries: list[InstalledLibrary]
+        入っているライブラリ (LIBRARIES の順)
+    """
+    entries = payload.get("libraries")
+    entries = entries if isinstance(entries, dict) else {}
+    libraries = []
+    for name in LIBRARIES:
+        entry = entries.get(name)
+        if not isinstance(entry, dict):
+            continue
+        commit, from_git = recorded_commit(
+            parse_direct_url(entry.get("direct_url"))
+        )
+        libraries.append(InstalledLibrary(
+            name=name, commit=commit, from_git=from_git,
+            complete=entry.get("complete") is not False
+        ))
+
+    return libraries
+
+
 def to_report(
     python: str, checked_at: str, payload: dict[str, Any]
 ) -> RequirementReport:
@@ -268,9 +328,11 @@ def to_report(
         機能ごとの説明と, 確かめられなかった理由
     """
     # ML-Found が無いか, describe_requirements を持たないバージョンの場合
+    libraries = to_libraries(payload)
     if payload.get("error") is not None:
         report = RequirementReport(
             python=python, checked_at=checked_at, ml_found=False,
+            libraries=libraries,
             error=(
                 "プロジェクトの Python で、追加の依存を調べられません "
                 "(ML-Found が入っていないか、古いバージョンです): "
@@ -295,7 +357,7 @@ def to_report(
         )
     report = RequirementReport(
         python=python, checked_at=checked_at, requirements=requirements,
-        error=error, ml_found=True
+        libraries=libraries, error=error, ml_found=True
     )
 
     return report

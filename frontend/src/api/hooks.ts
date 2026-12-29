@@ -737,11 +737,12 @@ export function usePublicModels(
 }
 
 /** 学習の準備. 環境のジョブが動いている間は読み直し続ける */
-export function useReadiness(projectId: string) {
+export function useReadiness(projectId: string, enabled = true) {
   const api = useApi()
   return useQuery({
     queryKey: keys.readiness(projectId),
     queryFn: () => api.getReadiness(projectId),
+    enabled,
     staleTime: 30_000,
     refetchOnWindowFocus: false,
   })

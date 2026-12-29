@@ -169,12 +169,16 @@ describe('failureCause', () => {
   })
 
   it('環境のジョブでネットワークにつながらないときは, もう一度「学習を開始」を押す案内にする', () => {
-    const cause = environmentFailureCause(
-      'error: Failed to fetch: `https://pypi.org/simple/torch/`\n  Caused by: dns error',
-    )
+    const output =
+      'error: Failed to fetch: `https://pypi.org/simple/torch/`\n  Caused by: dns error'
+    const cause = environmentFailureCause(output)
     expect(cause.kind).toBe('network')
     expect(cause.title).toBe('ネットワークにつながらず、学習に使う環境を作れませんでした。')
     expect(cause.fix).toContain('もう一度「学習を開始」を押してください。')
+    // できている環境に入れるだけのとき
+    expect(environmentFailureCause(output, false).title).toBe(
+      'ネットワークにつながらず、学習に使うライブラリを入れられませんでした。',
+    )
   })
 
   it('環境のジョブでは, ネットワークのほかの原因を決めない', () => {

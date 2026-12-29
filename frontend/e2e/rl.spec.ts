@@ -1,27 +1,32 @@
 import path from 'node:path'
 
-import { expect, test } from '@playwright/test'
+import { type APIRequestContext, expect, test } from '@playwright/test'
 
 import { openLaunchDetails, openMoreDetails, openRunDetails } from './details.ts'
 
 // e2e/serve.sh が写した強化学習の確認用のプロジェクト (学習せずに置いた実験を持つ)
 // CI には Gymnasium を入れないので, config の requires: [rl] は足りない
 const RL_DIR = path.resolve(import.meta.dirname, '.work', 'rl')
+// そのコピーと, ユーザーが自分で選んだことにする, プロジェクトの外の Python
+const RL_OWN_DIR = path.resolve(import.meta.dirname, '.work', 'rl_own')
+const OWN_PYTHON = path.resolve(import.meta.dirname, '.work', 'own_python', 'bin', 'python')
 const RUN_ID = 'cartpole/2026-11-20/10-00-00'
 
 let projectId = ''
 
-test.beforeAll(async ({ request }) => {
+/** プロジェクトを登録して ID を返す (やり直したときなど, 登録してあればその ID) */
+async function register(request: APIRequestContext, data: { path: string; python?: string }) {
   const listed = await request.get('/api/projects')
   const projects = (await listed.json()) as { id: string; path: string }[]
-  const found = projects.find((project) => project.path === RL_DIR)
-  if (found) {
-    projectId = found.id
-    return
-  }
-  const created = await request.post('/api/projects', { data: { path: RL_DIR } })
+  const found = projects.find((project) => project.path === data.path)
+  if (found) return found.id
+  const created = await request.post('/api/projects', { data })
   expect(created.status()).toBe(201)
-  projectId = ((await created.json()) as { id: string }).id
+  return ((await created.json()) as { id: string }).id
+}
+
+test.beforeAll(async ({ request }) => {
+  projectId = await register(request, { path: RL_DIR })
 })
 
 test('強化学習の指標を学習曲線で見て, 方策の守りを確かめる', async ({ page, request }) => {
@@ -149,13 +154,38 @@ test('学習曲線の横軸を環境のステップ数にし, 比較でも選ぶ
   await expect(page.getByText(/出していない実験/)).toHaveCount(0)
 })
 
-test('足りない追加の依存のカードを見て, 学習の開始が止まる', async ({ page }) => {
+test('アプリの .venv に足りない機能は, 何を入れるかを見せて, 学習の開始を止めない', async ({
+  page,
+}) => {
+  await page.goto(`/projects/${projectId}/launch`)
+  // 確認はプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある
+  await expect(
+    page.getByText(/足りない機能 \(rl\) があります。「学習を開始」を押すと、入れてから/),
+  ).toBeVisible({ timeout: 30_000 })
+  // 押すとネットワークから取得するので, 押せることと入れるものの確認だけにする
+  await expect(page.getByRole('button', { name: '学習を開始' })).toBeEnabled()
+  await expect(page.getByRole('region', { name: '追加の依存 rl' })).toHaveCount(0)
+  await page.getByText('詳しく見る (入れるもの)').click()
+  await expect(page.getByText(/pip install .*gymnasium>=1\.0/)).toBeVisible()
+
+  // 書き換えた設定だけにある機能は一緒に入らないので, 足りなければ止める
+  await openLaunchDetails(page)
+  await page.getByRole('textbox', { name: '学習の設定の中身' }).fill('requires: [rl, mujoco]\n')
+  await expect(page.getByRole('region', { name: '追加の依存 mujoco' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
+})
+
+test('自分で選んだ Python に足りない追加の依存は, カードで入れ方を見せて学習の開始を止める', async ({
+  page,
+  request,
+}) => {
+  const ownId = await register(request, { path: RL_OWN_DIR, python: OWN_PYTHON })
   // 実験の一覧から追加の依存の一覧を開く
-  await page.goto(`/projects/${projectId}`)
+  await page.goto(`/projects/${ownId}`)
   // 追加の依存へのリンクは「詳しく見る」にたたんである
   await openMoreDetails(page)
   await page.getByRole('link', { name: '追加の依存' }).click()
-  await expect(page).toHaveURL(new RegExp(`/projects/${projectId}/requirements$`))
+  await expect(page).toHaveURL(new RegExp(`/projects/${ownId}/requirements$`))
   // 確認はプロジェクトの Python を動かすので, 他の e2e の後では時間がかかることがある
   for (const name of ['rl', 'mujoco', 'ros2', 'cuda']) {
     await expect(page.getByRole('region', { name: `追加の依存 ${name}` })).toBeVisible({
@@ -172,8 +202,10 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
 
   // 学習の起動: requires: [rl] が足りないので, カードと次の一手が出て開始できない
   await page.getByRole('link', { name: '学習を起動' }).click()
+  // 追加の依存の一覧にも同じカードがあるので, 起動の画面に移ってから見る
+  await expect(page).toHaveURL(new RegExp(`/projects/${ownId}/launch$`))
   const rl = page.getByRole('region', { name: '追加の依存 rl' })
-  await expect(rl).toBeVisible()
+  await expect(rl).toBeVisible({ timeout: 30_000 })
   await expect(page.getByText('足りない追加の依存があるので開始できません')).toBeVisible()
   await expect(rl.getByText('pip install "gymnasium>=1.0"')).toBeVisible()
   await expect(rl.getByRole('button', { name: 'rl の pip のコマンド をコピー' })).toBeVisible()
@@ -190,4 +222,5 @@ test('足りない追加の依存のカードを見て, 学習の開始が止ま
   await expect(page.getByRole('button', { name: '学習を開始' })).toBeDisabled()
   await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByRole('alert').filter({ hasText: 'pip install' })).toBeVisible()
+  expect((await request.delete(`/api/projects/${ownId}`)).ok()).toBe(true)
 })

@@ -2,7 +2,7 @@ import { OctagonX, RotateCcw } from 'lucide-react'
 import { useNavigate } from 'react-router'
 
 import { isCopyRefused, type JobInfo } from '../../api/client'
-import { useRerunJob, useRun } from '../../api/hooks'
+import { useReadiness, useRerunJob, useRun } from '../../api/hooks'
 import { Button, Card, ErrorBox } from '../../components/ui'
 import { failureCause, rerunLabel } from '../../lib/failure'
 import { lastLines } from '../../lib/output'
@@ -44,8 +44,14 @@ export function FailureCard({
   const needsConfig =
     !loading && (found.kind === 'memory' || found.kind === 'killed') && !!job.run_id
   const run = useRun(job.project_id, job.run_id ?? '', needsConfig)
+  // 原因が分からないときは, 学習に使う環境に足りないものか違うバージョンのライブラリが無いかを
+  // 見る. あれば, 同じ環境でやり直しても同じ所で失敗しうるので, 入れてから始める起動の画面に
+  // 案内する (Colab では Colab の計算機に環境を作るので見ない)
+  const checksEnvironment = !loading && !onColab && found.kind === 'unknown'
+  const readiness = useReadiness(job.project_id, checksEnvironment)
+  const prepares = checksEnvironment && readiness.data?.prepares === true
   // 読み終えるまでは原因を調べている途中とする (直し方の値が後から変わらないため)
-  const reading = needsConfig && run.isPending
+  const reading = (needsConfig && run.isPending) || (checksEnvironment && readiness.isPending)
   const cause = needsConfig
     ? failureCause({
         error,
@@ -57,6 +63,7 @@ export function FailureCard({
     : found
   const unknown = cause.kind === 'unknown'
   const stage = cause.stage
+  const relaunch = cause.relaunch === true || prepares
   const tail = lastLines(output, FAILURE_LINES)
 
   return (
@@ -76,11 +83,13 @@ export function FailureCard({
             <>
               <p className="font-semibold text-critical-text">{cause.title}</p>
               <p className="text-ink">
-                {unknown
-                  ? `下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「${label}」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。`
-                  : cause.rerun
-                    ? `${cause.fix}直したら「${label}」を押すと、同じ設定で学習し直します。`
-                    : cause.fix}
+                {prepares
+                  ? '学習に使う環境に、足りないものか、このアプリと違うバージョンのライブラリがあります。それが原因かもしれません。「学習を起動する画面を開く」から始めると、入れてから学習を始めます。'
+                  : unknown
+                    ? `下の「エラーの文」に原因の手がかりがあります。読んで直せそうなら直してから、「${label}」を押してください。一時的なエラーなら、そのままやり直すと成功することもあります。`
+                    : cause.rerun
+                      ? `${cause.fix}直したら「${label}」を押すと、同じ設定で学習し直します。`
+                      : cause.fix}
               </p>
             </>
           )}
@@ -91,7 +100,7 @@ export function FailureCard({
               {STAGE_NAMES[stage]}の段階へ
             </Button>
           )}
-          {cause.relaunch && (
+          {relaunch && (
             <Button
               variant={mainVariant}
               onClick={() =>
@@ -103,7 +112,7 @@ export function FailureCard({
             </Button>
           )}
           <Button
-            variant={(stage && onStageChange) || cause.relaunch ? 'secondary' : mainVariant}
+            variant={(stage && onStageChange) || relaunch ? 'secondary' : mainVariant}
             icon={RotateCcw}
             disabled={rerun.isPending}
             onClick={() =>

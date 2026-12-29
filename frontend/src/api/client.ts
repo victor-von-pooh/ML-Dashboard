@@ -72,6 +72,7 @@ export type RequiresStatus = Schemas['RequiresStatus']
 export type PublicModel = Schemas['PublicModel']
 export type PublicModels = Schemas['PublicModels']
 export type ProjectReadiness = Schemas['ProjectReadiness']
+export type LibraryDifference = Schemas['LibraryDifference']
 export type EnvironmentJob = Schemas['EnvironmentJob']
 export type ConfigPath = Schemas['ConfigPath']
 // 既定値のある項目もサーバーは必ず返すので, 全て必須として扱う

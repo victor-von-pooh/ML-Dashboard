@@ -95,7 +95,10 @@ export function describeCommand(command: string[]): string {
     // 入れるもの (オプションとその値, Python の場所を除いた語)
     const rest = command.slice(command.indexOf('install') + 1)
     const packages = rest.filter(
-      (word, index) => !word.startsWith('-') && !rest[index - 1]?.startsWith('--python'),
+      (word, index) =>
+        !word.startsWith('-') &&
+        !rest[index - 1]?.startsWith('--python') &&
+        rest[index - 1] !== '--reinstall-package',
     )
     return packages.length > 0
       ? `学習に使うライブラリを入れています (${packages.length} 個)`

@@ -4404,6 +4404,40 @@
         ],
         "title": "History"
       },
+      "InstalledLibrary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "commit": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Commit"
+          },
+          "from_git": {
+            "type": "boolean",
+            "title": "From Git",
+            "default": false
+          },
+          "complete": {
+            "type": "boolean",
+            "title": "Complete",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "InstalledLibrary"
+      },
       "JobCreate": {
         "properties": {
           "script": {
@@ -4804,6 +4838,45 @@
           "wanted"
         ],
         "title": "LanguageBundle"
+      },
+      "LibraryDifference": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "installed": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Installed"
+          },
+          "wanted": {
+            "type": "string",
+            "title": "Wanted"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "replace",
+              "keep",
+              "unknown"
+            ],
+            "title": "Action"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "wanted",
+          "action"
+        ],
+        "title": "LibraryDifference"
       },
       "LogEntry": {
         "properties": {
@@ -7128,6 +7201,14 @@
             "title": "Outdated",
             "default": []
           },
+          "libraries": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryDifference"
+            },
+            "type": "array",
+            "title": "Libraries",
+            "default": []
+          },
           "requires_error": {
             "anyOf": [
               {
@@ -7172,6 +7253,11 @@
           "switch_python": {
             "type": "boolean",
             "title": "Switch Python",
+            "default": false
+          },
+          "prepares": {
+            "type": "boolean",
+            "title": "Prepares",
             "default": false
           },
           "ready": {
@@ -7675,6 +7761,14 @@
             },
             "type": "array",
             "title": "Requirements",
+            "default": []
+          },
+          "libraries": {
+            "items": {
+              "$ref": "#/components/schemas/InstalledLibrary"
+            },
+            "type": "array",
+            "title": "Libraries",
             "default": []
           },
           "error": {

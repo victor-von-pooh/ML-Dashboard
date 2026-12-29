@@ -322,11 +322,20 @@ function LaunchForm({
     unreadable: config.error !== null,
   })
   const onColab = placeState.onColab
-  // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る)
-  const installsLater = onColab || environment.state.needed
+  // 環境を作る場合は, 足りない機能もその中で入れるので止めない (入らなければ起動の API が断る).
+  // できている環境に入れる場合は, 既定の学習の設定に書いた機能だけを入れるので, 書き換えた
+  // 中身だけにある機能が足りなければ止める. 環境を確認し終えるまでは決めない (開いた直後だけ
+  // 「開始できません」と出て消えるため. その間はボタンを止めて, 確認していることを出す)
+  const createsFirst = environment.state.needed && environment.state.creates
+  const installed = environment.state.needed ? (readiness.data?.requires ?? []) : []
+  const installsLater =
+    onColab ||
+    createsFirst ||
+    environment.loading ||
+    missingRequirements.every((item) => installed.includes(item.name))
   const blockedByRequires =
     (!installsLater && missingRequirements.length > 0) ||
-    ((onColab || !environment.state.needed) && requiresError !== null)
+    ((onColab || !createsFirst) && requiresError !== null)
   // 環境のジョブの間と, 環境が必要かを読む前は始めない (Colab でも, 環境のジョブの間は起動の API が断る)
   const waitingEnvironment = environment.busy || (!onColab && environment.loading)
   // 書き換えた中身の requires をまだ確かめていない間は, ボタンを止めず通知だけ出す.
@@ -606,7 +615,7 @@ function LaunchForm({
 
   // 環境が要れば, 中身を環境のジョブに預けてサーバーが起動する (画面を離れても始まる).
   // Colab では環境も Colab の計算機に作るので, そのまま起動する
-  const launch = () => {
+  const launch = (asIs = false) => {
     startWith(
       () =>
         onColab
@@ -627,21 +636,25 @@ function LaunchForm({
                 throw error
               },
             )
-          : environment.launch(() => create.mutateAsync(jobBody).then((job) => job.id), {
-              then_job: jobBody,
-            }),
+          : environment.launch(
+              () => create.mutateAsync(jobBody).then((job) => job.id),
+              { then_job: jobBody },
+              asIs,
+            ),
       (id) => void navigate(`/jobs/${id}`),
     )
   }
 
   // 選んだ候補を, 同じスクリプトと config で順に学習する
-  const launchCandidates = () => {
+  const launchCandidates = (asIs = false) => {
     const body = { ...launchBody, specs: chosenSpecs }
     startWith(
       () =>
-        environment.launch(() => createBatch.mutateAsync(body).then((batch) => batch.id), {
-          then_batch: body,
-        }),
+        environment.launch(
+          () => createBatch.mutateAsync(body).then((batch) => batch.id),
+          { then_batch: body },
+          asIs,
+        ),
       () => void navigate('/jobs'),
     )
   }
@@ -974,7 +987,7 @@ function LaunchForm({
                 waitingEnvironment ||
                 activeBatch !== undefined
               }
-              onClick={launchCandidates}
+              onClick={() => launchCandidates()}
               aria-describedby={
                 [
                   activeBatch ? activeBatchId : null,
@@ -1014,7 +1027,7 @@ function LaunchForm({
               placeState.waitReason !== null ||
               runningJobs.length > 0
             }
-            onClick={launch}
+            onClick={() => launch()}
             aria-describedby={
               [
                 waitReason !== null ? waitReasonId : null,
@@ -1052,7 +1065,14 @@ function LaunchForm({
               </span>
             </p>
           )}
-          {!onColab && <EnvironmentPanel state={environment.state} />}
+          {!onColab && (
+            <EnvironmentPanel
+              state={environment.state}
+              onStartAsIs={() =>
+                environment.state.job?.then_kind === 'batch' ? launchCandidates(true) : launch(true)
+              }
+            />
+          )}
           {/* ボタンの下に出す. 上に出すと, 欄から離れた瞬間に文が増えてボタンが動き, 押した操作が失われる */}
           {requiresPending && (
             <p aria-hidden className="text-xs text-ink-3">
