@@ -2411,6 +2411,8 @@ export interface components {
             created_at?: string | null;
             /** Title */
             title?: string | null;
+            /** Draw */
+            draw?: "points" | null;
             /** Total Rows */
             total_rows: number;
         };

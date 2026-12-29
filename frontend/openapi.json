@@ -4182,6 +4182,18 @@
             ],
             "title": "Title"
           },
+          "draw": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "points"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draw"
+          },
           "total_rows": {
             "type": "integer",
             "title": "Total Rows"

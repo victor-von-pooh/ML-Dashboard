@@ -27,6 +27,7 @@ import {
 } from '../../lib/names'
 import {
   curveSeries,
+  dotSizes,
   formatCell,
   formatPercent,
   isItemErrorsFile,
@@ -197,29 +198,30 @@ export function EvaluationCurve({ evaluation }: { evaluation: Evaluation }) {
       ? columns.flatMap((column) => found.filter((item) => item.column === column))
       : found
   }, [evaluation])
-  const series = useMemo<ChartSeries[]>(
-    () =>
-      all.slice(0, MAX_CURVE_SERIES).map((item, index) => {
-        const name = curveColumns(evaluation.name)
-          ? metricLabel(item.column, evaluation.name)
-          : null
-        return {
-          name: name ? `${name.label} (${item.column})` : item.column,
-          color: seriesVar(index),
-          points: item.points,
-          dashed: REFERENCE_COLUMNS.has(item.column) && name != null,
-        }
-      }),
-    [all, evaluation.name],
-  )
+  // 横軸の隣どうしにつながりが無い値 (グラフの頂点ごとの値など) は, 点を線で結ばない
+  const dotted = evaluation.draw === 'points'
+  const series = useMemo<ChartSeries[]>(() => {
+    const shown = all.slice(0, MAX_CURVE_SERIES)
+    const sizes = dotted ? dotSizes(shown) : []
+    return shown.map((item, index) => {
+      const name = curveColumns(evaluation.name) ? metricLabel(item.column, evaluation.name) : null
+      return {
+        name: name ? `${name.label} (${item.column})` : item.column,
+        color: seriesVar(index),
+        points: item.points,
+        dashed: REFERENCE_COLUMNS.has(item.column) && name != null,
+        dotSize: sizes[index],
+      }
+    })
+  }, [all, evaluation.name, dotted])
   if (series.length === 0) return <EvaluationTable evaluation={evaluation} />
   return (
     <div className="space-y-2">
       <LineChart
         series={series}
         xLabel={evaluation.x ?? undefined}
-        integerX={false}
-        label={`${evaluation.title ?? evaluation.name} の曲線 (横軸 ${evaluation.x ?? ''}、系列: ${series
+        integerX={dotted && all[0]!.points.every(([x]) => Number.isInteger(x))}
+        label={`${evaluation.title ?? evaluation.name} の${dotted ? '点の図' : '曲線'} (横軸 ${evaluation.x ?? ''}、系列: ${series
           .map((item) => item.name)
           .join('、')})`}
       />
@@ -735,7 +737,11 @@ export function EvaluationsTab({
                 </span>
               )}
               <span className="text-xs font-normal text-ink-3">
-                {evaluation.kind === 'curve' ? '曲線' : '表'}
+                {evaluation.kind !== 'curve'
+                  ? '表'
+                  : evaluation.draw === 'points'
+                    ? '点の図'
+                    : '曲線'}
               </span>
             </span>
           }

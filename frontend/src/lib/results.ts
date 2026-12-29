@@ -61,6 +61,26 @@ export function curveSeries(evaluation: Evaluation): CurveSeries[] {
     }))
 }
 
+// 線で結ばない点の直径と, 重なる系列どうしの直径の差 (px). 点が MANY_DOTS より多ければ, 隣の
+// 点と重ならないように小さくする
+const DOT = { size: 8, ring: 4 }
+const SMALL_DOT = { size: 5, ring: 3 }
+const MANY_DOTS = 150
+// 直径に差を付ける系列の数の上限
+const RINGED_SERIES = 3
+
+/**
+ * 点を線で結ばずに描く系列の, 点の直径. 答えと予測のように少ない系列を重ねるときは, 値が同じで
+ * も両方が見えるように, 先に描く系列ほど大きくして縁を残す
+ */
+export function dotSizes(series: CurveSeries[]): number[] {
+  const count = Math.max(0, ...series.map((item) => item.points.length))
+  const { size, ring } = count > MANY_DOTS ? SMALL_DOT : DOT
+  return series.map((_, index) =>
+    series.length <= RINGED_SERIES ? size + ring * (series.length - 1 - index) : size,
+  )
+}
+
 /** 値が全て数 (null を除く. 1 つ以上) の列. 表で右に寄せる */
 export function numericColumns(evaluation: Evaluation): Set<string> {
   return new Set(
