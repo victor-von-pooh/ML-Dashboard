@@ -122,6 +122,37 @@ const chooseColab = async () =>
 
 beforeEach(() => window.localStorage.clear())
 
+describe('LaunchPage の公開のモデル', () => {
+  it('ダウンロードと容量を伝えても開始を止めず、外したチェックを渡して始める', async () => {
+    const getPublicModels = vi.fn(async () => ({
+      models: [{ name: 'owner/small', kept: false, size_bytes: null, error: 'x', gated: false }],
+      bundle: { wanted: true, size_bytes: 100 },
+    }))
+    const createJob = vi.fn(() => new Promise(() => {}))
+    show({
+      createJob,
+      getPublicModels,
+      getReadiness: async () => ({ ...READINESS, environment_exists: true, commands: [] }),
+    })
+    fireEvent.click(await screen.findByRole('checkbox', { name: /推論パッケージを作る/ }))
+    expect(screen.getByRole('region', { name: '公開のモデル' })).toHaveTextContent('owner/small')
+    await waitFor(() => expect(startButton()).toBeEnabled())
+    fireEvent.click(startButton())
+    await waitFor(() => expect(createJob).toHaveBeenCalledTimes(1))
+    const [, body] = createJob.mock.calls[0] as unknown as [string, { config_text: string }]
+    expect(parse(body.config_text)).toMatchObject({ language: { inference: false } })
+    // 書き換えた中身で, もう一度調べる
+    await waitFor(() =>
+      expect(getPublicModels).toHaveBeenLastCalledWith(
+        'demo',
+        expect.stringContaining('inference: false'),
+        'train.py',
+        undefined,
+      ),
+    )
+  })
+})
+
 describe('LaunchPage の学習する場所', () => {
   it('Colab では、確認した場所を渡して始め、この PC の環境を作らない', async () => {
     let finish: (job: Partial<JobInfo>) => void = () => {}

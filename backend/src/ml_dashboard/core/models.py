@@ -1027,6 +1027,32 @@ class RequiresStatus(BaseModel):
     python: Optional[str] = None
 
 
+class PublicModel(BaseModel):
+    # 学習で使う公開のモデル (Hugging Face) の名前と, 重みがこの PC にあるか
+    name: str
+    kept: bool
+    # 重みの大きさ (バイト). 分からなければ None
+    size_bytes: Optional[int] = None
+    # Hugging Face から読めなかった理由 (読めたか, この PC にあれば None)
+    error: Optional[str] = None
+    # 配布元で利用の申請が要るか
+    gated: bool = False
+
+
+class LanguageBundle(BaseModel):
+    # 学習の終わりに, 調整した言語モデルの推論パッケージを作るか
+    wanted: bool
+    # 学習を 1 回終えるごとに使う容量 (写す重みの大きさの合計. 分からなければ
+    # None)
+    size_bytes: Optional[int] = None
+
+
+class PublicModels(BaseModel):
+    models: list[PublicModel] = []
+    # 言語モデルを調整しない学習では None
+    bundle: Optional[LanguageBundle] = None
+
+
 class ConfigPath(BaseModel):
     # config に書いたパスと, プロジェクトから辿った先があるか. 書いて
     # いない場合 value と path と exists は None

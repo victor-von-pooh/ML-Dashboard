@@ -44,6 +44,8 @@ export const keys = {
   environment: (projectId: string) => ['projects', projectId, 'environment'] as const,
   requires: (projectId: string, text: string, script: string, defaultConfig: string) =>
     ['projects', projectId, 'requires', script, defaultConfig, text] as const,
+  publicModels: (projectId: string, text: string, script: string, defaultConfig: string) =>
+    ['projects', projectId, 'public-models', script, defaultConfig, text] as const,
   colab: ['colab'] as const,
   colabPlan: (projectId: string, text: string, script: string, defaultConfig: string) =>
     ['projects', projectId, 'colab-plan', script, defaultConfig, text] as const,
@@ -659,6 +661,16 @@ export function useRecheckRequirements(projectId: string) {
   })
 }
 
+/** 書き換えのたびに問い合わせないように, 少しの間変わらなくなってからの中身を返す */
+function useSettledText(text: string): string {
+  const [settled, setSettled] = useState(text)
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSettled(text), 400)
+    return () => window.clearTimeout(timer)
+  }, [text])
+  return settled
+}
+
 /**
  * config の requires に書いた機能のうち足りないもの. 書き換えのたびに呼ばないように,
  * 中身が少しの間変わらなくなってから読む (読む間は前の結果を出し続ける)
@@ -671,11 +683,7 @@ export function useRequiresStatus(
   enabled: boolean,
 ) {
   const api = useApi()
-  const [settled, setSettled] = useState(text)
-  useEffect(() => {
-    const timer = window.setTimeout(() => setSettled(text), 400)
-    return () => window.clearTimeout(timer)
-  }, [text])
+  const settled = useSettledText(text)
   const active = enabled && script !== ''
   const queryKey = keys.requires(projectId, settled, script, defaultConfig ?? '')
   const query = useQuery({
@@ -685,7 +693,7 @@ export function useRequiresStatus(
     // 前の結果を出し続けるのは, 同じプロジェクト, スクリプト, default で中身だけを
     // 書き換えた場合だけ (別のプロジェクトの結果でボタンを止めないため)
     placeholderData: (previous, previousQuery) =>
-      previousQuery && sameRequiresTarget(previousQuery.queryKey, queryKey) ? previous : undefined,
+      previousQuery && sameTarget(previousQuery.queryKey, queryKey) ? previous : undefined,
     staleTime: 0,
     refetchOnWindowFocus: false,
   })
@@ -696,9 +704,36 @@ export function useRequiresStatus(
   return { ...query, data: active ? query.data : undefined, pending }
 }
 
-/** requires の問い合わせの鍵が, 中身を除いて同じか */
-function sameRequiresTarget(previous: readonly unknown[], next: readonly unknown[]): boolean {
+/** 設定の中身を渡す問い合わせの鍵が, 中身を除いて同じか */
+function sameTarget(previous: readonly unknown[], next: readonly unknown[]): boolean {
   return [0, 1, 2, 3, 4].every((index) => previous[index] === next[index])
+}
+
+/**
+ * 学習で使う公開のモデルが手元にあるかと, 大きさ. 読めなくても学習は始められるので, 読む間と
+ * 読めないときは何も返さない (同じプロジェクトで中身だけを書き換えた間は, 前の結果を出し続ける)
+ */
+export function usePublicModels(
+  projectId: string,
+  text: string,
+  script: string,
+  defaultConfig: string | undefined,
+  enabled: boolean,
+) {
+  const api = useApi()
+  const settled = useSettledText(text)
+  const active = enabled && script !== ''
+  const queryKey = keys.publicModels(projectId, settled, script, defaultConfig ?? '')
+  const query = useQuery({
+    queryKey,
+    queryFn: () => api.getPublicModels(projectId, settled, script, defaultConfig),
+    enabled: active,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery && sameTarget(previousQuery.queryKey, queryKey) ? previous : undefined,
+    staleTime: 0,
+    refetchOnWindowFocus: false,
+  })
+  return active ? query.data : undefined
 }
 
 /** 学習の準備. 環境のジョブが動いている間は読み直し続ける */
