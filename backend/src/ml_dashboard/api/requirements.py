@@ -10,10 +10,20 @@ from ml_dashboard.api.jobs import (
     resolve_default,
 )
 from ml_dashboard.api.routes import NOT_FOUND, get_project
-from ml_dashboard.core.models import RequirementReport, RequiresStatus
-from ml_dashboard.core.projects import default_config_for, list_scripts
+from ml_dashboard.core.models import (
+    PublicModels,
+    RequirementReport,
+    RequiresStatus,
+)
+from ml_dashboard.core.projects import (
+    Project,
+    default_config_for,
+    list_scripts,
+)
+from ml_dashboard.core.public_models import read_public_models
 from ml_dashboard.core.requirements import (
     check_requirements,
+    merged_config,
     requires_from_text,
     requires_status,
 )
@@ -21,13 +31,49 @@ from ml_dashboard.core.requirements import (
 router = APIRouter()
 
 
-class RequiresRequest(BaseModel):
+class ConfigRequest(BaseModel):
     # experiment の config の中身
     text: str
     # 学習のスクリプト, 元にする default の config の選択に使用
     script: Optional[str] = None
     # 元にする default の config (configs/default の中の相対パス)
     default_config: Optional[str] = None
+
+
+def base_config(project: Project, body: ConfigRequest) -> Path:
+    """
+    渡した中身を重ねる, 元の default の config を返す関数
+
+    Parameters
+    ----------
+    project: Project
+        プロジェクト
+    body: ConfigRequest
+        experiment の config の中身と, 学習のスクリプト
+
+    Returns
+    ----------
+    path: Path
+        default の config
+
+    Raises
+    ----------
+    HTTPException
+        スクリプトか default が無いか, 中身が大きすぎる場合 (400)
+    """
+    project_dir = Path(project.path)
+    if body.script is not None and body.script not in list_scripts(
+        project_dir
+    ):
+        raise HTTPException(
+            400, f"学習のスクリプトが見つかりません: {body.script}"
+        )
+    if len(body.text.encode()) > MAX_CONFIG_BYTES:
+        raise HTTPException(400, "学習の設定が大きすぎます。")
+    default = resolve_default(project, body.default_config)
+    path = default or default_config_for(project_dir, body.script)
+
+    return path
 
 
 @router.get("/projects/{project_id}/requirements", responses=NOT_FOUND)
@@ -63,7 +109,7 @@ def read_requirements(
     "/projects/{project_id}/requires", responses=NOT_FOUND | BAD_REQUEST
 )
 def read_requires_status(
-    request: Request, project_id: str, body: RequiresRequest
+    request: Request, project_id: str, body: ConfigRequest
 ) -> RequiresStatus:
     """
     config の requires に書いた機能のうち, 足りないものを返す関数
@@ -77,7 +123,7 @@ def read_requires_status(
         リクエスト
     project_id: str
         プロジェクトの ID
-    body: RequiresRequest
+    body: ConfigRequest
         experiment の config の中身と, 学習のスクリプト
 
     Returns
@@ -87,16 +133,7 @@ def read_requires_status(
     """
     project = get_project(request, project_id)
     project_dir = Path(project.path)
-    if body.script is not None and body.script not in list_scripts(
-        project_dir
-    ):
-        raise HTTPException(
-            400, f"学習のスクリプトが見つかりません: {body.script}"
-        )
-    if len(body.text.encode()) > MAX_CONFIG_BYTES:
-        raise HTTPException(400, "学習の設定が大きすぎます。")
-    default = resolve_default(project, body.default_config)
-    default_path = default or default_config_for(project_dir, body.script)
+    default_path = base_config(project, body)
 
     # 何も要らない場合は, プロジェクトの Python を動かさずに返却
     names, error = requires_from_text(default_path, body.text)
@@ -113,3 +150,40 @@ def read_requires_status(
     )
 
     return status
+
+
+@router.post(
+    "/projects/{project_id}/public-models",
+    responses=NOT_FOUND | BAD_REQUEST
+)
+def find_public_models(
+    request: Request, project_id: str, body: ConfigRequest
+) -> PublicModels:
+    """
+    学習で使う公開のモデルがこの PC にあるかと, 大きさを返す関数
+
+    学習の起動の画面が, ダウンロードと使う容量を始める前に伝えるのに使う. この
+    PC に無いモデルの大きさは, Hugging Face から読む (重みはダウンロードしない)
+
+    Parameters
+    ----------
+    request: Request
+        リクエスト
+    project_id: str
+        プロジェクトの ID
+    body: ConfigRequest
+        experiment の config の中身と, 学習のスクリプト
+
+    Returns
+    ----------
+    found: PublicModels
+        公開のモデルの並びと, 言語モデルの推論パッケージの容量
+    """
+    project = get_project(request, project_id)
+    cfg = merged_config(base_config(project, body), body.text)
+    found = (
+        PublicModels() if cfg is None
+        else read_public_models(cfg, Path(project.path))
+    )
+
+    return found

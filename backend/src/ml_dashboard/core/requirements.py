@@ -697,6 +697,35 @@ def describe_warnings(status: RequiresStatus) -> list[str]:
     return warnings
 
 
+def merged_config(default_path: Path, text: str) -> Optional[Any]:
+    """
+    default の config に experiment の config の中身を重ねる関数 (ML-Found を
+    読み込まない)
+
+    Parameters
+    ----------
+    default_path: Path
+        default の config
+    text: str
+        experiment の config の中身
+
+    Returns
+    ----------
+    merged: Optional[Any]
+        合わせた config (DictConfig). YAML を読めないか, 重ねられない形の違いが
+        あれば None (起動の前の確認がエラーを出す)
+    """
+    # ML-Found と同じく default に重ねる (default の値の参照も解決できる)
+    try:
+        default_cfg = OmegaConf.load(default_path)
+        experiment = OmegaConf.create(text if text.strip() else "{}")
+        merged: Optional[Any] = OmegaConf.merge(default_cfg, experiment)
+    except Exception:
+        merged = None
+
+    return merged
+
+
 def requires_from_text(
     default_path: Path, text: str
 ) -> tuple[list[str], Optional[str]]:
@@ -722,19 +751,6 @@ def requires_from_text(
     error: Optional[str]
         requires の書き方のエラー, 無ければ None
     """
-    names: list[str] = []
-    error = None
-    try:
-        default_cfg = OmegaConf.load(default_path)
-        experiment = OmegaConf.create(text if text.strip() else "{}")
-    except Exception:
-        return names, error
-    # ML-Found と同じく default に重ねる (default の値の参照も解決できる)
-    # 重ねられない形の違いは, 起動の前の確認がエラーを出す
-    try:
-        source = OmegaConf.merge(default_cfg, experiment)
-    except Exception:
-        return names, error
-    names, error = read_requires(source)
+    names, error = read_requires(merged_config(default_path, text))
 
     return names, error

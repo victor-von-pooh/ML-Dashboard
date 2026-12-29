@@ -31,6 +31,7 @@ import {
   useRecheckReadiness,
   useRecheckRequirements,
   useRelaunch,
+  usePublicModels,
   useRequiresStatus,
   useRun,
   useValidateConfig,
@@ -64,6 +65,7 @@ import {
 } from './launchDraft'
 import { NumbersCard } from './NumbersCard'
 import { PlaceCard } from './PlaceCard'
+import { PublicModelNotice } from './PublicModelNotice'
 import { RunningJobs } from './RunningJobs'
 import { useColabPlace } from './useColabPlace'
 import { useOtherRunningJobs, useRunningJobsOf } from './useRunningJobsOf'
@@ -281,6 +283,14 @@ function LaunchForm({
   // config の requires に書いた機能が足りなければ, 開始のボタンを止めて次の一手を出す
   // (起動の API も同じ決まりで止めるので, 確かめる前に押しても学習は始まらない)
   const requires = useRequiresStatus(
+    projectId,
+    text,
+    selectedScript,
+    defaultConfig,
+    !loadingConfig && !config.error,
+  )
+  // 手元に無い公開のモデルのダウンロードと, 推論パッケージが使う容量を, 始める前に伝える
+  const publicModels = usePublicModels(
     projectId,
     text,
     selectedScript,
@@ -1054,6 +1064,15 @@ function LaunchForm({
               {edited ? '書き換えた学習の設定' : '前の問題の設定を入れた中身'}
               は、この段階の保存先に保存して渡します。 プロジェクトのファイルは変えません。
             </p>
+          )}
+          {/* 大きさを Hugging Face から読む間に遅れて出るので, 開始のボタンが動かないように下に置く */}
+          {publicModels && (
+            <PublicModelNotice
+              found={publicModels}
+              onColab={onColab}
+              text={text}
+              onChange={editText}
+            />
           )}
           {/* 学習を任せて離れる前に, 蓋を閉じると止まることを伝える */}
           <SleepNotice place={placeState.place} />

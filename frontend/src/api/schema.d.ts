@@ -1452,7 +1452,7 @@ export interface paths {
          *         リクエスト
          *     project_id: str
          *         プロジェクトの ID
-         *     body: RequiresRequest
+         *     body: ConfigRequest
          *         experiment の config の中身と, 学習のスクリプト
          *
          *     Returns
@@ -1461,6 +1461,43 @@ export interface paths {
          *         要る機能, 足りない機能, 登録簿に無い名前
          */
         post: operations["read_requires_status"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/public-models": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find Public Models
+         * @description 学習で使う公開のモデルがこの PC にあるかと, 大きさを返す関数
+         *
+         *     学習の起動の画面が, ダウンロードと使う容量を始める前に伝えるのに使う. この
+         *     PC に無いモデルの大きさは, Hugging Face から読む (重みはダウンロードしない)
+         *
+         *     Parameters
+         *     ----------
+         *     request: Request
+         *         リクエスト
+         *     project_id: str
+         *         プロジェクトの ID
+         *     body: ConfigRequest
+         *         experiment の config の中身と, 学習のスクリプト
+         *
+         *     Returns
+         *     ----------
+         *     found: PublicModels
+         *         公開のモデルの並びと, 言語モデルの推論パッケージの容量
+         */
+        post: operations["find_public_models"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2250,6 +2287,15 @@ export interface components {
             /** Error */
             error?: string | null;
         };
+        /** ConfigRequest */
+        ConfigRequest: {
+            /** Text */
+            text: string;
+            /** Script */
+            script?: string | null;
+            /** Default Config */
+            default_config?: string | null;
+        };
         /** ConfigText */
         ConfigText: {
             /** Path */
@@ -2547,6 +2593,13 @@ export interface components {
         JobOutput: {
             /** Text */
             text: string;
+        };
+        /** LanguageBundle */
+        LanguageBundle: {
+            /** Wanted */
+            wanted: boolean;
+            /** Size Bytes */
+            size_bytes?: number | null;
         };
         /** LogEntry */
         LogEntry: {
@@ -3321,6 +3374,31 @@ export interface components {
             ready: boolean;
             job?: components["schemas"]["EnvironmentJob"] | null;
         };
+        /** PublicModel */
+        PublicModel: {
+            /** Name */
+            name: string;
+            /** Kept */
+            kept: boolean;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Error */
+            error?: string | null;
+            /**
+             * Gated
+             * @default false
+             */
+            gated: boolean;
+        };
+        /** PublicModels */
+        PublicModels: {
+            /**
+             * Models
+             * @default []
+             */
+            models: components["schemas"]["PublicModel"][];
+            bundle?: components["schemas"]["LanguageBundle"] | null;
+        };
         /** RecordedProject */
         RecordedProject: {
             /** Path */
@@ -3440,15 +3518,6 @@ export interface components {
             error?: string | null;
             /** Ml Found */
             ml_found?: boolean | null;
-        };
-        /** RequiresRequest */
-        RequiresRequest: {
-            /** Text */
-            text: string;
-            /** Script */
-            script?: string | null;
-            /** Default Config */
-            default_config?: string | null;
         };
         /** RequiresStatus */
         RequiresStatus: {
@@ -5901,7 +5970,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RequiresRequest"];
+                "application/json": components["schemas"]["ConfigRequest"];
             };
         };
         responses: {
@@ -5912,6 +5981,55 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RequiresStatus"];
+                };
+            };
+            /** @description 受け付けられないリクエスト */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description プロジェクトか実験が見つからない */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    find_public_models: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfigRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicModels"];
                 };
             };
             /** @description 受け付けられないリクエスト */

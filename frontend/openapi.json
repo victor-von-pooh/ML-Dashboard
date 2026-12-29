@@ -2109,7 +2109,7 @@
     "/api/projects/{project_id}/requires": {
       "post": {
         "summary": "Read Requires Status",
-        "description": "config の requires に書いた機能のうち, 足りないものを返す関数\n\n学習の起動の画面が開始のボタンを止めるのに使う. ML-Found を読み込まず,\nYAML の requires だけを読む\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: RequiresRequest\n    experiment の config の中身と, 学習のスクリプト\n\nReturns\n----------\nstatus: RequiresStatus\n    要る機能, 足りない機能, 登録簿に無い名前",
+        "description": "config の requires に書いた機能のうち, 足りないものを返す関数\n\n学習の起動の画面が開始のボタンを止めるのに使う. ML-Found を読み込まず,\nYAML の requires だけを読む\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: ConfigRequest\n    experiment の config の中身と, 学習のスクリプト\n\nReturns\n----------\nstatus: RequiresStatus\n    要る機能, 足りない機能, 登録簿に無い名前",
         "operationId": "read_requires_status",
         "parameters": [
           {
@@ -2127,7 +2127,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/RequiresRequest"
+                "$ref": "#/components/schemas/ConfigRequest"
               }
             }
           }
@@ -2139,6 +2139,62 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/RequiresStatus"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "プロジェクトか実験が見つからない"
+          },
+          "400": {
+            "description": "受け付けられないリクエスト"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/projects/{project_id}/public-models": {
+      "post": {
+        "summary": "Find Public Models",
+        "description": "学習で使う公開のモデルがこの PC にあるかと, 大きさを返す関数\n\n学習の起動の画面が, ダウンロードと使う容量を始める前に伝えるのに使う. この\nPC に無いモデルの大きさは, Hugging Face から読む (重みはダウンロードしない)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: ConfigRequest\n    experiment の config の中身と, 学習のスクリプト\n\nReturns\n----------\nfound: PublicModels\n    公開のモデルの並びと, 言語モデルの推論パッケージの容量",
+        "operationId": "find_public_models",
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConfigRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicModels"
                 }
               }
             }
@@ -3688,6 +3744,41 @@
         ],
         "title": "ConfigPath"
       },
+      "ConfigRequest": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "script": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Script"
+          },
+          "default_config": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Default Config"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text"
+        ],
+        "title": "ConfigRequest"
+      },
       "ConfigText": {
         "properties": {
           "path": {
@@ -4689,6 +4780,30 @@
           "text"
         ],
         "title": "JobOutput"
+      },
+      "LanguageBundle": {
+        "properties": {
+          "wanted": {
+            "type": "boolean",
+            "title": "Wanted"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "wanted"
+        ],
+        "title": "LanguageBundle"
       },
       "LogEntry": {
         "properties": {
@@ -7086,6 +7201,75 @@
         ],
         "title": "ProjectReadiness"
       },
+      "PublicModel": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept"
+          },
+          "size_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size Bytes"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "gated": {
+            "type": "boolean",
+            "title": "Gated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "kept"
+        ],
+        "title": "PublicModel"
+      },
+      "PublicModels": {
+        "properties": {
+          "models": {
+            "items": {
+              "$ref": "#/components/schemas/PublicModel"
+            },
+            "type": "array",
+            "title": "Models",
+            "default": []
+          },
+          "bundle": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LanguageBundle"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "PublicModels"
+      },
       "RecordedProject": {
         "properties": {
           "path": {
@@ -7522,41 +7706,6 @@
           "checked_at"
         ],
         "title": "RequirementReport"
-      },
-      "RequiresRequest": {
-        "properties": {
-          "text": {
-            "type": "string",
-            "title": "Text"
-          },
-          "script": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Script"
-          },
-          "default_config": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Default Config"
-          }
-        },
-        "type": "object",
-        "required": [
-          "text"
-        ],
-        "title": "RequiresRequest"
       },
       "RequiresStatus": {
         "properties": {
