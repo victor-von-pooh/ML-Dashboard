@@ -392,8 +392,9 @@ def test_skipped_results(
     monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    リンクの記録, 大きすぎる記録, リンクの results を読まず, 問題の識別子を
-    含まない記録は YAML を解かずに飛ばすことを確かめる関数
+    リンクの記録, 大きすぎる記録, 書いている途中で残った記録, リンクの results
+    を読まず, 問題の識別子を含まない記録は YAML を解かずに飛ばすことを確かめる
+    関数
 
     Parameters
     ----------
@@ -437,6 +438,11 @@ def test_skipped_results(
     # 4 MiB を超える記録は読まない
     write_result(results_dir, "b-large", "2026-12-11T10:00:00+09:00",
                  {**UNCLEAR_COPY, "reason": "あ" * (2 * 1024 * 1024)})
+    assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
+
+    # 推論の段階が書いている途中で落ちて残った記録は読まない
+    write_result(results_dir, ".b-unfinished", "2026-12-11T10:00:00+09:00",
+                 UNCLEAR_COPY)
     assert client.get(url).json()["verdict"]["chain"]["note"] == CHAIN_MISSING
 
     # 問題の識別子を含まない記録は, YAML を解かない
