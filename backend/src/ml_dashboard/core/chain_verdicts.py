@@ -365,6 +365,10 @@ def newest_results(
         and not results_dir.is_symlink() else []
     )
     for place in places:
+        # 推論の段階が書いている途中の結果. 途中で落ちて残ったものは, 推論の
+        # 画面に出ず, 使う人が消せない
+        if place.name.startswith("."):
+            continue
         meta = read_result_meta(place / "result.yaml", problem_id)
         if meta is None:
             continue
