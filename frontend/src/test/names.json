@@ -75,7 +75,9 @@
     "segment_frames": "区間を刻みごとのクラスに変換",
     "align_audio": "正解の音声を入力にそろえる",
     "align_array": "正解の配列をそろえる",
-    "neighbor_rows": "前後の行の値を並べる"
+    "neighbor_rows": "前後の行の値を並べる",
+    "raw_values": "元の数のまま使う",
+    "coarsen_array": "格子を粗くする"
   },
   "ends": {
     "terminated": "終了 (terminated)",
