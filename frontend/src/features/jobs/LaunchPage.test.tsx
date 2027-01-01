@@ -736,8 +736,8 @@ describe('LaunchPage の前の問題の設定', () => {
   it('前の問題の設定を入れて始め、入れたものと引き継いでいないものを値と一緒に出す', async () => {
     const createJob = open()
     const list = await screen.findByRole('list', { name: '前の問題から入れた設定' })
-    expect(list).toHaveTextContent('エポック数 (trainer.epochs): 200（雛形は 50）')
-    expect(list).toHaveTextContent('0.1（雛形は指定なし）')
+    expect(list).toHaveTextContent('エポック数 (trainer.epochs): 200（テンプレートは 50）')
+    expect(list).toHaveTextContent('0.1（テンプレートは指定なし）')
     expect(
       screen.getByRole('list', { name: '前の問題から引き継いでいない設定' }),
     ).toHaveTextContent(
@@ -761,10 +761,12 @@ describe('LaunchPage の前の問題の設定', () => {
     expect(startButton()).toBeDisabled()
   })
 
-  it('雛形の値に戻すとファイルのまま始め、開き直しても入れ直さない', async () => {
+  it('テンプレートの値に戻すとファイルのまま始め、開き直しても入れ直さない', async () => {
     const createJob = open()
-    fireEvent.click(await screen.findByRole('button', { name: '雛形の値に戻す' }))
-    expect(screen.getByText(/雛形の値に戻しました。.*1 つも入れていません。/)).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'テンプレートの値に戻す' }))
+    expect(
+      screen.getByText(/テンプレートの値に戻しました。.*1 つも入れていません。/),
+    ).toBeInTheDocument()
     expect(screen.queryByText('引き継いでいない設定')).not.toBeInTheDocument()
     await start()
     expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })
@@ -776,7 +778,7 @@ describe('LaunchPage の前の問題の設定', () => {
     expect(sent(again).config_text).toContain('epochs: 200')
   })
 
-  it('自分で書き換えた設定は、雛形に戻しても残し、開き直すと下書きを優先する', async () => {
+  it('自分で書き換えた設定は、テンプレートに戻しても残し、開き直すと下書きを優先する', async () => {
     const createJob = open()
     await screen.findByRole('list', { name: '前の問題から入れた設定' })
     await editBody((text) => text.replace('epochs: 200', 'epochs: 120'))
@@ -787,7 +789,7 @@ describe('LaunchPage の前の問題の設定', () => {
 
     open({ createJob })
     expect(await screen.findByText(/下書きから戻しました/)).toBeInTheDocument()
-    fireEvent.click(await screen.findByRole('button', { name: '雛形の値に戻す' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'テンプレートの値に戻す' }))
     await start()
     expect(sent(createJob).config_text).toContain('epochs: 120')
     expect(sent(createJob).config_text).not.toContain('weight_decay')
@@ -803,12 +805,12 @@ describe('LaunchPage の前の問題の設定', () => {
     const createJob = open({ getCarried: async () => settings })
     const text = `前の問題「解約の引き止め」で選んだモデルを学習したときの設定は、1 つも引き継いでいません。`
     expect(await screen.findByText(`${text}${settings.reason ?? ''}`)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /雛形の値に戻す/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /テンプレートの値に戻す/ })).not.toBeInTheDocument()
     await start()
     expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })
   })
 
-  it('前の問題でも雛形のままなら、何も出さない', async () => {
+  it('前の問題でもテンプレートのままなら、何も出さない', async () => {
     open({ getCarried: async () => ({ ...CARRIED, entries: [], skipped: [] }) })
     await waitFor(() => expect(startButton()).toBeEnabled())
     expect(screen.queryByText(/前の問題/)).not.toBeInTheDocument()

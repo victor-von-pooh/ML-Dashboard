@@ -181,7 +181,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
         "いつも傘を持っていかない場合は 670。"
     )
 
-    # 境目を書く前の雛形の表は確率 50% で数えたので, 損の文を出さずに
+    # 境目を書く前のテンプレートの表は確率 50% で数えたので, 損の文を出さずに
     # 書き出し直しを案内する
     write_evaluation(
         run_dir, "outcomes_test",
@@ -300,7 +300,7 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
     assert lines == [
         "テスト用の 12 件のうち、「yes」が正解なのは 3 件。3 件とも選ぶ。"
         "選ぶ 12 件の内訳は、当たりが 3 件、空振りが 9 件。",
-        "当たりのクラス「yes」の確率が 13.9% より大きい件を、"
+        "陽性クラス「yes」の確率が 13.9% より大きい件を、"
         "「選ぶ」と答えたとして数えた。",
         "この数は、上限の 20 件を考えずに数えた。推論では、"
         "渡した行から確率の高い順に 20 件まで選ぶので、"

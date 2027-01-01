@@ -133,7 +133,7 @@ describe('failureCause', () => {
     expect(fromOutput('ValueError: Input contains NaN.').kind).toBe('nonfinite')
   })
 
-  it('雛形のスクリプトが学習の前に止まった文から, データセットとモデルの定義を見分ける', () => {
+  it('テンプレートのスクリプトが学習の前に止まった文から, データセットとモデルの定義を見分ける', () => {
     expect(
       fromOutput(
         '/p/outputs/dataset がありません. README の「次にすること」の 1 で, データセットを書き出してください',
@@ -150,14 +150,14 @@ describe('failureCause', () => {
     ).toMatchObject({ kind: 'model', stage: 'model' })
   })
 
-  it('作り方に要る既製の重みを読むノードが無い文は, 作り方を変える案内にし, 同じ設定でやり直す案内は続けない', () => {
+  it('作り方に要る学習済みの重みを読むノードが無い文は, 作り方を変える案内にし, 同じ設定でやり直す案内は続けない', () => {
     const cause = fromOutput(
-      '/p/models/model.yaml に既製の重みを読むノードがありません. 作り方が「既製の特徴の上に頭だけ学習」なので, 既製の重みを使わないなら, 問題の設定の段階で作り方を「一から学習」に変えてください. 使うなら, モデルの作成・選定の段階で既製の重みを読むノードを定義に置いてください',
+      '/p/models/model.yaml に学習済みの重みを読むノードがありません. 作り方が「学習済みの特徴の上に頭だけ学習」なので, 学習済みの重みを使わないなら, 問題の設定の段階で作り方を「一から学習」に変えてください. 使うなら, モデルの作成・選定の段階で学習済みの重みを読むノードを定義に置いてください',
     )
     expect(cause).toMatchObject({ kind: 'based', stage: 'problem', rerun: false })
-    expect(cause.title).toBe('モデルに既製の重みを読む部品がありません。')
+    expect(cause.title).toBe('モデルに学習済みの重みを読む部品がありません。')
     expect(cause.fix).toBe(
-      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに既製の重みを読む部品 (tv.Model。学習済みの重み weights に IMAGENET1K_V1 などを選ぶ) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
+      '問題の設定で、作り方を「一から学習」に変えてください。画像の入力なら、モデルの作成・選定で、入力の後ろに学習済みの重みを読む部品 (tv.Model。学習済みの重み weights に IMAGENET1K_V1 などを選ぶ) を置き、その後ろに頭 (nn.Linear) をつなぐ方法もあります。',
     )
     expect(`${cause.title}${cause.fix}`).not.toContain('README')
   })
@@ -227,7 +227,7 @@ describe('failureCause', () => {
     }
   })
 
-  it('重みの読み込みで形が合わないエラーは, 形の食い違いでなく既製の重みの原因にする', () => {
+  it('重みの読み込みで形が合わないエラーは, 形の食い違いでなく学習済みの重みの原因にする', () => {
     const header = fromOutput(
       'RuntimeError: Error(s) in loading state_dict for Net:\n\tsize mismatch for fc.weight: copying a param with shape torch.Size([10, 512]) from checkpoint',
     )
@@ -307,16 +307,16 @@ describe('failureCause', () => {
     expect(fromOutput('OSError: [Errno 28] No space left on device').kind).toBe('disk')
   })
 
-  it('雛形が出す学習するパラメータが無い文は, 頭を置く案内にする', () => {
+  it('テンプレートが出す学習するパラメータが無い文は, 頭を置く案内にする', () => {
     const cause = fromOutput(
-      '学習するパラメータがありません. 頭だけ学習するなら, 既製の重みを読むノードの後ろに頭 (nn.Linear など) を置いてください',
+      '学習するパラメータがありません. 頭だけ学習するなら, 学習済みの重みを読むノードの後ろに頭 (nn.Linear など) を置いてください',
     )
     expect(cause.kind).toBe('model')
     expect(cause.title).toBe('モデルに、学習する部品がありません。')
     expect(cause.stage).toBe('model')
   })
 
-  it('雛形が出す出力の数が水準の数と合わない文は, 「入力と出力を作る」へ案内する', () => {
+  it('テンプレートが出す出力の数が水準の数と合わない文は, 「入力と出力を作る」へ案内する', () => {
     const cause = fromOutput(
       'モデルの出力の形 [2, 1] が, 水準の数 3 と合いません. README の「次にすること」の 2 で, 出力の大きさを水準の数にしてください',
     )
@@ -342,7 +342,7 @@ describe('failureCause', () => {
     )
   })
 
-  it('雛形が自分で出した文で止まったときは, その文を理由に出す', () => {
+  it('テンプレートが自分で出した文で止まったときは, その文を理由に出す', () => {
     const line =
       'config の guards を直してください (fallback_action がありません). 外れたときの動きが action なら, 番号で選ぶ行動では guards.fallback_action に決めた行動の番号を書きます'
     const cause = fromOutput(`epoch 0\n${line}`)
@@ -386,7 +386,7 @@ describe('failureCause', () => {
     expect(cause.relaunch).toBe(true)
   })
 
-  it('例外の後ろに日本語の注記が付いても, 雛形の文にしない', () => {
+  it('例外の後ろに日本語の注記が付いても, テンプレートの文にしない', () => {
     const output = [
       'Traceback (most recent call last):',
       ...Array.from({ length: 30 }, (_, i) => `  File "layer${i}.py", line ${i}, in forward`),
@@ -396,7 +396,7 @@ describe('failureCause', () => {
     expect(fromOutput(output).kind).toBe('unknown')
   })
 
-  it('止まる前に出た別の案内の行は, 雛形の文に混ぜない', () => {
+  it('止まる前に出た別の案内の行は, テンプレートの文に混ぜない', () => {
     const output = [
       'models/policy.yaml に観測と行動の空間から既定の定義を書きました',
       'config の guards を直してください (壊れた)',

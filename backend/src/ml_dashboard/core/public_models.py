@@ -164,7 +164,7 @@ def weights_size(folder: Path) -> Optional[int]:
 
 def network_rows(cfg: Any) -> dict[Any, dict[Any, Any]]:
     """
-    書いた式から組み立てる課題の config から, 既製のモデルの行を返す関数
+    書いた式から組み立てる課題の config から, 学習済みのモデルの行を返す関数
 
     Parameters
     ----------

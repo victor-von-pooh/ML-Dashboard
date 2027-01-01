@@ -56,10 +56,12 @@
     "datetime_parts": "日時の分解",
     "lag": "ラグと移動平均",
     "lead": "目的変数を先へずらす",
+    "neighbor_rows": "前後の行の値を並べる",
     "condition": "条件で列を作る",
     "resize": "画像のリサイズ",
     "grayscale": "グレースケール化",
     "rgb": "RGB への変換",
+    "raw_values": "元の数のまま使う",
     "normalize": "画素の正規化",
     "vocabulary": "語彙の作成とトークン化",
     "pretrained_tokenizer": "既製のモデルの tokenizer でトークン化",
@@ -72,12 +74,10 @@
     "pretrained_feature_extractor": "既製のモデルの特徴の抽出",
     "pretrained_image_processor": "既製のモデルの画像の前処理",
     "standardize_array": "配列の標準化",
+    "coarsen_array": "格子を粗くする",
     "segment_frames": "区間を刻みごとのクラスに変換",
     "align_audio": "正解の音声を入力にそろえる",
-    "align_array": "正解の配列をそろえる",
-    "neighbor_rows": "前後の行の値を並べる",
-    "raw_values": "元の数のまま使う",
-    "coarsen_array": "格子を粗くする"
+    "align_array": "正解の配列をそろえる"
   },
   "ends": {
     "terminated": "終了 (terminated)",
@@ -125,7 +125,7 @@
     "effect": "効果を見積もる",
     "act": "観測から動作を決める",
     "compose": "式で組み立てる",
-    "own": "合う雛形は無い"
+    "own": "合うテンプレートは無い"
   },
   "splits": {
     "train": "学習用",
@@ -228,8 +228,8 @@
   },
   "methods": {
     "rule": "規則",
-    "pretrained": "既製のモデルをそのまま",
-    "head": "既製の特徴の上に頭だけ学習",
+    "pretrained": "学習済みのモデルをそのまま",
+    "head": "学習済みの特徴の上に頭だけ学習",
     "partial": "一部を微調整",
     "finetune": "全体を微調整",
     "scratch": "一から学習"
@@ -647,7 +647,7 @@
     "miss_cost": "当たりを見逃す損",
     "false_alarm_cost": "外れを回す損",
     "capacity": "回せる件数の上限",
-    "positive": "当たりのクラス",
+    "positive": "陽性クラス",
     "candidates": "値段の候補",
     "max_change": "値段を変える幅の上限",
     "shortage_cost": "品切れの損",

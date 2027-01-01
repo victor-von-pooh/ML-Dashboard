@@ -356,7 +356,7 @@ def metric_row(
     trivial_name: str, correct: Optional[int] = None
 ) -> dict[str, Any]:
     """
-    ML-Quest の雛形が判定の表に足す, 問題の設定で選んだ指標で比べた行を
+    ML-Quest のテンプレートが判定の表に足す, 問題の設定で選んだ指標で比べた行を
     作る関数
 
     Parameters
@@ -505,9 +505,10 @@ def test_metric_rows_keep_values(
     ]
 
 
-# 頭だけ学習したモデルの相手の名前 (ML-Quest の雛形が判定の表に書く名前)
+# 頭だけ学習したモデルの相手の名前 (ML-Quest
+# のテンプレートが判定の表に書く名前)
 HEAD_RIVAL = (
-    "既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)"
+    "学習済みの特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)"
 )
 
 
@@ -630,7 +631,7 @@ def test_every_rival_value(
     # モデルの側の列は 1 つ, 相手の側の列は相手の数だけ
     marks = ["constant-常に「…」を返すモデル", "current", "head"][:count]
     labels = ["常に「…」を返すモデル", "今のやり方",
-              "既製の特徴の上に頭だけ学習したモデル"][:count]
+              "学習済みの特徴の上に頭だけ学習したモデル"][:count]
     for column in ["rows", "correct", "accuracy"]:
         assert found[f"trivial_test:{column}"].rival is None
     rivals = [found[f"trivial_test:trivial_correct@{mark}"] for mark in marks]
@@ -704,12 +705,13 @@ def test_rival_columns_match_between_runs(project_dir: Path) -> None:
     # 種類の分からない古い行の名前は, 括弧の中も伏せずに見分ける
     # (backbone の違う頭だけ学習したモデルを同じ列に混ぜないため)
     for backbone in ["whisper-tiny", "whisper-base"]:
-        name = f"既製の特徴の上に頭だけ学習したモデル (backbone: {backbone})"
+        name = ("学習済みの特徴の上に頭だけ学習したモデル "
+                f"(backbone: {backbone})")
         found = rival_columns(run_dir, {"trivial_test": [
             {**old, "trivial_name": None},
             {**old_current, "trivial_name": name, "trivial_correct": 9},
         ]})
-        key = ("trivial_test:trivial_correct@name-既製の特徴の上に頭だけ"
+        key = ("trivial_test:trivial_correct@name-学習済みの特徴の上に頭だけ"
                f"学習したモデル(backbone{backbone})")
         assert found[key].rival == name
         assert found[key].rival_name == name
@@ -1058,7 +1060,7 @@ def test_compared_tables_keep_directed_columns(
     client: TestClient, project_dir: Path
 ) -> None:
     """
-    雛形が比べる相手の値と差の列を書いた異常の検知と効果の見積もりの表で,
+    テンプレートが比べる相手の値と差の列を書いた異常の検知と効果の見積もりの表で,
     差の列の他に向き (better) のある列 (PR-AUC と上位 K 割の効果の差) も
     一覧の値に入り, 比べる相手の値と向きの無い列 (行の数, K など) は
     入らないことを確かめる関数
@@ -1074,7 +1076,7 @@ def test_compared_tables_keep_directed_columns(
     ----------
     None
     """
-    # ML-Quest の異常の検知と効果の見積もりの雛形が書く列と向き
+    # ML-Quest の異常の検知と効果の見積もりのテンプレートが書く列と向き
     run_dir = project_dir / "outputs" / EVALUATED_RUN
     anomaly = {"rows": 200, "anomalies": 9, "k": 10, "precision_at_k": 0.7,
                "average_precision": 0.741, "precision_at_k_baseline": 0.045,

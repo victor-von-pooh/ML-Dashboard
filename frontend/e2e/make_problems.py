@@ -32,7 +32,7 @@ def main() -> None:
     sales["project"] = {"path": str(project)}
     ml_quest.save_problem(sales, root / "sales")
 
-    # 記録の無いもの (大きいほど良い指標) と, 選べなくなった作り方 (既製の
+    # 記録の無いもの (大きいほど良い指標) と, 選べなくなった作り方 (学習済みの
     # モデルをそのまま) の答えが残った古いもの (ML-Quest の answer は断るので
     # 答えを直接書く)
     churn = ml_quest.example_problem(find_example("scratch", "predict", "classification"))

@@ -92,7 +92,8 @@ def test_results_verdict_items(
     url = f"/api/projects/{project_id}/runs/{RUN}/results"
     run_dir = project_dir / "outputs" / RUN
     write_problem(
-        run_dir, example_problem("話した数字の聞き分け (既製の重みを元に学ぶ)")
+        run_dir,
+        example_problem("話した数字の聞き分け (学習済みの重みを元に学ぶ)"),
     )
     write_evaluation(
         run_dir, "trivial_test",
@@ -282,7 +283,9 @@ def denoise_problem() -> dict[str, Any]:
         音声のフォルダを読む問題の設定 (正解の種類と出力の形は音声, 正解は
         列 clean, 一から学習, 指標は SI-SDR)
     """
-    problem = example_problem("話した数字の聞き分け (既製の重みを元に学ぶ)")
+    problem = example_problem(
+        "話した数字の聞き分け (学習済みの重みを元に学ぶ)"
+    )
     part = problem["ml"]["parts"][0]
     part.pop("task", None)
     part.update({

@@ -2003,7 +2003,8 @@ export interface paths {
          * Read Carried
          * @description 学習を始める画面に入れる, 前の問題の設定を返す関数
          *
-         *     次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,
+         *     次の問題を作った後に, 使う人が問題の答えやテンプレートを変えることがあるの
+         *     で,
          *     入れられるかは開くたびに確かめる
          *
          *     Parameters
@@ -4147,7 +4148,7 @@ export interface components {
             value: unknown;
             /**
              * Template
-             * @description 今の雛形の値 (無ければ null)
+             * @description 今のテンプレートの値 (無ければ null)
              */
             template: unknown;
         };
@@ -4188,7 +4189,7 @@ export interface components {
             value: unknown;
             /**
              * Template
-             * @description 今の雛形の値 (無ければ null)
+             * @description 今のテンプレートの値 (無ければ null)
              */
             template: unknown;
             /**

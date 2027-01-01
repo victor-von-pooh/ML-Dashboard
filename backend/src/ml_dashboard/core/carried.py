@@ -2,10 +2,11 @@
 前の問題で選んだモデルを学習した設定を, 次の問題の始まりの設定として預かる
 モジュール
 
-学習の設定は次の問題では雛形の値に戻るので, 前の問題でエポック数などを変えて
+学習の設定は次の問題ではテンプレートの値に戻るので,
+前の問題でエポック数などを変えて
 いると, 毎回同じに直さないと同じ条件で比べられない. 次の問題はまだ学習の
 プロジェクトを持たないので, 設定はこのアプリの保存場所に写しておき, 学習を
-始める画面を開いたときに, そのときの雛形と比べて入れる. プロジェクトの
+始める画面を開いたときに, そのときのテンプレートと比べて入れる. プロジェクトの
 ファイルは書き換えない
 """
 
@@ -118,36 +119,37 @@ UNSURE = (
 CHANGED = {
     "kind": "問題の種類が前と違うためです。",
     "method": (
-        "モデルの作り方（一から学習するか、既製の重みを使うか）が前と違うため"
+        "モデルの作り方（一から学習するか、学習済みの重みを使うか）が前と違うため"
         "です。"
     ),
 }
 
 # 一部の設定を引き継がなかった理由 (画面では設定の名前と値の後に出す)
 ANSWERED = "問題の設定の答えに合わせて決まります"
-ABSENT = "今の問題の雛形に無い項目です"
-REBASED = "雛形の値が、前の問題の雛形と違います"
+ABSENT = "今の問題のテンプレートに無い項目です"
+REBASED = "テンプレートの値が、前の問題のテンプレートと違います"
 OTHER_FILE = "前の問題のファイルを使う設定です"
 NAMED_OPTIMIZERS = "モデルの部分ごとに Optimizer を分ける設定です"
 
 
 # 実験から写した設定か, 引き継がなかった理由 (どちらか一方だけを持つ).
-# settings は引き継ぐ設定の値, changed はほかに前の雛形から変えてあった設定の
-# 値 (value) と, 前の雛形の値 (default. 雛形に無ければ鍵も無い)
+# settings は引き継ぐ設定の値, changed はほかに前のテンプレートから変えてあった
+# 設定の
+# 値 (value) と, 前のテンプレートの値 (default. テンプレートに無ければ鍵も無い)
 class Copied(NamedTuple):
     settings: dict[str, Any]
     changed: dict[str, dict[str, Any]]
     reason: Optional[str]
 
 
-# 入れる設定 (項目, 値, 今の雛形の値)
+# 入れる設定 (項目, 値, 今のテンプレートの値)
 class Entry(NamedTuple):
     key: str
     value: Any
     template: Any
 
 
-# 引き継がなかった設定 (項目, 前の値, 今の雛形の値, 理由)
+# 引き継がなかった設定 (項目, 前の値, 今のテンプレートの値, 理由)
 class Skipped(NamedTuple):
     key: str
     value: Any
@@ -365,7 +367,8 @@ def carried_settings(config: dict[str, Any]) -> dict[str, Any]:
 
 def is_noted(key: str, config: dict[str, Any]) -> bool:
     """
-    前の雛形から変えてあれば, 入れるか, 入れないことを知らせる設定かを判定する
+    前のテンプレートから変えてあれば, 入れるか,
+    入れないことを知らせる設定かを判定する
     関数
 
     Parameters
@@ -412,8 +415,10 @@ def copy_settings(run_dir: Path) -> Copied:
     if not config:
         return Copied({}, {}, UNREAD)
 
-    # 引き継ぐ設定は値を全て写し, 今の雛形と違うものを入れる. ほかの設定には
-    # 問題の答えから決まるものもあるので, 前の雛形から変えたものだけを写す
+    # 引き継ぐ設定は値を全て写し, 今のテンプレートと違うものを入れる.
+    # ほかの設定には
+    # 問題の答えから決まるものもあるので,
+    # 前のテンプレートから変えたものだけを写す
     changed = {}
     for key, sides in diff.items():
         if isinstance(sides, dict) and is_noted(key, config):
@@ -524,23 +529,25 @@ def entries_of(
     settings: dict[str, Any], template: dict[str, Any]
 ) -> tuple[list[Entry], list[Skipped]]:
     """
-    引き継ぐ設定を, 今の雛形と比べて入れるものと入れないものに分ける関数
+    引き継ぐ設定を, 今のテンプレートと比べて入れるものと入れないものに分ける関
+    数
 
     Parameters
     ----------
     settings: dict[str, Any]
         carried_settings の値
     template: dict[str, Any]
-        . でつないだ項目と値の, 今の雛形の設定
+        . でつないだ項目と値の, 今のテンプレートの設定
 
     Returns
     ----------
     entries: list[Entry]
-        今の雛形と値が違うので入れる設定
+        今のテンプレートと値が違うので入れる設定
     skipped: list[Skipped]
-        入れない設定 (今の雛形と値が同じものは除く)
+        入れない設定 (今のテンプレートと値が同じものは除く)
     """
-    # クラスが違うと ML-Found は雛形の引数を使わないので, 値が同じ引数も入れる
+    # クラスが違うと ML-Found はテンプレートの引数を使わないので,
+    # 値が同じ引数も入れる
     names = {head: f"{head.removesuffix('params.')}name"
              for head in PARAM_HEADS}
     renamed = tuple(
@@ -566,7 +573,8 @@ def split_changed(
     changed: dict[str, dict[str, Any]], template: dict[str, Any]
 ) -> tuple[list[Entry], list[Skipped]]:
     """
-    前の雛形から変えてあったほかの設定を, 入れるものと入れないものに分ける
+    前のテンプレートから変えてあったほかの設定を,
+    入れるものと入れないものに分ける
     関数
 
     Parameters
@@ -574,14 +582,14 @@ def split_changed(
     changed: dict[str, dict[str, Any]]
         Copied の changed
     template: dict[str, Any]
-        . でつないだ項目と値の, 今の雛形の設定
+        . でつないだ項目と値の, 今のテンプレートの設定
 
     Returns
     ----------
     entries: list[Entry]
-        入れる設定 (前と今の雛形で, 元の値が同じもの)
+        入れる設定 (前と今のテンプレートで, 元の値が同じもの)
     skipped: list[Skipped]
-        入れない設定 (今の雛形と値が同じものは除く)
+        入れない設定 (今のテンプレートと値が同じものは除く)
     """
     entries, skipped = [], []
     for key, sides in changed.items():

@@ -243,7 +243,7 @@ describe('EvaluationsTab', () => {
     expect(headers[5]).toBe(
       '調整ランド指数 (ARI) の平均 (比べる相手との差)ari_diff (大きいほど良い)',
     )
-    // 説明は ML-Quest の意味の文 (雛形が評価に書く指標の METRIC_EXTRA_NOTES)
+    // 説明は ML-Quest の意味の文 (テンプレートが評価に書く指標の METRIC_EXTRA_NOTES)
     expect(screen.getAllByRole('columnheader')[3]).toHaveAttribute(
       'title',
       getNames().metric_notes.ari,
@@ -261,7 +261,7 @@ describe('EvaluationsTab', () => {
     ])
   })
   it('判定の表の, 問題の設定で選んだ指標で比べた行の列も, 見出しを日本語の名前にする', () => {
-    // ML-Quest の列の予測の雛形が書く evaluations/trivial_test.json の形. 判定に使う行の後ろに,
+    // ML-Quest の列の予測のテンプレートが書く evaluations/trivial_test.json の形. 判定に使う行の後ろに,
     // 選んだ指標 (ここでは cross-entropy loss) で比べた行がある. 保存した表は全ての行に全ての列を持つ
     const empty = {
       metric: null,

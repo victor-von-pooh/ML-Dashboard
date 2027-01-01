@@ -194,7 +194,7 @@ def test_rival_is_written_value(
     values: Optional[list[str]]
         番号の順の元の値 (番号に変えていなければ None)
     positive: str
-        問題の当たりのクラスの答え
+        問題の陽性クラスの答え
     answer: str
         判定の表の相手の答え
     name: str
@@ -400,7 +400,7 @@ def write_counted(
     split: str = "test", rows: int = 100
 ) -> None:
     """
-    当たりのクラスを数えた, 見逃しと空振りの表と推論パッケージの説明を書く
+    陽性クラスを数えた, 見逃しと空振りの表と推論パッケージの説明を書く
     関数
 
     Parameters
@@ -408,9 +408,9 @@ def write_counted(
     run_dir: Path
         実験のディレクトリ
     answer: str
-        表に書く当たりのクラス (問題の答え)
+        表に書く陽性クラス (問題の答え)
     bundle: Optional[str]
-        推論パッケージの意思決定の当たりのクラス (行動を決めない問題なら
+        推論パッケージの意思決定の陽性クラス (行動を決めない問題なら
         None)
     positives: int
         当たりとして数えた行の数
@@ -446,14 +446,14 @@ def note_of(
     run_dir: Path
         実験のディレクトリ
     answer: str = "1"
-        問題の当たりのクラスの答え
+        問題の陽性クラスの答え
 
     Returns
     ----------
     note: Optional[ClassNote]
         知らせ
     positive: Any
-        問題の設定の当たりのクラス
+        問題の設定の陽性クラス
     """
     problem = umbrella_problem()
     problem["ml"]["parts"][0]["positive"] = answer
@@ -491,7 +491,7 @@ def test_counted_class_note(
     tmp_path: Path
         pytest が用意する一時ディレクトリ
     bundle: Optional[str]
-        推論パッケージの意思決定の当たりのクラス
+        推論パッケージの意思決定の陽性クラス
     positives: int
         当たりとして数えた行の数
     counted: str
@@ -598,9 +598,9 @@ def test_counted_class_float_answer(
     values: list[str]
         番号の順の, 番号に変える前の値
     answer: str
-        問題の当たりのクラスの答え
+        問題の陽性クラスの答え
     bundle: Optional[str]
-        推論パッケージの意思決定の当たりのクラス
+        推論パッケージの意思決定の陽性クラス
     positives: int
         当たりとして数えた行の数
     positive: str
@@ -648,11 +648,11 @@ def test_float_answer_words(
     recipe: dict[str, Any]
         前処理のレシピ
     answer: str
-        問題の当たりのクラスの答え
+        問題の陽性クラスの答え
     rival: str
         相手がいつも返す答え
     bundle: str
-        推論パッケージの意思決定の当たりのクラス
+        推論パッケージの意思決定の陽性クラス
 
     Returns
     ----------
@@ -741,7 +741,7 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
     write_counted(run_dir, "1", "1", 60)
     path = run_dir / "evaluations" / "outcomes_test.json"
     data = json.loads(path.read_text(encoding="utf-8"))
-    data["description"] = "当たりのクラス (1) について数えた行の数。"
+    data["description"] = "陽性クラス (1) について数えた行の数。"
     path.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     before = path.read_bytes()
     project_id = register(client, project_dir)
@@ -751,7 +751,7 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
     body = client.get(url).json()
     assert body["class_note"] == {
         "title": "この実験は「2」を当たりとして数えています",
-        "reason": "問題の設定の当たりのクラスは「1」です。前処理の「ラベル"
+        "reason": "問題の設定の陽性クラスは「1」です。前処理の「ラベル"
         "エンコード」は、列 umbrella の「1」を番号の 0 に、「2」を番号の 1 に"
         "変えています。学習のスクリプトは答えの「1」を番号の 1 と読んだので、"
         "「2」を当たりとして数えました。",
@@ -764,7 +764,7 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
             "title": "「2」を当たりにしたい場合",
             "text": "この実験の数は合っています。ただし問題の答えは「1」のまま"
             "なので、次からの学習では「1」を数えることがあります。学習する前に、"
-            "問題の設定の段階で当たりのクラスを「2」に直し、学習のプロジェクトを"
+            "問題の設定の段階で陽性クラスを「2」に直し、学習のプロジェクトを"
             "書き出し直してください。データの分析の段階では"
             "「ラベルエンコード」の手順から列 umbrella を外し、データセットを"
             "書き出し直してください。",
@@ -778,7 +778,7 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
         item for item in body["evaluations"] if item["name"] == "outcomes_test"
     ]
     assert table["rows"][0]["positive"] == "2"
-    assert table["description"] == "当たりのクラス (2) について数えた行の数。"
+    assert table["description"] == "陽性クラス (2) について数えた行の数。"
     assert path.read_bytes() == before
 
     # 損の差で判定した実験の, 判定のカードに添える数の文も同じ
@@ -950,9 +950,9 @@ def test_listed_class(
         番号の順の, 番号に変える前の値 (空は番号に変えていない実験, None は
         レシピの無い実験)
     answer: str
-        表に書いた当たりのクラス
+        表に書いた陽性クラス
     bundle: Optional[str]
-        推論パッケージの意思決定の当たりのクラス
+        推論パッケージの意思決定の陽性クラス
     positives: int
         当たりとして数えた行の数
     trivial: str
@@ -1009,7 +1009,7 @@ def test_counted_class_after_other_steps(
     rival: str
         相手がいつも返す答え (データセットのクラス)
     bundle: str
-        推論パッケージの意思決定の当たりのクラス
+        推論パッケージの意思決定の陽性クラス
     positive: Optional[str]
         数えたクラス (分からなければ None)
     name: str
@@ -1042,7 +1042,7 @@ def test_listed_class_unknown(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """
-    見逃しと空振りの表が無い実験, 表に当たりのクラスを書いていない前の実験,
+    見逃しと空振りの表が無い実験, 表に陽性クラスを書いていない前の実験,
     予期しないエラーでは, 数えたクラスを分からないとし, 評価は返すことを
     確かめる関数
 
@@ -1218,8 +1218,8 @@ def test_written_name(name: str, written: str) -> None:
 
 def test_name_forms_match_quest() -> None:
     """
-    番号を読み替える名前の書き方が, ML-Quest の雛形と同じことを確かめる
-    関数 (雛形の書き方が変わると, 番号のままの名前が画面に出るため)
+    番号を読み替える名前の書き方が, ML-Quest のテンプレートと同じことを確かめる
+    関数 (テンプレートの書き方が変わると, 番号のままの名前が画面に出るため)
 
     Parameters
     ----------

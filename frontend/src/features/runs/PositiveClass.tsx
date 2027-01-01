@@ -4,7 +4,7 @@ import type { RunEvaluations } from '../../api/client'
 import { Badge } from '../../components/common'
 
 /**
- * 当たりとして数えたクラスの違う実験が並んでいることの知らせ. 損と見逃しの数は当たりのクラスで
+ * 当たりとして数えたクラスの違う実験が並んでいることの知らせ. 損と見逃しの数は陽性クラスで
  * 変わるので, 数の大小だけで選ばないように表の上に出す
  */
 export function PositiveNote() {

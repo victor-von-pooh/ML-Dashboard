@@ -760,7 +760,7 @@ export function ConfigForm({
                 hint="この数のバッチの勾配を貯めてから 1 回更新します (1 なら毎バッチ)。小さなバッチで大きなバッチと同じ更新にし、メモリを減らします。closure を使う Optimizer (LBFGS など) や、複数の Optimizer (optimizers) では使えません。"
               />
             )}
-            {/* ML-Quest の雛形が書くバッチサイズの名前だけを見る. 無いスクリプトでは出さない */}
+            {/* ML-Quest のテンプレートが書くバッチサイズの名前だけを見る. 無いスクリプトでは出さない */}
             {getIn(config, 'data.batch_size') !== undefined && (
               <IntegerField
                 label="バッチサイズ"

@@ -2912,7 +2912,7 @@
     "/api/projects/{project_id}/carried": {
       "get": {
         "summary": "Read Carried",
-        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
+        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, 使う人が問題の答えやテンプレートを変えることがあるの\nで,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
         "operationId": "read_carried",
         "parameters": [
           {
@@ -9879,7 +9879,7 @@
           },
           "template": {
             "title": "Template",
-            "description": "今の雛形の値 (無ければ null)"
+            "description": "今のテンプレートの値 (無ければ null)"
           }
         },
         "type": "object",
@@ -9945,7 +9945,7 @@
           },
           "template": {
             "title": "Template",
-            "description": "今の雛形の値 (無ければ null)"
+            "description": "今のテンプレートの値 (無ければ null)"
           },
           "reason": {
             "type": "string",

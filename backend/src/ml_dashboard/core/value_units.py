@@ -3,7 +3,8 @@
 
 目的変数に対数などをかけたデータセットで学習すると, 検証用の値と学習曲線は
 かけた後の値で数える. テスト用のずれは, 今の学習のスクリプト (ML-Quest の
-雛形) なら値を元の単位に戻してから数え, 列ごとのずれの表に目印 (value_unit の
+テンプレート) なら値を元の単位に戻してから数え, 列ごとのずれの表に目印
+(value_unit の
 列) を書く. 前のスクリプトは書き出したデータセットの値のまま数えていた.
 単位の違う値を並べて比べると, 対数で数えた小さい数の実験が良く見えるので,
 どの単位で数えたかを画面で見分けられるようにする
@@ -34,7 +35,8 @@ from ml_dashboard.core.run_inputs import RECIPE_FILE, read_mapping
 from ml_dashboard.unexpected import log_caught
 
 # 目的変数にかけても値の単位が変わらない手順. ここにも SCALE_STEPS にも無い
-# 手順は, 値を作り直したとみなす. ML-Quest の雛形と同じ決まりで, 雛形の中に
+# 手順は, 値を作り直したとみなす. ML-Quest のテンプレートと同じ決まりで,
+# テンプレートの中に
 # 書いてあって読み込めないので写して持つ (ずれは tests/test_value_units.py
 # で分かる)
 SAME_UNIT_STEPS = (
@@ -258,7 +260,7 @@ def value_steps(recipe: dict[str, Any], name: str) -> list[TargetStep]:
     """
     正解の列の値の単位を変えたか, 値を作り直した手順を, かけた順に返す関数
 
-    ML-Quest の雛形の value_steps と同じ決まり
+    ML-Quest のテンプレートの value_steps と同じ決まり
 
     Parameters
     ----------

@@ -75,8 +75,8 @@ const CONSTANT = {
 const CURRENT = { rival_key: 'current', rival: '今のやり方', rival_name: '今のやり方' }
 const HEAD = {
   rival_key: 'head',
-  rival: '既製の特徴の上に頭だけ学習したモデル',
-  rival_name: '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
+  rival: '学習済みの特徴の上に頭だけ学習したモデル',
+  rival_name: '学習済みの特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)',
 }
 type Rival = typeof CURRENT
 

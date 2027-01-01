@@ -84,7 +84,7 @@ class Place:
         example: str = EXAMPLE
     ) -> None:
         """
-        ML-Quest の例の問題と, その雛形を書く関数
+        ML-Quest の例の問題と, そのテンプレートを書く関数
 
         Parameters
         ----------
@@ -111,7 +111,7 @@ class Place:
 
     def train(self, text: str) -> Path:
         """
-        前の問題の雛形に設定を重ねて, 学習した実験の記録を書く関数
+        前の問題のテンプレートに設定を重ねて, 学習した実験の記録を書く関数
 
         Parameters
         ----------
@@ -186,7 +186,7 @@ class Place:
 @pytest.fixture
 def place(client: TestClient, pathfinder_home: Path, tmp_path: Path) -> Place:
     """
-    同じ種類の前の問題と次の問題と, それぞれの雛形を用意する関数
+    同じ種類の前の問題と次の問題と, それぞれのテンプレートを用意する関数
 
     Parameters
     ----------
@@ -221,7 +221,7 @@ def values_of(items: list[dict[str, Any]]) -> dict[str, tuple[Any, Any]]:
     Returns
     ----------
     values: dict[str, tuple[Any, Any]]
-        項目から, 前の値と, 理由 (無ければ雛形の値) への辞書
+        項目から, 前の値と, 理由 (無ければテンプレートの値) への辞書
     """
     values = {
         item["key"]: (item["value"], item.get("reason", item["template"]))
@@ -252,7 +252,8 @@ def split_parts(problem: dict[str, Any]) -> None:
 
 def test_changed_settings_are_carried(place: Place) -> None:
     """
-    前の問題で雛形から変えた, 結果に関わる設定だけを入れることを確かめる関数
+    前の問題でテンプレートから変えた, 結果に関わる設定だけを入れることを確かめ
+    る関数
 
     Parameters
     ----------
@@ -308,7 +309,8 @@ def test_changed_settings_are_carried(place: Place) -> None:
 
 def test_edited_template_is_carried(place: Place) -> None:
     """
-    前の問題で雛形のファイルを直していても, その値を入れることを確かめる関数
+    前の問題でテンプレートのファイルを直していても,
+    その値を入れることを確かめる関数
 
     Parameters
     ----------
@@ -330,7 +332,7 @@ def test_edited_template_is_carried(place: Place) -> None:
 
 def test_unchanged_settings(place: Place) -> None:
     """
-    前の問題で雛形のまま学習していれば, 何も入れないことを確かめる関数
+    前の問題でテンプレートのまま学習していれば, 何も入れないことを確かめる関数
 
     Parameters
     ----------
@@ -371,7 +373,7 @@ def test_optimizer_and_scheduler_change(place: Place) -> None:
     place.carry()
     project = place.root / AFTER
     body = place.start(register(place.client, project))
-    # 雛形と値が同じ学習率も, 種類が違うと使われないので入れる
+    # テンプレートと値が同じ学習率も, 種類が違うと使われないので入れる
     assert values_of(body["entries"]) == {
         "optimizer.name": ("SGD", "Adam"),
         "optimizer.params.lr": (0.001, 0.001),
@@ -429,7 +431,8 @@ def test_other_files_and_named_optimizers(place: Place) -> None:
 
 def test_own_settings_follow_the_template(place: Place) -> None:
     """
-    雛形だけにある設定は, 前と今の雛形で元の値が同じときだけ入れることを
+    テンプレートだけにある設定は, 前と今のテンプレートで元の値が同じときだけ入
+    れることを
     確かめる関数 (問題の答えから決まる値を, 前の値で上書きしないため)
 
     Parameters
@@ -505,7 +508,7 @@ def test_changed_answers(place: Place) -> None:
     project_id = register(place.client, place.root / AFTER)
 
     regression = "総菜を作る量"
-    based = "話した数字の聞き分け (既製の重みを元に学ぶ)"
+    based = "話した数字の聞き分け (学習済みの重みを元に学ぶ)"
     for example, change, reason in (
         (regression, None, CHANGED["kind"]),
         (based, None, CHANGED["method"]),

@@ -50,12 +50,14 @@ ENVIRONMENT_DIR = "environment"
 # 読める一覧の形のバージョン
 COPY_VERSION = 1
 
-# 自作の環境の場所と, 成功を知らせる info の名前の既定 (ML-Quest の雛形.
+# 自作の環境の場所と, 成功を知らせる info の名前の既定 (ML-Quest
+# のテンプレート.
 # 環境のコピーが無い, 前に学習した実験に使う)
 ENTRY_POINT = "env:ProjectEnv"
 SUCCESS_KEY = "is_success"
 
-# 評価の既定. 種は, 雛形が学習に 0, 検証に 10000 から, 安全上の制約を付けた
+# 評価の既定. 種は, テンプレートが学習に 0, 検証に 10000 から,
+# 安全上の制約を付けた
 # 評価に 20000 からを使うので, その先から
 FIRST_SEED = 30000
 SEED_STEP = 10000
@@ -489,7 +491,7 @@ def used_seeds(run_dir: Path) -> Optional[list[range]]:
         seeds = [range(int(first), int(first) + int(count))
                  for first, count in rows]
     except Exception:
-        # config を読めないか, 雛形と違う形のとき
+        # config を読めないか, テンプレートと違う形のとき
         return None
 
     return seeds
@@ -1076,7 +1078,7 @@ def blocked_by_stops(
 
 def is_across(result: dict[str, Any], line: Optional[float]) -> bool:
     """
-    信頼区間が, 使ってよい線か守る線をまたいでいるかを返す関数
+    信頼区間が, 使ってよい線かしきい値をまたいでいるかを返す関数
 
     Parameters
     ----------

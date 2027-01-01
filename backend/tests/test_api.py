@@ -331,7 +331,7 @@ def test_runs(client: TestClient, project_dir: Path) -> None:
     }
     assert run["duration_sec"] == 0.26
     assert run["early_stopped_epoch"] == 3
-    # 止めた理由の材料 (config に待つ回数が無いので None)
+    # 止めた理由の入力データ (config に待つ回数が無いので None)
     assert run["early_stop"]["epoch"] == 3
     assert run["early_stop"]["monitor"] == "valid/acc"
     assert run["early_stop"]["patience"] is None
@@ -419,7 +419,8 @@ def test_resume_path(tmp_path: Path) -> None:
 
 def test_runs_early_stop(client: TestClient, project_dir: Path) -> None:
     """
-    Early Stopping で止めた理由の材料を, run.json と config から読むことを
+    Early Stopping で止めた理由の入力データを, run.json と config
+    から読むことを
     確かめる関数
 
     Parameters

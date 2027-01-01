@@ -458,7 +458,7 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     level: '品切れの損 / (品切れの損 + 売れ残りの損)',
     max_order: '1 回の発注の数の上限 (ガードレール指標)',
   },
-  // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest の雛形が書く評価)
+  // 結果の良し悪しの判定と, 問題の言葉の要点 (ML-Quest のテンプレートが書く評価)
   trivial: {
     rows: null,
     correct: null,
@@ -501,7 +501,7 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     value_unit:
       '「前処理で作り直した値の単位」は、条件で作った値や番号に変えた値のまま数えたことを表し、データの列の値とは比べられません。この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
   },
-  // 今のやり方と比べなかったときに ML-Quest の雛形が書く 1 行の表. 判定の文にも同じことが出る
+  // 今のやり方と比べなかったときに ML-Quest のテンプレートが書く 1 行の表. 判定の文にも同じことが出る
   current_untested: {
     name: null,
     question: 'この問いに答えて学習し直すと、問題の設定で答えた比べる相手とも比べます。',

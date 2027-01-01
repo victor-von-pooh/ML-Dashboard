@@ -67,7 +67,7 @@ describe('nextTries', () => {
     expect(kinds(verdictOf('bad'), OVERFIT)).toEqual(['overfit', 'data', 'model'])
   })
 
-  it('式を組み立てて学習した実験では, 列や別の雛形の候補を出さず, 設定を変えることだけを勧める', () => {
+  it('式を組み立てて学習した実験では, 列や別のテンプレートの候補を出さず, 設定を変えることだけを勧める', () => {
     const tries = nextTries(verdictOf('unclear', null), null, null, true)
     expect(tries.map((item) => item.kind)).toEqual(['settings'])
     // 何を変えるかは課題で違うので, 判定の文に任せる

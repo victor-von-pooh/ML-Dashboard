@@ -226,7 +226,7 @@ describe('EvaluationCell の相手の名前', () => {
 
 describe('ColumnLabel の相手の名前', () => {
   it('相手ごとの列は, 長い名前でも折り返して見出しに出す', () => {
-    const rival = '既製の特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)'
+    const rival = '学習済みの特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)'
     render(
       <ColumnLabel
         column={{

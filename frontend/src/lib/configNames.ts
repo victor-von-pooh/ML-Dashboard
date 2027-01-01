@@ -9,7 +9,7 @@ import { getNames } from './names'
  * ML-Found の項目の名前は, ML-Found の config の型 (config/schema.py) のコメントに合わせる.
  * Optimizer と Scheduler の引数の名前は, この画面では持たず, ML-Found の名前の表
  * (OPTIMIZER_PARAM_NAMES と SCHEDULER_PARAM_NAMES) を /api/names から読んで使う.
- * プロジェクト固有の項目は, ML-Quest の雛形がどの課題でも
+ * プロジェクト固有の項目は, ML-Quest のテンプレートがどの課題でも
  * 書くものだけに名前を付ける.
  * 違う項目に同じ名前を付けない (表で同じ名前の行が並ぶと見分けられないため)
  */
@@ -68,7 +68,7 @@ export const CONFIG_NAMES: Readonly<Record<string, string>> = {
   'model.spec': 'モデルの定義',
   'model.placeholder': '仮のモデル',
   'model.width': '仮のモデルの幅',
-  // 雛形には無いが, モデルの項目としてよく使う名前
+  // テンプレートには無いが, モデルの項目としてよく使う名前
   'model.hidden_dim': '隠れ層の幅',
   'model.dropout': 'Dropout の割合',
 }

@@ -15,7 +15,7 @@ export function setYamlValue(text: string, key: YamlKey, value: unknown): string
 
   // 空の文書や中身が辞書でない場合と, {} のような 1 行の辞書は, 複数行の辞書として作り直す
   if (!isMap(document.contents) || document.contents.items.length === 0) {
-    // 雛形は {} の上に説明のコメントがあるので写す
+    // テンプレートは {} の上に説明のコメントがあるので写す
     const empty = document.createNode({})
     empty.commentBefore = document.contents?.commentBefore
     document.contents = empty as never
