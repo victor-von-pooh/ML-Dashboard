@@ -953,7 +953,10 @@
             "in": "query",
             "required": false,
             "schema": {
-              "enum": ["uniform", "epsilon_greedy"],
+              "enum": [
+                "uniform",
+                "epsilon_greedy"
+              ],
               "type": "string",
               "default": "uniform",
               "title": "Policy"
@@ -2909,7 +2912,7 @@
     "/api/projects/{project_id}/carried": {
       "get": {
         "summary": "Read Carried",
-        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
+        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, 使う人が問題の答えやテンプレートを変えることがあるの\nで,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
         "operationId": "read_carried",
         "parameters": [
           {
@@ -2991,7 +2994,9 @@
           }
         },
         "type": "object",
-        "required": ["home"],
+        "required": [
+          "home"
+        ],
         "title": "AppInfo"
       },
       "BatchCandidate": {
@@ -3010,7 +3015,13 @@
           },
           "state": {
             "type": "string",
-            "enum": ["waiting", "running", "finished", "cancelled", "failed"],
+            "enum": [
+              "waiting",
+              "running",
+              "finished",
+              "cancelled",
+              "failed"
+            ],
             "title": "State",
             "default": "waiting"
           },
@@ -3043,7 +3054,11 @@
           }
         },
         "type": "object",
-        "required": ["path", "name", "sha256"],
+        "required": [
+          "path",
+          "name",
+          "sha256"
+        ],
         "title": "BatchCandidate"
       },
       "BatchCreate": {
@@ -3094,7 +3109,10 @@
           }
         },
         "type": "object",
-        "required": ["script", "specs"],
+        "required": [
+          "script",
+          "specs"
+        ],
         "title": "BatchCreate"
       },
       "BatchInfo": {
@@ -3193,7 +3211,11 @@
           }
         },
         "type": "object",
-        "required": ["hostname", "pid", "started_at"],
+        "required": [
+          "hostname",
+          "pid",
+          "started_at"
+        ],
         "title": "BatchOwner"
       },
       "BestValue": {
@@ -3204,7 +3226,10 @@
           },
           "mode": {
             "type": "string",
-            "enum": ["min", "max"],
+            "enum": [
+              "min",
+              "max"
+            ],
             "title": "Mode"
           },
           "epoch": {
@@ -3217,7 +3242,12 @@
           }
         },
         "type": "object",
-        "required": ["monitor", "mode", "epoch", "value"],
+        "required": [
+          "monitor",
+          "mode",
+          "epoch",
+          "value"
+        ],
         "title": "BestValue"
       },
       "ChainVerdict": {
@@ -3226,7 +3256,12 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["good", "unclear", "bad", "unknown"]
+                "enum": [
+                  "good",
+                  "unclear",
+                  "bad",
+                  "unknown"
+                ]
               },
               {
                 "type": "null"
@@ -3305,7 +3340,10 @@
           }
         },
         "type": "object",
-        "required": ["title", "text"],
+        "required": [
+          "title",
+          "text"
+        ],
         "title": "ClassChoice"
       },
       "ClassNote": {
@@ -3327,7 +3365,11 @@
           }
         },
         "type": "object",
-        "required": ["title", "reason", "choices"],
+        "required": [
+          "title",
+          "reason",
+          "choices"
+        ],
         "title": "ClassNote"
       },
       "ClassSpec": {
@@ -3357,14 +3399,25 @@
           }
         },
         "type": "object",
-        "required": ["name", "description", "params", "supported", "note"],
+        "required": [
+          "name",
+          "description",
+          "params",
+          "supported",
+          "note"
+        ],
         "title": "ClassSpec"
       },
       "ColabGpuInfo": {
         "properties": {
           "name": {
             "type": "string",
-            "enum": ["T4", "L4", "A100", "H100"],
+            "enum": [
+              "T4",
+              "L4",
+              "A100",
+              "H100"
+            ],
             "title": "Name"
           },
           "memory_gb": {
@@ -3373,7 +3426,10 @@
           }
         },
         "type": "object",
-        "required": ["name", "memory_gb"],
+        "required": [
+          "name",
+          "memory_gb"
+        ],
         "title": "ColabGpuInfo"
       },
       "ColabLogin": {
@@ -3384,7 +3440,9 @@
           }
         },
         "type": "object",
-        "required": ["url"],
+        "required": [
+          "url"
+        ],
         "title": "ColabLogin"
       },
       "ColabLoginCode": {
@@ -3395,7 +3453,9 @@
           }
         },
         "type": "object",
-        "required": ["code"],
+        "required": [
+          "code"
+        ],
         "title": "ColabLoginCode"
       },
       "ColabPlan": {
@@ -3435,7 +3495,14 @@
           }
         },
         "type": "object",
-        "required": ["files", "size", "seconds", "outside", "runs", "warnings"],
+        "required": [
+          "files",
+          "size",
+          "seconds",
+          "outside",
+          "runs",
+          "warnings"
+        ],
         "title": "ColabPlan"
       },
       "ColabPlanRequest": {
@@ -3468,7 +3535,9 @@
           }
         },
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "title": "ColabPlanRequest"
       },
       "ColabStatus": {
@@ -3526,7 +3595,10 @@
           }
         },
         "type": "object",
-        "required": ["logged_in", "gpus"],
+        "required": [
+          "logged_in",
+          "gpus"
+        ],
         "title": "ColabStatus"
       },
       "ColumnVerdict": {
@@ -3568,7 +3640,12 @@
           },
           "level": {
             "type": "string",
-            "enum": ["good", "unclear", "bad", "unknown"],
+            "enum": [
+              "good",
+              "unclear",
+              "bad",
+              "unknown"
+            ],
             "title": "Level"
           },
           "small": {
@@ -3662,7 +3739,9 @@
           }
         },
         "type": "object",
-        "required": ["key"],
+        "required": [
+          "key"
+        ],
         "title": "ConfigPath"
       },
       "ConfigRequest": {
@@ -3695,7 +3774,9 @@
           }
         },
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "title": "ConfigRequest"
       },
       "ConfigText": {
@@ -3710,7 +3791,10 @@
           }
         },
         "type": "object",
-        "required": ["path", "text"],
+        "required": [
+          "path",
+          "text"
+        ],
         "title": "ConfigText"
       },
       "EarlyStop": {
@@ -3754,7 +3838,9 @@
           }
         },
         "type": "object",
-        "required": ["epoch"],
+        "required": [
+          "epoch"
+        ],
         "title": "EarlyStop"
       },
       "EnvSection": {
@@ -3772,7 +3858,10 @@
           }
         },
         "type": "object",
-        "required": ["title", "items"],
+        "required": [
+          "title",
+          "items"
+        ],
         "title": "EnvSection"
       },
       "EnvironmentCopy": {
@@ -3805,7 +3894,12 @@
           }
         },
         "type": "object",
-        "required": ["path", "env_id", "copied_late", "left_out"],
+        "required": [
+          "path",
+          "env_id",
+          "copied_late",
+          "left_out"
+        ],
         "title": "EnvironmentCopy"
       },
       "EnvironmentJob": {
@@ -3816,7 +3910,12 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "succeeded", "failed", "interrupted"],
+            "enum": [
+              "running",
+              "succeeded",
+              "failed",
+              "interrupted"
+            ],
             "title": "Status"
           },
           "started_at": {
@@ -3865,7 +3964,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["job", "batch"]
+                "enum": [
+                  "job",
+                  "batch"
+                ]
               },
               {
                 "type": "null"
@@ -3897,7 +3999,11 @@
           }
         },
         "type": "object",
-        "required": ["project_id", "status", "started_at"],
+        "required": [
+          "project_id",
+          "status",
+          "started_at"
+        ],
         "title": "EnvironmentJob"
       },
       "EnvironmentRequest": {
@@ -3934,7 +4040,9 @@
           }
         },
         "type": "object",
-        "required": ["commands"],
+        "required": [
+          "commands"
+        ],
         "title": "EnvironmentRequest"
       },
       "Evaluation": {
@@ -4032,7 +4140,10 @@
           "better": {
             "additionalProperties": {
               "type": "string",
-              "enum": ["lower", "higher"]
+              "enum": [
+                "lower",
+                "higher"
+              ]
             },
             "type": "object",
             "title": "Better",
@@ -4089,7 +4200,13 @@
           }
         },
         "type": "object",
-        "required": ["name", "kind", "columns", "rows", "total_rows"],
+        "required": [
+          "name",
+          "kind",
+          "columns",
+          "rows",
+          "total_rows"
+        ],
         "title": "Evaluation"
       },
       "EvaluationValue": {
@@ -4127,7 +4244,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["lower", "higher"]
+                "enum": [
+                  "lower",
+                  "higher"
+                ]
               },
               {
                 "type": "null"
@@ -4181,14 +4301,22 @@
           }
         },
         "type": "object",
-        "required": ["evaluation", "column", "value"],
+        "required": [
+          "evaluation",
+          "column",
+          "value"
+        ],
         "title": "EvaluationValue"
       },
       "GuardCheck": {
         "properties": {
           "state": {
             "type": "string",
-            "enum": ["dropped", "kept", "unknown"],
+            "enum": [
+              "dropped",
+              "kept",
+              "unknown"
+            ],
             "title": "State"
           },
           "dropped": {
@@ -4209,7 +4337,9 @@
           }
         },
         "type": "object",
-        "required": ["state"],
+        "required": [
+          "state"
+        ],
         "title": "GuardCheck"
       },
       "HTTPValidationError": {
@@ -4280,7 +4410,10 @@
           }
         },
         "type": "object",
-        "required": ["columns", "rows"],
+        "required": [
+          "columns",
+          "rows"
+        ],
         "title": "History"
       },
       "InstalledLibrary": {
@@ -4312,7 +4445,9 @@
           }
         },
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "title": "InstalledLibrary"
       },
       "JobCreate": {
@@ -4356,13 +4491,21 @@
           },
           "place": {
             "type": "string",
-            "enum": ["local", "colab"],
+            "enum": [
+              "local",
+              "colab"
+            ],
             "title": "Place",
             "default": "local"
           },
           "gpu": {
             "type": "string",
-            "enum": ["T4", "L4", "A100", "H100"],
+            "enum": [
+              "T4",
+              "L4",
+              "A100",
+              "H100"
+            ],
             "title": "Gpu",
             "default": "T4"
           },
@@ -4382,7 +4525,9 @@
           }
         },
         "type": "object",
-        "required": ["script"],
+        "required": [
+          "script"
+        ],
         "title": "JobCreate"
       },
       "JobInfo": {
@@ -4431,7 +4576,10 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "finished"],
+            "enum": [
+              "running",
+              "finished"
+            ],
             "title": "Status"
           },
           "force_count": {
@@ -4516,7 +4664,14 @@
           },
           "state": {
             "type": "string",
-            "enum": ["running", "finishing", "completed", "stopped", "failed", "unknown"],
+            "enum": [
+              "running",
+              "finishing",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
             "title": "State"
           },
           "remaining_sec": {
@@ -4539,7 +4694,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["epoch", "valid"]
+                "enum": [
+                  "epoch",
+                  "valid"
+                ]
               },
               {
                 "type": "null"
@@ -4573,7 +4731,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["on", "off", "unsupported"]
+                "enum": [
+                  "on",
+                  "off",
+                  "unsupported"
+                ]
               },
               {
                 "type": "null"
@@ -4583,7 +4745,10 @@
           },
           "place": {
             "type": "string",
-            "enum": ["local", "colab"],
+            "enum": [
+              "local",
+              "colab"
+            ],
             "title": "Place",
             "default": "local"
           },
@@ -4657,7 +4822,9 @@
           }
         },
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "title": "JobOutput"
       },
       "LanguageBundle": {
@@ -4679,7 +4846,9 @@
           }
         },
         "type": "object",
-        "required": ["wanted"],
+        "required": [
+          "wanted"
+        ],
         "title": "LanguageBundle"
       },
       "LibraryDifference": {
@@ -4705,12 +4874,20 @@
           },
           "action": {
             "type": "string",
-            "enum": ["replace", "keep", "unknown"],
+            "enum": [
+              "replace",
+              "keep",
+              "unknown"
+            ],
             "title": "Action"
           }
         },
         "type": "object",
-        "required": ["name", "wanted", "action"],
+        "required": [
+          "name",
+          "wanted",
+          "action"
+        ],
         "title": "LibraryDifference"
       },
       "LogEntry": {
@@ -4743,7 +4920,11 @@
           }
         },
         "type": "object",
-        "required": ["time", "level", "message"],
+        "required": [
+          "time",
+          "level",
+          "message"
+        ],
         "title": "LogEntry"
       },
       "LrPoint": {
@@ -4765,7 +4946,10 @@
           }
         },
         "type": "object",
-        "required": ["x", "lr"],
+        "required": [
+          "x",
+          "lr"
+        ],
         "title": "LrPoint"
       },
       "ModelParam": {
@@ -4805,7 +4989,15 @@
           }
         },
         "type": "object",
-        "required": ["name", "kind", "module", "shape", "dtype", "numel", "requires_grad"],
+        "required": [
+          "name",
+          "kind",
+          "module",
+          "shape",
+          "dtype",
+          "numel",
+          "requires_grad"
+        ],
         "title": "ModelParam"
       },
       "ModelShapeCheck": {
@@ -4835,7 +5027,9 @@
           }
         },
         "type": "object",
-        "required": ["checked"],
+        "required": [
+          "checked"
+        ],
         "title": "ModelShapeCheck"
       },
       "ModelSpecInfo": {
@@ -4883,7 +5077,10 @@
           }
         },
         "type": "object",
-        "required": ["path", "name"],
+        "required": [
+          "path",
+          "name"
+        ],
         "title": "ModelSpecInfo"
       },
       "ModelSpecList": {
@@ -5086,7 +5283,10 @@
           "metric_better": {
             "additionalProperties": {
               "type": "string",
-              "enum": ["lower", "higher"]
+              "enum": [
+                "lower",
+                "higher"
+              ]
             },
             "type": "object",
             "title": "Metric Better"
@@ -5150,7 +5350,10 @@
           }
         },
         "type": "object",
-        "required": ["label", "detail"],
+        "required": [
+          "label",
+          "detail"
+        ],
         "title": "NextStep"
       },
       "OptimizerInfo": {
@@ -5209,7 +5412,9 @@
           }
         },
         "type": "object",
-        "required": ["optimizer"],
+        "required": [
+          "optimizer"
+        ],
         "title": "OptimizerInfo"
       },
       "OwnedCount": {
@@ -5224,7 +5429,10 @@
           }
         },
         "type": "object",
-        "required": ["label", "count"],
+        "required": [
+          "label",
+          "count"
+        ],
         "title": "OwnedCount"
       },
       "OwnedKept": {
@@ -5243,7 +5451,11 @@
           }
         },
         "type": "object",
-        "required": ["label", "count", "reason"],
+        "required": [
+          "label",
+          "count",
+          "reason"
+        ],
         "title": "OwnedKept"
       },
       "OwnedRequest": {
@@ -5273,7 +5485,9 @@
           }
         },
         "type": "object",
-        "required": ["problem_id"],
+        "required": [
+          "problem_id"
+        ],
         "title": "OwnedRequest"
       },
       "OwnedSummary": {
@@ -5388,7 +5602,14 @@
           },
           "state": {
             "type": "string",
-            "enum": ["skip", "blocked", "running", "stale", "done", "none"],
+            "enum": [
+              "skip",
+              "blocked",
+              "running",
+              "stale",
+              "done",
+              "none"
+            ],
             "title": "State"
           },
           "summary": {
@@ -5402,7 +5623,11 @@
           }
         },
         "type": "object",
-        "required": ["name", "state", "summary"],
+        "required": [
+          "name",
+          "state",
+          "summary"
+        ],
         "title": "PartProgress"
       },
       "PartsProgress": {
@@ -5433,7 +5658,14 @@
         "properties": {
           "end": {
             "type": "string",
-            "enum": ["terminated", "truncated", "max_steps", "stop", "handover", "other"],
+            "enum": [
+              "terminated",
+              "truncated",
+              "max_steps",
+              "stop",
+              "handover",
+              "other"
+            ],
             "title": "End"
           },
           "count": {
@@ -5453,7 +5685,10 @@
           }
         },
         "type": "object",
-        "required": ["end", "count"],
+        "required": [
+          "end",
+          "count"
+        ],
         "title": "PolicyEndShare"
       },
       "PolicyEstimate": {
@@ -5464,7 +5699,10 @@
           },
           "policy": {
             "type": "string",
-            "enum": ["uniform", "epsilon_greedy"],
+            "enum": [
+              "uniform",
+              "epsilon_greedy"
+            ],
             "title": "Policy"
           },
           "epsilon": {
@@ -5624,7 +5862,9 @@
           }
         },
         "type": "object",
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "title": "PolicyFallback"
       },
       "PolicyGuards": {
@@ -5732,7 +5972,9 @@
           }
         },
         "type": "object",
-        "required": ["fallback"],
+        "required": [
+          "fallback"
+        ],
         "title": "PolicyGuards"
       },
       "PolicyMeasurement": {
@@ -5743,7 +5985,14 @@
           },
           "status": {
             "type": "string",
-            "enum": ["waiting", "running", "done", "failed", "stopped", "interrupted"],
+            "enum": [
+              "waiting",
+              "running",
+              "done",
+              "failed",
+              "stopped",
+              "interrupted"
+            ],
             "title": "Status"
           },
           "started_at": {
@@ -5794,7 +6043,11 @@
           }
         },
         "type": "object",
-        "required": ["id", "status", "started_at"],
+        "required": [
+          "id",
+          "status",
+          "started_at"
+        ],
         "title": "PolicyMeasurement"
       },
       "PolicyMeasurementRequest": {
@@ -5847,7 +6100,10 @@
           }
         },
         "type": "object",
-        "required": ["evaluation", "policy"],
+        "required": [
+          "evaluation",
+          "policy"
+        ],
         "title": "PolicyMeasurementRequest"
       },
       "PolicyOutcome": {
@@ -5917,7 +6173,12 @@
           }
         },
         "type": "object",
-        "required": ["name", "episodes", "ends", "guarded"],
+        "required": [
+          "name",
+          "episodes",
+          "ends",
+          "guarded"
+        ],
         "title": "PolicyOutcome"
       },
       "PolicyRef": {
@@ -5932,7 +6193,10 @@
           }
         },
         "type": "object",
-        "required": ["project_id", "run_id"],
+        "required": [
+          "project_id",
+          "run_id"
+        ],
         "title": "PolicyRef"
       },
       "PolicySimulation": {
@@ -5958,7 +6222,11 @@
           }
         },
         "type": "object",
-        "required": ["environment", "success", "evaluation"],
+        "required": [
+          "environment",
+          "success",
+          "evaluation"
+        ],
         "title": "PolicySimulation"
       },
       "PolicySpace": {
@@ -6047,7 +6315,9 @@
           }
         },
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "title": "PolicySpace"
       },
       "ProblemProject": {
@@ -6099,7 +6369,11 @@
           }
         },
         "type": "object",
-        "required": ["id", "problem", "problem_path"],
+        "required": [
+          "id",
+          "problem",
+          "problem_path"
+        ],
         "title": "ProblemProject"
       },
       "ProblemRun": {
@@ -6118,7 +6392,13 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "completed", "stopped", "failed", "unknown"],
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
             "title": "Status"
           },
           "epochs": {
@@ -6263,7 +6543,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["class", "value"]
+                "enum": [
+                  "class",
+                  "value"
+                ]
               },
               {
                 "type": "null"
@@ -6385,7 +6668,9 @@
           }
         },
         "type": "object",
-        "required": ["problem_id"],
+        "required": [
+          "problem_id"
+        ],
         "title": "ProblemRuns"
       },
       "ProblemTraining": {
@@ -6424,7 +6709,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["min", "max"]
+                "enum": [
+                  "min",
+                  "max"
+                ]
               },
               {
                 "type": "null"
@@ -6456,7 +6744,10 @@
           }
         },
         "type": "object",
-        "required": ["problem", "problem_path"],
+        "required": [
+          "problem",
+          "problem_path"
+        ],
         "title": "ProblemTraining"
       },
       "ProblemTrainings": {
@@ -6485,7 +6776,10 @@
           }
         },
         "type": "object",
-        "required": ["root", "problems"],
+        "required": [
+          "root",
+          "problems"
+        ],
         "title": "ProblemTrainings"
       },
       "Progress": {
@@ -6564,7 +6858,11 @@
           }
         },
         "type": "object",
-        "required": ["path", "name", "registered"],
+        "required": [
+          "path",
+          "name",
+          "registered"
+        ],
         "title": "ProjectCandidate"
       },
       "ProjectCreate": {
@@ -6597,7 +6895,9 @@
           }
         },
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "ProjectCreate"
       },
       "ProjectDetail": {
@@ -6779,7 +7079,15 @@
           }
         },
         "type": "object",
-        "required": ["id", "name", "path", "python", "created_at", "run_count", "latest_run"],
+        "required": [
+          "id",
+          "name",
+          "path",
+          "python",
+          "created_at",
+          "run_count",
+          "latest_run"
+        ],
         "title": "ProjectInfo"
       },
       "ProjectMove": {
@@ -6790,7 +7098,9 @@
           }
         },
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "ProjectMove"
       },
       "ProjectReadiness": {
@@ -6935,7 +7245,10 @@
           },
           "installer": {
             "type": "string",
-            "enum": ["uv", "venv"],
+            "enum": [
+              "uv",
+              "venv"
+            ],
             "title": "Installer"
           },
           "commands": {
@@ -7025,7 +7338,10 @@
           }
         },
         "type": "object",
-        "required": ["name", "kept"],
+        "required": [
+          "name",
+          "kept"
+        ],
         "title": "PublicModel"
       },
       "PublicModels": {
@@ -7083,7 +7399,12 @@
           }
         },
         "type": "object",
-        "required": ["path", "name", "problem", "problem_path"],
+        "required": [
+          "path",
+          "name",
+          "problem",
+          "problem_path"
+        ],
         "title": "RecordedProject"
       },
       "RecordedProjects": {
@@ -7119,7 +7440,11 @@
           }
         },
         "type": "object",
-        "required": ["root", "projects", "skipped"],
+        "required": [
+          "root",
+          "projects",
+          "skipped"
+        ],
         "title": "RecordedProjects"
       },
       "Registry": {
@@ -7140,7 +7465,10 @@
           }
         },
         "type": "object",
-        "required": ["optimizers", "schedulers"],
+        "required": [
+          "optimizers",
+          "schedulers"
+        ],
         "title": "Registry"
       },
       "RelaunchPlan": {
@@ -7293,7 +7621,13 @@
           }
         },
         "type": "object",
-        "required": ["name", "description", "checks", "match", "install"],
+        "required": [
+          "name",
+          "description",
+          "checks",
+          "match",
+          "install"
+        ],
         "title": "Requirement"
       },
       "RequirementCheck": {
@@ -7352,7 +7686,10 @@
           }
         },
         "type": "object",
-        "required": ["kind", "name"],
+        "required": [
+          "kind",
+          "name"
+        ],
         "title": "RequirementCheck"
       },
       "RequirementInstall": {
@@ -7415,7 +7752,9 @@
           }
         },
         "type": "object",
-        "required": ["kind"],
+        "required": [
+          "kind"
+        ],
         "title": "RequirementInstall"
       },
       "RequirementReport": {
@@ -7468,7 +7807,10 @@
           }
         },
         "type": "object",
-        "required": ["python", "checked_at"],
+        "required": [
+          "python",
+          "checked_at"
+        ],
         "title": "RequirementReport"
       },
       "RequiresStatus": {
@@ -7644,7 +7986,13 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "completed", "stopped", "failed", "unknown"],
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
             "title": "Status"
           },
           "epochs": {
@@ -7789,7 +8137,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["class", "value"]
+                "enum": [
+                  "class",
+                  "value"
+                ]
               },
               {
                 "type": "null"
@@ -7938,7 +8289,12 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["best", "last", "partial", "begin"]
+                "enum": [
+                  "best",
+                  "last",
+                  "partial",
+                  "begin"
+                ]
               },
               {
                 "type": "null"
@@ -8102,7 +8458,12 @@
           },
           "kind": {
             "type": "string",
-            "enum": ["image", "checkpoint", "text", "other"],
+            "enum": [
+              "image",
+              "checkpoint",
+              "text",
+              "other"
+            ],
             "title": "Kind"
           },
           "downloadable": {
@@ -8112,7 +8473,11 @@
           }
         },
         "type": "object",
-        "required": ["path", "size", "kind"],
+        "required": [
+          "path",
+          "size",
+          "kind"
+        ],
         "title": "RunFile"
       },
       "RunInputs": {
@@ -8171,7 +8536,10 @@
           }
         },
         "type": "object",
-        "required": ["project_id", "run_id"],
+        "required": [
+          "project_id",
+          "run_id"
+        ],
         "title": "RunLink"
       },
       "RunModel": {
@@ -8202,7 +8570,10 @@
           }
         },
         "type": "object",
-        "required": ["name", "path"],
+        "required": [
+          "name",
+          "path"
+        ],
         "title": "RunModel"
       },
       "RunModelSpec": {
@@ -8291,7 +8662,13 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "completed", "stopped", "failed", "unknown"],
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
             "title": "Status"
           },
           "best": {
@@ -8350,7 +8727,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["class", "value"]
+                "enum": [
+                  "class",
+                  "value"
+                ]
               },
               {
                 "type": "null"
@@ -8380,7 +8760,15 @@
           }
         },
         "type": "object",
-        "required": ["id", "name", "started_at", "status", "best", "final_metrics", "params"],
+        "required": [
+          "id",
+          "name",
+          "started_at",
+          "status",
+          "best",
+          "final_metrics",
+          "params"
+        ],
         "title": "RunParams"
       },
       "RunPolicy": {
@@ -8478,7 +8866,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["match", "mismatch", "missing"]
+                "enum": [
+                  "match",
+                  "mismatch",
+                  "missing"
+                ]
               },
               {
                 "type": "null"
@@ -8527,7 +8919,9 @@
           }
         },
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "RunPolicy"
       },
       "RunReading": {
@@ -8544,7 +8938,9 @@
           }
         },
         "type": "object",
-        "required": ["loader"],
+        "required": [
+          "loader"
+        ],
         "title": "RunReading"
       },
       "RunResults": {
@@ -8615,7 +9011,12 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["evaluations", "payoff", "no_prediction", "current"]
+                "enum": [
+                  "evaluations",
+                  "payoff",
+                  "no_prediction",
+                  "current"
+                ]
               },
               {
                 "type": "null"
@@ -8762,7 +9163,9 @@
           }
         },
         "type": "object",
-        "required": ["op"],
+        "required": [
+          "op"
+        ],
         "title": "RunStep"
       },
       "RunSummary": {
@@ -8781,7 +9184,13 @@
           },
           "status": {
             "type": "string",
-            "enum": ["running", "completed", "stopped", "failed", "unknown"],
+            "enum": [
+              "running",
+              "completed",
+              "stopped",
+              "failed",
+              "unknown"
+            ],
             "title": "Status"
           },
           "epochs": {
@@ -8926,7 +9335,10 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["class", "value"]
+                "enum": [
+                  "class",
+                  "value"
+                ]
               },
               {
                 "type": "null"
@@ -9112,7 +9524,11 @@
           }
         },
         "type": "object",
-        "required": ["format_version", "origin", "origin_note"],
+        "required": [
+          "format_version",
+          "origin",
+          "origin_note"
+        ],
         "title": "RunTask"
       },
       "Sample": {
@@ -9220,7 +9636,12 @@
           }
         },
         "type": "object",
-        "required": ["name", "kind", "path", "size"],
+        "required": [
+          "name",
+          "kind",
+          "path",
+          "size"
+        ],
         "title": "Sample"
       },
       "SampleClass": {
@@ -9246,7 +9667,10 @@
           }
         },
         "type": "object",
-        "required": ["id", "color"],
+        "required": [
+          "id",
+          "color"
+        ],
         "title": "SampleClass"
       },
       "SampleCloud": {
@@ -9306,7 +9730,10 @@
           }
         },
         "type": "object",
-        "required": ["vertices", "points"],
+        "required": [
+          "vertices",
+          "points"
+        ],
         "title": "SampleCloud"
       },
       "ScanRequest": {
@@ -9317,7 +9744,9 @@
           }
         },
         "type": "object",
-        "required": ["path"],
+        "required": [
+          "path"
+        ],
         "title": "ScanRequest"
       },
       "SettingsCarried": {
@@ -9347,7 +9776,10 @@
           }
         },
         "type": "object",
-        "required": ["name", "settings"],
+        "required": [
+          "name",
+          "settings"
+        ],
         "title": "SettingsCarried"
       },
       "SettingsCarry": {
@@ -9376,14 +9808,24 @@
           }
         },
         "type": "object",
-        "required": ["path", "previous"],
+        "required": [
+          "path",
+          "previous"
+        ],
         "title": "SettingsCarry"
       },
       "StageProgress": {
         "properties": {
           "state": {
             "type": "string",
-            "enum": ["skip", "blocked", "running", "stale", "done", "none"],
+            "enum": [
+              "skip",
+              "blocked",
+              "running",
+              "stale",
+              "done",
+              "none"
+            ],
             "title": "State"
           },
           "summary": {
@@ -9394,7 +9836,11 @@
             "anyOf": [
               {
                 "type": "string",
-                "enum": ["problem", "data", "model"]
+                "enum": [
+                  "problem",
+                  "data",
+                  "model"
+                ]
               },
               {
                 "type": "null"
@@ -9414,7 +9860,10 @@
           }
         },
         "type": "object",
-        "required": ["state", "summary"],
+        "required": [
+          "state",
+          "summary"
+        ],
         "title": "StageProgress"
       },
       "StartEntry": {
@@ -9430,11 +9879,15 @@
           },
           "template": {
             "title": "Template",
-            "description": "今の雛形の値 (無ければ null)"
+            "description": "今のテンプレートの値 (無ければ null)"
           }
         },
         "type": "object",
-        "required": ["key", "value", "template"],
+        "required": [
+          "key",
+          "value",
+          "template"
+        ],
         "title": "StartEntry"
       },
       "StartSettings": {
@@ -9474,7 +9927,9 @@
           }
         },
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "title": "StartSettings"
       },
       "StartSkipped": {
@@ -9490,7 +9945,7 @@
           },
           "template": {
             "title": "Template",
-            "description": "今の雛形の値 (無ければ null)"
+            "description": "今のテンプレートの値 (無ければ null)"
           },
           "reason": {
             "type": "string",
@@ -9499,7 +9954,12 @@
           }
         },
         "type": "object",
-        "required": ["key", "value", "template", "reason"],
+        "required": [
+          "key",
+          "value",
+          "template",
+          "reason"
+        ],
         "title": "StartSkipped"
       },
       "StopRequest": {
@@ -9540,7 +10000,9 @@
           }
         },
         "type": "object",
-        "required": ["type"],
+        "required": [
+          "type"
+        ],
         "title": "TaskOrigin"
       },
       "TrajectoryInfo": {
@@ -9692,14 +10154,22 @@
           }
         },
         "type": "object",
-        "required": ["name", "file", "has_info"],
+        "required": [
+          "name",
+          "file",
+          "has_info"
+        ],
         "title": "TrajectoryInfo"
       },
       "TrialProgress": {
         "properties": {
           "role": {
             "type": "string",
-            "enum": ["measurement", "other", "simple"],
+            "enum": [
+              "measurement",
+              "other",
+              "simple"
+            ],
             "title": "Role"
           },
           "done": {
@@ -9712,7 +10182,11 @@
           }
         },
         "type": "object",
-        "required": ["role", "done", "total"],
+        "required": [
+          "role",
+          "done",
+          "total"
+        ],
         "title": "TrialProgress"
       },
       "ValidateRequest": {
@@ -9745,13 +10219,18 @@
           },
           "place": {
             "type": "string",
-            "enum": ["local", "colab"],
+            "enum": [
+              "local",
+              "colab"
+            ],
             "title": "Place",
             "default": "local"
           }
         },
         "type": "object",
-        "required": ["text"],
+        "required": [
+          "text"
+        ],
         "title": "ValidateRequest"
       },
       "ValidateResult": {
@@ -9824,7 +10303,11 @@
           }
         },
         "type": "object",
-        "required": ["ok", "error", "diff"],
+        "required": [
+          "ok",
+          "error",
+          "diff"
+        ],
         "title": "ValidateResult"
       },
       "ValidationError": {
@@ -9860,7 +10343,11 @@
           }
         },
         "type": "object",
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError"
       },
       "ValueUnit": {
@@ -9894,14 +10381,22 @@
           }
         },
         "type": "object",
-        "required": ["name", "key"],
+        "required": [
+          "name",
+          "key"
+        ],
         "title": "ValueUnit"
       },
       "Verdict": {
         "properties": {
           "level": {
             "type": "string",
-            "enum": ["good", "unclear", "bad", "unknown"],
+            "enum": [
+              "good",
+              "unclear",
+              "bad",
+              "unknown"
+            ],
             "title": "Level"
           },
           "title": {
@@ -9989,7 +10484,10 @@
           },
           "measure": {
             "type": "string",
-            "enum": ["metric", "decision"],
+            "enum": [
+              "metric",
+              "decision"
+            ],
             "title": "Measure",
             "default": "metric"
           },
@@ -10042,7 +10540,10 @@
           }
         },
         "type": "object",
-        "required": ["level", "title"],
+        "required": [
+          "level",
+          "title"
+        ],
         "title": "Verdict"
       }
     }
