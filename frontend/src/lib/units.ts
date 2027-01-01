@@ -113,7 +113,7 @@ export interface UnitMix<T extends NamedRun = NamedRun> {
   unknown: T[]
 }
 
-/** 名前が同じ実験を単位で分ける. known は, クラスを当てる実験かを見る名前が同じ全ての実験 */
+/** 名前が同じ実験を単位で分ける. known はクラスを当てる実験かを見る名前が同じ全ての実験 */
 function unitMix<T extends NamedRun>(
   runs: T[],
   kind: UnitKind,
@@ -135,10 +135,10 @@ function unitMix<T extends NamedRun>(
 /**
  * 値の大小を比べられない実験が混ざっている名前と, 単位の分かれ方. 違う単位が混ざるときと, 単位の
  * 分かる実験と分からない実験が混ざるときに入る. どの実験の単位も分からなければ入れない. 比べる相手は
- * 「最も良い実験」と同じく名前が同じ実験で, 別の問題の実験とは比べない. all は, 並べていない実験も
+ * 「最も良い実験」と同じく名前が同じ実験で, 別の問題の実験とは比べない. all は並べていない実験も
  * 入れたプロジェクトの実験 (クラスを当てる実験かを見るのに使う)
  *
- * 検証用の値 (target) は, どの学習のスクリプトも元の単位に戻さない. テスト用のずれ (test) は, 今の
+ * 検証用の値 (target) はどの学習のスクリプトも元の単位に戻さない. テスト用のずれ (test) は今の
  * スクリプトは元の単位で, 前のスクリプトは対数などをかけた後の値で数えている
  */
 export function mixedUnits<T extends NamedRun>(
@@ -251,7 +251,7 @@ function testAdvice<T extends NamedRun>(mix: UnitMix<T>, runs: T[], rescaled: bo
     return covered ? `${text}テスト用の値なら比べられます。` : ''
   }
   if (largest < 2) {
-    // 前の学習のスクリプトは, 対数などをかけた後の値でテスト用のずれを数えていた
+    // 前の学習のスクリプトは対数などをかけた後の値でテスト用のずれを数えていた
     const old =
       groups.some(({ label }) => label !== ORIGINAL_UNIT) &&
       groups.every(({ label }) => !label.startsWith(REBUILT_HEAD))

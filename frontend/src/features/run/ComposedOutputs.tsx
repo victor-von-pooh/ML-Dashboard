@@ -68,7 +68,7 @@ export function ComposedOutputs({
               }
             >
               {outputCells(group.outputs).map((cell) => (
-                // 同じ件の音は, 縦に並べる
+                // 同じ件の音は縦に並べる
                 <div key={cell[0]!.name} className="min-w-0 space-y-4">
                   {cell.map((output) => (
                     <Output key={output.name} output={output} projectId={projectId} runId={runId} />

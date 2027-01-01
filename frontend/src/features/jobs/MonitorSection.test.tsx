@@ -135,7 +135,7 @@ afterEach(() => {
 })
 
 describe('MonitorSection (監視する指標)', () => {
-  it('同じ理由で使えない問題は, 1 行にまとめて出す', async () => {
+  it('同じ理由で使えない問題は 1 行にまとめて出す', async () => {
     const reason =
       '監視する指標は書き出した学習のコードが決めます。指標の欄は空のままで学習できます。'
     const composed = ['画像を戻す', '装置の配置', '熱の方程式', '発電の配分', '倉庫の場所'].map(
@@ -244,7 +244,7 @@ describe('MonitorSection (監視する指標)', () => {
     expect(parse(state.text)).toEqual({ trainer: { monitor: 'valid/mae', mode: 'max' } })
   })
 
-  it('空にした指標は, config を選び直しても入れ直さない', async () => {
+  it('空にした指標は config を選び直しても入れ直さない', async () => {
     stubTrainings([SALES])
     const state = setup({})
     const input = screen.getByLabelText('監視する指標')
@@ -273,7 +273,7 @@ describe('MonitorSection (監視する指標)', () => {
     }
   })
 
-  it('前の実験の記録に無い名前は, 止めずに注意を出す', async () => {
+  it('前の実験の記録に無い名前は止めずに注意を出す', async () => {
     stubTrainings(
       [],
       [{ final_metrics: { 'train/loss': 1, 'valid/acc': 0.5 }, best: { monitor: 'valid/acc' } }],

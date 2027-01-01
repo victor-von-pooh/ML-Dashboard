@@ -71,7 +71,7 @@ function unknownJob(patch: Partial<JobInfo> = {}): JobInfo {
   } as unknown as JobInfo
 }
 
-it('メモリ不足のジョブは, 実験の config を読み終えてから, バッチサイズを下げる値を出す', async () => {
+it('メモリ不足のジョブは実験の config を読み終えてから, バッチサイズを下げる値を出す', async () => {
   let resolve: (run: RunDetail) => void = () => {}
   const { getRun, getReadiness } = renderCard(
     () =>

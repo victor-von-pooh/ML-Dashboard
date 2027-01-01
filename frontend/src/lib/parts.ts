@@ -47,7 +47,7 @@ export interface RemainingParts {
  * @returns 状態ごとの段と, 次に選ぶ段
  */
 export function remainingParts(progress: PartsProgress): RemainingParts {
-  // 段の順は, 済んだ段も含めた進捗の並びの順 (サーバーが段の順で返す)
+  // 段の順は済んだ段も含めた進捗の並びの順 (サーバーが段の順で返す)
   const all = (progress.parts ?? []).map((part, index) => ({
     ...part,
     title: partTitle(part.name, index),
@@ -94,7 +94,7 @@ export function remainingSentences(remaining: RemainingParts): string[] {
     sentences.push(`${joinParts(remaining.none)}の学習がまだ済んでいません。`)
   if (remaining.stale.length > 0)
     sentences.push(`${joinParts(remaining.stale)}の学習の結果が古くなっています。`)
-  // 始められない段は, 何を直せば始められるかが分かるように, 段ごとに理由を続ける
+  // 始められない段は何を直せば始められるかが分かるように, 段ごとに理由を続ける
   // 同じ段が 2 回並んでも, 同じ文を 2 回出さない
   const blocked = [...new Set(remaining.blocked)]
   const unexplained = blocked.filter((name) => !remaining.reasons[name])

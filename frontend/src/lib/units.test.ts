@@ -74,7 +74,7 @@ describe('groupByUnit', () => {
     ])
   })
 
-  it('名前が同じで作り直し方の違う単位は, 割る数が同じでも番号で見分ける', () => {
+  it('名前が同じで作り直し方の違う単位は割る数が同じでも番号で見分ける', () => {
     for (const scales of [[], [200]]) {
       const units = ['one', 'other'].map((key) => ({ ...REBUILT, key, scales }))
       const groups = groupByUnit(units, (unit) => unit)
@@ -97,7 +97,7 @@ describe('mixedUnits', () => {
     expect(mixedUnits([trained(null), trained(null)], 'target').size).toBe(0)
   })
 
-  it('検証用の値もテスト用の値も無い実験は, 単位が分からなくても数えない', () => {
+  it('検証用の値もテスト用の値も無い実験は単位が分からなくても数えない', () => {
     const empty: NamedRun = { name: 'demo', best: null, evaluations: { values: [] } }
     expect(mixedUnits([trained(RAW, RAW), empty], 'target').size).toBe(0)
     expect(mixedUnits([trained(RAW, RAW), empty], 'test').size).toBe(0)
@@ -157,7 +157,7 @@ describe('chooseBest', () => {
     expect(chooseBest(far, far[0]).mixed).toBe(true)
   })
 
-  it('単位の分からない実験は, 値が一番小さくても選ばずに数える', () => {
+  it('単位の分からない実験は値が一番小さくても選ばずに数える', () => {
     const runs = [run('a', 500, RAW), run('b', 0.2), run('c', 480, RAW)]
     expect(chooseBest(runs, runs[0])).toEqual({
       name: 'demo',
@@ -193,7 +193,7 @@ describe('chooseBest', () => {
     }
   })
 
-  it('クラスを当てる実験かは, 指標の違う実験や一覧に並べていない実験からも見る', () => {
+  it('クラスを当てる実験かは指標の違う実験や一覧に並べていない実験からも見る', () => {
     const accuracy = { monitor: 'valid/accuracy', mode: 'max', epoch: 1, value: 0.9 } as const
     const done = run('done', null, null, { target_kind: 'class', best: accuracy })
     const runs = [run('a', 0.3, RAW), run('b', 0.2)]
@@ -201,7 +201,7 @@ describe('chooseBest', () => {
     expect(chooseBest([...runs, done], runs[0]).run?.id).toBe('b')
     expect(mixedUnits(runs, 'target').size).toBe(1)
     expect(mixedUnits(runs, 'target', [...runs, done]).size).toBe(0)
-    // 名前の違う実験は, 別の問題なので見ない
+    // 名前の違う実験は別の問題なので見ない
     const other = { ...done, name: 'other' }
     expect(chooseBest([...runs, other], runs[0]).run?.id).toBe('a')
     expect(mixedUnits(runs, 'target', [...runs, other]).size).toBe(1)
@@ -274,7 +274,7 @@ describe('targetNote', () => {
 
   it('テスト用のずれで比べられる組が無ければ, 学習し直すとそろう場合だけ, そう伝える', () => {
     expect(note(trained(RAW, RAW), trained(LOG, LOG))).toEqual([STEPS, `${NO_PAIR}${AGAIN}`])
-    // 作り直した値は, 学習し直しても元の単位に戻らない
+    // 作り直した値は学習し直しても元の単位に戻らない
     expect(note(trained(RAW, RAW), trained(REBUILT, REBUILT))).toEqual([STEPS, NO_PAIR])
     expect(note(trained(RAW, RAW), trained(LOG, null))).toEqual([STEPS, NO_PAIR])
   })

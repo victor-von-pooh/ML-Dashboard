@@ -83,7 +83,7 @@ export function AnalysisPage() {
     for (const run of all) counts.set(run.name, (counts.get(run.name) ?? 0) + 1)
     return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name)
   }, [all])
-  // URL の値は, 今の実験に無い場合 (古いリンクなど) は既定に戻す
+  // URL の値は今の実験に無い場合 (古いリンクなど) は既定に戻す
   const pick = (value: string | null, allowed: string[], fallback: string) =>
     value !== null && allowed.includes(value) ? value : fallback
   const name = pick(search.get('name'), names, names[0] ?? '')
@@ -105,7 +105,7 @@ export function AnalysisPage() {
   const group = units.find((item) => item.id === unit)
   const runs = group?.runs ?? named
   const shared = units.length > 0 ? sharedErrors(named, metrics) : undefined
-  // 変えた項目と何通りかは, 結果のある実験だけで数える (結果の無い実験だけが
+  // 変えた項目と何通りかは結果のある実験だけで数える (結果の無い実験だけが
   // 違う値の項目を, 既定の横軸に選ばないため)
   const varying = useMemo(() => {
     const scored = runs.filter((run) => metricValue(run, metric) != null)
@@ -139,7 +139,7 @@ export function AnalysisPage() {
     null,
   )
 
-  // 値の名前の軸は, 表と同じく良い順に並べる
+  // 値の名前の軸は表と同じく良い順に並べる
   const groups = xKey ? groupByParam(runs, xKey, metric, direction) : []
   const categories = param?.numeric ? null : groups.map((row) => row.value)
 

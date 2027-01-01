@@ -34,7 +34,7 @@ test('評価のタブで, K と回せる件数の上限と, 度合いの分布�
 }) => {
   await page.goto(`/projects/${projectId}/runs/${DISTANCE}`)
   await openRunDetails(page)
-  // 学習の記録が無い実験は, 学習曲線の代わりに評価のタブへ案内する
+  // 学習の記録が無い実験は学習曲線の代わりに評価のタブへ案内する
   await expect(
     page.getByText(/学習の記録 \(run\.json と history\.csv\) が無い実験です/),
   ).toBeVisible()

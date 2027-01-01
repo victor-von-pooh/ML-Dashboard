@@ -184,7 +184,7 @@ export function nextTries(
   const unit = verdict.unit ?? ROW_UNIT
   const fix = overfit ? overfitItem(overfit) : null
   let items: (TryItem | null)[]
-  // 赤は, 比べた分だけで負けたと分かっているので, 直し方の候補をそのまま並べる
+  // 赤は比べた分だけで負けたと分かっているので, 直し方の候補をそのまま並べる
   if (unfinished && level !== 'good' && level !== 'bad') items = [FINISH[unfinished], fix]
   else if (composed) items = level === 'unclear' ? [COMPOSED, fix] : [fix]
   else if (level === 'good') items = [INFER, fix, modelItem(level)]

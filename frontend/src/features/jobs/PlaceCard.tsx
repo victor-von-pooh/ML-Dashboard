@@ -133,7 +133,7 @@ function ColabLoginSteps({
           icon={LogIn}
           disabled={start.isPending}
           onClick={() => {
-            // 前に失敗した理由は, 押し直したら出さない
+            // 前に失敗した理由は押し直したら出さない
             finish.reset()
             start.mutate()
           }}

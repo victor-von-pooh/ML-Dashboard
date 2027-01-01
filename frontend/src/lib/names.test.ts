@@ -67,7 +67,7 @@ test('名前の表が空なら、役割, 出力の形, 正解の出どころ, �
   expect(endName('handover')).toBe('handover')
 })
 
-test('意思決定の欄の名前は, 型で名前の変わる欄を先に引き, 表に無い欄と表が空なら null', () => {
+test('意思決定の欄の名前は型で名前の変わる欄を先に引き, 表に無い欄と表が空なら null', () => {
   expect(decisionFieldName('treat', 'budget')).toBe('配る数の上限')
   expect(decisionFieldName('select', 'budget')).toBe('行動する件数の上限')
   expect(decisionFieldName('order', 'shortage_cost')).toBe('品切れの損')
@@ -86,12 +86,12 @@ test('判定のバッジの語は ML-Quest の表から引き, 表を読む前�
   expect(levelBadge('good')).toBe('good')
 })
 
-test('判定を件で数えた実験の評価の列は, 件で数える名前を先に引き, 無い列は行の実験と同じ名前', () => {
+test('判定を件で数えた実験の評価の列は件で数える名前を先に引き, 無い列は行の実験と同じ名前', () => {
   expect(evaluationColumnName('trivial', 'rows')).toBe('比べた行の数')
   expect(evaluationColumnName('trivial', 'rows', '件')).toBe('比べた件の数')
   expect(evaluationColumnName('trivial', 'error', '件')).toBe('モデルのエラー')
   expect(evaluationColumnName('decision', 'rows', '件')).toBe('数えた件の数')
-  // 件で数える名前の無い列は, 行の実験と同じ名前
+  // 件で数える名前の無い列は行の実験と同じ名前
   expect(evaluationColumnName('trivial', 'trivial_name', '件')).toBe('比べる相手')
   // 評価の表の見出しも同じ名前を引く
   expect(metricLabel('better_rows', 'trivial_test', undefined, '件')?.label).toBe(
@@ -114,7 +114,7 @@ test('名前がデータで決まる列は名前の始まりから引き, 判定
   setNames({})
   expect(evaluationColumnName('items', 'rmse:y0')).toBeNull()
   setNames(names)
-  // 判定の表の unit の値は, 判定の文で数える単位にする (知らない値はそのまま)
+  // 判定の表の unit の値は判定の文で数える単位にする (知らない値はそのまま)
   expect(rowUnitName('item')).toBe('件')
   expect(rowUnitName('日')).toBe('日')
 })

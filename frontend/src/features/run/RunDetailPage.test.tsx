@@ -141,7 +141,7 @@ function stubApi(base: string, state: ApiState) {
       const run = `/projects/p1/runs/${id}`
       if (path === run) {
         if (id === OTHER_ID) return Response.json({ ...runOf(true, OTHER_ID), ...state.other })
-        // 待たせる前に決めた中身を返す (待つ間に書き出した推論パッケージは, 次の読み直しで見える)
+        // 待たせる前に決めた中身を返す (待つ間に書き出した推論パッケージは次の読み直しで見える)
         const bundle = state.bundle
         if (state.runGate) await state.runGate
         return Response.json({ ...runOf(bundle), ...state.run })
@@ -516,7 +516,7 @@ describe('実験の詳細の次の段階への案内', () => {
       expect(screen.getByText(RED.chance!)).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '推論の段階へ' })).toBeNull()
 
-      // 次に試すことは, データの見直しを先に勧める (評価の行の数を添える)
+      // 次に試すことはデータの見直しを先に勧める (評価の行の数を添える)
       const tries = screen.getByRole('region', { name: '次に試すこと' })
       expect(within(tries).getAllByRole('heading', { level: 3 })[0]).toHaveTextContent(
         'データを見直す',
@@ -888,7 +888,7 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     expect(screen.getByText('装置の場所 = p。')).toBeInTheDocument()
   })
 
-  it('同じ件の音は, ほかの件の音と混ぜずに 1 か所に並べる', async () => {
+  it('同じ件の音はほかの件の音と混ぜずに 1 か所に並べる', async () => {
     const sound = (item: number, order: number, caption: string) => ({
       ...sample,
       name: `use_1_${item}_sound_${order}`,
@@ -987,7 +987,7 @@ describe('式を組み立てて学習した実験で求めたもの', () => {
     )
     cleanup()
 
-    // 式の違う実験は, 前の答えとして出さない
+    // 式の違う実験は前の答えとして出さない
     const fetchMock = open({ ...solved(3, 'max(単価 * 出力)'), ...before })
     expect(await screen.findByRole('link', { name: '数を変える' }, SLOW)).toBeInTheDocument()
     await waitFor(() =>

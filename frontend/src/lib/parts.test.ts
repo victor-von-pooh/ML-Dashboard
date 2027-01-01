@@ -79,7 +79,7 @@ describe('remainingParts', () => {
     ])
   })
 
-  it('学習を始められない段は, サーバーの理由を続けて書く', () => {
+  it('学習を始められない段はサーバーの理由を続けて書く', () => {
     const remaining = remainingParts({
       current: '1 段目',
       parts: [

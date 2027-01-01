@@ -52,20 +52,20 @@ test('見本の横に同じエポックの学習用と検証用の指標を出�
   await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()
 
-  // エポック 2 の見本は, history.csv のエポック 2 の行とベストの目印を添える
+  // エポック 2 の見本は history.csv のエポック 2 の行とベストの目印を添える
   const section = page.getByRole('region', { name: 'segment の見本と同じエポックの評価' })
   await expect(section.getByText('エポック 2 の評価')).toBeVisible()
   await expect(section.getByText('ベストのエポック', { exact: true })).toBeVisible()
   const loss = section.getByRole('row', { name: /loss/ })
   await expect(loss).toContainText('0.5')
   await expect(loss).toContainText('0.3ベスト')
-  // 監視しない学習用の loss は, 問題の設定と同じ向きで最も良い値
+  // 監視しない学習用の loss は問題の設定と同じ向きで最も良い値
   await expect(loss).toContainText('0.5最良')
   await expect(loss).not.toContainText('(推測)')
   await expect(section.getByText(/モデルに選んだエポック/)).toBeVisible()
   await expect(loss.getByText('小さいほど良い')).toBeVisible()
 
-  // 学習の後の見本は, エポックに結び付かない旨だけ
+  // 学習の後の見本はエポックに結び付かない旨だけ
   await expect(
     page
       .getByRole('region', { name: 'shape の見本と同じエポックの評価' })
@@ -108,7 +108,7 @@ test('点群の見本を元の座標と正規化した座標で見る', async ({
   expect(cloud.original[0]).toEqual([8, -2, 0])
 })
 
-test('新しいバージョンの一覧の点群は, 元の座標に戻せないと出す', async ({ page }) => {
+test('新しいバージョンの一覧の点群は元の座標に戻せないと出す', async ({ page }) => {
   await page.goto(`/projects/${projectId}/runs/${NEWER_RUN}`)
   await openRunDetails(page)
   await page.getByRole('tab', { name: /見本/ }).click()

@@ -4,7 +4,7 @@ import type { Sample } from '../../api/client'
 import { fetchApi } from '../../components/common-utils'
 import { parseCsv, type CsvTable } from '../../lib/csv'
 
-/** 全ての行を読む CSV の大きさの上限. 超えるファイルは, 始めのこの大きさだけを読む */
+/** 全ての行を読む CSV の大きさの上限. 超えるファイルは始めのこの大きさだけを読む */
 const MAX_CSV_BYTES = 2 * 1024 * 1024
 
 /** 大きい CSV の始めの方だけを読み, 残りは受け取らずに止めて, 表にする */
@@ -17,7 +17,7 @@ async function headTable(body: ReadableStream<Uint8Array>, total: number): Promi
     const { done, value } = await reader.read()
     if (done) return parseCsv(text + decoder.decode())
     size += value.byteLength
-    // 途中で切れた日本語の文字は, 次の分と合わせて読む
+    // 途中で切れた日本語の文字は次の分と合わせて読む
     text += decoder.decode(value, { stream: true })
   }
   await reader.cancel()
@@ -43,7 +43,7 @@ const csvQuery = (url: string, sample: Sample) => ({
   staleTime: Infinity,
 })
 
-/** 見本の CSV を読む (上限を超えるファイルは, 始めの方だけ) */
+/** 見本の CSV を読む (上限を超えるファイルは始めの方だけ) */
 export function useCsv(url: string, sample: Sample) {
   return useQuery(csvQuery(url, sample))
 }

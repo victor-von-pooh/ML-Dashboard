@@ -80,7 +80,7 @@ describe('changedNumbers', () => {
     expect(price!.values).toEqual(['1234.56', '1234.58'])
   })
 
-  it('表の大きさが違うか, 片方に無い表は, 書いたままの字で並べる', () => {
+  it('表の大きさが違うか, 片方に無い表は書いたままの字で並べる', () => {
     const other = plan({ prices: [2, 3, 4] })
     expect(changedNumbers([plan(), other])).toEqual([
       { name: '単価', written: 'text', values: ['[2,3]', '[2,3,4]'] },
@@ -172,7 +172,7 @@ describe('alignTables', () => {
     })
   })
 
-  it('順番か割り当ての番号は, 大きくても 1 つの違いを見逃さない', () => {
+  it('順番か割り当ての番号は大きくても 1 つの違いを見逃さない', () => {
     const tables = [20000, 20001].map((value) => ({ columns: ['担当'], rows: [[value]] }))
     expect(alignTables(tables)![0]).toMatchObject({ numbering: false, shared: true })
     expect(alignTables(tables, () => true)![0]).toMatchObject({ numbering: true, shared: false })
@@ -185,13 +185,13 @@ describe('alignTables', () => {
     expect(alignTables([{ columns: ['a'], rows: [] }])).toBeNull()
   })
 
-  it('0 から数えた番号の列は, 1 から数える', () => {
+  it('0 から数えた番号の列は 1 から数える', () => {
     expect(
       evaluationCells(evaluation('solution', ['name', 'index'], [{ name: 'p', index: 0 }])),
     ).toEqual({ columns: ['name', '番号'], rows: [['p', 1]] })
   })
 
-  it('書かせた文の列は, 実験の画面と同じ名前で出す', () => {
+  it('書かせた文の列は実験の画面と同じ名前で出す', () => {
     const written = evaluation(
       'written_test',
       ['prompt', 'before', 'teacher_text'],

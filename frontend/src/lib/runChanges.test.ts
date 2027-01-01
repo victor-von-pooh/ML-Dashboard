@@ -186,7 +186,7 @@ describe('実験の違いと名前の案', () => {
         texts({}, { 'compose.measures.費用.known': { default: 13, experiment: value } })
       expect(known(null)).toEqual(['費用 の既知の値を外した'])
       expect(known(12.5)).toEqual(['費用 の既知の値を 12.5 にした'])
-      // 数を書く所でない項目は, 項目の名前のまま
+      // 数を書く所でない項目は項目の名前のまま
       expect(texts({}, { 'compose.steps': { default: 20, experiment: 40 } })).toEqual([
         'compose.steps を 40 にした',
       ])
@@ -356,7 +356,7 @@ describe('データの読み方の違い', () => {
     ])
   })
 
-  it('作る列の他の設定の違いは, データの読み方を変えたとまとめる', () => {
+  it('作る列の他の設定の違いはデータの読み方を変えたとまとめる', () => {
     const shifted = withReading(
       'u/2026-12-09/09-00-00',
       '2026-12-09T09:00:00',
@@ -469,7 +469,7 @@ describe('作る列の条件の言葉', () => {
     )
   })
 
-  it('大小を比べる値は, 数として同じなら書き方が違っても違いにしない', () => {
+  it('大小を比べる値は数として同じなら書き方が違っても違いにしない', () => {
     const at = (value: unknown) => [{ name: 'umbrella', column: 'rain', compare: '>=', value }]
     expect(changesBetween(deriving('a', at('1')), deriving('b', at(1)))).toEqual([])
     expect(changesBetween(deriving('a', at(' 1.0 ')), deriving('b', at('１')))).toEqual([])
@@ -479,7 +479,7 @@ describe('作る列の条件の言葉', () => {
     )
   })
 
-  it('大小を比べない値は, 書いた値のまま比べ, 数に読める文字列は「」で囲む', () => {
+  it('大小を比べない値は書いた値のまま比べ, 数に読める文字列は「」で囲む', () => {
     const equal = (value: unknown) => [{ name: 'umbrella', column: 'code', compare: '==', value }]
     expect(texts(deriving('a', equal('1')), deriving('b', equal(1)))).toEqual([
       'umbrella の作り方を、code が「1」と同じという条件から 1 と同じという条件に変えた',

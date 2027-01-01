@@ -91,7 +91,7 @@ export function MonitorSection({
   const trainer = (config.trainer ?? {}) as Config
   const monitor = typeof trainer.monitor === 'string' ? trainer.monitor : null
   const mode = trainer.mode === 'max' ? 'max' : 'min'
-  // 問題の設定から選べるのは, default の config が指標を書いていない場合だけ
+  // 問題の設定から選べるのは default の config が指標を書いていない場合だけ
   const offer = monitorInDefault === false
   const trainings = useProblemTrainings(offer)
   const problems = trainings.data?.problems ?? []

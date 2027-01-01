@@ -63,7 +63,7 @@ function SharedSeriesViewer({
         >
           {runs.map((run, position) => {
             const frames = series.frames[position]
-            // その番号が無い実験は, それより前で最も近い番号の画像 (保存の間隔の違い)
+            // その番号が無い実験はそれより前で最も近い番号の画像 (保存の間隔の違い)
             const frame = frames ? frameAtOrBefore(frames, step) : null
             return (
               <figure key={run.id} className="min-w-0 space-y-1">

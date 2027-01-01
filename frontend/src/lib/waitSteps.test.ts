@@ -25,7 +25,7 @@ describe('waitSteps', () => {
   it('環境のジョブのコマンドを使う人の言葉にする (Python の場所は数えない)', () => {
     expect(describeCommand(venv)).toBe('Python の環境を作っています')
     expect(describeCommand(install)).toBe('学習に使うライブラリを入れています (2 個)')
-    // 入れ直すライブラリの名前は, 指定と二重に数えない
+    // 入れ直すライブラリの名前は指定と二重に数えない
     const again = ['uv', 'pip', 'install', '--reinstall-package', 'ml-found', 'ml-found @ git+x']
     expect(describeCommand(again)).toBe('学習に使うライブラリを入れています (1 個)')
     expect(describeCommand(['git', 'clone'])).toBe('学習に使う環境を整えています')

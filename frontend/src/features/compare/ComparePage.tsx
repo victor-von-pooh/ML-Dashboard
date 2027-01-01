@@ -114,11 +114,11 @@ export function ComparePage() {
   for (const key of requestedColumns) backParams.append('ev', key)
   const backUrl = `/projects/${projectId}?${backParams.toString()}`
   const details = useRunDetails(projectId, runIds)
-  // 学習中の実験は, 曲線と画像を一定の間隔で読み直す
+  // 学習中の実験は曲線と画像を一定の間隔で読み直す
   const liveIds = new Set(runIds.filter((_, index) => details[index]?.data?.status === 'running'))
   const histories = useHistories(projectId, runIds, liveIds)
 
-  // 学習が終わった実験は, 最後のエポックの記録を読むためにもう一度読み直す
+  // 学習が終わった実験は最後のエポックの記録を読むためにもう一度読み直す
   const queryClient = useQueryClient()
   const liveKey = [...liveIds].sort().join('\n')
   const wasLive = useRef<Set<string>>(new Set())
@@ -173,16 +173,16 @@ export function ComparePage() {
   const composed = ready.filter(
     (slot) => slot.run.config.compose != null && slot.run.status !== 'running',
   )
-  // 評価の表は, 定義で分ける場合は定義の順に並べる
+  // 評価の表は定義で分ける場合は定義の順に並べる
   const readyOrdered = [...ready].sort(
     (a, b) => (position.get(a.id) ?? 0) - (position.get(b.id) ?? 0),
   )
-  // 横軸の候補は, どれかの実験で使える列. 候補から消えた列はエポックに戻す
+  // 横軸の候補はどれかの実験で使える列. 候補から消えた列はエポックに戻す
   const axes = axisOptions(ready.map((slot) => slot.history))
   const axis = axes.includes(chosenAxis) ? chosenAxis : EPOCH_AXIS
   const byEpoch = axis === EPOCH_AXIS
   // 全ての実験の列を, 指標の順にそろえて並べる
-  // 検証用がある指標の学習用は, 指定した場合だけ表示
+  // 検証用がある指標の学習用は指定した場合だけ表示
   // 描き直してもグラフの拡大と凡例の選択は残るので, 描画ごとに作り直す
   const entries = ready.map((slot) => ({
     label: label(slot.id),
@@ -388,7 +388,7 @@ export function ComparePage() {
           </p>
         )}
 
-        {/* 式を組み立てて学習した実験は, 答えの違いを先に出す */}
+        {/* 式を組み立てて学習した実験は答えの違いを先に出す */}
         {composed.length > 1 && (
           <ComposedCompare
             runs={composed.map((slot) => ({
@@ -633,10 +633,10 @@ function EvaluationCompare({
 }) {
   const columns = useMemo(() => collectColumns(slots.map((slot) => slot.run.evaluations)), [slots])
   const shown = chooseColumns(columns, requested, MAX_COMPARE_COLUMNS)
-  // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
+  // 日本語の名前が同じ列は見出しに評価の名前を添えて見分ける
   const sameLabel = sameLabelKeys(shown)
   // 並べていない列での並べ替えは URL から捨てる (一覧とそろえる)
-  // (@ の付かない古い列の名前は, 今の列の名前に読み替える)
+  // (@ の付かない古い列の名前は今の列の名前に読み替える)
   const sortColumn = sort ? findColumn(shown, sort.key) : undefined
   const stale = !loading && sort !== null && !sortColumn
   useEffect(() => {
@@ -644,7 +644,7 @@ function EvaluationCompare({
   }, [stale, onSortClear])
   const hasGuard = slots.some((slot) => slot.run.evaluations?.guard)
   const noticed = slots.filter((slot) => slot.run.evaluations?.notice)
-  // 当たりとして数えたクラスは, 名前が同じ実験の中で違うときだけ出す
+  // 当たりとして数えたクラスは名前が同じ実験の中で違うときだけ出す
   // (ずれを数えた値の単位も同じ)
   const mixed = mixedPositives(slots.map((slot) => slot.run))
   const units = mixedUnits(

@@ -76,7 +76,7 @@ export function MetricCharts({
   )
   const hiddenSteps = !byEpoch && groups.some((group) => stepsOf(history, group.name).length > 0)
 
-  // ベストと早期終了の目印は, 選んだ横軸の上の位置に置く (位置の無いものは出さない)
+  // ベストと早期終了の目印は選んだ横軸の上の位置に置く (位置の無いものは出さない)
   const markers = useMemo(() => {
     const result: ChartMarker[] = []
     const at = (epoch: number) => axisAt(history, axis, epoch)
@@ -101,7 +101,7 @@ export function MetricCharts({
             points: toPoints(history, key, axis),
             sparse: judgedOnly(key, validInterval) || undefined,
           })),
-          // step ごとに学習率を変えた実験は, エポックの中の変化も点線で重ねる
+          // step ごとに学習率を変えた実験はエポックの中の変化も点線で重ねる
           // (位置はバックエンドがエポックの軸の上に計算済み. 対数の軸では 0 以下を欠損)
           ...(steps(group.name).length > 0
             ? [

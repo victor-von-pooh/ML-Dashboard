@@ -238,7 +238,7 @@ export function RunDetailPage() {
   const verdictHolds =
     data.status === 'completed' &&
     (results.isPending || (verdict != null && headingLevel(verdict) === 'bad' && !proceeded))
-  // 次に試すこと (判定が無ければ空). 式だけで決まる課題は, 値が途中から悪くなっても覚えすぎではない
+  // 次に試すこと (判定が無ければ空). 式だけで決まる課題は値が途中から悪くなっても覚えすぎではない
   const memorizes = !results.data?.composed || results.data.composed_on_data
   const tries = verdict
     ? nextTries(
@@ -255,7 +255,7 @@ export function RunDetailPage() {
     data.files.some((file) => file.path.startsWith('evaluations/'))
   const samples = results.data?.samples ?? []
   const trajectories = results.data?.trajectories ?? []
-  // 評価と見本は, 読み終えて無いと分かった場合だけ学習曲線に戻す (読む間は待つ)
+  // 評価と見本は読み終えて無いと分かった場合だけ学習曲線に戻す (読む間は待つ)
   const missing =
     (requestedTab === 'images' && series.length === 0) ||
     (requestedTab === 'evaluations' && !results.isPending && evaluations.length === 0) ||
@@ -290,7 +290,7 @@ export function RunDetailPage() {
       hint={
         [
           data.best ? `エポック ${data.best.epoch} (${data.best.mode})` : null,
-          // 目的変数に対数などをかけた実験の値は, データの列の値と比べられない
+          // 目的変数に対数などをかけた実験の値はデータの列の値と比べられない
           changedUnit(data),
           brief?.title ? weightsHint : null,
         ]
@@ -579,7 +579,7 @@ export function RunDetailPage() {
             onChange={setTab}
             items={[
               { id: 'charts', label: '学習曲線' },
-              // 読む間に URL で開いたタブは, 選んだ状態を保つために数なしで出す
+              // 読む間に URL で開いたタブは選んだ状態を保つために数なしで出す
               ...(evaluations.length > 0 || (results.isPending && tab === 'evaluations')
                 ? [
                     {
@@ -842,7 +842,7 @@ function NextStageNote({
   const { onStageChange } = stage
   const { staged, parts, partsReady, sentences, blocked, target } = useNextTarget()
   // ML-Studio で問題を選んでいるときは, 推論の段階が開いたときに最も新しい実験を自動で登録する
-  // (ML-Provide の決まり). 自分で選ぶのは, この実験が最も新しくないときだけ
+  // (ML-Provide の決まり). 自分で選ぶのはこの実験が最も新しくないときだけ
   const usage = !hasBundle
     ? `${STAGE_NAMES.infer}の段階の「推論パッケージを足す」→「学習の結果から作る」で、この実験のフォルダを選びます。`
     : staged

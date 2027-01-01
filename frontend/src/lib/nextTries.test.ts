@@ -107,7 +107,7 @@ describe('nextTries', () => {
     ])
   })
 
-  it('推論へ進むの理由は, 何を上回ったかを言い切らない (判定のカードの見出しに任せる)', () => {
+  it('推論へ進むの理由は何を上回ったかを言い切らない (判定のカードの見出しに任せる)', () => {
     const [infer] = nextTries(verdictOf('good'), null)
     expect(infer?.kind).toBe('infer')
     expect(infer?.reason).toBe('この実験を推論の段階で使い、新しいデータの答えを出します。')
@@ -132,7 +132,7 @@ describe('nextTries', () => {
     expect(fix?.reason).toMatch(/学習の設定で Dropout/)
   })
 
-  it('ファイルのデータの実験は, 件で数え, 列でなく正解の付け方と前処理の確認を勧める', () => {
+  it('ファイルのデータの実験は件で数え, 列でなく正解の付け方と前処理の確認を勧める', () => {
     const [few] = nextTries(verdictOf('bad', 120, '件'), null)
     expect(few?.reason).toMatch(/^評価に使ったデータは 120 件しかありません。件が少ないと/)
     expect(few?.reason).toMatch(/正解の付け方と、長さや大きさをそろえる前処理が合っているか/)

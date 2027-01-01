@@ -127,7 +127,7 @@ export function ProgressBars({
  * 完了したジョブの結果と次にすること
  *
  * 実験の詳細と同じ判定のカードを出し, 結果が良かったかを実験を開かずに読めるようにする. 次にする
- * ことは, 段に分けた問題でまだ学習が済んでいない段があれば, その段を選んで学習する案内にする
+ * ことは段に分けた問題でまだ学習が済んでいない段があれば, その段を選んで学習する案内にする
  * (推論の段階は全ての段の学習の結果を使うため). 無ければ, 実験が次の段階 (推論) で使えるなら,
  * その段階へ進むボタンを出す (ML-Studio に載せていて, 次の段階がある場合だけ. 実験の詳細の案内と
  * 同じ条件). カードの見出しの判定が赤なら, 承知の上で進むまで次にすることを出さない
@@ -284,7 +284,7 @@ export function JobCard({
   // 学習を終え, スクリプトが評価や推論パッケージを書き出している間
   const finishing = status === 'finishing'
   // 起動し直した後の終了処理中のプロセスには, 同じプロセスと確かめられた場合
-  // (attached) だけ割り込む. run.json が完了の後は, run.json だけでは同じ pid を
+  // (attached) だけ割り込む. run.json が完了の後は run.json だけでは同じ pid を
   // 使い回した別のプロセスと見分けられないため
   const detached = finishing && !job.attached
   const forceNoteId = useId()
@@ -508,7 +508,7 @@ export function JobCard({
       {running && !finishing && !job.progress && (
         <PreparingNote job={job} onShowOutput={onShowOutput} />
       )}
-      {/* 止め方の違いは, 進み具合の後ろに閉じて置く (学習中に最初に知りたいのは,
+      {/* 止め方の違いは進み具合の後ろに閉じて置く (学習中に最初に知りたいのは,
           今どこまで進んだかで, 止め方ではないため) */}
       {running && !finishing && (
         <details className="mt-3 text-xs">

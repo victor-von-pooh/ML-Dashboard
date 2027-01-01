@@ -182,7 +182,7 @@ describe('初めて使うときの重みの取得', () => {
     expect(screen.queryByText(/重みの取得/)).not.toBeInTheDocument()
   })
 
-  it('学習の起動の前の注意は, requires の中の重みを取る機能だけを 1 度ずつ出す', () => {
+  it('学習の起動の前の注意は requires の中の重みを取る機能だけを 1 度ずつ出す', () => {
     const { container, rerender } = render(<FirstUseNotice names={['eda', 'fid', 'fid']} />)
     expect(screen.getAllByRole('listitem')).toHaveLength(1)
     expect(screen.getByRole('listitem')).toHaveTextContent('約 91 MB')

@@ -37,7 +37,7 @@ describe('launchWaitReason', () => {
     ).toMatch(/^学習が動いています。/)
   })
 
-  it('Colab で押せない理由は, 待てば終わる確認の後に出す', () => {
+  it('Colab で押せない理由は待てば終わる確認の後に出す', () => {
     const colab = '上の「学習する場所」で Google アカウントにログインすると押せます。'
     expect(launchWaitReason({ ...idle, colab })).toBe(colab)
     expect(launchWaitReason({ ...idle, colab, loadingConfig: true })).toMatch(

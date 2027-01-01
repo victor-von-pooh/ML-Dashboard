@@ -37,7 +37,7 @@ function replaced(settings: Settings, path: string[], value: unknown): Settings 
 /**
  * 数を除いた式の形. 同じなら, 数だけが違う同じ課題.
  *
- * 学び方の設定 (重み, 更新の回数, 点の数) と, 比べる既知の値と, 学習の後に出すものは, 課題を
+ * 学び方の設定 (重み, 更新の回数, 点の数) と, 比べる既知の値と, 学習の後に出すものは課題を
  * 変えないので除く
  */
 export function formulaShape(config: unknown): string | null {
@@ -66,7 +66,7 @@ export interface CompareRow {
   /** 差を割合でも言えるか (0 に近い値や, 破った量では言わない) */
   relative?: boolean
   /**
-   * 値が, 書いたままの字か (number は 1 つの数, text は式か表). 使う人の書いた数は, 桁の多い所
+   * 値が, 書いたままの字か (number は 1 つの数, text は式か表). 使う人の書いた数は桁の多い所
    * だけを変えることもあるので丸めない
    */
   written?: 'number' | 'text'
@@ -81,7 +81,7 @@ function sameValues(values: (number | string | null)[]): boolean {
 
 /**
  * 実験の設定の, 式の中の数の違い. 違う数だけを返す.
- * 式の形か表の大きさが違う所は, 数を 1 つずつ対応させられないので, 書いたままの字で並べる
+ * 式の形か表の大きさが違う所は数を 1 つずつ対応させられないので, 書いたままの字で並べる
  */
 export function changedNumbers(configs: unknown[]): CompareRow[] {
   const maps = configs.map(
@@ -182,9 +182,9 @@ function numberedUnknowns(configs: unknown[]): string[] {
 
 /**
  * 求めた値の表の列が, 順番か割り当ての番号かを返す関数を作る. 番号の大小には意味が無いので,
- * 差を出さない. 使う値の表は, 何の番号かが列の名前から分からないので見ない.
+ * 差を出さない. 使う値の表は何の番号かが列の名前から分からないので見ない.
  *
- * 求めた値をまとめた表の列の見出しは, 求める値の名前か, 名前の後に列の番号か行の名前を足した
+ * 求めた値をまとめた表の列の見出しは求める値の名前か, 名前の後に列の番号か行の名前を足した
  * もの (担当, 担当_0, 担当 東)
  */
 export function numberingIn(
@@ -212,8 +212,8 @@ export interface PlainTable {
 }
 
 /**
- * 評価の表を, 見出しと行だけにする. 0 から数えた番号の列は, ほかの表と同じく 1 からにする.
- * 名前の分かる列 (書かせた文など) は, 実験の画面と同じ日本語の名前で出す
+ * 評価の表を, 見出しと行だけにする. 0 から数えた番号の列はほかの表と同じく 1 からにする.
+ * 名前の分かる列 (書かせた文など) は実験の画面と同じ日本語の名前で出す
  */
 export function evaluationCells(evaluation: Evaluation): PlainTable {
   return {
@@ -263,7 +263,7 @@ const SAME_RATIO = 1e-4
 
 /**
  * 実験ごとの同じ表を, 行をそろえて並べる. 列の名前か行の数が違えば, そろえられないので null.
- * numbered は, 列の値が順番か割り当ての番号かを返す
+ * numbered は列の値が順番か割り当ての番号かを返す
  */
 export function alignTables(
   tables: PlainTable[],
@@ -280,7 +280,7 @@ export function alignTables(
   return first.columns.map((name, column) => {
     const cells = tables.map((table) => table.rows.map((row) => row[column] ?? null))
     const values = cells.flat().filter((value): value is number => typeof value === 'number')
-    // 番号は, 大きくても 1 つの違いが別の物を指す
+    // 番号は大きくても 1 つの違いが別の物を指す
     const numbering = numbered(name)
     const limit = numbering ? 0 : Math.max(0, ...values.map(Math.abs)) * SAME_RATIO
     const differs = cells.map((rows) =>

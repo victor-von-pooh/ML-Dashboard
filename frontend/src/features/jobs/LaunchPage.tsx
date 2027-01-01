@@ -197,7 +197,7 @@ function LaunchForm({
   const [chosenPath, setChosenPath] = useState<string | null>(
     reopened ? reopened.value.configPath : fromRun ? (fromRun.config_path ?? RUN_CONFIG) : null,
   )
-  // 書き換えた中身は, どの config を書き換えたかと組で保存
+  // 書き換えた中身はどの config を書き換えたかと組で保存
   // 実験の上書き (overrides) を重ねた中身は, 選んだ config を書き換えたものとして扱う
   const [draft, setDraft] = useState<{ path: string | null; text: string } | null>(
     restored
@@ -248,7 +248,7 @@ function LaunchForm({
   const [carriedOff, setCarriedOff] = useState(
     () => readDraft(carriedOffOf(projectId), isCarriedOff) !== null,
   )
-  // 起動の前の確認は, 実験のスクリプトのままなら実験が元にした default で行う
+  // 起動の前の確認は実験のスクリプトのままなら実験が元にした default で行う
   const defaultConfig =
     fromRun?.default_config && selectedScript === fromRun.script
       ? fromRun.default_config
@@ -352,7 +352,7 @@ function LaunchForm({
     draft !== null &&
     draft.path === fromRun.config_path &&
     draft.text === runText
-  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身. only は, ほかに
+  // 問題の設定から自動で入れた監視する指標と, 入れた直後の config の中身. only はほかに
   // 書き換えが無い中身に入れたか
   const [autoFilled, setAutoFilled] = useState<
     (AutoFilledMonitor & { text: string; only: boolean }) | null
@@ -372,7 +372,7 @@ function LaunchForm({
           : undefined,
     chosenProblem,
   )
-  // 書き換えを捨てて下書きを消す (戻さなかった下書きは, 捨てるボタンを押すまで残す)
+  // 書き換えを捨てて下書きを消す (戻さなかった下書きは捨てるボタンを押すまで残す)
   const dropDraft = () => {
     if (stale === null) discardDraft()
   }
@@ -420,7 +420,7 @@ function LaunchForm({
     setDraft(null)
     // 前の config に自動で入れた指標の記録は, 新しい config の中身と比べられないので捨てる
     setAutoFilled(null)
-    // 捨てた書き換えは, 新しい config を読む間に外されても下書きに残さない
+    // 捨てた書き換えは新しい config を読む間に外されても下書きに残さない
     dropDraft()
     setRestored(null)
     validate.reset()
@@ -481,7 +481,7 @@ function LaunchForm({
 
   // 問題の設定の監視する指標を, 「調整する」をたたんだままでも開いたときに入れる.
   // 実験の設定でもう一度起動する場合は, その実験と同じ値で学習するために入れない.
-  // ユーザーが指標を空にした後は, config を選び直しても入れ直さない
+  // ユーザーが指標を空にした後は config を選び直しても入れ直さない
   const textRef = useRef(text)
   useEffect(() => {
     textRef.current = text
@@ -563,7 +563,7 @@ function LaunchForm({
       .find((field) => field != null)
     if (invalid) {
       setFormError('フォームにエラーのある欄があります。直してから開始してください。')
-      // 式の中の数の欄は, たたむ欄の中にあることがある
+      // 式の中の数の欄はたたむ欄の中にあることがある
       const details = invalid.closest('details')
       if (details) details.open = true
       // たたんだ「調整する」の中の欄には移れないので, 先に開いてから移る
@@ -600,7 +600,7 @@ function LaunchForm({
   const startWith = <T,>(run: () => Promise<T>, done: (result: T) => void) => {
     if (formInvalid()) return
     const kept = ownEdit ? { script, configPath, text } : null
-    // 戻さなかった下書きは, 書き換えで置き換えていなければ残す
+    // 戻さなかった下書きは書き換えで置き換えていなければ残す
     if (kept !== null) discardDraft()
     else dropDraft()
     run().then(

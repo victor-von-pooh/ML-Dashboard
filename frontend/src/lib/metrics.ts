@@ -13,7 +13,7 @@ export interface MetricGroup {
   keys: string[]
 }
 
-// train_eval は, 学習用データを推論モードで評価し直した値 (ML-Found の trainer.eval_train)
+// train_eval は学習用データを推論モードで評価し直した値 (ML-Found の trainer.eval_train)
 const PHASES = ['train', 'train_eval', 'valid']
 
 /** 学習用データの指標 (学習中の値と, 推論モードで評価し直した値) の接頭辞 */

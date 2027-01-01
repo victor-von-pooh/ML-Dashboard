@@ -18,7 +18,7 @@ export interface NumberSpot {
   /** 式の中で字のある範囲 (式だけ) */
   start: number
   end: number
-  /** 負の数にできないか (2^x の 2 は, 負にすると -(2^x) と読まれる) */
+  /** 負の数にできないか (2^x の 2 は負にすると -(2^x) と読まれる) */
   positive: boolean
 }
 
@@ -37,7 +37,7 @@ export interface NumberEntry {
 
 type Settings = Record<string, unknown>
 
-/** 欄に出す表の値の数の上限 (これより大きい表は, 欄が多すぎて直せない) */
+/** 欄に出す表の値の数の上限 (これより大きい表は欄が多すぎて直せない) */
 export const MAX_CELLS = 200
 
 /** 名前に使える字 (この直後の数字は名前の一部. 例: x1) */
@@ -45,7 +45,7 @@ const WORD = /[\p{L}\p{N}_]/u
 const NUMBER = /(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?/y
 const NAME = /[\p{L}_][\p{L}\p{N}_]*/uy
 
-/** 並べて書く引数が, 数でなく形や個数や番号の関数 (値は, 対象にする引数の番号. null は全て) */
+/** 並べて書く引数が, 数でなく形や個数や番号の関数 (値は対象にする引数の番号. null は全て) */
 const SHAPE_ARGUMENTS: Readonly<Record<string, number[] | null>> = {
   arange: null,
   eye: null,
@@ -76,7 +76,7 @@ const INDEX_ARGUMENTS: Readonly<Record<string, number>> = {
   put: 1,
   sum_at: 1,
 }
-/** 小数を整数にする関数 (中の値は, 番号に使っても小数でよい) */
+/** 小数を整数にする関数 (中の値は番号に使っても小数でよい) */
 const ROUNDING = ['ceil', 'floor', 'int', 'round']
 
 /** 読んでいる括弧 1 つ分 */
@@ -159,7 +159,7 @@ function readFormula(formula: string): FormulaReading {
       const end = place + number.length
       const power = /^\s*(?:\^|\*\*|[²³])/.test(formula.slice(end))
       if (!before.endsWith('^') && !skips(top)) {
-        // べき乗の元の数の前の - は, べき乗の後にかかるので数に含めない
+        // べき乗の元の数の前の - はべき乗の後にかかるので数に含めない
         const start = sign >= 0 && !power ? sign : place
         spots.push({
           at: [spots.length],
@@ -203,7 +203,7 @@ function readFormula(formula: string): FormulaReading {
       place += 1
       continue
     } else if (letter === '=' && top.name !== '' && WORD.test(before.slice(-1))) {
-      // 関数の括弧の中の = は, 引数の名前に付けるもの (満たす式の == は除く)
+      // 関数の括弧の中の = は引数の名前に付けるもの (満たす式の == は除く)
       if (formula[place + 1] !== '=') top.keyword = before
       before = letter
     } else {
@@ -264,7 +264,7 @@ function formulasIn(value: unknown): string[] {
 function indexNames(compose: Settings): Set<string> {
   const found = new Set(formulasIn(compose).flatMap((text) => [...readFormula(text).indexes]))
   const values = dictOf(compose.values)
-  // 足した名前も続けて見る (Set は, 読んでいる間に足した値も後で読む)
+  // 足した名前も続けて見る (Set は読んでいる間に足した値も後で読む)
   for (const name of found) {
     const formula = values[name]
     if (typeof formula === 'string' && !/\b(?:ceil|floor|int|round)\(/.test(formula))
@@ -327,7 +327,7 @@ export function numberEntries(config: unknown): NumberEntry[] {
       if (Array.isArray(item)) add('ranges', [part, name], item)
       else
         for (const key of ['low', 'high']) {
-          // 値ごとに違う範囲は, 求める値と同じ形の並びで書ける
+          // 値ごとに違う範囲は求める値と同じ形の並びで書ける
           const value = dictOf(item)[key]
           if (typeof value === 'number' || Array.isArray(value))
             add('ranges', [part, name, key], value)
@@ -416,7 +416,7 @@ export function limitLabel(entry: NumberEntry, spot: NumberSpot): string | null 
   return spot.at[0] === 0 ? '下限' : '上限'
 }
 
-/** 数の場所の呼び方. 番号は, 求めた値の表と同じく 1 から数える */
+/** 数の場所の呼び方. 番号は求めた値の表と同じく 1 から数える */
 export function spotLabel(entry: NumberEntry, spot: NumberSpot): string {
   if (typeof entry.value === 'string')
     return entry.spots.length === 1

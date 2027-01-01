@@ -82,7 +82,7 @@ function composedColumn(evaluation: Evaluation, column: string): string | null {
 
 /**
  * 評価の表. 列は評価の順のまま. 向き (better) のある列は見出しに添え, 名前の分かる列は
- * 日本語の名前を主にして英字の名前を小さく添える. 比べる相手との差の列は, 一覧と同じく
+ * 日本語の名前を主にして英字の名前を小さく添える. 比べる相手との差の列は一覧と同じく
  * 良し悪しを色とアイコンと文字で出す
  */
 export function EvaluationTable({
@@ -95,7 +95,7 @@ export function EvaluationTable({
   const numeric = useMemo(() => numericColumns(evaluation), [evaluation])
   // 実験の役割に合う, 指標の意味の文 (loss などを, この実験の役割の文で読むため)
   const notes = useMetricNotes()
-  // ファイルのデータの実験は, 列の名前を行でなく件で言う
+  // ファイルのデータの実験は列の名前を行でなく件で言う
   const unit = useCountUnit()
   return (
     <div className="relative max-h-[480px] overflow-auto rounded-lg border border-line">
@@ -309,7 +309,7 @@ function anomalySettings(config: Record<string, unknown> | null | undefined): {
 
 /**
  * 異常の検知の評価の読み方と, 度合いの決め方, K, 回せる件数の上限 (config の anomaly.
- * 書いていない項目は出さない). 件数の上限の名前は, 振り分ける型 (triage) の capacity の名前
+ * 書いていない項目は出さない). 件数の上限の名前は振り分ける型 (triage) の capacity の名前
  * (ML-Quest の DECISION_FIELD_NAMES) で呼ぶ
  */
 function AnomalyNote({ config }: { config: Record<string, unknown> | null | undefined }) {
@@ -691,8 +691,8 @@ function DemandOrders({ url, file }: { url: string; file: RunFile }) {
  * データ全体の評価 (ML-Found の evaluations/). 守る指標を先頭に (並びはバックエンド).
  * 異常の検知, 効果を見積もる, 価格の最適化, 需要の予測と発注の評価を持つ実験は,
  * 先頭に読み方と, config の K, 件数の上限, 値段の候補と上限, 水準と損と発注の数の上限を
- * 出す. 数値の配列の実験は, 1 件ごとの誤差の表 (files に evaluations/items_<分割>.csv があれば)
- * も出す. 需要の予測と発注の実験は, 最後に商品ごとの発注の数の表 (files に demand_orders.csv が
+ * 出す. 数値の配列の実験は 1 件ごとの誤差の表 (files に evaluations/items_<分割>.csv があれば)
+ * も出す. 需要の予測と発注の実験は最後に商品ごとの発注の数の表 (files に demand_orders.csv が
  * あれば) を出す
  */
 export function EvaluationsTab({

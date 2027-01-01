@@ -93,7 +93,7 @@ function libraryNames(readiness: ProjectReadiness, action: LibraryDifference['ac
 }
 
 /**
- * 入れ直すライブラリの, 入れ直す理由の文 (「。」は付けない). 入っているコミットの無いものは, 前に
+ * 入れ直すライブラリの, 入れ直す理由の文 (「。」は付けない). 入っているコミットの無いものは前に
  * 入れている途中で止まったもの
  */
 function replaceReason(readiness: ProjectReadiness): string {

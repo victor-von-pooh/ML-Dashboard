@@ -30,7 +30,7 @@ describe('composedOutputs', () => {
       ['使う値 2', ['use_2_2', 'use_2_10']],
       ['十番目', ['use_10']],
     ])
-    // 図と同じ値の点ごとの表は, 画面に表を出さない
+    // 図と同じ値の点ごとの表は画面に表を出さない
     expect(groups[0]!.outputs.map((output) => output.downloadOnly)).toEqual([false, true])
   })
 
@@ -39,7 +39,7 @@ describe('composedOutputs', () => {
     expect(group!.outputs[0]!.downloadOnly).toBe(false)
   })
 
-  it('名前を付けた求めた値は, 名前を添えた見出しにする', () => {
+  it('名前を付けた求めた値は名前を添えた見出しにする', () => {
     const groups = composedOutputs(
       [
         sample('solution_1', 'file', 'final.csv', '発電量'),

@@ -445,7 +445,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 注意')
   })
 
-  it('判定に使う評価を記録していない実験は, 灰のバッジでなく「-」にし, 読み上げで「評価の記録がありません」と言う', async () => {
+  it('判定に使う評価を記録していない実験は灰のバッジでなく「-」にし, 読み上げで「評価の記録がありません」と言う', async () => {
     runs = [
       run(3, { verdict: verdict('unknown', false) }),
       run(2, { verdict: verdict('unknown') }),
@@ -457,7 +457,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     const missing = within(rows[0]!).getAllByRole('cell')[0]!
     expect(missing).toHaveTextContent('評価の記録がありません')
     expect(missing).not.toHaveTextContent('判定できない')
-    // 記録はあるが判定できない実験は, 直す物があるので灰のバッジのまま
+    // 記録はあるが判定できない実験は直す物があるので灰のバッジのまま
     expect(within(rows[1]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 判定できない')
     expect(within(rows[2]!).getAllByRole('cell')[0]).toHaveTextContent('学習の評価: 良い')
   })
@@ -494,7 +494,7 @@ describe('実験の一覧の判定と絞り込み', () => {
     expect(within(side).getByText('学習の評価: 注意')).toBeVisible()
   })
 
-  it('右の欄のベストは, 監視する指標を名前の表の名前で出す', async () => {
+  it('右の欄のベストは監視する指標を名前の表の名前で出す', async () => {
     runs = [run(2), run(1)]
     renderProject()
     const side = await screen.findByRole('complementary', { name: 'このプロジェクトの要点' }, SLOW)
