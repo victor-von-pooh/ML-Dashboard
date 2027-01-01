@@ -2,7 +2,8 @@
 前の問題で選んだモデルを学習した設定を, 次の問題の始まりの設定として預かる
 モジュール
 
-学習の設定は次の問題ではテンプレートの値に戻るので, 前の問題でエポック数などを変えて
+学習の設定は次の問題ではテンプレートの値に戻るので,
+前の問題でエポック数などを変えて
 いると, 毎回同じに直さないと同じ条件で比べられない. 次の問題はまだ学習の
 プロジェクトを持たないので, 設定はこのアプリの保存場所に写しておき, 学習を
 始める画面を開いたときに, そのときのテンプレートと比べて入れる. プロジェクトの
@@ -132,7 +133,8 @@ NAMED_OPTIMIZERS = "モデルの部分ごとに Optimizer を分ける設定で�
 
 
 # 実験から写した設定か, 引き継がなかった理由 (どちらか一方だけを持つ).
-# settings は引き継ぐ設定の値, changed はほかに前のテンプレートから変えてあった設定の
+# settings は引き継ぐ設定の値, changed はほかに前のテンプレートから変えてあった
+# 設定の
 # 値 (value) と, 前のテンプレートの値 (default. テンプレートに無ければ鍵も無い)
 class Copied(NamedTuple):
     settings: dict[str, Any]
@@ -365,7 +367,8 @@ def carried_settings(config: dict[str, Any]) -> dict[str, Any]:
 
 def is_noted(key: str, config: dict[str, Any]) -> bool:
     """
-    前のテンプレートから変えてあれば, 入れるか, 入れないことを知らせる設定かを判定する
+    前のテンプレートから変えてあれば, 入れるか,
+    入れないことを知らせる設定かを判定する
     関数
 
     Parameters
@@ -412,8 +415,10 @@ def copy_settings(run_dir: Path) -> Copied:
     if not config:
         return Copied({}, {}, UNREAD)
 
-    # 引き継ぐ設定は値を全て写し, 今のテンプレートと違うものを入れる. ほかの設定には
-    # 問題の答えから決まるものもあるので, 前のテンプレートから変えたものだけを写す
+    # 引き継ぐ設定は値を全て写し, 今のテンプレートと違うものを入れる.
+    # ほかの設定には
+    # 問題の答えから決まるものもあるので,
+    # 前のテンプレートから変えたものだけを写す
     changed = {}
     for key, sides in diff.items():
         if isinstance(sides, dict) and is_noted(key, config):
@@ -524,7 +529,8 @@ def entries_of(
     settings: dict[str, Any], template: dict[str, Any]
 ) -> tuple[list[Entry], list[Skipped]]:
     """
-    引き継ぐ設定を, 今のテンプレートと比べて入れるものと入れないものに分ける関数
+    引き継ぐ設定を, 今のテンプレートと比べて入れるものと入れないものに分ける関
+    数
 
     Parameters
     ----------
@@ -540,7 +546,8 @@ def entries_of(
     skipped: list[Skipped]
         入れない設定 (今のテンプレートと値が同じものは除く)
     """
-    # クラスが違うと ML-Found はテンプレートの引数を使わないので, 値が同じ引数も入れる
+    # クラスが違うと ML-Found はテンプレートの引数を使わないので,
+    # 値が同じ引数も入れる
     names = {head: f"{head.removesuffix('params.')}name"
              for head in PARAM_HEADS}
     renamed = tuple(
@@ -566,7 +573,8 @@ def split_changed(
     changed: dict[str, dict[str, Any]], template: dict[str, Any]
 ) -> tuple[list[Entry], list[Skipped]]:
     """
-    前のテンプレートから変えてあったほかの設定を, 入れるものと入れないものに分ける
+    前のテンプレートから変えてあったほかの設定を,
+    入れるものと入れないものに分ける
     関数
 
     Parameters

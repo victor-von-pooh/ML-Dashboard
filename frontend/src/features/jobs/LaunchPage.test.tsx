@@ -764,7 +764,9 @@ describe('LaunchPage の前の問題の設定', () => {
   it('テンプレートの値に戻すとファイルのまま始め、開き直しても入れ直さない', async () => {
     const createJob = open()
     fireEvent.click(await screen.findByRole('button', { name: 'テンプレートの値に戻す' }))
-    expect(screen.getByText(/テンプレートの値に戻しました。.*1 つも入れていません。/)).toBeInTheDocument()
+    expect(
+      screen.getByText(/テンプレートの値に戻しました。.*1 つも入れていません。/),
+    ).toBeInTheDocument()
     expect(screen.queryByText('引き継いでいない設定')).not.toBeInTheDocument()
     await start()
     expect(sent(createJob)).toMatchObject({ config_path: 'configs/experiment/train.yaml' })

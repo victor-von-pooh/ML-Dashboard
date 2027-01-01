@@ -50,12 +50,14 @@ ENVIRONMENT_DIR = "environment"
 # 読める一覧の形のバージョン
 COPY_VERSION = 1
 
-# 自作の環境の場所と, 成功を知らせる info の名前の既定 (ML-Quest のテンプレート.
+# 自作の環境の場所と, 成功を知らせる info の名前の既定 (ML-Quest
+# のテンプレート.
 # 環境のコピーが無い, 前に学習した実験に使う)
 ENTRY_POINT = "env:ProjectEnv"
 SUCCESS_KEY = "is_success"
 
-# 評価の既定. 種は, テンプレートが学習に 0, 検証に 10000 から, 安全上の制約を付けた
+# 評価の既定. 種は, テンプレートが学習に 0, 検証に 10000 から,
+# 安全上の制約を付けた
 # 評価に 20000 からを使うので, その先から
 FIRST_SEED = 30000
 SEED_STEP = 10000

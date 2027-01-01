@@ -252,7 +252,8 @@ def split_parts(problem: dict[str, Any]) -> None:
 
 def test_changed_settings_are_carried(place: Place) -> None:
     """
-    前の問題でテンプレートから変えた, 結果に関わる設定だけを入れることを確かめる関数
+    前の問題でテンプレートから変えた, 結果に関わる設定だけを入れることを確かめ
+    る関数
 
     Parameters
     ----------
@@ -308,7 +309,8 @@ def test_changed_settings_are_carried(place: Place) -> None:
 
 def test_edited_template_is_carried(place: Place) -> None:
     """
-    前の問題でテンプレートのファイルを直していても, その値を入れることを確かめる関数
+    前の問題でテンプレートのファイルを直していても,
+    その値を入れることを確かめる関数
 
     Parameters
     ----------
@@ -429,7 +431,8 @@ def test_other_files_and_named_optimizers(place: Place) -> None:
 
 def test_own_settings_follow_the_template(place: Place) -> None:
     """
-    テンプレートだけにある設定は, 前と今のテンプレートで元の値が同じときだけ入れることを
+    テンプレートだけにある設定は, 前と今のテンプレートで元の値が同じときだけ入
+    れることを
     確かめる関数 (問題の答えから決まる値を, 前の値で上書きしないため)
 
     Parameters

@@ -238,7 +238,8 @@ def test_problem_training_distance(tmp_path: Path) -> None:
 
 def test_problem_training_own(tmp_path: Path) -> None:
     """
-    合うテンプレートの無い問題の設定は値が無く, 監視する指標を自分の学習のコードで
+    合うテンプレートの無い問題の設定は値が無く,
+    監視する指標を自分の学習のコードで
     決めるという理由を返すことを確かめる関数
 
     Parameters

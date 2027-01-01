@@ -419,7 +419,8 @@ def test_resume_path(tmp_path: Path) -> None:
 
 def test_runs_early_stop(client: TestClient, project_dir: Path) -> None:
     """
-    Early Stopping で止めた理由の入力データを, run.json と config から読むことを
+    Early Stopping で止めた理由の入力データを, run.json と config
+    から読むことを
     確かめる関数
 
     Parameters

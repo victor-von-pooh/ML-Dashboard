@@ -505,7 +505,8 @@ def test_metric_rows_keep_values(
     ]
 
 
-# 頭だけ学習したモデルの相手の名前 (ML-Quest のテンプレートが判定の表に書く名前)
+# 頭だけ学習したモデルの相手の名前 (ML-Quest
+# のテンプレートが判定の表に書く名前)
 HEAD_RIVAL = (
     "学習済みの特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)"
 )
@@ -704,7 +705,8 @@ def test_rival_columns_match_between_runs(project_dir: Path) -> None:
     # 種類の分からない古い行の名前は, 括弧の中も伏せずに見分ける
     # (backbone の違う頭だけ学習したモデルを同じ列に混ぜないため)
     for backbone in ["whisper-tiny", "whisper-base"]:
-        name = f"学習済みの特徴の上に頭だけ学習したモデル (backbone: {backbone})"
+        name = ("学習済みの特徴の上に頭だけ学習したモデル "
+                f"(backbone: {backbone})")
         found = rival_columns(run_dir, {"trivial_test": [
             {**old, "trivial_name": None},
             {**old_current, "trivial_name": name, "trivial_correct": 9},
