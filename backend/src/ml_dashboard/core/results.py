@@ -499,8 +499,8 @@ def shown_name(name: str) -> str:
     """
     注意の文に出すファイルの名前を整える関数
 
-    UTF-8 にできない名前 (サロゲート) で応答の JSON を作れなくならず,
-    制御文字や向きの変わる文字 (U+202E など) で文が読み違えられないため
+    UTF-8 にできない名前で応答の JSON を作れなくならず, 制御文字や向きの
+    変わる文字で文が読み違えられないため
 
     Parameters
     ----------
@@ -510,9 +510,8 @@ def shown_name(name: str) -> str:
     Returns
     ----------
     shown: str
-        制御文字などの種類 (unicodedata の category が C) の文字を \\uXXXX
-        (BMP の外は \\UXXXXXXXX) にし, MAX_SHOWN_NAME 文字までに切った
-        名前 (書き換えた文字の途中では切らない)
+        制御文字などの種類 (unicodedata の category が C) の文字を \\uXXXX に
+        し, MAX_SHOWN_NAME 文字までに切った名前
     """
     pieces: list[str] = []
     length = 0
@@ -661,8 +660,7 @@ def read_better(data: dict[str, Any]) -> dict[str, Better]:
     ----------
     better: dict[str, Better]
         表の列のうち向きのあるもの (同じ指標の列に広げたもの, 列の順).
-        better を持たないファイルは空. 表に無い列と知らない値の欄は除き,
-        書いていない列に違う向きが届く場合は埋めない
+        表に無い列と知らない値の欄は除く
     """
     # 列が文字のリストでない場合と better が辞書でない場合は向きが無い扱い
     columns = data.get("columns")
@@ -932,11 +930,8 @@ def load_plain_evaluations(
     評価のファイルのうち, シンボリックリンクでない普通のファイルだけを読む関数
 
     ML-Found の load_evaluations は読まなかったファイルとその理由を返さない
-    ので, ファイルごとの理由を出すためにここで読む. 読むファイル (JSON の
-    辞書だけ. リンク, 普通でないファイル, 上限を超えるファイル, 読めない
-    ファイルは飛ばす) と上限は load_evaluations と同じ (テストで確かめる).
-    実験のディレクトリより上の入れ替わりは確かめない (他のファイルの読み方
-    と同じ)
+    ので, ファイルごとの理由を出すためにここで読む. 読むファイルと上限は
+    load_evaluations と同じ (テストで確かめる)
 
     Parameters
     ----------
@@ -1693,11 +1688,14 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
     Returns
     ----------
     unfinished: Optional[Unfinished]
-        できていない評価の記録があれば evaluations (読めない記録も),
-        問題の設定で答えた損得で数えていなければ payoff, 損得を列の名前で書いた
-        課題で, 予測を使わずに決める場合と比べていなければ no_prediction, 今の
-        やり方と比べていなければ current. どれでもないか, 見出しが段をつないだ
-        判定なら None (見出しの色はこの段の比べ残しでは決まらないため)
+        残っているものがあれば次のどれか. どれでもないか, 見出しが段をつないだ
+        判定なら None
+
+        - evaluations: できていない評価の記録
+        - payoff: 問題の設定で答えた損得で数えていない
+        - no_prediction: 損得を列の名前で書いた課題で, 予測を使わずに決める
+          場合と比べていない
+        - current: 今のやり方と比べていない
     """
     if verdict.chain is not None and verdict.chain.level is not None:
         return None
@@ -1786,8 +1784,8 @@ def with_card_notes(
     ----------
     noted: Verdict
         判定できた判定なら, 前の段からつないだ入力を持つ段に part_note を,
-        損の差で判定した実験に outcomes (同じ分割の見逃しと空振りの数) を
-        足したもの. 判定できないときはそのまま (添える判定が無いため)
+        損の差で判定した実験に outcomes を足したもの. 判定できないときは
+        そのまま
     """
     if verdict.level == "unknown":
         return verdict
@@ -1822,12 +1820,9 @@ def with_chain(
     Returns
     ----------
     found: Verdict
-        段に分けた問題の最後の段の実験なら, chain を足した判定. 他は
-        そのまま (この段の判定が灰でも足す. 段をつないだ判定は別に数えた
-        もののため). コピーがあれば, 画面は段をつないだ判定を見出しにし,
-        この段だけの判定を下に並べるので, part_note を見出しの判定との
-        違いを伝える文にする (この段の判定が灰なら, 良く出ることを言わない
-        文)
+        段に分けた問題の最後の段の実験なら, chain を足した判定. 他はその
+        まま. コピーがあれば, 画面は段をつないだ判定を見出しにしてこの段の
+        判定を下に並べるので, part_note を見出しとの違いを伝える文にする
     """
     chain = chain_verdict(run_dir, problem)
     if chain is None:
@@ -1856,12 +1851,11 @@ def safe_verdict(
     Parameters
     ----------
     run_dir: Path
-        実験のディレクトリ (読めなかった評価のファイルも見るため)
+        実験のディレクトリ
     evaluations: list[Evaluation]
         実験の評価
     problem: Optional[dict[str, Any]] = None
-        実験にコピーした問題の設定 (比べる相手を行動の言葉で書くためと,
-        判定の文で数える単位を決めるため. 無ければ None で, 行で数える)
+        実験にコピーした問題の設定 (無ければ None で, 行で数える)
 
     Returns
     ----------
@@ -2020,8 +2014,7 @@ def read_sample_cloud(run_dir: Path, relative: str) -> SampleCloud:
     Returns
     ----------
     cloud: SampleCloud
-        間引いた点と, ML-Found の original_coordinates で値の決まりから
-        戻した元の座標と単位
+        間引いた点と, ML-Found の original_coordinates で戻した元の座標と単位
 
     Raises
     ----------
@@ -2082,8 +2075,7 @@ def read_verdict(run_dir: Path) -> Verdict:
     結果の良し悪しを判定する関数
 
     読み方と判定は ml_quest.verdict_files の read_verdict が行う. 判定は補助の
-    情報なので, 予期しないエラーでも実験の画面と進捗の応答を止めず, 警告の
-    ログだけに残す
+    情報なので, 予期しないエラーでも画面を止めず, 警告のログだけに残す
 
     Parameters
     ----------
@@ -2121,18 +2113,14 @@ def heading_verdict(
         実験のディレクトリ
     cache: Optional[ChainCache] = None
         1 回の応答の間, 推論の段階の結果と元の問題の設定を使い回す入れ物
-        (None なら毎回読む)
 
     Returns
     ----------
     verdict: Verdict
         コピーがあれば, level をコピーの色, title をコピーのラベルにし,
-        この段だけの判定の文と数を除いた判定 (reason は灰のときだけ
-        コピーの理由の文). columns は残す (画面は判定として出さず,
-        問題の設定で選んだ指標を評価の列の先頭に並べるのに使うため).
-        無ければこの段だけの判定 (read_verdict).
-        推論の段階の結果を読むのは最後の段の実験だけ (chain_verdict が
-        他の実験では結果を読まずに None を返す)
+        この段だけの判定の文と数を除いた判定. columns は残す (画面が問題の
+        設定で選んだ指標を評価の列の先頭に並べるのに使うため). 無ければ
+        この段だけの判定 (read_verdict)
     """
     verdict = read_verdict(run_dir)
     chain = chain_verdict(run_dir, read_run_problem(run_dir), cache=cache)

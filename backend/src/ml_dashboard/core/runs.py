@@ -89,10 +89,9 @@ MAX_MODEL_SUMMARY_ROWS = 2000
 # プロセスの起動の時刻を読む ps を待つ秒数
 PS_TIMEOUT_SEC = 2.0
 
-# ジョブか実験の開始の時刻から, そのプロセスが始まるまでに許す秒数
-# (ジョブはプロセスを作る直前に, 実験は学習のプロセスの中で開始の時刻を
-# 取るので, 本物は開始より前か直後に始まる. 時計の合わせ直しで ps の時刻が
-# ずれても本物を外さない幅)
+# ジョブか実験の開始の時刻から, そのプロセスが始まるまでに許す秒数 (本物は
+# 開始より前か直後に始まる. 時計の合わせ直しで ps の時刻がずれても本物を
+# 外さない幅)
 PROCESS_START_SLACK_SEC = 60.0
 
 # 学習の記録が変わらないまま, 学習が終わったものにするまでの秒数
@@ -399,7 +398,6 @@ def thin_indices(values: list[float], limit: int) -> list[int]:
     return indices
 
 
-# 読み込んだ lr_steps.csv の点 (ファイルの更新時刻と大きさが同じ間は再利用)
 # 読み込んだ train.log の記録 (ファイルの更新時刻と大きさが同じ間は再利用.
 # 学習中は一覧を何度も読み直すので, 大きなログを毎回読まないため). 最近
 # 使ったものから, ファイルの大きさの合計が上限に収まるだけを残す
@@ -410,6 +408,7 @@ LOG_CACHE: OrderedDict[
 # 残すログのファイルの大きさの合計の上限 (バイト)
 MAX_LOG_CACHE_BYTES = 64 * 1024 * 1024
 
+# 読み込んだ lr_steps.csv の点 (ファイルの更新時刻と大きさが同じ間は再利用)
 LR_CACHE: dict[str, tuple[tuple[int, int, int], list[LrPoint]]] = {}
 
 
@@ -534,8 +533,8 @@ def read_lr_steps(
     """
     lr_steps.csv (更新ごとの学習率) を, エポックの軸の上の点にして読み込む関数
 
-    エポック e の更新はそのエポックの記録の数で e から e + 1 の間に等間隔に
-    並べるので, エポックの最初の更新はエポックを始めた時点の学習率と同じ位置
+    エポック e の更新は, そのエポックの記録の数で e から e + 1 の間に等間隔に
+    並べる
 
     Parameters
     ----------
@@ -1174,20 +1173,17 @@ def started_by(started: Optional[datetime], since: Any) -> Optional[bool]:
     Parameters
     ----------
     started: Optional[datetime]
-        process_started で読んだ, プロセスが始まった時刻. 読めない場合は None
+        process_started で読んだ, プロセスが始まった時刻
     since: Any
         ジョブの created_at か, 実験の run.json の started_at
-        (タイムゾーン付きの ISO 8601 の文字列)
 
     Returns
     ----------
     same: Optional[bool]
-        プロセスが開始の時刻から PROCESS_START_SLACK_SEC より後に
-        始まっていれば, 記録を書いたプロセスが終わった後に pid を使い回した
-        別のプロセスとして False, それ以外は True (本物の pid は本物が
-        終わった後にしか使い回されないので, 前に始まったと読める場合 (夏時間の
-        重なり, 時計の戻り) も本物を外さない). 確認できない場合 (起動の時刻を
-        読めない環境, 居ないプロセス, 開始の時刻を読めない記録) は None
+        プロセスが開始の時刻から PROCESS_START_SLACK_SEC より後に始まって
+        いれば, pid を使い回した別のプロセスとして False, それ以外は True.
+        前に始まったと読めるときも本物を外さない (本物の pid は本物が
+        終わった後にしか使い回されないため). 確認できないときは None
     """
     if started is None or not isinstance(since, str):
         return None
@@ -1244,7 +1240,7 @@ def count_stall(
     学習の記録が変わらない間の長さを数え, 止まったかを判定する関数
 
     記録の時刻の値は時計に頼るので比べず, 単調な時計で記録が変わらない
-    間の長さを測る. 読み直しの間が JOB_STALL_GAP_SEC 以上空いた場合は,
+    間の長さを測る. 読み直しの間が JOB_STALL_GAP_SEC 以上空いたときは,
     一時停止から再開した直後の 1 回で決めないように数え直す
 
     Parameters
@@ -1262,9 +1258,8 @@ def count_stall(
         更新した記録. 次の読み込みに渡す
     stalled: bool
         学習中に ML-Found が書き直す記録が, どれも変わらないまま
-        JOB_STALL_SEC 以上たったかどうか. 初めて読んだ場合, 前に読んだ
-        ときから変わった場合, 前に読んでから JOB_STALL_GAP_SEC 以上
-        空いた場合は, そこから数え直して False
+        JOB_STALL_SEC 以上たったかどうか. 初めて読んだときと, 前に読んだ
+        ときから変わったときは数え直して False
     """
     if (
         seen is None or seen[0] != stamp
@@ -1429,13 +1424,13 @@ class RunData:
         Returns
         ----------
         alive: bool
-            学習のプロセスがまだ動いているかどうか. pid のプロセスが
-            居なければ False. 同じ端末で起動の時刻を確認できる場合は,
-            プロセスが started_at から PROCESS_START_SLACK_SEC より後に
-            始まっていなければ True. 起動の時刻を確認できない場合 (別の
-            端末, 起動の時刻を読めない環境, started_at の無い記録) は,
-            学習の記録が JOB_STALL_SEC 以上変わらなければ False, それ以外は
-            True
+            学習のプロセスがまだ動いているかどうか
+
+            - pid のプロセスが居なければ False
+            - 起動の時刻を確認できるなら, プロセスが started_at から
+              PROCESS_START_SLACK_SEC より後に始まっていなければ True
+            - 確認できないなら, 学習の記録が JOB_STALL_SEC 以上変わらなければ
+              False, それ以外は True
         """
         key = str(self.run_dir)
         pid = self.status.get("pid")

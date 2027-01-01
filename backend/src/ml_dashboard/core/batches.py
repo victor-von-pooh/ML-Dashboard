@@ -117,11 +117,10 @@ class BatchActiveError(Exception):
 
 
 class BatchHooks(Protocol):
-    # まとまりの進め方がジョブと起動の確認に使う入口. busy は学習中の
-    # ジョブの ID (環境のジョブの間は "environment"), check は起動の前の
-    # 確認 (通らなければ理由), launch は起動してジョブの ID を返す (学習中
-    # のジョブがあれば None), finished はジョブが終わったか, run_sha256 は
-    # ジョブの実験のコピーの sha256, current_sha256 は候補の定義の今の sha256
+    # まとまりの進め方がジョブと起動の確認に使う入口. busy は学習中のジョブの
+    # ID, check は起動の前の確認, launch は起動してジョブの ID を返す,
+    # finished はジョブが終わったか, run_sha256 はジョブの実験のコピーの
+    # sha256, current_sha256 は候補の定義の今の sha256
 
     def busy(self) -> list[str]: ...
 
@@ -382,8 +381,7 @@ class BatchManager:
 
         持ち主が居なければ待つ候補を取りやめ, 学習中の候補はジョブが終わって
         いれば終わったにして保存する. 持ち主が居る場合は保存せず, 読み直した
-        結果を返すだけにする (pid の使い回しなどで持ち主を見分けられない場合
-        も, ジョブの状態で学習中の候補を読み直すため)
+        結果を返すだけにする
 
         Parameters
         ----------

@@ -18,8 +18,7 @@ KEEP_AWAKE_ENV = "ML_DASHBOARD_KEEP_AWAKE"
 # Linux で学習のプロセスの終わりを待つシェルのスクリプト (pid は引数の $1).
 # 終わったプロセスは親が終了コードを受け取るまでゾンビで残り, kill(pid, 0)
 # では動いていると読めるので, /proc の状態でゾンビ (Z) と終了中 (X) を
-# 終わったものとして扱う. ダッシュボードがジョブを読み直さなくても, 学習が
-# 終われば 2 秒ほどで抑止を外すため
+# 終わったものとして扱う
 WAIT_EXIT = (
     'while [ -e "/proc/$1" ] && '
     '! grep -q "^State:[[:space:]]*[ZX]" "/proc/$1/status" 2>/dev/null; '

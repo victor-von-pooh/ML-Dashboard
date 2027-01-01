@@ -284,10 +284,9 @@ def find_origin(
     sha256: Optional[str]
         実験の写した中身の sha256
     sources: dict[str, Optional[RunSource]]
-        同じ一覧で読んだプロジェクトの実験 (ディレクトリの鍵から起動の
-        しかた)
+        同じ一覧で読んだプロジェクトの実験
     output_dirs: list[Path]
-        プロジェクトの出力先 (一覧ごとに 1 回だけ読んだもの)
+        プロジェクトの出力先
 
     Returns
     ----------

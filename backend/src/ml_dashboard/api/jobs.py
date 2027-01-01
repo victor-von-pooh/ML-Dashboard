@@ -811,17 +811,15 @@ def check_config(
     default: Optional[Path] = None
         元にする default の config, None の場合はスクリプトから選択
     refresh_requires: bool = False
-        requires の機能を, キャッシュした結果を使わずに確かめる場合は True
-        (起動)
+        requires の機能を, キャッシュを使わずに確かめる場合は True
     place: JobPlace = "local"
         学習する場所
 
     Returns
     ----------
     checked: CheckedConfig
-        default との差分と, 学習に使う config 全体 (どちらも環境変数を引く
-        値は書いたまま. 警告, 通知, エラーメッセージの値は参照の書き方に
-        置換)
+        default との差分と, 学習に使う config 全体. どちらも環境変数を引く値は
+        書いたまま. 警告, 通知, エラーメッセージの中の値は参照の書き方に置換
     """
     # 確認は解決した値で行い, 画面に返す文から環境変数の値を除去
     default_path = default or default_config_for(Path(project.path), script)
@@ -937,11 +935,9 @@ def select_device(
     """
     config の experiment.device が学習で使えるかを確かめる関数
 
-    まずダッシュボードのプロセスで確かめる. ダッシュボードとプロジェクトで
-    Python が違う場合, 入っている PyTorch も違うことがある (CUDA 付きの
-    PyTorch は学習の環境にだけ入れるなど) ので, 使えないと出た場合と,
-    auto で cpu が選ばれた場合だけ, プロジェクトの Python の別のプロセスで
-    確かめ直す
+    まずダッシュボードのプロセスで確かめる. プロジェクトの Python には違う
+    PyTorch が入っていることがあるので, 使えないと出たときと, auto で cpu が
+    選ばれたときだけ, プロジェクトの Python で確かめ直す
 
     Parameters
     ----------
@@ -962,7 +958,7 @@ def select_device(
     warning: Optional[str]
         確認できなかった理由の注意, 無ければ None
     note: Optional[str]
-        確認を後に回した通知 (学習の環境がまだ無い場合), 無ければ None
+        確認を後に回した通知, 無ければ None
     """
     import torch
     from ml_found.utils import get_device

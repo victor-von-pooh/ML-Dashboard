@@ -80,7 +80,7 @@ def read_progress_problem(
     problem_id: str
         識別子 (12 桁の 16 進)
     whole: bool = False
-        段に分けた問題を, 選んだ段に絞らずに読むか (段の名前を並べるため)
+        段に分けた問題を, 選んだ段に絞らずに読むか
 
     Returns
     ----------
@@ -90,7 +90,7 @@ def read_progress_problem(
     Raises
     ----------
     ProblemMissingError
-        形の違う識別子, 保存場所の外を指すものと problem.yaml がリンクの
+        形の違う識別子, 保存場所の外を指すもの, problem.yaml がリンクの
         もの, 無いもの
     OSError
         読めない場所 (権限など)
@@ -487,12 +487,10 @@ def stale_progress(
 @dataclass
 class PlaceJobs:
     # 学習のプロジェクトの場所を登録したプロジェクトのジョブの様子 (1 度の
-    # 走査で求める). 実行中か終了処理中のジョブがあるか, 最も新しく起動
-    # したジョブ, その実験のディレクトリ (無いか辿れなければ None).
-    # environment は環境のジョブが動いているか, then はそのジョブが終わった
-    # 後に学習を起動するか (起動の画面の「学習を開始」から始めたもの).
-    # output は最も新しいジョブが失敗したときの標準出力の末尾 (メモリ不足の
-    # 見分けに使う. 失敗していなければ空)
+    # 走査で求める). running は実行中か終了処理中のジョブがあるか,
+    # environment は環境のジョブが動いているか, then はそのジョブの後に学習を
+    # 起動するか, latest と run_dir は最も新しいジョブとその実験, output は
+    # そのジョブが失敗したときの標準出力の末尾 (メモリ不足の見分けに使う)
     running: bool = False
     environment: bool = False
     then: bool = False
@@ -651,9 +649,9 @@ def failure_step(
     ----------
     step: Optional[NextStep]
         実験があれば実験の画面, 実験の前に止まっていればジョブの画面への
-        次の 1 手. 実験がメモリ不足か強制終了で止まっていれば, 理由と
-        下げるバッチサイズを detail に書く. 失敗していないか, 失敗の後に
-        データセットかモデルの定義が変わった (直した) なら None
+        次の 1 手. メモリ不足か強制終了で止まっていれば, 理由と下げるバッチ
+        サイズを detail に書く. 失敗していないか, 失敗の後にデータセットか
+        モデルの定義が変わった (直した) なら None
     """
     latest = jobs.latest
     if latest is None or not job_failed(latest):
@@ -824,11 +822,10 @@ def progress_of(
         問題の設定
     jobs: Callable[[Path], PlaceJobs]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトの
-        ジョブの様子 (実行中か, 環境のジョブが動いているか, 最も新しい
-        ジョブとその実験) を返す関数
+        ジョブの様子を返す関数
     registered: Callable[[Path], Optional[Project]]
         学習のプロジェクトの場所から, その場所を登録したプロジェクトを
-        返す関数 (登録していなければ None)
+        返す関数
 
     Returns
     ----------

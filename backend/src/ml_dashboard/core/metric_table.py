@@ -68,10 +68,9 @@ def metric_notes(problem: Optional[dict[str, Any]] = None) -> dict[str, str]:
     """
     指標の意味の文を, ML-Quest の metric_note で引いて返す関数
 
-    問題の設定を渡すと, 同じ値でも役割で意味の違う指標 (loss) は, その
-    問題の設定に合う行の文になる. 問題の設定を読めない形で引けなければ,
-    問題の設定を渡さない共通の文にする (意味の文は補助の情報なので,
-    画面を止めない)
+    問題の設定を渡すと, 同じ値でも役割で意味の違う指標 (loss) は, その問題の
+    設定に合う行の文になる. 引けなければ共通の文にする (意味の文は補助の情報
+    なので, 画面を止めない)
 
     Parameters
     ----------
@@ -82,7 +81,7 @@ def metric_notes(problem: Optional[dict[str, Any]] = None) -> dict[str, str]:
     ----------
     notes: dict[str, str]
         METRICS の値, METRIC_ALIASES の別名, METRIC_EXTRA_NOTES の指標から,
-        意味の文への辞書 (文の無い other は除く)
+        意味の文への辞書
     """
     # 引く指標の名前 (表の並びの順)
     keys = list(dict.fromkeys(

@@ -114,8 +114,7 @@ def log_caught(
     残す関数
 
     補助の情報を読めずに飛ばす所 (要点, 判定, 実験の名前など) で使う.
-    例外の文はユーザーのデータの値 (列の名前, パスなど) を含みうるので
-    残さない
+    例外の文はユーザーのデータの値を含みうるので残さない
 
     Parameters
     ----------
@@ -126,8 +125,8 @@ def log_caught(
     level: int = logging.WARNING
         想定どおりの例外のときのログのレベル
     expected: bool = False
-        受けた所で想定した例外 (読めない場所の OSError など) なら True.
-        False なら is_unexpected で分け, 想定外は error で残す
+        受けた所で想定した例外なら True. False なら is_unexpected で分け,
+        想定外は error で残す
 
     Returns
     ----------

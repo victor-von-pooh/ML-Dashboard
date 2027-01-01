@@ -61,11 +61,10 @@ JOB_ID = re.compile(r"^[0-9a-f]{12}$")
 # source.yaml の job に書く)
 JOB_ENV = "ML_FOUND_JOB_ID"
 
-# プロジェクトのコードを動かすプロセスに渡さないトークン (ML-Studio と
-# 段階のアプリの画面の API の鍵. 学習, 環境づくり, 確認のプロセスは画面の
-# API を呼ばない. 使わない鍵を渡すと, プロジェクトのコード (依存の
-# パッケージを含む) が画面の API を操作できてしまう. Hugging Face の
-# トークン HF_TOKEN は学習済みの重みを取るのに使うので渡す)
+# プロジェクトのコードを動かすプロセスに渡さないトークン (ML-Studio と段階の
+# アプリの画面の API の鍵. 使わない鍵を渡すと, プロジェクトのコードが画面の
+# API を操作できてしまう. Hugging Face の HF_TOKEN は学習済みの重みを取るのに
+# 使うので渡す)
 SECRET_ENV = (
     "ML_STUDIO_TOKEN", "ML_STUDIO_MOBILE_TOKEN", "ML_PATHFINDER_TOKEN",
     "ML_FATHOM_TOKEN", "ML_CREATEARCHITECTURE_TOKEN", "ML_DASHBOARD_TOKEN",
@@ -73,31 +72,28 @@ SECRET_ENV = (
 )
 
 # 学習のプロセスに引き継がない環境変数 (ダッシュボードの Python の設定,
-# ダッシュボード自身の環境に残るジョブの ID, 上のトークン. ジョブの ID は,
-# 依存の確認やインストールのプロセスに関係のない ID を渡さないため外す)
+# ダッシュボード自身の環境に残るジョブの ID, 上のトークン)
 DROPPED_ENV = (
     "VIRTUAL_ENV", "PYTHONPATH", "PYTHONHOME", JOB_ENV
 ) + SECRET_ENV
 
-# huggingface_hub の利用の統計の送信を止める環境変数と, 値が無いときに
-# 入れる値 (ユーザーが知らないうちに外へ送らないため. ユーザーが値を
-# 決めていれば, その値のまま渡す)
+# huggingface_hub の利用の統計の送信を止める環境変数と, 値が無いときに入れる
+# 値 (ユーザーが知らないうちに外へ送らないため. ユーザーが値を決めていれば,
+# その値のまま渡す)
 TELEMETRY_ENV = ("HF_HUB_DISABLE_TELEMETRY", "1")
 
 # 強制の中断を繰り返した回数ごとに送るシグナル
 FORCE_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGKILL)
 
 # 自分で起動したジョブに SIGINT を送ってから, 止まり始めた様子が無ければ
-# 1 回だけ送り直すまでの秒数 (起動の直後の子の Python は, スクリプトを動かす
-# 前の準備の途中で受けた割り込みを, まれに traceback を出すだけで捨てる.
-# 準備は 1 秒より十分短く, 受けた割り込みはすぐにプロセスの終わりか実験の
+# 1 回だけ送り直すまでの秒数 (起動の直後の子の Python は, 準備の途中で受けた
+# 割り込みをまれに捨てる. 受けた割り込みはすぐにプロセスの終わりか実験の
 # 状態に現れるので, CI の遅れを見込んでも受けた割り込みを取り違えない長さ)
 STOP_RESEND_SEC = 3.0
 
 # 送り直しの対象にする SIGINT の, プロセスの起動からの秒数 (割り込みが消える
 # のはスクリプトを動かす前の準備の間だけで, 準備は普通は 0.1 秒に満たない.
-# CI の負荷で数十倍に延びても覆い, 学習が進んでから押した中断の後片付けには
-# 割り込まない長さ)
+# 学習が進んでから押した中断の後片付けには割り込まない長さ)
 STOP_RESEND_WINDOW_SEC = 5.0
 
 # 学習の終了処理の間に ML-Found が書き直す心拍のファイル
@@ -298,8 +294,7 @@ def same_process(job: Job) -> Optional[bool]:
     Returns
     ----------
     same: Optional[bool]
-        started_by の結果 (ジョブの開始の時刻から PROCESS_START_SLACK_SEC
-        より後に始まっていれば False). 別の端末のジョブは None
+        started_by の結果. 別の端末のジョブは None
     """
     if job.pid is None or job.hostname != socket.gethostname():
         return None
@@ -321,11 +316,10 @@ def post_end(run_dir: Path) -> Optional[datetime]:
     ----------
     ended: Optional[datetime]
         心拍の ended_at か, 無ければ run.json の finished_at を, 実験の
-        ディレクトリの名前と同じ形 (学習のプロセスのタイムゾーンの壁時計のまま,
-        タイムゾーンの無い秒までの時刻) にしたもの. どちらも読めない場合は
-        None. ML-Found は名前を学習のプロセスのタイムゾーンの今の時刻で付け,
-        時刻もそのタイムゾーンで書くので, タイムゾーンを除くだけで名前と
-        比べられる (ダッシュボードとタイムゾーンが違っても)
+        ディレクトリの名前と同じ形 (タイムゾーンの無い秒までの時刻) にした
+        もの. どちらも読めなければ None. ML-Found は名前も時刻も学習の
+        プロセスのタイムゾーンで書くので, タイムゾーンを除くだけで名前と
+        比べられる
     """
     for name, key in (
         (HEARTBEAT_FILE, "ended_at"), ("run.json", "finished_at")
@@ -508,8 +502,7 @@ class JobManager:
         config_path: Path
             experiment の config のパス
         default_config: Optional[str] = None
-            起動の前の確認に使った default の config, None はスクリプトから
-            選んだもの
+            起動の前の確認に使った default の config
         colab: Optional[ColabSpec] = None
             Colab で学習する場合の指定. 学習の代わりに, Colab の学習を見守る
             プロセスを起動する
@@ -708,9 +701,8 @@ class JobManager:
 
         止めるプロセスは学習の終わりで自分で終わるので, 終わったものは
         終了コードを受け取って記録から外す (終わったプロセスを残さない
-        ため). 学習が終わった直後でまだ動いているもの (学習の終わりに
-        気付く前) は残し, 次の読み直しで受け取る. 学習が動いて
-        いる間に先に終わったものは, 状態を off と返すために残す
+        ため). 学習が動いている間に先に終わったものは, 状態を off と返す
+        ために残す
 
         Parameters
         ----------
@@ -865,9 +857,8 @@ class JobManager:
         run_dir: Optional[Path] = None
             ジョブの実験のディレクトリ, 見つからない場合は None
         project: Optional[Project] = None
-            ジョブのプロジェクト (心拍で終えたと読んだジョブが, 同じ
-            プロセスで次の学習を続けていないかを出力先で確かめる),
-            分からない場合は None
+            ジョブのプロジェクト (心拍で終えたと読んだジョブが, 同じプロセス
+            で次の学習を続けていないかを確かめる)
 
         Returns
         ----------
@@ -891,10 +882,9 @@ class JobManager:
 
         # pid を別のプロセスが使い回していれば終了扱い. ただし実験の run.json
         # が実行中なら, 学習の記録が止まったと分かるまで実行中のまま (時計の
-        # 合わせ直しで ps の時刻がずれた本物を終わったものにすると戻せない
-        # ため). 確かめられない場合は, 学習の終了処理の心拍が終えたか止まった
-        # と分かり, 同じプロセスが次の学習を続けていないときだけ終了扱い
-        # (心拍が無ければ実行中のまま)
+        # 合わせ直しで ps の時刻がずれた本物を終了扱いにすると戻せないため).
+        # 確かめられない場合は, 心拍から終了処理が終えたか止まったと分かり,
+        # 同じプロセスが次の学習を続けていないときだけ終了扱い
         same = self.check_process(job)
         status = read_json(run_dir / "run.json") if run_dir else {}
         if same is not False:
@@ -922,17 +912,15 @@ class JobManager:
         使い回しと読んだらジョブに目印を付ける関数
 
         目印は消さない. pid は本物が終わった後にしか使い回されないので,
-        使い回しと読んだ後に本物へ戻ることは無いため (同じプロセスと読めた
-        ときは目印に関わらず送れるので, 消さなくても本物を止められる)
+        使い回しと読んだ後に本物へ戻ることは無いため
 
-        目印を書き換えるのはロックの中の読み直し (poll. refresh が保存し,
-        中断も中で読み直す) だけ. owns は目印を書き換えず判定だけをする
+        目印を書き換えるのはロックの中の読み直しだけで, owns は判定だけを
+        する
 
         Parameters
         ----------
         job: Job
-            ジョブ (使い回しと読んだら pid_reused を True にする. 保存は
-            呼ぶ側が行う)
+            ジョブ (使い回しと読んだら pid_reused を True にする)
 
         Returns
         ----------
@@ -952,7 +940,7 @@ class JobManager:
 
         記録の時刻の値は時計に頼るので比べず, ダッシュボードの単調な時計で
         記録が変わらない間の長さを測る. 読み直しの間が JOB_STALL_GAP_SEC
-        以上空いた場合は, 一時停止から再開した直後の 1 回で決めないように
+        以上空いたときは, 一時停止から再開した直後の 1 回で決めないように
         数え直す
 
         Parameters
@@ -966,9 +954,8 @@ class JobManager:
         ----------
         stalled: bool
             学習中に ML-Found が書き直す記録が, どれも変わらないまま
-            JOB_STALL_SEC 以上たったかどうか. 初めて見た場合, 前に見た
-            ときから変わった場合, 前に読んでから JOB_STALL_GAP_SEC 以上
-            空いた場合は, そこから数え直して False
+            JOB_STALL_SEC 以上たったかどうか. 初めて見たときと, 前に見た
+            ときから変わったときは数え直して False
         """
         self.stalls[job.id], stalled = count_stall(
             self.stalls.get(job.id), run_stamp(run_dir), self.clock()
@@ -982,8 +969,7 @@ class JobManager:
         止まったかを心拍のファイルから確かめる関数
 
         stalled と同じく, 心拍の時刻の値は比べず, ダッシュボードの単調な
-        時計で連番が変わらない間の長さを測る. 読み直しの間が
-        JOB_STALL_GAP_SEC 以上空いた場合は数え直す
+        時計で連番が変わらない間の長さを測る
 
         Parameters
         ----------
@@ -995,11 +981,9 @@ class JobManager:
         Returns
         ----------
         ended: bool
-            心拍の pid とホスト名がジョブと同じで, 状態が ended か,
-            running のまま連番が変わらずに interval_sec の
-            HEARTBEAT_STALL_FACTOR 倍以上たったかどうか. 心拍のファイルが
-            無い, 読めない, 形が違う場合は False. 間隔は
-            HEARTBEAT_MIN_INTERVAL より短く数えない
+            心拍の pid とホスト名がジョブと同じで, 状態が ended か, running
+            のまま連番が変わらずに interval_sec の HEARTBEAT_STALL_FACTOR
+            倍以上たったかどうか. 心拍を読めないときは False
         """
         heartbeat = read_json(run_dir / HEARTBEAT_FILE)
         state = heartbeat.get("state")
@@ -1048,9 +1032,7 @@ class JobManager:
         ML-Found は同じプロセスで次の start_experiment か fit を始めると,
         前の実験の心拍を ended にする. そのため心拍で終えたと読んだ後も,
         出力先の新しい実験を見て, 同じプロセスのものが動いていれば続けて
-        いるとする. ML-Found は start_experiment で実験のディレクトリと
-        config.yaml を作り, run.json は fit の中で書くので, その間 (データの
-        読み込み, モデルの作成など) の実験は run.json も心拍も持たない
+        いるとする
 
         Parameters
         ----------
@@ -1064,12 +1046,14 @@ class JobManager:
         Returns
         ----------
         active: bool
-            ジョブの実験より新しい実験 (新しい順の先頭 20 件まで) のうち,
-            run.json の pid とホスト名がジョブと同じで状態が実行中か,
-            心拍の pid とホスト名がジョブと同じで running のものか,
-            run.json も心拍も無く (同じプロセスの準備中かもしれない), 名前の
-            時刻がジョブの実験の終わり (post_end の時刻) 以降のものがあるか.
-            出力先を読めない場合は True (終わったものにしない)
+            ジョブの実験より新しい実験 (新しい順に 20 件まで) に, 次のどれかが
+            あるかどうか. 出力先を読めないときは True (終わったものにしない)
+
+            - run.json の pid とホスト名がジョブと同じで状態が実行中
+            - 心拍の pid とホスト名がジョブと同じで running
+            - run.json も心拍も無く, 名前の時刻がジョブの実験の終わり以降
+              (ML-Found は start_experiment から fit までの間, どちらも
+              書かないため)
         """
         ended = post_end(run_dir)
         try:
@@ -1280,7 +1264,7 @@ class JobManager:
             繰り返すと SIGTERM, SIGKILL の順に強くする
         now: bool = False
             True の場合は STOP に now と書き, ML-Found にエポックの途中でも
-            止めてもらう (途中のエポックは捨て, 最後に終えたエポックに戻る)
+            止めてもらう
 
         Returns
         ----------
@@ -1293,11 +1277,9 @@ class JobManager:
                 return job
             project = project_of.get(job.project_id)
 
-            # まずは止める要求を実験のディレクトリに配置
-            # (中身が無ければエポックの区切りで, now ならエポックの途中でも)
-            # STOP を置くのは, 実験が run.json を書いた (fit を始めた) 後だけ.
-            # source.yaml の job で準備中の実験とも結び付くが, 準備中は
-            # STOP を読まないので, シグナルを送る
+            # まずは止める要求を実験のディレクトリに配置 (中身が無ければ
+            # エポックの区切りで, now ならエポックの途中でも). STOP を置くのは
+            # 実験が run.json を書いた後だけで, 準備中の実験にはシグナルを送る
             run_dir = self.find_run(job, project) if project else None
             started = run_dir is not None and (run_dir / "run.json").is_file()
             if run_dir is not None and started and not force:
@@ -1342,8 +1324,7 @@ class JobManager:
         STOP_RESEND_SEC 後に送り直すかを確かめる時を予約する関数
 
         プロセスの起動から STOP_RESEND_WINDOW_SEC より後に送った SIGINT は
-        予約しない (割り込みが消えるのは起動の準備の間だけで, その後の
-        中断の後片付けに 2 回目で割り込まないため)
+        予約しない (中断の後片付けに 2 回目で割り込まないため)
 
         Parameters
         ----------
@@ -1428,9 +1409,8 @@ class JobManager:
         SIGINT を送ったジョブが, 受けて止まり始めた様子があるかを確かめる
         関数
 
-        ジョブの出力は見ない. 割り込みが消えて学習が続く場合も, 起動の途中の
-        表示や進み具合で出力は増え, Python はスクリプトを動かす前に捨てた
-        割り込みの traceback (最後の行が KeyboardInterrupt) も出すため
+        ジョブの出力は見ない. 割り込みが消えて学習が続くときも出力は増え,
+        Python は捨てた割り込みの traceback も出すため
 
         Parameters
         ----------
@@ -1442,8 +1422,8 @@ class JobManager:
         Returns
         ----------
         stopping: bool
-            ジョブの実験の run.json が実行中でない (ML-Found が割り込みで
-            書く中断か失敗, または完了) かどうか. 実験が無い場合は False
+            ジョブの実験の run.json が実行中でないかどうか. 実験が無いときは
+            False
         """
         if interrupt.project is None:
             return False
@@ -1469,11 +1449,16 @@ class JobManager:
         Returns
         ----------
         owned: bool
-            このサーバーが起動したプロセスか, 起動し直した後でも実験の
-            run.json の pid とホスト名がジョブと同じで, プロセスが動いていて,
-            次のどちらかかどうか. 同じプロセスと確かめられた. run.json が
-            実行中で, 確かめられず, 前に使い回しと読んでいない. Colab の
-            学習は実験の記録が届く前でも, 同じプロセスと確認できれば True
+            このサーバーが起動したプロセスか, 起動し直した後なら次を全て
+            満たすかどうか
+
+            - 実験の run.json の pid とホスト名がジョブと同じ
+            - プロセスが動いている
+            - 同じプロセスと確かめられたか, run.json が実行中で前に使い回しと
+              読んでいない
+
+            Colab の学習は, 実験の記録が届く前でも同じプロセスと確かめられれば
+            True
         """
         if job.id in self.processes:
             return True
@@ -1493,11 +1478,9 @@ class JobManager:
             return False
 
         # 別のプロセスと分かれば送らない. 確かめられない場合は, 実行中は
-        # 学習のプロセスが居る見込みが高いので送り, 終了処理中は run.json
-        # だけでは使い回しと見分けられないので送らない決まり. ただし前に
-        # 使い回しと読んだジョブは, 一度の読み損ないで送らないため送らない.
-        # 目印は書き換えない (ロックの外の画面の情報からも呼ぶため. 目印を
-        # 付けるのはロックの中の poll)
+        # 学習のプロセスが居る見込みが高いので送り, 終了処理中は使い回しと
+        # 見分けられないので送らない. 前に使い回しと読んだジョブにも送らない.
+        # 目印は書き換えない (ロックの外の画面の情報からも呼ぶため)
         same = same_process(job)
         owned = same is True or (
             state == "running" and same is None and not job.pid_reused

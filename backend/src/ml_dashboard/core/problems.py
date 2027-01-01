@@ -593,12 +593,9 @@ def training_of(path: Path) -> ProblemTraining:
         recorded, str
     ) else None
 
-    # 値が None なのは学習しない問題の設定 (異常の検知の距離に基づく異常
-    # スコア), 学習のコードを自分で用意する問題の設定 (合うテンプレートが無い),
-    # 監視
-    # する指標を書き出した学習のコードが決める問題の設定 (書いた式から組み立
-    # てる課題など).
-    # 選べなくなった作り方の答えが残った古い問題は, 上の handoff が止める
+    # 値が None なのは, 学習しない問題の設定と, 学習のコードを自分で用意する
+    # 問題の設定と, 監視する指標を学習のコードが決める問題の設定. 選べなく
+    # なった作り方の答えが残った古い問題は, 上の handoff が止める
     values = stages.get("training") if isinstance(stages, dict) else None
     monitor = values.get("monitor") if isinstance(values, dict) else None
     mode = values.get("mode") if isinstance(values, dict) else None
@@ -679,14 +676,13 @@ def problem_ids_by_place(
     root: Path
         ML-Pathfinder の保存場所の problems
     every_part: bool
-        真のときは, リクエストで選んだ段によらず全ての段の記録を入れる
+        真のときは, 選んだ段によらず全ての段の記録を入れる
 
     Returns
     ----------
     ids: dict[str, tuple[str, Optional[str]]]
-        記録の場所 (リンクを辿った場所) から, 問題の識別子と段の名前 (段に
-        分けた問題でなければ None) の組への対応. 同じ場所を記録した問題が
-        複数あれば更新が最も新しい 1 件 (場所の今の有無は問わない)
+        記録の場所から, 問題の識別子と段の名前の組への対応. 同じ場所を記録
+        した問題が複数あれば更新が最も新しい 1 件
     """
     # 場所が今あるかは見ない (ジョブは登録したプロジェクトの物で, 一覧とは
     # 違い登録済みの場所を引くため)
@@ -717,8 +713,7 @@ def problem_ids_every_part(
     設定のファイルが変わらない間はキャッシュした値で返す関数
 
     画面はプロジェクトの一覧と詳細を何度も読み直すので, そのたびに全ての
-    problem.yaml を読まないようにする. ファイルの識別情報 (場所, inode,
-    大きさ, 更新と変更の時刻) が全て同じ間だけキャッシュを使う
+    problem.yaml を読まないようにする
 
     Parameters
     ----------

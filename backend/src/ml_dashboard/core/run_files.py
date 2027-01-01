@@ -60,15 +60,14 @@ def open_plain(path: Path, limit: Optional[int]) -> Iterator[BinaryIO]:
 
     確かめてから開くまでにリンクや FIFO に置き換えられても外を読まず止まら
     ないように, O_NOFOLLOW と O_NONBLOCK で開き, 開いたものを fstat で
-    確かめる. O_NOFOLLOW の無い環境では, lstat で確かめたファイルと開いた
-    ファイルが同じかも比べる
+    確かめる (O_NOFOLLOW の無い環境では lstat の結果とも比べる)
 
     Parameters
     ----------
     path: Path
         ファイルのパス
     limit: Optional[int]
-        大きさの上限 (バイト), None の場合は確かめない (末尾だけを読む場合)
+        大きさの上限 (バイト), None の場合は確かめない
 
     Returns
     ----------
@@ -189,7 +188,7 @@ def open_plain_text(
     path: Path
         ファイルのパス
     limit: int
-        大きさの上限 (バイト). 開いた後に伸びて超えた場合も読むのを止める
+        大きさの上限 (バイト)
     encoding: str = "utf-8"
         文字の符号化
 
@@ -284,9 +283,9 @@ def replace_with_plain(path: Path, content: bytes) -> None:
     ファイルを, 新しい普通のファイルとして置き換える関数
 
     同じディレクトリの一時ファイルに書き終えてから os.replace で置く. 先に
-    あるもの (リンク, FIFO, 普通のファイル) は開かずに名前ごと置き換わる
-    ので, リンクの先や, ハードリンクで共有した外の中身を書き換えない. 書き
-    終えてから置くので, 読む側が書きかけ (空) のファイルを読むこともない
+    あるものは開かずに名前ごと置き換わるので, リンクの先や, ハードリンクで
+    共有した外の中身を書き換えない. 読む側が書きかけのファイルを読むことも
+    ない
 
     Parameters
     ----------

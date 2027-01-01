@@ -117,8 +117,7 @@ def run_check_process(
     path: Path
         experiment の config のパス
     python: Optional[str] = None
-        プロジェクトの Python (デバイスの確認に使用), None の場合は
-        ダッシュボードの Python で確認
+        プロジェクトの Python, None の場合はダッシュボードの Python で確認
     place: JobPlace = "local"
         学習する場所
 

@@ -399,9 +399,8 @@ def create_api(
     """
     確認と画面の配信を持たない, API だけのアプリを組み立てる関数
 
-    ML-Studio は /api/train のような頭の下に mount し, トークン,
-    Origin, ホスト名の確認は ML-Studio が持つ. 終わりの片付けは無い (学習の
-    プロセスは別の session で動き, ジョブの記録は保存場所のファイル)
+    ML-Studio は /api/train のような頭の下に mount し, トークン, Origin,
+    ホスト名の確認は ML-Studio が持つ. 終わりの片付けは無い
 
     Parameters
     ----------
@@ -409,7 +408,6 @@ def create_api(
         ダッシュボードのデータの保存場所, None の場合は既定の場所
     problems_dir: Optional[Path] = None
         ML-Pathfinder の問題の設定の保存場所, None の場合は既定の場所
-        (環境変数 ML_PATHFINDER_HOME か, ホームの下)
 
     Returns
     ----------
