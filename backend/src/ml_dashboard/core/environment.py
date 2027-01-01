@@ -764,7 +764,7 @@ def check_readiness(
         ]
 
         # 入れた記録があるのに読み込めない ML-Found (入れている途中で止まった
-        # ものなど) は同じコミットでも入れ直す (記録があるだけで入っている
+        # ものなど) は, 同じコミットでも入れ直す (記録があるだけで入っている
         # とされ, 直らないため)
         if replaceable and ml_found is False and "ml-found" not in replaced:
             replaced += [
