@@ -27,8 +27,8 @@ export function DownloadLink({ url, sample }: { url: string; sample: Sample }) {
 }
 
 /**
- * 表の下に書く, ファイルの行の数と, そのうち何行を出しているかの文. partial は, 学習のコードが
- * 始めの件だけをファイルに残したか. 全部で何件あるかは, 見本の説明に書いてある
+ * 表の下に書く, ファイルの行の数と, そのうち何行を出しているかの文. partial は学習のコードが
+ * 始めの件だけをファイルに残したか. 全部で何件あるかは見本の説明に書いてある
  */
 function rowsText(table: CsvTable, shown: number, partial: boolean): string {
   const { estimated, rows } = table

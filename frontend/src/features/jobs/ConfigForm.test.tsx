@@ -342,7 +342,7 @@ describe('ResumeField (再開)', () => {
 })
 
 describe('ParamField と ClassSection の値の無い表示', () => {
-  it('既定が null の引数は, 薄い「-」に加えて既定のままになることを欄の説明で出す', () => {
+  it('既定が null の引数は薄い「-」に加えて既定のままになることを欄の説明で出す', () => {
     render(<ParamField spec={param('eta_min', null)} value={null} onChange={() => {}} />)
     const input = screen.getByLabelText('eta_min')
     expect(input).toHaveAttribute('placeholder', '-')

@@ -153,7 +153,7 @@ export function problemMetrics(runs: Pick<RunSummary, 'verdict'>[]): Set<string>
 
 /**
  * 並べる列. 選んだ列 (今ある列だけ) か, 選んでいないか選んだ列が全て無くなった
- * 場合は先頭の列. 先頭の列は, 問題の設定で選んだ指標 (preferred) の列, 守る指標の表,
+ * 場合は先頭の列. 先頭の列は問題の設定で選んだ指標 (preferred) の列, 守る指標の表,
  * 向きの分かる列の順にする (使う人が先に見たいのは問題で選んだ指標で, 行の数や K の
  * ような向きの無い列で幅を埋めないため). 列を並べない目印 (NO_COLUMNS) だけなら並べない
  */
@@ -268,7 +268,7 @@ function resolveColumn(name: string, columns: EvaluationColumn[]): string | unde
   }))
   const found = findColumn(lowered, lower)
   if (found) return found.original
-  // 列の名前だけの語は, 1 つの評価の列 (相手ごとの列を含む) だけに当たれば, その列
+  // 列の名前だけの語は 1 つの評価の列 (相手ごとの列を含む) だけに当たれば, その列
   const same = columns.filter((column) => column.column.toLowerCase() === lower)
   const bases = new Set(same.map((column) => `${column.evaluation}:${column.column}`))
   return bases.size === 1 ? findColumn(columns, [...bases][0]!)?.key : undefined

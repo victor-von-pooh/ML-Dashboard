@@ -91,7 +91,7 @@ export function NotePanel({ projectId, runId }: { projectId: string; runId: stri
   const current = draft ?? restoredText
   const text = current ?? saved.note
   const dirty = loaded && current !== null && current !== saved.note
-  // ユーザーが手を加えた書きかけか (戻しただけの書きかけは, 黙って保存しない)
+  // ユーザーが手を加えた書きかけか (戻しただけの書きかけは黙って保存しない)
   const typed = loaded && draft !== null && draft !== saved.note
 
   // 星とタグの変更では書きかけのメモは保存しない (保存のボタンか欄を離れたときだけ)

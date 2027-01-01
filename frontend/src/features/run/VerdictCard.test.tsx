@@ -159,7 +159,7 @@ describe('VerdictCard', () => {
     expect(screen.queryByRole('list', { name: '予測する列ごとの判定' })).toBeNull()
   })
 
-  it('差が小さい列は, バックエンドが返す語をそのまま黄の印で出す', () => {
+  it('差が小さい列はバックエンドが返す語をそのまま黄の印で出す', () => {
     // 表の相手との割合が 20% 以上の列は, ML-Quest が割合の無い語を返す
     renderCard({
       ...MANY,
@@ -241,7 +241,7 @@ describe('VerdictCard', () => {
     },
   }
 
-  it('損の差で判定した実験は, 損の差の判定を見出しに, 指標の判定を「学習の当たり方」に出す', () => {
+  it('損の差で判定した実験は損の差の判定を見出しに, 指標の判定を「学習の当たり方」に出す', () => {
     renderCard(DECISION)
     expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(DECISION.title)
     expect(screen.getByText(DECISION.text!)).toBeInTheDocument()
@@ -253,7 +253,7 @@ describe('VerdictCard', () => {
     expect(screen.queryByText(/差がはっきりしないまま進める/)).toBeNull()
   })
 
-  it('損の差で判定した実験の列ごとの表は, 指標の判定の下に 1 つだけ出す', () => {
+  it('損の差で判定した実験の列ごとの表は指標の判定の下に 1 つだけ出す', () => {
     const columns = MANY.columns
     renderCard({
       ...DECISION,
@@ -295,7 +295,7 @@ describe('VerdictCard', () => {
     expect(lost.container.querySelector('.lucide-info')).toBeNull()
   })
 
-  it('段に分けた問題の後ろの段は, この段だけで数えた判定であることを見出しの下に添える', () => {
+  it('段に分けた問題の後ろの段はこの段だけで数えた判定であることを見出しの下に添える', () => {
     const note = 'この段だけで数えた判定です。前の段の予測を入れた判定は推論の段階の結論に出ます。'
     renderCard({ ...DECISION, part_note: note })
     expect(screen.getByText(note)).toBeInTheDocument()
@@ -347,7 +347,7 @@ describe('VerdictCard', () => {
     expect(title).toHaveClass('text-good-text')
     expect(within(part).getByText(CHAIN_PART_NOTE)).toBeInTheDocument()
     expect(within(part).getByText(DECISION.text!)).toBeInTheDocument()
-    // 学習の当たり方は, この段だけの判定の欄の後ろに置く
+    // 学習の当たり方はこの段だけの判定の欄の後ろに置く
     const fit = screen.getByRole('heading', { level: 3, name: '学習の当たり方' })
     expect(part.compareDocumentPosition(fit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // 案内の文だけの「段をつないだ判定」の欄は出さない

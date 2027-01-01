@@ -199,7 +199,7 @@ const TONE: Record<
 }
 
 /**
- * 評価の値. 比べる相手との差は, 向きが分かれば良し悪しを色とアイコンと文字で出す.
+ * 評価の値. 比べる相手との差は向きが分かれば良し悪しを色とアイコンと文字で出す.
  * 数の書き方は format (既定は一覧と比較の書き方)
  */
 export function EvaluationCell({
@@ -212,7 +212,7 @@ export function EvaluationCell({
   if (value?.value == null) return <span className="text-ink-3">-</span>
   const tone = diffTone(value)
   if (!tone) {
-    // 相手ごとの列は, その実験の相手の名前を値の説明に出す (見出しは相手の種類の呼び方)
+    // 相手ごとの列はその実験の相手の名前を値の説明に出す (見出しは相手の種類の呼び方)
     const title = value.rival_name
       ? `相手: ${value.rival_name}`
       : value.diff && !value.better
@@ -248,7 +248,7 @@ export function EvaluationCell({
  * 評価の名前はスクリーンリーダー用の名前にだけ残す. 判定の表と損の差の表の相手ごとの列は,
  * 名前の下に相手の名前を折り返して添える (長い名前で表を横に伸ばさないため). 日本語の名前が同じ列が並ぶとき
  * (`withEvaluation`) は, 見分けるために評価の種類を日本語で添える (`evaluationKind`).
- * 名前の分からない列は, 英字の列の名前と評価の名前をそのまま出す
+ * 名前の分からない列は英字の列の名前と評価の名前をそのまま出す
  */
 export function ColumnLabel({
   column,

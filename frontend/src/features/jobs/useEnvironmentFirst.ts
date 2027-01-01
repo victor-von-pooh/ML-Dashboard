@@ -42,8 +42,8 @@ export type EnvironmentFirstState = {
  *
  * 入れる先がプロジェクトの .venv (ダッシュボードが作って管理する環境) のときだけ, 押した
  * 学習の開始の前に環境のジョブを挟む. 挟むかはサーバーが決める (準備の prepares). ユーザーが
- * 選んだ他の環境は書き換えない (足りないものは, 学習の準備のカードで確かめてから入れる).
- * 何を入れるかは, 押す前に開始のボタンの下の「詳しく見る」で確かめられる.
+ * 選んだ他の環境は書き換えない (足りないものは学習の準備のカードで確かめてから入れる).
+ * 何を入れるかは押す前に開始のボタンの下の「詳しく見る」で確かめられる.
  * 押した時点の起動の中身は環境のジョブと一緒に
  * サーバーに預け, ジョブが終わるとサーバーが準備を確かめ直して起動する (画面を離れても
  * 学習が始まるように). 画面にいれば起動した ID を返す. 起動できなかった理由は環境のジョブの
@@ -66,12 +66,12 @@ export function useEnvironmentFirst(projectId: string) {
 
   const data = readiness.data
   const needed = data?.prepares === true
-  // 準備の結果のジョブは, ジョブを読み込む前だけ使う (学習の準備のカードと同じ)
+  // 準備の結果のジョブはジョブを読み込む前だけ使う (学習の準備のカードと同じ)
   const current = job.isPending ? (data?.job ?? null) : (job.data ?? null)
   // 始めたジョブの終わりだけを見る (始める応答の前に残る前のジョブの結果で進まないため)
   const ours = startedAt !== null && (startedAt === '' || current?.started_at === startedAt)
   const status = ours && startedAt !== '' ? current?.status : undefined
-  // 動いているジョブの種類は, 準備より確かなコマンドから決める (始める前の確認の間は空)
+  // 動いているジョブの種類は準備より確かなコマンドから決める (始める前の確認の間は空)
   const commands = current?.status === 'running' ? current.commands : []
   const creates =
     commands.length > 0
@@ -141,7 +141,7 @@ export function useEnvironmentFirst(projectId: string) {
     })
   }
 
-  // 始める応答の前は, 前に入れたときのジョブを出さない (終わったジョブの記録で, 押した後も
+  // 始める応答の前は前に入れたときのジョブを出さない (終わったジョブの記録で, 押した後も
   // 始まっていないように見えるため)
   const shown = startedAt === '' && current?.status !== 'running' ? null : current
   const pending = shown !== null && launchPending(shown)

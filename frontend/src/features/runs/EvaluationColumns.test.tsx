@@ -146,12 +146,12 @@ describe('ColumnLabel', () => {
       'シルエット係数 (比べる相手との差)(大きいほど良い) (group_stability)',
     )
     expect(screen.getByText('group_stability')).toHaveClass('sr-only')
-    // 英字の列の名前と評価の名前は, 絞り込みに書く形で見出しの説明に置く
+    // 英字の列の名前と評価の名前は絞り込みに書く形で見出しの説明に置く
     expect(container.firstElementChild?.getAttribute('title')).toContain(
       '列: group_stability:silhouette_diff',
     )
     // 日本語の名前が同じ列と並ぶときは, 評価の種類を添えて見分ける
-    // 比べる相手の名前のある評価は, 相手の名前で見分ける (英字の評価の名前は出さない)
+    // 比べる相手の名前のある評価は相手の名前で見分ける (英字の評価の名前は出さない)
     rerender(<ColumnLabel column={column} withEvaluation />)
     expect(
       screen.getByText('「列の特徴をそのまま k-means で分けたグループ」と比べた表'),
@@ -182,7 +182,7 @@ describe('ColumnLabel', () => {
         withEvaluation
       />,
     )
-    // 相手の名前の無い評価は, 名前の分かる評価の日本語の名前で見分ける
+    // 相手の名前の無い評価は名前の分かる評価の日本語の名前で見分ける
     expect(container.textContent).toContain('accuracy比べる相手との比較')
     rerender(<ColumnLabel column={{ ...column, key: 'x:f1', column: 'f1', better: null }} />)
     expect(container.textContent).toBe('f1 (group_stability)')
@@ -205,7 +205,7 @@ describe('ColumnLabel', () => {
 })
 
 describe('EvaluationCell の相手の名前', () => {
-  it('相手ごとの値は, その実験の相手の名前を値の説明に出す', () => {
+  it('相手ごとの値はその実験の相手の名前を値の説明に出す', () => {
     render(
       <EvaluationCell
         value={{
@@ -225,7 +225,7 @@ describe('EvaluationCell の相手の名前', () => {
 })
 
 describe('ColumnLabel の相手の名前', () => {
-  it('相手ごとの列は, 長い名前でも折り返して見出しに出す', () => {
+  it('相手ごとの列は長い名前でも折り返して見出しに出す', () => {
     const rival = '学習済みの特徴の上に頭だけ学習したモデル (backbone: openai/whisper-tiny)'
     render(
       <ColumnLabel

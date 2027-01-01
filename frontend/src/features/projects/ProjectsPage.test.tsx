@@ -52,7 +52,7 @@ describe('ProjectsPage', () => {
         </MemoryRouter>
       </QueryClientProvider>,
     )
-    // 見つからない文のプロジェクトは, 文と場所を変えるボタンを出す
+    // 見つからない文のプロジェクトは文と場所を変えるボタンを出す
     const moved = screen.getByText('フォルダ /work/moved が見つかりません。').closest('div')!
     expect(within(moved).getByRole('button', { name: 'moved の場所を変える' })).toBeVisible()
     // 他のエラーメッセージとエラーの無いプロジェクトには出さない

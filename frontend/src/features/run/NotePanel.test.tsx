@@ -95,7 +95,7 @@ describe('メモの下書き', () => {
     expect(readDraft(PLACE, isAny)).not.toBeNull()
   })
 
-  it('手を加えた書きかけは, 外すときにタグと星を残して保存し, 下書きにも書く', async () => {
+  it('手を加えた書きかけは外すときにタグと星を残して保存し, 下書きにも書く', async () => {
     const { puts } = stubNotes('NEW')
     const view = renderPanel()
     const box = await screen.findByRole('textbox', { name: 'メモ' })

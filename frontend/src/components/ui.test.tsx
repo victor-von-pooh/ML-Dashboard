@@ -22,7 +22,7 @@ test('見出しの無い欄は名前が無く, 区域にならない', () => {
   expect(screen.getByText('中身だけ').closest('section')).not.toHaveAttribute('aria-labelledby')
 })
 
-test('name を渡した欄は, 見出しの中のボタンを含めずにその名前の区域になる', () => {
+test('name を渡した欄は見出しの中のボタンを含めずにその名前の区域になる', () => {
   render(
     <Card
       name="メモ"

@@ -308,8 +308,8 @@ export function ResumeField({
   const id = useId()
   const value = getIn(config, 'trainer.resume_from')
   const current = value === undefined || value === null ? '' : String(value)
-  // 別のスクリプトの実験は, モデルや config の形が違い, 起動した後に失敗しやすいので並べない
-  // (起動のしかたを記録していない実験は, スクリプトが分からないので並べる)
+  // 別のスクリプトの実験はモデルや config の形が違い, 起動した後に失敗しやすいので並べない
+  // (起動のしかたを記録していない実験はスクリプトが分からないので並べる)
   const resumable = (runs ?? []).filter(
     (run): run is RunSummary & { resume_from: string } =>
       typeof run.resume_from === 'string' &&
@@ -399,7 +399,7 @@ export function ParamField({
 
   const range = describeRange(spec)
   // エラーの間は, 同じ内容になりやすい範囲の説明を省略 (エラーは欄の下に別に出す)
-  // 既定が null の欄は, 薄い文字の「-」だけでなく, 空のままなら既定のままになることを文で出す
+  // 既定が null の欄は薄い文字の「-」だけでなく, 空のままなら既定のままになることを文で出す
   const noDefault =
     spec.kind !== 'bool' && spec.default === null
       ? '既定の値はありません (空のままなら書き込まず、既定のままにします)'
@@ -477,7 +477,7 @@ export function ClassSection({
   const noneId = useId()
   const intervalId = useId()
   const [advanced, setAdvanced] = useState(false)
-  // 選び直した名前は, 読み直した config に反映されるまで先に表示
+  // 選び直した名前は読み直した config に反映されるまで先に表示
   const [chosen, setChosen] = useState<string | null | undefined>(undefined)
   const resolvedName = getIn(config, `${section}.name`) as string | null | undefined
   const pending = chosen !== undefined && chosen !== resolvedName
@@ -564,7 +564,7 @@ export function ClassSection({
           </select>
         </div>
       )}
-      {/* 選び直した直後は, 前のクラスの引数を書き換えないように読み直すまで待機 */}
+      {/* 選び直した直後は前のクラスの引数を書き換えないように読み直すまで待機 */}
       {pending ? (
         <Spinner label="引数を読み込み中" />
       ) : (

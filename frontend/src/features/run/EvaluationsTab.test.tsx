@@ -41,7 +41,7 @@ const table: Evaluation = {
 }
 
 describe('EvaluationsTab', () => {
-  it('式を組み立てた実験の比べる列は, 比べる相手の名前を見出しにする', () => {
+  it('式を組み立てた実験の比べる列は比べる相手の名前を見出しにする', () => {
     const measures: Evaluation = {
       ...table,
       name: 'measures',
@@ -57,7 +57,7 @@ describe('EvaluationsTab', () => {
         .map((header) => header.textContent)
     const view = render(<EvaluationsTab evaluations={[measures]} composed />)
     expect(headers()).toEqual(['費用', '費用 (学習する前の状態)', '費用 (分かっている値)'])
-    // 相手の名前が無い評価は, ML-Quest の名前の表の「比べる相手」で呼ぶ
+    // 相手の名前が無い評価は ML-Quest の名前の表の「比べる相手」で呼ぶ
     view.rerender(<EvaluationsTab evaluations={[{ ...measures, baseline: null }]} composed />)
     expect(headers()).toEqual(['費用', '費用 (比べる相手)', '費用 (分かっている値)'])
     view.rerender(<EvaluationsTab evaluations={[measures]} />)
@@ -71,13 +71,13 @@ describe('EvaluationsTab', () => {
     expect(headers.map((header) => header.textContent)).toEqual(['metric', 'value', 'diff'])
     expect(screen.getByText('見逃し')).toBeInTheDocument()
     expect(screen.getByText('今の処理')).toBeInTheDocument()
-    // 比べる相手の見出しは, 名前の表の trivial の列の名前 (ML-Quest の trivial_name) から引く
+    // 比べる相手の見出しは名前の表の trivial の列の名前 (ML-Quest の trivial_name) から引く
     expect(screen.getByText('今の処理').previousElementSibling).toHaveTextContent('比べる相手')
     expect(screen.getByText('9')).toBeInTheDocument()
     expect(screen.getByText(/3,000 行のうち/)).toBeInTheDocument()
   })
 
-  it('表を作る課題の列ごとの分布の近さは, 向きを見出しに添え, 値の無い欄を「-」にする', () => {
+  it('表を作る課題の列ごとの分布の近さは向きを見出しに添え, 値の無い欄を「-」にする', () => {
     // ML-Quest の表の生成の骨組みが書く evaluations/column_distance_valid.json の形.
     // 列の名前は ML-Quest の名前の表から引き, 元の名前を小さく添える
     const distance: Evaluation = {
@@ -132,7 +132,7 @@ describe('EvaluationsTab', () => {
     )
   })
 
-  it('並べる課題の人気順との差は, 一覧と同じく符号と良し悪しの目印を付ける', () => {
+  it('並べる課題の人気順との差は一覧と同じく符号と良し悪しの目印を付ける', () => {
     // ML-Quest のランキングの骨組みが書く evaluations/ranking_test.json の形
     const better = 'higher' as const
     const ranking: Evaluation = {
@@ -207,7 +207,7 @@ describe('EvaluationsTab', () => {
     const other = within(screen.getAllByRole('table')[1]!).getAllByRole('cell')
     expect(other.map((cell) => cell.textContent)).toEqual(['0.1000', '0.2000'])
   })
-  it('群分けの群の安定性は, 見出しを日本語の名前にし, 列の特徴をそのまま分けた群との差に良し悪しの目印を付ける', () => {
+  it('群分けの群の安定性は見出しを日本語の名前にし, 列の特徴をそのまま分けた群との差に良し悪しの目印を付ける', () => {
     // ML-Quest の群分けの骨組みが書く evaluations/group_stability.json の形
     const better = 'higher' as const
     const stability: Evaluation = {
@@ -349,7 +349,7 @@ describe('EvaluationsTab', () => {
     expect(cellAt(table, 0, /^比べた指標/).textContent).toBe('-')
   })
 
-  it('雑音の除去の判定の表は, 件で数えた列の名前と, SI-SDR と入力をそのまま返すモデルの名前を出す', () => {
+  it('雑音の除去の判定の表は件で数えた列の名前と, SI-SDR と入力をそのまま返すモデルの名前を出す', () => {
     // ML-Quest の部品の組の雑音の除去が書く evaluations/trivial_test.json の形. 件ごとに SI-SDR を
     // 比べた行の後ろに, 選んだ指標 SI-SDR の行がある. 判定は件で数える (verdict.unit が件)
     const rival = '入力をそのまま返すモデル'
@@ -431,16 +431,16 @@ describe('EvaluationsTab', () => {
       '予測する列column',
       'モデルの値value',
     ])
-    // 指標と相手は, ML-Quest が書いた日本語の名前のまま出す
+    // 指標と相手は ML-Quest が書いた日本語の名前のまま出す
     const table = screen.getByRole('table')
     expect(cellAt(table, 1, /^指標の名前/).textContent).toBe('SI-SDR')
     expect(cellAt(table, 0, /^比べる相手/).textContent).toBe(rival)
     expect(cellAt(table, 1, /^比べる相手/).textContent).toBe(rival)
-    // 件で数えた行の読み方は, 表の説明に出る
+    // 件で数えた行の読み方は表の説明に出る
     expect(screen.getByText(/SI-SDR がモデルのほうが高い件の数/)).toBeInTheDocument()
   })
 
-  it('数値の配列の判定の表は, チャンネルごとに 1 行を出し, 数え方を「件」と出す', () => {
+  it('数値の配列の判定の表はチャンネルごとに 1 行を出し, 数え方を「件」と出す', () => {
     // ML-Quest の数値の配列の部品が書く evaluations/trivial_test.json の形 (2 チャンネルを別々に
     // 判定した行. 数える単位は unit の item)
     const rival = '位置ごとの平均を返すモデル'
@@ -476,14 +476,14 @@ describe('EvaluationsTab', () => {
     const table = screen.getByRole('table')
     expect(cellAt(table, 0, /^数え方/).textContent).toBe('件')
     expect(cellAt(table, 1, /^数え方/).textContent).toBe('件')
-    // 判定に使わない理由は, ML-Quest が書いた文のまま出す
+    // 判定に使わない理由は ML-Quest が書いた文のまま出す
     expect(cellAt(table, 1, /^判定に使わない理由/).textContent).toBe(
       '値が変わらないので、判定に使いません。',
     )
     expect(cellAt(table, 0, /^判定に使わない理由/).textContent).toBe('-')
   })
 
-  it('異常の検知の評価は, 先頭に読み方と度合いの決め方, K, 回せる件数の上限を出し, 評価の日本語の名前を添える', () => {
+  it('異常の検知の評価は先頭に読み方と度合いの決め方, K, 回せる件数の上限を出し, 評価の日本語の名前を添える', () => {
     // ML-Quest の異常の検知の骨組みが書く evaluations/anomaly_test.json の形
     const anomaly: Evaluation = {
       ...table,
@@ -549,7 +549,7 @@ describe('EvaluationsTab', () => {
     expect(screen.queryByRole('region', { name: '異常の検知の評価の読み方' })).toBeNull()
   })
 
-  it('効果を見積もるの評価は, 先頭に読み方と K (%) と配る数の上限を出し, K の欄を % で書く', () => {
+  it('効果を見積もるの評価は先頭に読み方と K (%) と配る数の上限を出し, K の欄を % で書く', () => {
     // ML-Quest の効果の見積もりの骨組みが書く evaluations/uplift_test.json の形
     const uplift: Evaluation = {
       ...table,
@@ -621,7 +621,7 @@ describe('EvaluationsTab', () => {
     expect(within(note).getByText(/上位 K 割の効果の差 \(uplift_at_k\)/)).toBeInTheDocument()
   })
 
-  it('価格の最適化の評価は, 先頭に読み方と候補と上限 (%) を出し, 比と上限の欄を % で書く', () => {
+  it('価格の最適化の評価は先頭に読み方と候補と上限 (%) を出し, 比と上限の欄を % で書く', () => {
     // ML-Quest の価格の最適化の骨組みが書く evaluations/price_test.json の形
     const price: Evaluation = {
       ...table,

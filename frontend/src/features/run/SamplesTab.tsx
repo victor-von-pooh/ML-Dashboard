@@ -320,7 +320,7 @@ function SampleCard({
         )
       }
     >
-      {/* 見本と同じエポックの評価は, カードが広ければ見本の横, 狭ければ下に並べる */}
+      {/* 見本と同じエポックの評価はカードが広ければ見本の横, 狭ければ下に並べる */}
       <div className="@container">
         <div className="grid grid-cols-1 items-start gap-4 @lg:grid-cols-[minmax(0,1fr)_minmax(14rem,18rem)]">
           <figure className="min-w-0 space-y-2">
@@ -358,7 +358,7 @@ export function SamplesTab({
 } & Partial<Omit<EpochMetricsSource, 'index'>>) {
   const metrics = useMemo(
     () => ({
-      // 行の引き方と列ごとの最も良い値は, 見本のカードごとでなく 1 回だけ作る
+      // 行の引き方と列ごとの最も良い値は見本のカードごとでなく 1 回だけ作る
       index: history ? indexHistory(history, best) : undefined,
       historyFailed,
       best,

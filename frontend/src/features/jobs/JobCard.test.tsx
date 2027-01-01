@@ -62,7 +62,7 @@ afterEach(() => {
 })
 
 describe('JobCard', () => {
-  it('評価だけが欠けた学習は, 推論パッケージが出来ていることと, 欠けた評価と, エラーの見方を出す', () => {
+  it('評価だけが欠けた学習は推論パッケージが出来ていることと, 欠けた評価と, エラーの見方を出す', () => {
     const done = job({
       status: 'finished',
       state: 'completed',
@@ -100,7 +100,7 @@ describe('JobCard', () => {
     // 計算機の準備は長いので, この PC の学習に出す「10 分たっても」の案内は出さない
     expect(screen.queryByText(/分たっても進み具合が出ません/)).not.toBeInTheDocument()
 
-    // 実験ができた後は, 手元の学習と同じ文. 接続が切れている間は, その文を足す
+    // 実験ができた後は手元の学習と同じ文. 接続が切れている間は, その文を足す
     const offline = 'Colab に接続できません。学習は Colab で続いています。'
     rerender(wrap(<JobCard job={{ ...colab, colab_status: offline }} />))
     expect(screen.getByText(/データを読み込んでいます/)).toBeInTheDocument()
@@ -123,7 +123,7 @@ describe('JobCard', () => {
     expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
     // エポックで止める要求を読む学習は終えたので, すぐに止めるだけを出す
     expect(screen.queryByRole('button', { name: /エポック/ })).not.toBeInTheDocument()
-    // 止める前の確認は, 推論パッケージが残らないことを伝える
+    // 止める前の確認は推論パッケージが残らないことを伝える
     const confirm = vi.fn(() => false)
     vi.stubGlobal('confirm', confirm)
     fireEvent.click(screen.getByRole('button', { name: /すぐに止める/ }))
@@ -170,7 +170,7 @@ describe('JobCard', () => {
     expect(screen.getByText(/残り時間は最初のエポックが終わると出ます。/)).toBeInTheDocument()
   })
 
-  it('早期終了を使う学習は, 残り時間を上限として書く', () => {
+  it('早期終了を使う学習は残り時間を上限として書く', () => {
     const running = job({
       state: 'running',
       run: { status: 'running', epochs: 1, planned_epochs: 3, diff: {} },
@@ -204,7 +204,7 @@ describe('JobCard', () => {
     // 上の行は予定のエポック数だけ (終えたエポックの数をバーと並べない)
     expect(screen.getByText(/3 エポックの予定/)).toBeInTheDocument()
     expect(screen.queryByText(/1 \/ 3 エポック/)).not.toBeInTheDocument()
-    // 止め方の違いは, 進み具合の後ろに閉じて置く
+    // 止め方の違いは進み具合の後ろに閉じて置く
     const stopNote = screen.getByText('3 つの止め方の違い').closest('details')!
     expect(stopNote).not.toHaveAttribute('open')
     const sentence = screen.getByText(/学習しています/)
@@ -223,7 +223,7 @@ describe('JobCard', () => {
     expect(screen.getByText(/7 エポックの予定/)).toBeInTheDocument()
   })
 
-  it('学習が始まる前は, データを読み込んでいることを出す', () => {
+  it('学習が始まる前はデータを読み込んでいることを出す', () => {
     const preparing = job({
       state: 'running',
       run: null,
@@ -559,7 +559,7 @@ describe('JobCard の終わった時刻', () => {
     expect(screen.queryByText(/ · 終了 /)).toBeNull()
   })
 
-  it('終わった時刻があるジョブは, 「終了」と時刻を出す', () => {
+  it('終わった時刻があるジョブは「終了」と時刻を出す', () => {
     render(
       wrap(
         <JobCard

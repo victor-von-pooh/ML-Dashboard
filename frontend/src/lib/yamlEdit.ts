@@ -7,13 +7,13 @@ const pathOf = (key: YamlKey) => (typeof key === 'string' ? key.split('.') : key
 
 /**
  * experiment の config の中身に, 項目の値を書き込む (コメントは残す). 数の表のような
- * 入れ子の配列は, 1 行の [[1, 2], [3, 4]] の形で書く
+ * 入れ子の配列は 1 行の [[1, 2], [3, 4]] の形で書く
  */
 export function setYamlValue(text: string, key: YamlKey, value: unknown): string {
   const document = parseDocument(text)
   if (document.errors.length > 0) throw new Error(document.errors[0]?.message)
 
-  // 空の文書や中身が辞書でない場合と, {} のような 1 行の辞書は, 複数行の辞書として作り直す
+  // 空の文書や中身が辞書でない場合と, {} のような 1 行の辞書は複数行の辞書として作り直す
   if (!isMap(document.contents) || document.contents.items.length === 0) {
     // テンプレートは {} の上に説明のコメントがあるので写す
     const empty = document.createNode({})
@@ -137,7 +137,7 @@ interface RangeSpec {
  */
 export function describeRange(spec: RangeSpec): string {
   const hasMaximum = spec.maximum != null
-  // 端を含まない下限は, 上限が続く場合だけ「より大きく」とつなげる
+  // 端を含まない下限は上限が続く場合だけ「より大きく」とつなげる
   const lower = spec.exclusive_minimum ? (hasMaximum ? 'より大きく' : 'より大きい') : '以上'
   return [
     spec.minimum != null ? `${spec.minimum} ${lower}` : '',
@@ -153,7 +153,7 @@ export function checkParamValue(spec: RangeSpec, value: unknown): string | null 
   const numbers = Array.isArray(value) ? value : [value]
   const hasRange = spec.minimum != null || spec.maximum != null
   for (const item of numbers) {
-    // 範囲を持つ引数は, ML-Found と同じく数でなければエラー
+    // 範囲を持つ引数は ML-Found と同じく数でなければエラー
     // (補間と ??? と auto は ML-Found が解決や補ってから確かめるので対象外,
     // 配列でない null は値なし)
     if (typeof item !== 'number') {
@@ -164,7 +164,7 @@ export function checkParamValue(spec: RangeSpec, value: unknown): string | null 
       continue
     }
     if (spec.kind === 'int' && !Number.isInteger(item)) return '整数にしてください。'
-    // 無限大と NaN は, 範囲を持つ引数では範囲の外 (ML-Found と同じ扱い)
+    // 無限大と NaN は範囲を持つ引数では範囲の外 (ML-Found と同じ扱い)
     const belowMinimum =
       (hasRange && !Number.isFinite(item)) ||
       (spec.minimum != null &&

@@ -43,7 +43,7 @@ describe('下書き', () => {
     expect(readDraft('note:p1:a', isText)).toBeNull()
   })
 
-  it('捨てた書きかけは, 外されても書かない', () => {
+  it('捨てた書きかけは外されても書かない', () => {
     const { result, unmount } = renderHook(() => useDraftWriter('launch:p1:', 'x'))
     act(() => result.current())
     unmount()

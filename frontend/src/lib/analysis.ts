@@ -99,7 +99,7 @@ export function varyingParams(runs: RunParams[]): VaryingParam[] {
 /** 評価の値の結果の id の頭 (後ろは <評価の名前>:<列>) */
 const EVALUATION_PREFIX = 'eval:'
 
-/** 結果として選べる値の一覧 (評価の値は, 一覧と比較と同じ <評価の名前>:<列> の名前) */
+/** 結果として選べる値の一覧 (評価の値は一覧と比較と同じ <評価の名前>:<列> の名前) */
 export function metricOptions(runs: RunParams[]): MetricOption[] {
   const finals = new Set(runs.flatMap((run) => Object.keys(run.final_metrics)))
   const monitor = runs.find((run) => run.best)?.best?.monitor
@@ -163,7 +163,7 @@ function hasNoUnit(runs: RunParams[], metric: string): boolean {
 
 /**
  * 結果の値の単位が違う実験が混ざっていれば, 単位ごとの組を実験の多い順に返す. 単位の分からない
- * 実験の組は, 件数に関わらず最後. 単位の違う値を並べると, 値の小さい単位の実験が良く見えるだけなので,
+ * 実験の組は件数に関わらず最後. 単位の違う値を並べると, 値の小さい単位の実験が良く見えるだけなので,
  * 分析は 1 つの組の中でする. 値に単位が無いか, 単位が 1 種類か, どの実験の単位も分からなければ空
  */
 export function unitGroups(runs: RunParams[], metric: string): UnitOption[] {

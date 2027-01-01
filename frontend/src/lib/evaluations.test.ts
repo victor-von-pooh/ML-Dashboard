@@ -135,7 +135,7 @@ describe('相手の数ごとの列', () => {
     ).toHaveLength(1)
   })
 
-  it('@ の付かない古い列の名前は, その列の最初の相手の列に読み替える', () => {
+  it('@ の付かない古い列の名前はその列の最初の相手の列に読み替える', () => {
     const columns = collectColumns([rivalRun([CONSTANT, HEAD])])
     expect(findColumn(columns, 'trivial_test:trivial_correct')?.key).toBe(
       `trivial_test:trivial_correct@${CONSTANT.rival_key}`,

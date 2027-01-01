@@ -116,7 +116,7 @@ describe('summarizeDiff', () => {
     ])
   })
 
-  it('実験の値が無い項目は, 名前の形もキーの形も null と出す', () => {
+  it('実験の値が無い項目は名前の形もキーの形も null と出す', () => {
     expect(summarizeDiff({ 'model.depth': { default: 3, experiment: undefined } })).toEqual([
       { key: 'model.depth', text: 'model.depth: null', raw: 'model.depth=null' },
     ])
@@ -237,7 +237,7 @@ describe('pointStyle', () => {
     expect(style.sparse).toBe(false)
   })
 
-  it('何エポックかおきに記録する系列は, 全ての点を孤立した点としてつなぐ', () => {
+  it('何エポックかおきに記録する系列は全ての点を孤立した点としてつなぐ', () => {
     const points: [number, number | null][] = Array.from({ length: 30 }, (_, index) => {
       const epoch = index + 1
       return [epoch, epoch % 10 === 0 ? 80 - epoch : null]
@@ -406,7 +406,7 @@ describe('指標の良い向き', () => {
     )
     expect(metricNote('ari_diff')).toBe('調整ランド指数 (ARI) の平均 (比べる相手との差)')
     expect(metricNote('silhouette_baseline')).toBe('シルエット係数 (比べる相手の値)')
-    // 評価に固有の列は, その評価の名前を渡したときだけ
+    // 評価に固有の列はその評価の名前を渡したときだけ
     expect(metricNote('k', 'group_stability')).toBe('グループの数')
     expect(metricNote('stability', 'group_summary')).toMatch(/^安定性 \(/)
     // 表の見出しは日本語の名前を主にし, 説明は別に持つ
@@ -437,7 +437,7 @@ describe('指標の良い向き', () => {
     expect(metricNote('k', 'constructor')).toBeNull()
   })
 
-  it('比べる相手との差の表の列は, ML-Quest の名前の表の名前と指標の説明で出す', () => {
+  it('比べる相手との差の表の列は ML-Quest の名前の表の名前と指標の説明で出す', () => {
     // 名前の表に名前があっても, 評価の説明が無い指標は指標の説明を添える
     expect(metricLabel('ari', 'group_stability')).toEqual({
       label: '調整ランド指数 (ARI) の平均',
@@ -503,14 +503,14 @@ describe('指標の良い向き', () => {
     expect(metricLabel('train_distance', 'column_distance_test')?.label).toBe(
       '学習用の本物との分布の距離',
     )
-    // 分割の付かない名前の表は, 名前そのもので引く
+    // 分割の付かない名前の表は名前そのもので引く
     expect(metricLabel('iou', 'test_iou')?.label).toBe(getNames().metrics.iou)
     expect(metricLabel('answer', 'test_chamfer')?.label).toBe('答え')
     expect(metricLabel('rows', 'test_loss')?.label).toBe('数えた件の数')
     expect(evaluationTitle('test_loss_valid')).toBeNull()
   })
 
-  it('異常の検知の評価は, 名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
+  it('異常の検知の評価は名前の形 (anomaly_<分割> など) で列の日本語の名前を引く', () => {
     expect(metricLabel('k', 'anomaly_test')?.label).toBe('上位の件数 K')
     expect(metricLabel('anomalies', 'anomaly_unlabeled')?.label).toBe('異常の行の数')
     expect(metricNote('precision_at_k', 'anomaly_valid')).toMatch(/異常の割合が小さいと低く出ます/)
@@ -541,7 +541,7 @@ describe('指標の良い向き', () => {
     expect(directionOf('valid/average_precision')).toBe('max')
   })
 
-  it('効果を見積もるの評価は, 名前の形 (uplift_<分割>, qini_curve_<分割>) で列の日本語の名前を引く', () => {
+  it('効果を見積もるの評価は名前の形 (uplift_<分割>, qini_curve_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('treated', 'uplift_test')?.label).toBe('処置群の行の数')
     expect(metricLabel('control', 'uplift_valid')?.label).toBe('対照群の行の数')
     expect(metricLabel('k', 'uplift_test')?.label).toBe('上位の割合 K')
@@ -569,7 +569,7 @@ describe('指標の良い向き', () => {
     expect(curveColumns('anomaly_scores_test')).toBeNull()
   })
 
-  it('価格の最適化の評価は, 名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
+  it('価格の最適化の評価は名前の形 (price_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'price_test')?.label).toBe('販売数の MAE')
     expect(metricLabel('rmse', 'price_valid')?.label).toBe('販売数の RMSE')
     expect(metricNote('elasticity', 'price_test')).toMatch(
@@ -596,7 +596,7 @@ describe('指標の良い向き', () => {
     expect(directionOf('valid/mae')).toBe('min')
   })
 
-  it('需要の予測と発注の評価は, 名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
+  it('需要の予測と発注の評価は名前の形 (demand_<分割>, demand_levels_<分割>) で列の日本語の名前を引く', () => {
     expect(metricLabel('mae', 'demand_test')?.label).toBe('需要の MAE')
     expect(metricLabel('pinball_loss', 'demand_valid')?.label).toBe('pinball loss の平均')
     expect(metricLabel('order_cost', 'demand_test')?.label).toBe('発注の損')

@@ -84,7 +84,7 @@ function show(extra: Partial<Record<keyof Api, unknown>> = {}, path = '/projects
     planColab: async () => PLAN,
     ...extra,
   }
-  // 使わない API は, 応答を待っている途中のままにする
+  // 使わない API は応答を待っている途中のままにする
   const api = new Proxy(given, {
     get: (target, name: keyof Api) => target[name] ?? (() => new Promise(() => {})),
   })
@@ -505,11 +505,11 @@ describe('LaunchPage の学習する場所', () => {
     expect(screen.getByRole('textbox', { name: '学習の設定の中身' })).toHaveValue(
       'trainer:\n  epochs: 7\n',
     )
-    // 送ってよいかは, もう一度確認してもらう
+    // 送ってよいかはもう一度確認してもらう
     expect(startButton()).toBeDisabled()
   })
 
-  // 監視する指標は, 問題の設定から画面が自動で入れることがある
+  // 監視する指標は問題の設定から画面が自動で入れることがある
   it.each([
     { name: '書き換えずに', filled: false },
     { name: '監視する指標が自動で入っただけで', filled: true },

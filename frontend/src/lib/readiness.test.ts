@@ -154,7 +154,7 @@ describe('readinessItems', () => {
   it('足りない機能は入れるボタン, Python の付け替えだけは .venv を使うボタン', () => {
     const missing = sample({ environment_exists: true, ml_found: true })
     expect(readinessItems(missing)[1]?.text).toBe('足りない機能: eda')
-    // バージョンが古い機能は, 入っているバージョンと下限を添えて入っていない機能と分ける
+    // バージョンが古い機能は入っているバージョンと下限を添えて入っていない機能と分ける
     const old = sample({
       environment_exists: true,
       ml_found: true,
@@ -237,7 +237,7 @@ describe('違うバージョンのライブラリ', () => {
     expect(prepareText(sample())).toContain('環境を作ってから学習を始めます')
   })
 
-  it('入れ直さないものは, 誰の環境かを添えて違うことだけを伝える', () => {
+  it('入れ直さないものは誰の環境かを添えて違うことだけを伝える', () => {
     const own = made({
       managed: false,
       commands: [],
@@ -252,7 +252,7 @@ describe('違うバージョンのライブラリ', () => {
     expect(keptText(made())).toBeNull()
   })
 
-  it('どのバージョンかが分からないものは, 学習の準備ができていることを変えずに小さく添える', () => {
+  it('どのバージョンかが分からないものは学習の準備ができていることを変えずに小さく添える', () => {
     const item = readinessItems(
       made({ commands: [], libraries: [library('ML-EDA', 'unknown')], prepares: false }),
     )[1]
@@ -266,7 +266,7 @@ describe('environmentJobState', () => {
     expect(environmentJobState('running')).toBe('実行中')
     expect(environmentJobState('succeeded')).toBe('完了')
     expect(environmentJobState('failed')).toBe('失敗')
-    // サーバーの起動し直しで途切れたものは, ユーザーが止めた「中断」でなく失敗に理由を添える
+    // サーバーの起動し直しで途切れたものはユーザーが止めた「中断」でなく失敗に理由を添える
     expect(environmentJobState('interrupted')).toBe('失敗 (途中でサーバーを起動し直したため)')
   })
 })

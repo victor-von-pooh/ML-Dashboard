@@ -41,7 +41,7 @@ describe('EvaluationCurve', () => {
     drawn.series = []
   })
 
-  it('線で結ばないと書いた評価は, 列ごとに大きさの違う点で描く', () => {
+  it('線で結ばないと書いた評価は列ごとに大きさの違う点で描く', () => {
     render(<EvaluationCurve evaluation={roads} />)
     expect(
       screen.getByRole('img', {
@@ -63,7 +63,7 @@ describe('EvaluationCurve', () => {
     expect(screen.getByRole('table')).toHaveTextContent('2.5')
   })
 
-  it('描き方の無い評価は, 今までどおり線で描く', () => {
+  it('描き方の無い評価は今までどおり線で描く', () => {
     for (const draw of [undefined, null]) {
       render(<EvaluationCurve evaluation={{ ...roads, draw }} />)
       expect(drawn.series).toHaveLength(2)

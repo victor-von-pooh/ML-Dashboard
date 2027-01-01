@@ -76,7 +76,7 @@ describe('epochMetrics', () => {
     expect(table(resumed, 5, null)).toBeNull()
   })
 
-  it('指標の表に無い列は, 名前から推測した向きの最良に推測の目印を付ける', () => {
+  it('指標の表に無い列は名前から推測した向きの最良に推測の目印を付ける', () => {
     const rows: History['rows'] = [
       { epoch: 1, 'valid/mse': 0.4 },
       { epoch: 2, 'valid/mse': 0.2 },

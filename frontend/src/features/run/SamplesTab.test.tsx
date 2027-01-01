@@ -111,7 +111,7 @@ describe('SamplesTab', () => {
     expect(screen.getByText(/x を横、y を縦/)).toBeInTheDocument()
   })
 
-  it('新しいバージョンの一覧の点群は, 元の座標に戻せない理由を出し, 切り替えを出さない', async () => {
+  it('新しいバージョンの一覧の点群は元の座標に戻せない理由を出し, 切り替えを出さない', async () => {
     stubCloud({
       vertices: 2,
       points: [
@@ -171,7 +171,7 @@ describe('SamplesTab', () => {
     expect(headers[2]).not.toHaveClass('text-right')
     expect(screen.getByRole('link', { name: /final\.bin をダウンロード/ })).toBeInTheDocument()
 
-    // 並べた表は, 右の表も左の表の列の順に揃える
+    // 並べた表は右の表も左の表の列の順に揃える
     const right = await screen.findByRole('table', { name: 'valid_real の学習の後 (並べた表)' })
     await waitFor(() =>
       expect(
