@@ -61,7 +61,7 @@ CHAIN_PART_NOTE = (
 LATER_WORDS = {86400: "日後", 3600: "時間後", 604800: "週間後"}
 
 # 見逃しと空振りの表と列ごとのずれの表の, ファイルの名前の前半 (ML-Quest の
-# 雛形が evaluations/<前半><分割>.json に書く)
+# テンプレートが evaluations/<前半><分割>.json に書く)
 OUTCOMES_PREFIX = "outcomes_"
 TARGET_ERRORS_PREFIX = "target_errors_"
 TRIVIAL_PREFIX = "trivial_"
@@ -741,7 +741,7 @@ def threshold_line(
     """
     verb, unit = words["verb"], words["unit"] or "件"
     kind = words["decision_type"]
-    # 境目を書く前の雛形の表は, 確率 50% で数えた表
+    # 境目を書く前のテンプレートの表は, 確率 50% で数えた表
     if "threshold" not in row:
         line = (
             "この数は、確率 50% を境目に数えたものです。学習のプロジェクトを"
@@ -766,7 +766,7 @@ def threshold_line(
         f"{verb}必要がある確率が {threshold:.1%} {side}{unit}を、"
         f"「{verb}」と答えたとして数えた。"
     ) if verb else (
-        f"当たりのクラス「{words['positive']}」の確率が {threshold:.1%} "
+        f"陽性クラス「{words['positive']}」の確率が {threshold:.1%} "
         f"{side}{counted_unit}を、「{acting}」と答えたとして数えた。"
     )
 

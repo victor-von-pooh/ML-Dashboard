@@ -1514,7 +1514,7 @@ class RunData:
         interval: Any
     ) -> Optional[EarlyStop]:
         """
-        Early Stopping で止めた理由の材料を集める関数
+        Early Stopping で止めた理由の入力データを集める関数
 
         Parameters
         ----------

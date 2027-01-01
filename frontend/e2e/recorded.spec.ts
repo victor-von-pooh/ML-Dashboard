@@ -99,7 +99,7 @@ test('骨組みの外のプロジェクトで, 問題を選んで監視する指
   await expect(monitor).toHaveValue('')
   await expect(picker.getByRole('option', { name: 'e2e の写真 (使えません)' })).toBeDisabled()
   await expect(
-    page.getByText(/e2e の写真: .*作り方の「既製のモデルをそのまま」は選べなくなりました/),
+    page.getByText(/e2e の写真: .*作り方の「学習済みのモデルをそのまま」は選べなくなりました/),
   ).toBeVisible()
 
   // 選ぶと入り, ML-Found の確認で差分になる

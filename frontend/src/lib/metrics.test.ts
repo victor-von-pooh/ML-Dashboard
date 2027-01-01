@@ -400,7 +400,7 @@ describe('指標の良い向き', () => {
     expect(metricNote('valid/silhouette')).toBe(
       'シルエット係数 (グループのまとまりの良さ。-1 から 1)',
     )
-    // 雛形が評価に書くだけの指標の説明も ML-Quest の文 (METRIC_EXTRA_NOTES)
+    // テンプレートが評価に書くだけの指標の説明も ML-Quest の文 (METRIC_EXTRA_NOTES)
     expect(metricNote('ari_min')).toBe(
       `調整ランド指数 (ARI) の最も低い値 (${commonNote('ari_min').replace(/。$/, '')})`,
     )
@@ -487,7 +487,7 @@ describe('指標の良い向き', () => {
     expect(evaluationTitle('current_untested_test')).toBeNull()
   })
 
-  it('雛形が書く追加の評価の表 (区間の秒, 文の例, 列の分布の近さなど) にも日本語の題と列の名前を付ける', () => {
+  it('テンプレートが書く追加の評価の表 (区間の秒, 文の例, 列の分布の近さなど) にも日本語の題と列の名前を付ける', () => {
     expect(evaluationTitle('segment_errors_test')).toBe('クラスごとの区間の秒')
     expect(metricLabel('label', 'segment_errors_test')?.label).toBe('クラス')
     expect(metricLabel('missed_seconds', 'segment_errors_valid')?.label).toBe('見逃した秒')

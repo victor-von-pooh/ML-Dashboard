@@ -230,7 +230,7 @@ def test_skip(
     assert body["next"] is None
     assert body["summary"] == "この問題では学習・評価の段階は不要です。"
 
-    # 要らない理由の文があれば, その文を出す (合う雛形の無い問題)
+    # 要らない理由の文があれば, その文を出す (合うテンプレートの無い問題)
     reason = "コードを自分で用意する問題なので、必要ありません。"
     needs["train"] = {"needed": False, "reason": reason}
     assert get(client)["summary"] == reason

@@ -14,7 +14,7 @@ const ITEMS: TryItem[] = [
     reason: 'この実験を推論の段階で使い、新しいデータの答えを出します。',
   },
   { kind: 'overfit', title: '覚えすぎを抑えて学び直す', reason: '覚えすぎています。' },
-  { kind: 'model', title: '別のモデルを試す', reason: '別の雛形を組みます。' },
+  { kind: 'model', title: '別のモデルを試す', reason: '別のテンプレートを組みます。' },
 ]
 
 function renderTries({

@@ -244,7 +244,7 @@ function LaunchForm({
   const carriedError = carriedPath === null ? null : carried.error
   const carriedSettings =
     carriedPath === null || carriedError !== null ? null : (carried.data ?? null)
-  // 雛形の値に戻したら, 開き直しても入れ直さない
+  // テンプレートの値に戻したら, 開き直しても入れ直さない
   const [carriedOff, setCarriedOff] = useState(
     () => readDraft(carriedOffOf(projectId), isCarriedOff) !== null,
   )
@@ -462,7 +462,7 @@ function LaunchForm({
     validate.reset()
   }
 
-  // 前の問題の設定を, 雛形の値に戻すか入れ直す. ユーザーが書き換えた項目はそのまま残す
+  // 前の問題の設定を, テンプレートの値に戻すか入れ直す. ユーザーが書き換えた項目はそのまま残す
   const toggleCarried = () => {
     const next = carriedOff ? carriedText : fileText
     const moved = moveEdits(text, original, next)

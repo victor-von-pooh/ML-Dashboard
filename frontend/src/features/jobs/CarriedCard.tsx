@@ -64,7 +64,7 @@ export function CarriedCard({
   error: Error | null
   /** 今の画面の設定の中身 (入れた後に書き換えた項目を見分けるため) */
   text: string
-  /** ユーザーが雛形の値に戻したか */
+  /** ユーザーがテンプレートの値に戻したか */
   off: boolean
   onToggle: () => void
 }) {
@@ -73,7 +73,7 @@ export function CarriedCard({
       <div className="mb-4">
         <ErrorBox error={error}>
           <p className="mt-1">
-            前の問題の設定は入れていません。このまま始めると、雛形の値で学習します。
+            前の問題の設定は入れていません。このまま始めると、テンプレートの値で学習します。
           </p>
         </ErrorBox>
       </div>
@@ -81,7 +81,7 @@ export function CarriedCard({
   }
   const entries = settings?.entries ?? []
   const skipped = settings?.skipped ?? []
-  // 前の問題でも雛形の値のままなら, 知らせることは無い
+  // 前の問題でもテンプレートの値のままなら, 知らせることは無い
   if (settings === null || (settings.reason == null && entries.length + skipped.length === 0)) {
     return null
   }
@@ -100,7 +100,7 @@ export function CarriedCard({
       actions={
         none ? undefined : (
           <Button variant="secondary" icon={RotateCcw} onClick={onToggle}>
-            {off ? '前の問題の設定を入れる' : '雛形の値に戻す'}
+            {off ? '前の問題の設定を入れる' : 'テンプレートの値に戻す'}
           </Button>
         )
       }
@@ -110,7 +110,7 @@ export function CarriedCard({
           {none
             ? `${from}は、1 つも引き継いでいません。${settings.reason ?? ''}`
             : off
-              ? `雛形の値に戻しました。${from}は、1 つも入れていません。`
+              ? `テンプレートの値に戻しました。${from}は、1 つも入れていません。`
               : skipped.length === 0
                 ? `${from}を入れました。`
                 : `${from}のうち、${entries.length} 個を入れました。次の ${skipped.length} 個は引き継いでいません。`}
@@ -123,7 +123,7 @@ export function CarriedCard({
                 {item.kept ? (
                   <>
                     <Value value={item.value} />
-                    （雛形は
+                    （テンプレートは
                     <Value value={item.template} />）
                   </>
                 ) : (

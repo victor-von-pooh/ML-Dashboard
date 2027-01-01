@@ -153,7 +153,7 @@ def test_problem_trainings(client: TestClient, tmp_path: Path) -> None:
     }
 
     # 学習する見本 (記録したプロジェクトの場所付き. リンクの場所で記録),
-    # 選べなくなった既製のモデルをそのまま使う作り方の答えが残った古い問題,
+    # 選べなくなった学習済みのモデルをそのまま使う作り方の答えが残った古い問題,
     # 機械学習を使わない見本, 読めないもの
     (tmp_path / "own").mkdir()
     (tmp_path / "link").symlink_to(tmp_path / "own")
@@ -233,12 +233,12 @@ def test_problem_training_distance(tmp_path: Path) -> None:
     assert training.monitor is None and training.mode is None
     assert training.reason is not None
     assert "距離に基づく異常スコア" in training.reason
-    assert "既製のモデル" not in training.reason
+    assert "学習済みのモデル" not in training.reason
 
 
 def test_problem_training_own(tmp_path: Path) -> None:
     """
-    合う雛形の無い問題の設定は値が無く, 監視する指標を自分の学習のコードで
+    合うテンプレートの無い問題の設定は値が無く, 監視する指標を自分の学習のコードで
     決めるという理由を返すことを確かめる関数
 
     Parameters

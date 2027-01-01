@@ -104,7 +104,7 @@ def found_words(text: str, functions: bool = True) -> list[str]:
         for pattern, instead in WORDS
         for match in re.finditer(pattern, text)
     ]
-    # 複数行の文字列は書き出すコードの雛形なので, 関数の名前を見ない
+    # 複数行の文字列は書き出すコードのテンプレートなので, 関数の名前を見ない
     if functions and "\n" not in text.strip():
         found += [f"{match.group(0)} (関数の名前)"
                   for match in FUNCTION.finditer(text)]
@@ -205,7 +205,7 @@ def test_found_words() -> None:
     assert found_words("ML-EDA の describe_groups で確認します") == [
         "describe_groups (関数の名前)",
     ]
-    assert found_words("x = load_items(path)\n# 雛形") == []
+    assert found_words("x = load_items(path)\n# テンプレート") == []
     assert found_words("'# 推論では read_items(path) で読む'") == [
         "read_items( (関数の名前)",
     ]

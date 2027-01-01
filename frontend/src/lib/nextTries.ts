@@ -88,7 +88,7 @@ const SETTINGS: TryItem = {
 }
 
 // 式を組み立てて学習した実験. 比べる相手との差を見分ける行の数や, 答えの手がかりになる列は無いことが
-// あるので, データや別の雛形の候補は出さない. 何を変えるか (学習の回数, 重み, 試す回数など) は課題で
+// あるので, データや別のテンプレートの候補は出さない. 何を変えるか (学習の回数, 重み, 試す回数など) は課題で
 // 違い, 判定の文 (ML-Quest) がその課題に合わせて書くので, 別のことを勧めないようにここでは繰り返さない
 const COMPOSED: TryItem = {
   kind: 'settings',
@@ -135,7 +135,7 @@ const FINISH: Record<Unfinished, TryItem> = {
 }
 
 function modelItem(level: Verdict['level']): TryItem {
-  const how = `${STAGE_NAMES.model}の段階で別の雛形を選んで学び直し、結果を比べます。`
+  const how = `${STAGE_NAMES.model}の段階で別のテンプレートを選んで学び直し、結果を比べます。`
   const reason =
     level === 'good'
       ? `もっと良いモデルがあるか知りたいときは、${how}`

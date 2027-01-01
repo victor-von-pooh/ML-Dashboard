@@ -68,12 +68,12 @@ export function placeDraftOf(projectId: string): string {
   return `launch-place:${projectId}`
 }
 
-/** 前の問題の設定を入れずに雛形の値に戻したことを残す場所 (プロジェクトごと) */
+/** 前の問題の設定を入れずにテンプレートの値に戻したことを残す場所 (プロジェクトごと) */
 export function carriedOffOf(projectId: string): string {
   return `launch-carried-off:${projectId}`
 }
 
-/** 雛形の値に戻した記録の形を確認する */
+/** テンプレートの値に戻した記録の形を確認する */
 export function isCarriedOff(value: unknown): value is true {
   return value === true
 }

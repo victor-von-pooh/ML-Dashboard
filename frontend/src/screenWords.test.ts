@@ -34,7 +34,7 @@ export function foundWords(text: string): string[] {
   const found = WORDS.flatMap(([pattern, instead]) =>
     [...text.matchAll(pattern)].map((match) => `${match[0]} (→ ${instead})`),
   )
-  // 複数行の文字列は書き出すコードの雛形なので, 関数の名前を見ない
+  // 複数行の文字列は書き出すコードのテンプレートなので, 関数の名前を見ない
   if (!text.trim().includes('\n'))
     found.push(...[...text.matchAll(FUNCTION)].map((match) => `${match[0]} (関数の名前)`))
   return found
@@ -87,7 +87,7 @@ test('使わない語の形と, 使ってよい言い方を見分ける', () => 
   expect(foundWords('ML-EDA の describe_groups で確認します')).toEqual([
     'describe_groups (関数の名前)',
   ])
-  expect(foundWords('x = load_items(path)\n# 雛形')).toEqual([])
+  expect(foundWords('x = load_items(path)\n# テンプレート')).toEqual([])
   expect(foundWords('# 推論では read_items(path) で読む')).toEqual(['read_items( (関数の名前)'])
   // コメントは見ない
   expect(screenTexts('a.ts', "// 利用者\nconst a = 'ユーザー'")).toEqual([

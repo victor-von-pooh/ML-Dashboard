@@ -2,7 +2,7 @@
 前の問題で選んだモデルを学習した設定を, 次の問題の始まりの設定として預かる API
 
 ML-Studio が次の問題を作った直後に, 2 つの問題の場所と, 選んだモデルを学習した
-実験を渡す. 学習を始める画面は, 開くたびに今の雛形と比べた結果を読む
+実験を渡す. 学習を始める画面は, 開くたびに今のテンプレートと比べた結果を読む
 """
 
 import logging
@@ -75,7 +75,7 @@ class StartEntry(BaseModel):
     # 学習を始める画面に入れる設定
     key: str = Field(description=". でつないだ項目")
     value: Any = Field(description="前の問題の値")
-    template: Any = Field(description="今の雛形の値 (無ければ null)")
+    template: Any = Field(description="今のテンプレートの値 (無ければ null)")
 
 
 class StartSkipped(StartEntry):
@@ -323,7 +323,7 @@ def read_carried(
     """
     学習を始める画面に入れる, 前の問題の設定を返す関数
 
-    次の問題を作った後に, 使う人が問題の答えや雛形を変えることがあるので,
+    次の問題を作った後に, 使う人が問題の答えやテンプレートを変えることがあるので,
     入れられるかは開くたびに確かめる
 
     Parameters

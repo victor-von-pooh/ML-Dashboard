@@ -42,11 +42,11 @@ SCALE_STEPS = ("standardize", "minmax", "log")
 LABEL_STEPS = ("condition", "cast", "normalize_text", "label_encode", "clip",
                *SCALE_STEPS)
 
-# 推論パッケージの説明 (ML-Inference の仕様). 意思決定の当たりのクラスを,
+# 推論パッケージの説明 (ML-Inference の仕様). 意思決定の陽性クラスを,
 # 番号に変えて学習した実験では番号で持つ
 BUNDLE_FILE = Path("inference") / "inference.yaml"
 
-# クラスの名前の入る相手の名前 (ML-Quest の雛形の判定の表の書き方).
+# クラスの名前の入る相手の名前 (ML-Quest のテンプレートの判定の表の書き方).
 # 一番多いクラスを返す相手と, 学習用の割合を返す相手の, クラスごとの割合
 CONSTANT_NAME = re.compile(r"常に「(.+)」を返すモデル")
 SHARE_NAME = re.compile(r"常に学習用の割合 \(.+\) を返すモデル")
@@ -54,7 +54,7 @@ SHARE_CLASS = re.compile(r"(?<=[(、])(\d+(?:\.0)?)(?= \d+\.\d%)")
 
 
 class WrittenRun(NamedTuple):
-    # データに書いてある値で読んだ実験. problem は当たりのクラスを, 数えた
+    # データに書いてある値で読んだ実験. problem は陽性クラスを, 数えた
     # クラスにした問題の設定, note は数えたクラスが問題の答えと違うときの
     # 知らせ (同じか, 分からなければ None)
     problem: Optional[dict[str, Any]]
@@ -243,7 +243,7 @@ def written_positive(
     positive: Optional[str], values: dict[str, str]
 ) -> Optional[str]:
     """
-    問題の当たりのクラスの答えを, データに書いてある値で返す関数
+    問題の陽性クラスの答えを, データに書いてある値で返す関数
 
     Parameters
     ----------
@@ -357,8 +357,7 @@ def written_run(
     Returns
     ----------
     run: WrittenRun
-        問題の設定, 評価, 知らせ. 番号に変えていない実験はそのまま. 当たりの
-        クラスは, 学習のスクリプトが数えたクラスにする (判定と要点の文が,
+        問題の設定, 評価, 知らせ. 番号に変えていない実験はそのまま. 陽性クラスは, 学習のスクリプトが数えたクラスにする (判定と要点の文が,
         数えた数と同じクラスのことを言うため). 予期しないエラーでもそのまま
         (補助の情報なので画面を止めない)
     """
@@ -395,7 +394,7 @@ def counted_class(
     返す関数
 
     問題の答えが, 値として読むか番号として読むかで違うクラスになるときは,
-    推論パッケージの当たりのクラスと, 見逃しと空振りの表の数の両方を見る.
+    推論パッケージの陽性クラスと, 見逃しと空振りの表の数の両方を見る.
     間違った知らせを出さないように, 2 つが食い違えば分からないものとする
 
     Parameters
@@ -403,7 +402,7 @@ def counted_class(
     run_dir: Path
         実験のディレクトリ
     answer: str
-        問題の当たりのクラスの答え (class_text の文字)
+        問題の陽性クラスの答え (class_text の文字)
     evaluations: list[Evaluation]
         実験の評価 (written_evaluation を通したもの)
     values: dict[str, str]
@@ -474,7 +473,7 @@ def listed_class(
 
 def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
     """
-    推論パッケージの意思決定の当たりのクラスを, データに書いてある値で返す
+    推論パッケージの意思決定の陽性クラスを, データに書いてある値で返す
     関数
 
     Parameters
@@ -487,7 +486,7 @@ def bundle_class(run_dir: Path, values: dict[str, str]) -> Optional[str]:
     Returns
     ----------
     written: Optional[str]
-        当たりのクラスの値 (推論パッケージが無いか, 行動を決めない問題なら
+        陽性クラスの値 (推論パッケージが無いか, 行動を決めない問題なら
         None)
     """
     bundle = read_mapping(run_dir / BUNDLE_FILE)[0] or {}
@@ -510,7 +509,7 @@ def outcomes_class(
     evaluations: list[Evaluation]
         実験の評価 (written_evaluation を通したもの)
     written: str
-        問題の当たりのクラスの値
+        問題の陽性クラスの値
     other: str
         もう 1 つのクラスの値
 
@@ -548,14 +547,14 @@ def with_positive(
     problem: dict[str, Any], positive: Optional[str]
 ) -> dict[str, Any]:
     """
-    問題の設定の当たりのクラスを替えた写しを返す関数
+    問題の設定の陽性クラスを替えた写しを返す関数
 
     Parameters
     ----------
     problem: dict[str, Any]
         実験にコピーした問題の設定 (段が 1 つのコピー)
     positive: Optional[str]
-        当たりのクラス
+        陽性クラス
 
     Returns
     ----------
@@ -572,14 +571,14 @@ def written_outcomes(
     evaluation: Evaluation, answer: str, positive: Optional[str]
 ) -> Evaluation:
     """
-    見逃しと空振りの表の当たりのクラスを, 数えたクラスの値にする関数
+    見逃しと空振りの表の陽性クラスを, 数えたクラスの値にする関数
 
     Parameters
     ----------
     evaluation: Evaluation
         実験の評価
     answer: str
-        問題の当たりのクラスの答え (表に書いてあるクラス)
+        問題の陽性クラスの答え (表に書いてあるクラス)
     positive: Optional[str]
         数えたクラスの値
 
@@ -597,7 +596,7 @@ def written_outcomes(
     found = evaluation.model_copy(update={
         "rows": [{**row, "positive": positive} for row in evaluation.rows],
         "description": description.replace(
-            f"当たりのクラス ({answer})", f"当たりのクラス ({positive})"
+            f"陽性クラス ({answer})", f"陽性クラス ({positive})"
         ) if description else description,
     })
 
@@ -619,7 +618,7 @@ def class_note(
     Parameters
     ----------
     answer: str
-        問題の当たりのクラスの答え
+        問題の陽性クラスの答え
     counted: str
         数えたクラスの値
     problem: dict[str, Any]
@@ -642,7 +641,7 @@ def class_note(
     remove = f"「{step}」の手順から{place}を外し、データセットを書き出し直して"
     note = ClassNote(
         title=f"この実験は「{counted}」を当たりとして数えています",
-        reason=f"問題の設定の当たりのクラスは「{answer}」です。前処理の"
+        reason=f"問題の設定の陽性クラスは「{answer}」です。前処理の"
         f"「{step}」は、{place}の「{answer}」を番号の {number} に、"
         f"「{counted}」を番号の {answer} に変えています。学習のスクリプトは"
         f"答えの「{answer}」を番号の {answer} と読んだので、「{counted}」を"
@@ -657,7 +656,7 @@ def class_note(
                 title=f"「{counted}」を当たりにしたい場合",
                 text="この実験の数は合っています。ただし問題の答えは"
                 f"「{answer}」のままなので、次からの学習では「{answer}」を"
-                "数えることがあります。学習する前に、問題の設定の段階で当たりの"
+                "数えることがあります。学習する前に、問題の設定の段階で陽性"
                 f"クラスを「{counted}」に直し、学習のプロジェクトを書き出し直して"
                 f"ください。データの分析の段階では{remove}ください。"
             ),

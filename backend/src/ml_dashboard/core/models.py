@@ -155,7 +155,7 @@ class BestValue(BaseModel):
 
 
 class EarlyStop(BaseModel):
-    # Early Stopping で止めたエポックと, 止めた理由の材料. monitor は監視
+    # Early Stopping で止めたエポックと, 止めた理由の入力データ. monitor は監視
     # する指標, patience は待つ検証の回数, interval は検証の間隔 (エポック).
     # 記録と config から読めない値は None
     epoch: int
@@ -478,7 +478,7 @@ class RunSummary(BaseModel):
     best: Optional[BestValue]
     duration_sec: Optional[float]
     early_stopped_epoch: Optional[int]
-    # Early Stopping で止めた理由の材料 (止めていない実験は None)
+    # Early Stopping で止めた理由の入力データ (止めていない実験は None)
     early_stop: Optional[EarlyStop] = None
     diff: dict[str, Any]
     final_metrics: dict[str, Optional[float]]

@@ -45,7 +45,7 @@ function schemaKeys(source: string): Set<string> {
 }
 
 describe('configName', () => {
-  it('ML-Found の項目と雛形の項目に日本語の名前を付ける', () => {
+  it('ML-Found の項目とテンプレートの項目に日本語の名前を付ける', () => {
     expect(configName('experiment.name')).toBe('実験の名前')
     expect(configName('trainer.epochs')).toBe('エポック数')
     expect(configName('data.batch_size')).toBe('バッチサイズ')
