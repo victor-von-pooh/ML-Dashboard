@@ -78,7 +78,7 @@ export function JobsPage() {
       {jobs.data && jobs.data.length > 0 && running.length === 0 && (
         <>
           <p className="mb-4 text-[15px] text-ink-2">
-            実行中の学習はありません。終わった学習の結果は、プロジェクトの実験の一覧で読めます。
+            実行中の学習はありません。終わった学習の結果はプロジェクトの実験の一覧で読めます。
           </p>
           {lastCompleted && <LastResult job={lastCompleted} />}
         </>
@@ -117,7 +117,7 @@ function LastResult({ job }: { job: JobInfo }) {
         </h2>
         <p className="mt-1 text-sm text-ink">
           {job.missing_evaluations
-            ? '推論パッケージは出来ていますが、学習の後の評価にできていないものがあります。何ができていないかは、結果の画面で確認できます。'
+            ? '推論パッケージは出来ていますが、学習の後の評価にできていないものがあります。何ができていないかは結果の画面で確認できます。'
             : '学習の評価と、テスト用のデータで測った指標を確認できます。'}
         </p>
         <p className="mt-0.5 text-xs text-ink-3">

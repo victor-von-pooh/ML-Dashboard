@@ -390,7 +390,7 @@ describe('検証用の値の単位の違う実験', () => {
     expect(within(rows[0]!).getByLabelText('同じ名前の実験のベスト')).toBeInTheDocument()
     expect(screen.queryByText(NOTE)).toBeNull()
     expect(screen.getByText(UNKNOWN)).toHaveTextContent(
-      'ベストは、単位の分かる実験から選んでいます。',
+      'ベストは単位の分かる実験から選んでいます。',
     )
     expect(within(rows[2]!).getByText('単位は不明')).toBeInTheDocument()
     expect(within(rows[2]!).getByText('テスト用のずれの単位は不明')).toBeInTheDocument()

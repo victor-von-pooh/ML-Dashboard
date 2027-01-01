@@ -136,8 +136,7 @@ export function ActiveBatchNotice({ id, batch }: { id: string; batch: BatchInfo 
           <Link to="/jobs" className="underline">
             ジョブ
           </Link>
-          )。終わるまで新しいまとまりは作れません。まとまりの次の候補は、
-          学習中のジョブが終わるのを待ちます。
+          )。終わるまで新しいまとまりは作れません。まとまりの次の候補は学習中のジョブが終わるのを待ちます。
         </p>
         {waiting.includes(ENVIRONMENT_MARK) && (
           <p className="text-xs">次の候補は学習の準備 (環境のジョブ) を待っています。</p>

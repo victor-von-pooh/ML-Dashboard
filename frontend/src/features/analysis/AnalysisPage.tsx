@@ -238,7 +238,7 @@ export function AnalysisPage() {
           {metrics.length > 1 && <div className="flex flex-wrap">{metricSelect}</div>}
           {group?.unknown ? (
             <EmptyState icon={ChartScatter} title="単位が分からないので比べられません">
-              この組の実験は、目的変数の単位が同じとは限りません。値の大小を比べられないので、図と表は表示しません。
+              この組の実験は目的変数の単位が同じとは限りません。値の大小を比べられないので、図と表は表示しません。
             </EmptyState>
           ) : (
             <EmptyState icon={ChartScatter} title="比べられる項目がありません">

@@ -528,7 +528,7 @@ export function failureCause({
     return {
       kind: 'package',
       title: `学習に使うパッケージ「${missing[1] ?? ''}」が、Colab の計算機に入っていません。`,
-      fix: 'Colab に入れるのは、ML-Found と、学習の設定の requires に書いた追加の依存だけです。ほかのパッケージを使う学習は、学習を起動する画面で、学習する場所を「この PC」にしてください。',
+      fix: 'Colab に入れるのは ML-Found と、学習の設定の requires に書いた追加の依存だけです。ほかのパッケージを使う学習は、学習を起動する画面で、学習する場所を「この PC」にしてください。',
       stage: null,
       rerun: false,
       relaunch: true,

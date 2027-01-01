@@ -198,7 +198,7 @@ describe('比較の画面の, ずれを数えた値の単位', () => {
     expect(list.queryByText(/ベストは選んでいません/)).toBeNull()
     expect(list.getByText('対数変換をかけた後の単位')).toBeInTheDocument()
     expect(
-      await screen.findByText(/^目的変数の単位が違う実験の曲線は、高さを比べられません/, {}, SLOW),
+      await screen.findByText(/^目的変数の単位が違う実験の曲線は高さを比べられません/, {}, SLOW),
     ).toBeInTheDocument()
   })
 
@@ -312,7 +312,7 @@ describe('比較の画面の, 式を組み立てた実験の数と答え', () =>
       ['2', '1', '1'],
     ])
     expect(within(table).getByRole('cell', { name: '0' })).toHaveClass('font-semibold')
-    expect(card.getByText(/順番や割り当ての値は、0 から数えた番号です。/)).toBeInTheDocument()
+    expect(card.getByText(/順番や割り当ての値は 0 から数えた番号です。/)).toBeInTheDocument()
   })
 
   it('式も違うか, 表の大きさが違えば, そのことを伝えて実験ごとに出す', async () => {

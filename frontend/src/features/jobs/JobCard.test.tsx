@@ -84,12 +84,12 @@ describe('JobCard', () => {
 
     // 名前を読めなくても, 欠けていることは伝える. そろっていれば何も出さない
     rerender(wrap(<JobCard job={{ ...done, missing_evaluations: [] }} />))
-    expect(screen.getByText(/学習の後の評価の一部は、途中でエラーが出たので/)).toBeInTheDocument()
+    expect(screen.getByText(/学習の後の評価の一部は途中でエラーが出たので/)).toBeInTheDocument()
     rerender(wrap(<JobCard job={{ ...done, missing_evaluations: null }} />))
     expect(screen.queryByText(/できていません/)).toBeNull()
   })
 
-  it('Colab の学習は、場所と GPU と、始める前にしていることを出す', () => {
+  it('Colab の学習は場所と GPU と、始める前にしていることを出す', () => {
     const colab = job({ place: 'colab', gpu: 'T4', state: 'running', run: null, progress: null })
     const status = 'GPU (T4) を確保しています。'
     const { rerender } = render(
@@ -167,7 +167,7 @@ describe('JobCard', () => {
     expect(screen.getByText(/残り約 2 分/)).toBeInTheDocument()
     rerender(wrap(<JobCard job={{ ...running, remaining_sec: null, remaining_after: 'epoch' }} />))
     expect(screen.queryByText(/残り約/)).not.toBeInTheDocument()
-    expect(screen.getByText(/残り時間は、最初のエポックが終わると出ます。/)).toBeInTheDocument()
+    expect(screen.getByText(/残り時間は最初のエポックが終わると出ます。/)).toBeInTheDocument()
   })
 
   it('早期終了を使う学習は, 残り時間を上限として書く', () => {

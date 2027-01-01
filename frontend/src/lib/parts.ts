@@ -100,10 +100,10 @@ export function remainingSentences(remaining: RemainingParts): string[] {
   const unexplained = blocked.filter((name) => !remaining.reasons[name])
   for (const name of blocked) {
     const reason = remaining.reasons[name]
-    if (reason) sentences.push(`${name}は、まだ学習を始められません。${reason}`)
+    if (reason) sentences.push(`${name}はまだ学習を始められません。${reason}`)
   }
   if (unexplained.length > 0)
-    sentences.push(`${joinParts(unexplained)}は、まだ学習を始められません。`)
+    sentences.push(`${joinParts(unexplained)}はまだ学習を始められません。`)
   if (remaining.running.length > 0) sentences.push(`${joinParts(remaining.running)}は学習中です。`)
   if (remaining.unnamed.length > 0)
     sentences.push(
@@ -116,7 +116,7 @@ export function remainingSentences(remaining: RemainingParts): string[] {
     const reason = remaining.reasons[first.name]
     const reasonJustBefore =
       reason !== undefined &&
-      sentences[sentences.length - 1] === `${first.name}は、まだ学習を始められません。${reason}`
+      sentences[sentences.length - 1] === `${first.name}はまだ学習を始められません。${reason}`
     const action =
       first.state === 'stale'
         ? '学習し直してください'

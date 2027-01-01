@@ -104,9 +104,9 @@ describe('waitSteps', () => {
 
   it('残りがまだ無いときは, いつ出るかを書き, 終わるまで出ない学習では書かない', () => {
     expect(remainingSentence(null, false, 'epoch')).toBe(
-      '残り時間は、最初のエポックが終わると出ます。',
+      '残り時間は最初のエポックが終わると出ます。',
     )
-    expect(remainingSentence(null, true, 'valid')).toBe('残り時間は、最初の検証が終わると出ます。')
+    expect(remainingSentence(null, true, 'valid')).toBe('残り時間は最初の検証が終わると出ます。')
     expect(remainingSentence(null)).toBe('')
   })
 

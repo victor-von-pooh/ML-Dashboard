@@ -91,7 +91,7 @@ export function RequirementsPage() {
                 学習ごとに変える場合は、既定の学習の設定に{' '}
                 <code className="font-mono">requires: []</code>{' '}
                 を書き、実験用の学習の設定の値で替えます。
-                {'既定に無い項目は、実験用の学習の設定に書けません。'}
+                {'既定に無い項目は実験用の学習の設定に書けません。'}
               </p>
             </div>
           </Fold>

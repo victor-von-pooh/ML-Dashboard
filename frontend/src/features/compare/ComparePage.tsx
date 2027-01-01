@@ -383,7 +383,7 @@ export function ComparePage() {
         {grouped && (
           <p className="-mt-4 text-xs text-ink-3">
             {modelGroups.length} 種類のモデルの定義で分けて並べています。
-            {`選んだ実験は、名前から詳細を開けます。${STAGE_NAMES.infer}の段階では、選んだ実験の重みとコピーした定義 (model_spec.yaml) を使います。`}
+            {`選んだ実験は名前から詳細を開けます。${STAGE_NAMES.infer}の段階では、選んだ実験の重みとコピーした定義 (model_spec.yaml) を使います。`}
             {'プロジェクトの既定の学習の設定にある model.spec は書き換えません。'}
           </p>
         )}
@@ -474,7 +474,7 @@ export function ComparePage() {
             {targets.size > 0 && (
               <p className="mb-3 text-sm text-warning-text">
                 {[...targets.values()].some((mix) => mix.groups.length > 1)
-                  ? '目的変数の単位が違う実験の曲線は、高さを比べられません。'
+                  ? '目的変数の単位が違う実験の曲線は高さを比べられません。'
                   : '目的変数の単位が分からない実験の曲線は、ほかの実験と高さを比べられません。'}
               </p>
             )}

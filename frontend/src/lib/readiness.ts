@@ -263,9 +263,7 @@ function environmentItem(readiness: ProjectReadiness): ReadinessItem {
   if (kept !== null) return { label, state: 'notice', text, hint: kept, detail }
   const unknown = libraryNames(readiness, 'unknown')
   const note =
-    unknown !== ''
-      ? `${unknown} は、どのバージョンかを確認できないので、そのまま使います`
-      : undefined
+    unknown !== '' ? `${unknown} はどのバージョンかを確認できないので、そのまま使います` : undefined
   return { label, state: 'ok', text, detail, note }
 }
 

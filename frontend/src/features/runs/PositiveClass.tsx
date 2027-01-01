@@ -11,7 +11,7 @@ export function PositiveNote() {
   return (
     <p className="flex items-start gap-1.5 text-sm text-warning-text">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-      当たりとして数えたクラスが違う実験が混ざっています。損や見逃しの数は、同じクラスを数えた実験どうしで比べてください。
+      当たりとして数えたクラスが違う実験が混ざっています。損や見逃しの数は同じクラスを数えた実験どうしで比べてください。
     </p>
   )
 }

@@ -225,18 +225,15 @@ describe('SamplesTab', () => {
       sample('before', 'file', 'samples/before/final.csv', large),
     ]
     render(wrap(<SamplesTab samples={samples} projectId="p" runId="table/2026-11-22/10-00-00" />))
-    const cut = 'ファイルに残したのは、全ての件のうちの始めの件だけです'
+    const cut = 'ファイルに残したのは全ての件のうちの始めの件だけです'
     // 見本の一覧と, 2 つの表を並べる所の両方に出る
     expect((await screen.findAllByText(new RegExp(`^2 行。${cut}`))).length).toBeGreaterThan(0)
     expect(
       (await screen.findAllByText(new RegExp(`^約 .+ 行を出しています。${cut}`))).length,
     ).toBeGreaterThan(0)
     expect(
-      (
-        await screen.findAllByText(
-          /行を出しています。全ての行は、ダウンロードしたファイルにあります/,
-        )
-      ).length,
+      (await screen.findAllByText(/行を出しています。全ての行はダウンロードしたファイルにあります/))
+        .length,
     ).toBe(1)
   })
 
@@ -273,7 +270,7 @@ describe('SamplesTab', () => {
     expect(rows[200]).toHaveTextContent('駅0001990.12')
     expect(
       screen.getByText(
-        /^約 4,500,000 行のうち、先頭の 200 行を出しています。全ての行は、ダウンロードしたファイルにあります/,
+        /^約 4,500,000 行のうち、先頭の 200 行を出しています。全ての行はダウンロードしたファイルにあります/,
       ),
     ).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /final\.csv をダウンロード/ })).toBeInTheDocument()

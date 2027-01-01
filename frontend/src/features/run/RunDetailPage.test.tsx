@@ -826,7 +826,7 @@ describe('段に分けた問題の実験の詳細で同じ文を繰り返さな�
     const count = (text: string) => body.split(text).length - 1
 
     expect(screen.getAllByText('名前:')).toHaveLength(1)
-    expect(count('2 段目「傘」は、まだ学習を始められません。')).toBe(1)
+    expect(count('2 段目「傘」はまだ学習を始められません。')).toBe(1)
     expect(count('推論の段階へ進めます。')).toBe(1)
     // 推論へ進めない理由は「推論へ進む」の下だけに出し, 下の「次にすること」で繰り返さない
     expect(

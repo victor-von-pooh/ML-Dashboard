@@ -77,8 +77,8 @@ export function remainingSentence(
   after: 'epoch' | 'valid' | null = null,
 ): string {
   if (seconds == null || !Number.isFinite(seconds)) {
-    if (after === 'epoch') return '残り時間は、最初のエポックが終わると出ます。'
-    if (after === 'valid') return '残り時間は、最初の検証が終わると出ます。'
+    if (after === 'epoch') return '残り時間は最初のエポックが終わると出ます。'
+    if (after === 'valid') return '残り時間は最初の検証が終わると出ます。'
     return ''
   }
   if (seconds < 1) return 'まもなく終わります。'

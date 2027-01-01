@@ -37,8 +37,8 @@ function rowsText(table: CsvTable, shown: number, partial: boolean): string {
     estimated !== null || rows.length > shown
       ? `${count}のうち、先頭の ${shown.toLocaleString()} 行を出しています`
       : count
-  if (partial) return `${text}。ファイルに残したのは、全ての件のうちの始めの件だけです`
-  return estimated === null ? text : `${text}。全ての行は、ダウンロードしたファイルにあります`
+  if (partial) return `${text}。ファイルに残したのは全ての件のうちの始めの件だけです`
+  return estimated === null ? text : `${text}。全ての行はダウンロードしたファイルにあります`
 }
 
 /** CSV の表. columns を渡すとその順に並べる (表に無い列は空) */
