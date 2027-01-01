@@ -222,7 +222,7 @@ class ModelSpecList(BaseModel):
     specs: list[ModelSpecInfo] = []
     notice: Optional[str] = None
     # 起動の前の確認に使う default の config の model.spec (無ければ None.
-    # 学習の起動の画面は, 無ければ候補の欄を出さない)
+    # 学習の起動の画面は無ければ候補の欄を出さない)
     default_spec: Optional[str] = None
 
 
@@ -423,7 +423,7 @@ class ChainVerdict(BaseModel):
     # つないだ判定 (ML-Provide の result.yaml の chain_verdict のコピー).
     # level は判定の色, label はラベル (「差がはっきりしない」など), heading
     # は理由の見出し, reason は理由の文. コピーが無ければ, それらは None で
-    # note に推論の段階で出ると案内する文. stale_note は, 元の実験の評価が
+    # note に推論の段階で出ると案内する文. stale_note は元の実験の評価が
     # コピーで判定を確かめた時刻より後に変わったときに添える文 (他は None)
     level: Optional[VerdictLevel] = None
     label: Optional[str] = None
@@ -948,7 +948,7 @@ class RunResults(BaseModel):
     # ないことがあるので, 画面は判定が黄のときの文と次に試すことを替える
     composed: bool = False
     # そのうち, 学習用のデータでモデルを学習した実験か. 覚えすぎ (過学習) を抑
-    # える案は, 式だけで決まる課題や, 値だけを求める課題には合わないため
+    # える案は式だけで決まる課題や, 値だけを求める課題には合わないため
     composed_on_data: bool = False
     # 結果を問題の言葉で書いたもの (問題の設定のコピーが無ければ None)
     brief: Optional[RunBrief] = None
@@ -1120,7 +1120,7 @@ class LibraryDifference(BaseModel):
     # 学習の環境に入っている自前のライブラリのうち, このアプリと違う
     # バージョンのもの. name は画面に出す名前, installed は入っている
     # コミット (分からなければ None), wanted はこのアプリのコミット.
-    # action は, replace (入れ直す. installed が None なら, 入れている途中で
+    # action は replace (入れ直す. installed が None なら, 入れている途中で
     # 止まったもの), keep (違うが, ユーザーが用意したものなので入れ直さない),
     # unknown (どのバージョンかが分からないので, そのまま使う)
     name: str

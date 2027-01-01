@@ -354,7 +354,7 @@ def carried_settings(config: dict[str, Any]) -> dict[str, Any]:
         used = not key.startswith(unused) or key in SWITCHES.values()
         if key in config and used:
             settings[key] = config[key]
-        # 引数は, クラスの名前のすぐ後に並べる
+        # 引数はクラスの名前のすぐ後に並べる
         head = f"{key.removesuffix('name')}params."
         if head in PARAM_HEADS:
             settings.update({

@@ -175,7 +175,7 @@ def copy_skip_reason(status: Optional[str]) -> str:
     ----------
     reason: str
         ML-Found の SKIP_REASONS の文 (後ろにつなぐので「。」は外す).
-        知らない値は, コピーしていないことに値を添えた文
+        知らない値はコピーしていないことに値を添えた文
     """
     reasons = skip_reasons()
     if status is not None and status in reasons:

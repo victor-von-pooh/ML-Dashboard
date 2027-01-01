@@ -684,7 +684,7 @@ def read_default_reference(project_dir: Path, script: str) -> Optional[Path]:
         本文に configs/default/<名前>.yaml が 1 種類だけ書かれ, その
         ファイルがあればそのパス, 無いか複数ある場合は None
     """
-    # 読めないスクリプトは, 書かれていないものとして扱い
+    # 読めないスクリプトは書かれていないものとして扱い
     try:
         text = (project_dir / script).read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError):

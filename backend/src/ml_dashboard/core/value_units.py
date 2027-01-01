@@ -2,7 +2,7 @@
 回帰と予測などの実験の, 目的変数の値の単位を読む
 
 目的変数に対数などをかけたデータセットで学習すると, 検証用の値と学習曲線は
-かけた後の値で数える. テスト用のずれは, 今の学習のスクリプト (ML-Quest の
+かけた後の値で数える. テスト用のずれは今の学習のスクリプト (ML-Quest の
 テンプレート) なら値を元の単位に戻してから数え, 列ごとのずれの表に目印
 (value_unit の
 列) を書く. 前のスクリプトは書き出したデータセットの値のまま数えていた.
@@ -35,7 +35,7 @@ from ml_dashboard.core.run_inputs import RECIPE_FILE, read_mapping
 from ml_dashboard.unexpected import log_caught
 
 # 目的変数にかけても値の単位が変わらない手順. ここにも SCALE_STEPS にも無い
-# 手順は, 値を作り直したとみなす. ML-Quest のテンプレートと同じ決まりで,
+# 手順は値を作り直したとみなす. ML-Quest のテンプレートと同じ決まりで,
 # テンプレートの中に
 # 書いてあって読み込めないので写して持つ (ずれは tests/test_value_units.py
 # で分かる)
@@ -67,7 +67,7 @@ TargetStep = tuple[dict[str, Any], str]
 
 class RecipeUnits(NamedTuple):
     # レシピから読んだ目的変数の単位. exported は書き出したデータセットの値,
-    # restored は, 戻せる手順 (対数など) を元に戻した値の単位. kind は
+    # restored は戻せる手順 (対数など) を元に戻した値の単位. kind は
     # レシピに書いてある課題で決まる種類 (書いてなければ None), encoded は
     # 目的変数をラベルエンコードで番号に変えたか
     exported: ValueUnit
@@ -274,7 +274,7 @@ def value_steps(recipe: dict[str, Any], name: str) -> list[TargetStep]:
     steps: list[TargetStep]
         手順と, その手順をかけたときの列の名前の組
     """
-    # 1〜N 期先の正解の列は, 先へずらす手順までは元の目的の列
+    # 1〜N 期先の正解の列は先へずらす手順までは元の目的の列
     column = name if name in (recipe.get("targets") or []) else (
         recipe.get("target") or name
     )
@@ -334,7 +334,7 @@ def unit_of(
     else:
         text = f"{names}をかけた後の単位"
 
-    # 最後にかけた標準化などは, 割る数を手順と分けて返す. 行が少し違うだけ
+    # 最後にかけた標準化などは割る数を手順と分けて返す. 行が少し違うだけ
     # の差なら, 画面で同じ単位とみなすため. 引く数はずれの大きさを変えない
     # ので見ない
     marks: dict[str, list[Any]] = {}
@@ -362,7 +362,7 @@ def unit_of(
             found[start:]
         ))
 
-    # 比べる値は, クラスの多いレシピで長くなるのでハッシュ値にする
+    # 比べる値はクラスの多いレシピで長くなるのでハッシュ値にする
     key = hashlib.sha256(json.dumps(
         marks, ensure_ascii=False, sort_keys=True, default=str
     ).encode()).hexdigest()[:16]

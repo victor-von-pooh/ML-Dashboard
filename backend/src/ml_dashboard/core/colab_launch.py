@@ -61,7 +61,7 @@ def colab_device(name: Any) -> tuple[Optional[str], Optional[str]]:
     if device is not None:
         return device, None
     error = (
-        f"学習の設定のデバイス {name} は、Colab では使えません。"
+        f"学習の設定のデバイス {name} は Colab では使えません。"
         "「調整する」の「デバイス」を auto か cuda に替えてください。"
     )
 
@@ -82,7 +82,7 @@ def check_colab_config(cfg: Any) -> Optional[str]:
     error: Optional[str]
         使えないものがある場合のエラー, 無ければ None
     """
-    # この PC の環境変数は, トークンなどの秘密を含むので Colab に送らない
+    # この PC の環境変数はトークンなどの秘密を含むので Colab に送らない
     if has_mark(mask_env(OmegaConf.to_container(cfg, resolve=False))):
         error = (
             "学習の設定が、この PC の環境変数を使っています。環境変数は "

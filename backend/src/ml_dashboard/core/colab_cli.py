@@ -78,7 +78,7 @@ ALLOCATION_ERRORS = {
         "Colab の学習が終わるのを待つか、別の GPU を選んでください。"
     ),
     "Backend rejected accelerator": (
-        "選んだ GPU は、今の Google アカウントでは使えません。別の GPU を"
+        "選んだ GPU は今の Google アカウントでは使えません。別の GPU を"
         "選んでください。"
     ),
     "while allocating": (

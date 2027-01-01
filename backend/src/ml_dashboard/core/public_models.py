@@ -27,7 +27,7 @@ DIFFUSERS_FILES = (
     "diffusion_pytorch_model.safetensors", "diffusion_pytorch_model.bin"
 )
 
-# 重みのファイルの名前 (ライブラリが読む順). 分けた重みは, 後ろに
+# 重みのファイルの名前 (ライブラリが読む順). 分けた重みは後ろに
 # .index.json を付けた名前のファイルに並ぶ
 WEIGHT_FILES = (
     "model.safetensors", "pytorch_model.bin", *DIFFUSERS_FILES
@@ -232,7 +232,7 @@ def spec_models(path: Path) -> list[tuple[str, str]]:
 
     models = []
     for node in spec_nodes(path):
-        # 自作の部品は, 名前だけではどこから重みを読むかが分からない
+        # 自作の部品は名前だけではどこから重みを読むかが分からない
         try:
             info = pretrained_info(
                 str(node.get("unit")), node.get("params"), fetch=False

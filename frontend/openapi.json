@@ -2165,7 +2165,7 @@
     "/api/projects/{project_id}/public-models": {
       "post": {
         "summary": "Find Public Models",
-        "description": "学習で使う公開のモデルがこの PC にあるかと, 大きさを返す関数\n\n学習の起動の画面が, ダウンロードと使う容量を始める前に伝えるのに使う. この\nPC に無いモデルの大きさは, Hugging Face から読む (重みはダウンロードしない)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: ConfigRequest\n    experiment の config の中身と, 学習のスクリプト\n\nReturns\n----------\nfound: PublicModels\n    公開のモデルの並びと, 言語モデルの推論パッケージの容量",
+        "description": "学習で使う公開のモデルがこの PC にあるかと, 大きさを返す関数\n\n学習の起動の画面が, ダウンロードと使う容量を始める前に伝えるのに使う. この\nPC に無いモデルの大きさは Hugging Face から読む (重みはダウンロードしない)\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nbody: ConfigRequest\n    experiment の config の中身と, 学習のスクリプト\n\nReturns\n----------\nfound: PublicModels\n    公開のモデルの並びと, 言語モデルの推論パッケージの容量",
         "operationId": "find_public_models",
         "parameters": [
           {

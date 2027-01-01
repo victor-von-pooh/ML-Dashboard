@@ -534,7 +534,7 @@ def read_lr_steps(
     """
     lr_steps.csv (更新ごとの学習率) を, エポックの軸の上の点にして読み込む関数
 
-    エポック e の更新は, そのエポックの記録の数で e から e + 1 の間に等間隔に
+    エポック e の更新はそのエポックの記録の数で e から e + 1 の間に等間隔に
     並べるので, エポックの最初の更新はエポックを始めた時点の学習率と同じ位置
 
     Parameters
@@ -711,7 +711,7 @@ def read_history(run_dir: Path, entries: list[LogEntry]) -> History:
         history.x_columns = x_columns(history)
         return history
 
-    # 学習中や失敗した実験は, ログのエポックごとの指標から作り直し
+    # 学習中や失敗した実験はログのエポックごとの指標から作り直し
     rows = parse_epoch_metrics(entries)
     columns: list[str] = []
     for row in rows:
@@ -1976,7 +1976,7 @@ def resume_path(
         失敗, 不明のどれでもない場合と, last.pt が無いかシンボリック
         リンクの場合は None
     """
-    # 実行中と完了の実験は, 続きから学習する対象外
+    # 実行中と完了の実験は続きから学習する対象外
     if status not in RESUMABLE_STATUSES:
         return None
 

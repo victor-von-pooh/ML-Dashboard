@@ -189,7 +189,7 @@ def class_values(recipe: dict[str, Any]) -> Optional[dict[str, str]]:
             numbered = any(class_text(value).isdigit() for value in made)
             return None if numbered else values or None
         # 目盛りを変えると, 番号と元の値の並びがずれる (3 つのクラスの番号
-        # 0, 1, 2 は, 最小と最大でそろえると 0, 0.5, 1)
+        # 0, 1, 2 は最小と最大でそろえると 0, 0.5, 1)
         if step["op"] in SCALE_STEPS:
             return None
         if step["op"] != "label_encode":
@@ -358,7 +358,7 @@ def written_run(
     ----------
     run: WrittenRun
         問題の設定, 評価, 知らせ. 番号に変えていない実験はそのまま.
-        陽性クラスは, 学習のスクリプトが数えたクラスにする (判定と要点の文が,
+        陽性クラスは学習のスクリプトが数えたクラスにする (判定と要点の文が,
         数えた数と同じクラスのことを言うため). 予期しないエラーでもそのまま
         (補助の情報なので画面を止めない)
     """
@@ -437,7 +437,7 @@ def listed_class(
     """
     実験の一覧と比較の画面に出す, 当たりとして数えたクラスを返す関数
 
-    問題の答えは, 学習のスクリプトが見逃しと空振りの表に書いたものを使う
+    問題の答えは学習のスクリプトが見逃しと空振りの表に書いたものを使う
     (一覧では問題の設定を読まないため)
 
     Parameters
@@ -643,7 +643,7 @@ def class_note(
     note = ClassNote(
         title=f"この実験は「{counted}」を当たりとして数えています",
         reason=f"問題の設定の陽性クラスは「{answer}」です。前処理の"
-        f"「{step}」は、{place}の「{answer}」を番号の {number} に、"
+        f"「{step}」は{place}の「{answer}」を番号の {number} に、"
         f"「{counted}」を番号の {answer} に変えています。学習のスクリプトは"
         f"答えの「{answer}」を番号の {answer} と読んだので、「{counted}」を"
         "当たりとして数えました。",

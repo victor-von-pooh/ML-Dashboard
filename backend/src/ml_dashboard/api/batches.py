@@ -735,7 +735,7 @@ def delete_batch(request: Request, batch_id: str) -> None:
             404, f"候補のまとまり {batch_id} が見つかりません。"
         )
 
-    # 持ち主の居ないまとまりは, ジョブの状態から読み直して保存してから消す
+    # 持ち主の居ないまとまりはジョブの状態から読み直して保存してから消す
     manager = get_batches(request)
     manager.refresh_foreign(
         batch_id, lambda job_id: job_running(request.app, job_id)

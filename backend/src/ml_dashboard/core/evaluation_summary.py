@@ -253,7 +253,7 @@ def verdict_rows(evaluation: Evaluation) -> Optional[list[dict[str, Any]]]:
     """
     判定の表から, 判定に使う行 (metric が null か無い行) だけを取り出す関数
 
-    判定の表は, 判定に使う行の後ろに, 問題の設定で選んだ指標で正解の列ごとに
+    判定の表には判定に使う行の後ろに, 問題の設定で選んだ指標で正解の列ごとに
     比べた行 (metric のある行) を持つことがある. その行は列ごと × 相手の数
     だけあり, 判定に使わないので, 一覧と比較の値からは除く
 
@@ -304,7 +304,7 @@ def evaluation_values(
     values: list[EvaluationValue]
         値. 1 行の表でなければ空. 差の列を持つ表では, <指標>, <指標>_diff,
         向き (better) のある他の数の列 (比べる相手の値 <指標>_baseline は
-        除く). 他の表では数の列全て. 判定の表と損の差の表は, 相手が何行
+        除く). 他の表では数の列全て. 判定の表と損の差の表は相手が何行
         あっても全ての値を出す (rival_values)
     """
     values: list[EvaluationValue] = []
@@ -513,7 +513,7 @@ def rival_kind(row: dict[str, Any], name: str) -> Optional[str]:
     Returns
     ----------
     kind: Optional[str]
-        trivial_kind が知っている種類ならその値. 無い古い行は, いつも返す
+        trivial_kind が知っている種類ならその値. 無い古い行はいつも返す
         答え (trivial_answer) があれば constant, 名前が今のやり方の呼び方
         (名前を答えた「今のやり方 (<名前>)」を含む) なら current. 他は
         None (名前ごとに別の列にする)
@@ -564,7 +564,7 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
 
     判定の表はモデルが当てた数 (correct) と比べた行の数 (rows) を持つが,
     accuracy の列を持たない. 比べる画面で実験の accuracy を並べられるように,
-    当てた数を行の数で割った値を足す. 行の数は, 学習に使っていない分割
+    当てた数を行の数で割った値を足す. 行の数は学習に使っていない分割
     (テスト用か全ての行) の行の数. 指標の推移 (history.csv) の accuracy
     (バッチごとの平均) は使わない. 行の数が無く, 学習用の行の値も混ざるため
 
@@ -585,7 +585,7 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
         return None
     if evaluation.kind != "table" or "correct" not in evaluation.columns:
         return None
-    # 選んだ指標で比べた行は, 行の数が判定の行と違うことがあるので, 判定に
+    # 選んだ指標で比べた行は行の数が判定の行と違うことがあるので, 判定に
     # 使う行だけで比べる
     verdict = verdict_rows(evaluation)
     if not verdict:
@@ -787,7 +787,7 @@ def build_summary(
     }
     for evaluation, data, listed in listed_values:
         values += listed
-        # 判定の表は, 当てた数と行の数から accuracy を足す
+        # 判定の表は当てた数と行の数から accuracy を足す
         # (同じ分割の accuracy が無いときだけ)
         accuracy = (
             trivial_accuracy(evaluation)

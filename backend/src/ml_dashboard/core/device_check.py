@@ -287,7 +287,7 @@ def check_device(
     check: DeviceCheck
         選ばれたデバイスか使えない理由. 確かめられない場合は理由
     """
-    # 同じ Python とデバイスの確認は 1 つずつ行う. 待った要求は, 先に
+    # 同じ Python とデバイスの確認は 1 つずつ行う. 待った要求は先に
     # 終わった確認の結果をそのまま使う
     key = (python, device)
     started = time.monotonic()

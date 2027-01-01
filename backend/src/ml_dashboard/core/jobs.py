@@ -65,7 +65,7 @@ JOB_ENV = "ML_FOUND_JOB_ID"
 # 段階のアプリの画面の API の鍵. 学習, 環境づくり, 確認のプロセスは画面の
 # API を呼ばない. 使わない鍵を渡すと, プロジェクトのコード (依存の
 # パッケージを含む) が画面の API を操作できてしまう. Hugging Face の
-# トークン HF_TOKEN は, 学習済みの重みを取るのに使うので渡す)
+# トークン HF_TOKEN は学習済みの重みを取るのに使うので渡す)
 SECRET_ENV = (
     "ML_STUDIO_TOKEN", "ML_STUDIO_MOBILE_TOKEN", "ML_PATHFINDER_TOKEN",
     "ML_FATHOM_TOKEN", "ML_CREATEARCHITECTURE_TOKEN", "ML_DASHBOARD_TOKEN",
@@ -638,7 +638,7 @@ class JobManager:
         """
         Colab の GPU が残っていないかを調べるスレッドを, 必要なら始める関数
 
-        スレッドは, 見守るプロセスも残った GPU も無くなると自分で終わる
+        見守るプロセスも残った GPU も無くなると, スレッドは自分で終わる
 
         Parameters
         ----------
@@ -752,7 +752,7 @@ class JobManager:
         if process is not None:
             return "on" if process.poll() is None else "off"
 
-        # 起動し直した後は, 別の端末のジョブは分からず, pid の使い回しを
+        # 起動し直した後は別の端末のジョブは分からず, pid の使い回しを
         # 開始の時刻で外す
         if job.hostname != socket.gethostname():
             return None
@@ -1013,7 +1013,7 @@ class JobManager:
             self.beats.pop(job.id, None)
             return False
 
-        # 終えた心拍は, 終了処理を終えた後にしか書かれない (成否は表さない)
+        # 終えた心拍は終了処理を終えた後にしか書かれない (成否は表さない)
         if state == "ended":
             return True
 
@@ -1473,7 +1473,7 @@ class JobManager:
             run.json の pid とホスト名がジョブと同じで, プロセスが動いていて,
             次のどちらかかどうか. 同じプロセスと確かめられた. run.json が
             実行中で, 確かめられず, 前に使い回しと読んでいない. Colab の
-            学習は, 実験の記録が届く前でも, 同じプロセスと確認できれば True
+            学習は実験の記録が届く前でも, 同じプロセスと確認できれば True
         """
         if job.id in self.processes:
             return True
