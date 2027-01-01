@@ -53,13 +53,11 @@ FOUND_SUBMODULE = "ML-Found"
 # pip の指定の始めにあるパッケージの名前
 PACKAGE_NAME_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 
-# 環境のジョブで git に足す設定. uv は git の依存を cache の db に fetch
-# した直後に, そこから clone して checkout する. git は fetch の後に自動の
-# 片付け (`git maintenance run --auto --detach`. 古い pack を消す repack を
-# 含む) を裏で始めるので, uv の clone と重なると object が見つからずに
-# 入れるのに失敗する. maintenance.autoDetach=false (古い git では
-# gc.autoDetach=false) にすると片付けが fetch の中で動き, 終わってから
-# clone が始まる
+# 環境のジョブで git に足す設定. uv は git の依存を cache の db に fetch した
+# 直後にそこから clone するが, git は fetch の後に自動の片付けを裏で始めるので,
+# clone と重なると object が見つからずに入れるのに失敗する.
+# maintenance.autoDetach=false (古い git では gc.autoDetach=false) にすると,
+# 片付けが fetch の中で動き, 終わってから clone が始まる
 GIT_SETTINGS = (
     ("maintenance.autoDetach", "false"),
     ("gc.autoDetach", "false"),
@@ -255,23 +253,21 @@ def compare_libraries(
     環境に入っている自前のライブラリを, このアプリのコミットと比べる関数
 
     入れ直すのは git の URL から入れた記録があってコミットが違うものと,
-    入れている途中で止まったものだけ. フォルダから入れたものと, 記録の
-    無いものはユーザーが自分で入れたものとみなして, 入れ直す対象にしない.
-    コミットの新しい古いは記録だけでは決められないので, 違うことだけを返す
+    入れている途中で止まったものだけ. フォルダから入れたものと記録の無い
+    ものは, ユーザーが自分で入れたものとみなす
 
     Parameters
     ----------
     libraries: list[InstalledLibrary]
         入っている自前のライブラリ
     replaceable: bool
-        アプリが入れ直してよい環境か (アプリが作った .venv で, プロジェクトが
-        自分の ML-Found を持たない場合だけ True)
+        アプリが入れ直してよい環境か
 
     Returns
     ----------
     differences: list[LibraryDifference]
-        このアプリと違うもの (同じものと, このアプリのコミットが分から
-        ないものは含めない)
+        このアプリと違うもの. コミットの新しい古いは記録だけでは決められ
+        ないので, 違うことだけを返す
     """
     revisions = library_revisions()
     differences = []
@@ -298,9 +294,8 @@ def lacks_library(name: str, installed: set[str]) -> bool:
     """
     機能が使う自前のライブラリのうち, 環境に無いものがあるかを返す関数
 
-    入れ直しの途中で止まると, 消した後で入れていないライブラリが残る.
-    登録簿の確認は機能の入口のモジュールだけを見るので, その機能が使う
-    ほかのライブラリが無くても使えると返る
+    登録簿の確認は機能の入口のモジュールだけを見るので, 入れ直しの途中で
+    止まって他のライブラリが消えたままでも使えると返るため
 
     Parameters
     ----------
@@ -333,11 +328,10 @@ def replace_arguments(
     自前のライブラリを, このアプリと同じコミットのものに入れ直す pip の
     引数を返す関数
 
-    足りない機能も一緒に入れる. uv は 1 回で入れ直す (取得と組み立てが
-    全て済むまで, 入っているものを消さないので, 途中で失敗しても前の環境が
-    残る). pip はコミットが違ってもバージョンの番号が同じなら入れ直さない
-    ので, 新しいバージョンに要るパッケージを先に入れてから, ライブラリだけを
-    入れ直す
+    足りない機能も一緒に入れる. uv は 1 回で入れ直す (途中で失敗しても前の
+    環境が残るため). pip はコミットが違ってもバージョンの番号が同じなら
+    入れ直さないので, 新しいバージョンに要るパッケージを先に入れてから,
+    ライブラリだけを入れ直す
 
     Parameters
     ----------
@@ -1001,9 +995,7 @@ class EnvironmentJobs:
 
         環境のジョブのスレッドは, 成功した後に学習を起動して記録を書き
         終えるまで生きている. この間も動いている扱いにし, ユーザーが
-        起動する 2 つ目の学習を断る. そのスレッドの中から呼んだ場合
-        (終わった後に預かった学習を起動する所) だけは, 自分を断らない
-        ように False を返す
+        起動する 2 つ目の学習を断る
 
         Parameters
         ----------
@@ -1013,7 +1005,8 @@ class EnvironmentJobs:
         Returns
         ----------
         alive: bool
-            動いている (か始めている) 場合は True
+            動いている (か始めている) 場合は True. そのスレッドの中から
+            呼んだときは, 自分を断らないように False
         """
         thread = self.threads.get(project_id)
         alive = project_id in self.starting or (
@@ -1068,12 +1061,12 @@ class EnvironmentJobs:
         project: Project
             登録したプロジェクト
         commands: list[list[str]]
-            ユーザーが確かめたコマンド (今の確認の結果と同じものだけ)
+            ユーザーが確かめたコマンド
         training: Optional[Callable[[str], bool]] = None
             プロジェクトの ID から, 学習のジョブが動いているかを返す関数
         then: Optional[tuple[str, Callable[[], str]]] = None
             終わった後に起動するものの種類 (job か batch) と, 起動して ID を
-            返す関数 (成功したときだけ呼ぶ. 起動できなければ例外)
+            返す関数
 
         Returns
         ----------

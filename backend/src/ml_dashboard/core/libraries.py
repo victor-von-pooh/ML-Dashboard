@@ -3,12 +3,12 @@
 
 学習の環境には, ダッシュボードが今動いているのと同じコミットの ML-Found と
 段階のライブラリを入れる. コミットはダッシュボードの Python に入っている
-それぞれのパッケージの情報 (direct_url.json) から読む. git の URL で入って
-いれば記録されたコミット, ディレクトリから入っていれば (submodule の
-editable など) そのディレクトリの git の HEAD を使う. ML-Studio の中では
-ML-Studio が submodule で持つライブラリ, 単独の起動では ML-Dashboard の
-submodule と uv.lock が決めるコミットになる. 既にある環境に入っている
-ライブラリが同じコミットかも, 同じ記録から比べる
+パッケージの情報 (direct_url.json) から読む
+
+- git の URL で入っていれば, 記録されたコミット
+- ディレクトリから入っていれば, そのディレクトリの git の HEAD
+
+既にある環境に入っているライブラリが同じコミットかも, 同じ記録から比べる
 """
 
 import importlib.metadata

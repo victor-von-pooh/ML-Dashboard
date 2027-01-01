@@ -2,12 +2,13 @@
 2 つの方策を 1 つの環境で同じ条件から動かし, 測った結果と答えを返すモジュール
 
 テーマのことは知らない. 呼ぶ側 (ML-Studio) が, ML-Quest の形の評価と問いと,
-比べる方策を渡す. 返す値は ML-Provide の測った結果と同じ形にする. 1 回ごとの
-結果は方策と環境ごとに残し, 同じ条件なら動かし直さない. 答えは残さずに毎回
-求める (答えの決まりが後で変わったときに, 前の言葉の答えを返さないため)
+比べる方策を渡す. 返す値は ML-Provide の測った結果と同じ形にする
 
-使ってよい線と比べる問いでは, 行動をでたらめに選ぶだけの方策も同じ条件で動かす.
-線が低すぎて, 何も学習していなくても届くことに気付けるようにするため
+- 1 回ごとの結果は方策と環境ごとに残し, 同じ条件なら動かし直さない
+- 答えは残さずに毎回求める (決まりが後で変わったときに, 前の言葉の答えを
+  返さないため)
+- 使ってよい線と比べる問いでは, でたらめに選ぶだけの方策も動かす (線が低すぎて
+  届くことに気付けるように)
 """
 
 import atexit
@@ -1002,8 +1003,8 @@ def answer_of(
     limits: list[str]
         環境で動かしたことの限界の文
     blocked: Sequence[str] = ()
-        測れた数からは答えられない理由と, 次にすること. あれば, 数がどう
-        でも「まだ分からない」にする
+        測れた数からは答えられない理由と, 次にすること. あれば「まだ分から
+        ない」にする
     alike: bool = False
         全ての回が同じ動きだったか
     simple: Optional[dict[str, Any]] = None
@@ -1012,9 +1013,8 @@ def answer_of(
     Returns
     ----------
     answer: dict[str, Any]
-        ML-Provide の答えと同じ形 (kind, reasons, missing, limits と,
-        「使ってよいか」は level と label, 「どれにするか」は answer と gap.
-        first が result, second が other)
+        ML-Provide の答えと同じ形 (kind, reasons, missing, limits と, 問い
+        ごとの level, label, answer, gap)
 
     Raises
     ----------
@@ -1146,20 +1146,19 @@ def result_view(
     Returns
     ----------
     view: dict[str, Any]
-        ML-Provide の測った結果と同じ項目 (measurement, current, simple,
-        other, answer, answer_reason, gap, gap_reason, whole, whole_current,
-        left_out_effect. 環境では測らないものは None. simple は, 線と比べる
-        問いででたらめに動く方策を測った measurement, 測れなかった reason,
-        その方策との差の gap と gap_reason) と, trials
-        (episodes, starts: 始まりの状態が何通りか, repeated: 同じ種で同じ
-        動きになったか, only_measurement と only_other: 片方だけが成功した
-        回数, more_episodes: 増やして測り直すならその回数)
+        次の 2 つ
+
+        - ML-Provide の測った結果と同じ項目 (measurement, current, simple,
+          other, answer, answer_reason, gap, gap_reason, whole,
+          whole_current, left_out_effect)
+        - trials: episodes, starts, repeated, only_measurement, only_other,
+          more_episodes
 
     Raises
     ----------
     ValueError
-        自分で選んだ行動で 1 歩も動かなかった方策があるか, 成功を数える
-        のに, 環境が成功を知らせていない場合
+        自分で選んだ行動で 1 歩も動かなかった方策があるか, 成功を数えるのに,
+        環境が成功を知らせていない場合
     """
     # 動かした結果
     evaluation = body.evaluation

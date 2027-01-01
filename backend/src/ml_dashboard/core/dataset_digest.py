@@ -3,10 +3,8 @@
 
 ML-Found の read_dataset_mark (ml_found.experiment.dataset_mark) と同じ規則で,
 実験の source.yaml に残る dataset.sha256 と比べられる値を求める. ML-Found を
-通さないのは ML-Found のパッケージを読み込むと PyTorch まで読み込み,
-起動の直後の最初の進捗が数秒かかるため. 規則のずれは ML-Found の
-submodule を上げたときに, 同じ場所を両方で求めて比べるテストと, ML-Found の
-規則のソースのハッシュ値を固定したテスト (tests/test_dataset_digest.py)
+通さないのは, ML-Found のパッケージを読み込むと PyTorch まで読み込み, 起動の
+直後の最初の進捗が数秒かかるため. 規則のずれは tests/test_dataset_digest.py
 で分かる
 """
 

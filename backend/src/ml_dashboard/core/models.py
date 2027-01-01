@@ -180,9 +180,8 @@ class Progress(BaseModel):
 
 class RunModelSpec(BaseModel):
     # モデルの定義のコピーの記録 (ML-Found の source.yaml の model_spec).
-    # path は config の model.spec の場所, status は copied (model_spec.yaml
-    # に写した) か写さなかった理由 (知らない値もそのまま), sha256 は写した
-    # 中身の SHA-256. 分からないものは None
+    # path は config の model.spec の場所, status は copied か写さなかった
+    # 理由, sha256 は写した中身の SHA-256. 分からないものは None
     path: Optional[str] = None
     status: Optional[str] = None
     sha256: Optional[str] = None
@@ -190,9 +189,8 @@ class RunModelSpec(BaseModel):
 
 class RunDatasetMark(BaseModel):
     # データセットの目印 (ML-Found の source.yaml の dataset). path は config
-    # の data.dataset の場所, status は hashed (sha256 を求めた) か求めな
-    # かった理由 (知らない値もそのまま), sha256 は dataset.yaml (ファイル 1
-    # つのデータセットはそのファイル) の中身の SHA-256. 分からないものは None
+    # の data.dataset の場所, status は hashed か求めなかった理由, sha256 は
+    # dataset.yaml の中身の SHA-256. 分からないものは None
     path: Optional[str] = None
     status: Optional[str] = None
     sha256: Optional[str] = None
@@ -301,8 +299,8 @@ class EvaluationValue(BaseModel):
     # 比べる相手の名前 (評価の baseline)
     baseline: Optional[str] = None
     # 判定の表と損の差の表の相手ごとの値の, 見出しに出す相手の呼び方, 列の
-    # 名前に @ で付ける相手の目印 (相手の種類から決める), その実験の相手の
-    # 名前. 相手ごとの列でなければ全て None
+    # 名前に @ で付ける相手の目印, その実験の相手の名前. 相手ごとの列でなければ
+    # 全て None
     rival: Optional[str] = None
     rival_key: Optional[str] = None
     rival_name: Optional[str] = None
@@ -317,10 +315,9 @@ class GuardCheck(BaseModel):
 
 
 class ValueUnit(BaseModel):
-    # 目的変数の値の単位. name は画面に出す名前 (「元の単位」か「対数変換を
-    # かけた後の単位」など), key は手順が同じかを比べる値, scales は手順の
-    # 最後の標準化などで割る数 (正解の列ごと), scale_name はその数の名前
-    # (「標準偏差」など). key が同じでも scales が違えば単位が違う
+    # 目的変数の値の単位. name は画面に出す名前, key は手順が同じかを比べる値,
+    # scales は手順の最後の標準化などで割る数, scale_name はその数の名前.
+    # key が同じでも scales が違えば単位が違う
     name: str
     key: str
     scales: list[float] = []
@@ -328,12 +325,10 @@ class ValueUnit(BaseModel):
 
 
 class RunEvaluations(BaseModel):
-    # 一覧と比較に出すテスト用 (と全ての行) の評価の値と守る指標の判定
-    # (守る指標の表が無ければ guard は None). 読めない場合の理由.
-    # positive は当たりとして数えたクラス (データに書いてある値. 損と見逃しの
-    # 数を比べてよい実験かを画面で見分けるため. 分からなければ None).
-    # value_unit は回帰と予測のずれを数えた値の単位 (同じ理由. 分から
-    # なければ None)
+    # 一覧と比較に出すテスト用 (と全ての行) の評価の値と守る指標の判定.
+    # notice は読めない場合の理由, positive は当たりとして数えたクラス,
+    # value_unit は回帰と予測のずれを数えた値の単位. positive と value_unit
+    # は, 損と見逃しの数を比べてよい実験かを画面で見分けるために出す
     values: list[EvaluationValue] = []
     guard: Optional[GuardCheck] = None
     notice: Optional[str] = None
@@ -369,13 +364,13 @@ VerdictLevel = Literal["good", "unclear", "bad", "unknown"]
 
 
 class ColumnVerdict(BaseModel):
-    # 問題の設定で選んだ指標で, 予測する列ごとに最も手強い相手と比べた判定.
-    # metric は指標 (mae, rmse, loss, accuracy など), metric_name は画面の
-    # 名前, value はモデルの値, trivial_name と trivial_value は相手の名前と
-    # 値, skill は差の割合 (求められなければ None), small は緑で差の割合が
-    # 小さいか, p_value は観た差の向きの片側の確率 (検定しなければ None),
-    # rows は相手の行の数, label は画面に出す列の語 (ML-Quest の
-    # column_label. 推論の段階の結論の画面と同じ語にするため)
+    # 問題の設定で選んだ指標で, 予測する列ごとに最も手強い相手と比べた判定
+    #
+    # - metric, metric_name: 指標 (mae, rmse, loss など) と画面の名前
+    # - value, trivial_name, trivial_value: モデルの値と, 相手の名前と値
+    # - skill, small, p_value, rows: 差の割合, 緑で差が小さいか, 観た差の
+    #   向きの片側の確率, 相手の行の数
+    # - label: 画面に出す列の語 (ML-Quest の column_label)
     column: str
     metric: str
     metric_name: str
@@ -421,10 +416,9 @@ class ColumnVerdict(BaseModel):
 class ChainVerdict(BaseModel):
     # 段に分けた問題の最後の段の実験に並べる, 推論の段階が数えた段を
     # つないだ判定 (ML-Provide の result.yaml の chain_verdict のコピー).
-    # level は判定の色, label はラベル (「差がはっきりしない」など), heading
-    # は理由の見出し, reason は理由の文. コピーが無ければ, それらは None で
-    # note に推論の段階で出ると案内する文. stale_note は元の実験の評価が
-    # コピーで判定を確かめた時刻より後に変わったときに添える文 (他は None)
+    # level は色, label はラベル, heading は理由の見出し, reason は理由の文.
+    # コピーが無ければ note に推論の段階で出ると案内する文. stale_note は元の
+    # 実験の評価がその後に変わったときに添える文
     level: Optional[VerdictLevel] = None
     label: Optional[str] = None
     heading: Optional[str] = None
@@ -434,22 +428,19 @@ class ChainVerdict(BaseModel):
 
 
 class Verdict(BaseModel):
-    # 単純な答え (いつも一番多い答えか平均) と比べた判定. title は見出し,
-    # text は数を入れた 1 文, chance は偶然で起きる見込みの文 (判定でき
-    # なければ text と chance は None で reason に理由). split は使った分割
-    # (test か valid), p_value は観た差の向きの片側の確率. columns は選んだ
-    # 指標で列ごとに判定した結果 (列ごとに判定しなければ空). recorded は
-    # 判定に使う評価を記録した実験か (記録が無くて判定できないときだけ False).
-    # measure は何で判定したか (損の差の表 decision か, 指標 metric).
-    # metric_verdict は損の差で判定したときの指標の判定 (他は None).
-    # part_note は段に分けた問題で, 前の段からつないだ入力がある段の実験に
-    # 添える文 (他は None. 判定はこの段だけで数えたもののため).
-    # outcomes は損の差で判定した実験の, 同じ分割の見逃しと空振りの数の文
-    # (要点と同じ文. 陽性のクラスが分かる分類で表があるときだけ. 他は None).
-    # chain は段に分けた問題の最後の段の実験に並べる, 段をつないだ判定
-    # (他の実験は None). unit は判定の文で数えた単位 (表のデータは行,
-    # 音声や画像などのファイルは件. 次に試すことの文と評価の表の列の名前を
-    # 言い分けるため)
+    # 単純な答え (いつも一番多い答えか平均) と比べた判定
+    #
+    # - title, text, chance, reason: 見出し, 数を入れた 1 文, 偶然で起きる
+    #   見込みの文, 判定できない理由
+    # - split, rows, p_value, unit: 使った分割 (test か valid), 数, 観た差の
+    #   向きの片側の確率, 判定の文で数えた単位 (行か件)
+    # - measure, metric_verdict: 何で判定したか (損の差の表 decision か指標
+    #   metric) と, 損の差で判定したときの指標の判定
+    # - columns, outcomes: 選んだ指標で列ごとに判定した結果と, 同じ分割の
+    #   見逃しと空振りの数の文
+    # - recorded: 判定に使う評価を記録した実験か
+    # - part_note, chain: 前の段からつないだ入力がある段の実験に添える文と,
+    #   段をつないだ判定
     level: VerdictLevel
     title: str
     text: Optional[str] = None
@@ -491,13 +482,11 @@ class RunSummary(BaseModel):
     source: Optional[RunSource] = None
     # テスト用の評価の値と守る指標の判定, evaluations/ の無い実験は None
     evaluations: Optional[RunEvaluations] = None
-    # 検証用の値 (best と final_metrics) と学習曲線を数えた, 目的変数の値の
-    # 単位. 単位の違う実験どうしでは, 検証用の値を比べられない. 目的変数が
-    # 数でないか, 前処理のレシピが分からない実験は None
+    # 検証用の値と学習曲線を数えた, 目的変数の値の単位. 単位の違う実験どうし
+    # では, 検証用の値を比べられない
     target_unit: Optional[ValueUnit] = None
-    # 目的変数の種類 (前処理のレシピと問題の設定から分からなければ None.
-    # 途中で止めた実験には問題の設定のコピーが無いので, 画面は名前が同じ
-    # 実験を合わせて見る)
+    # 目的変数の種類 (分からなければ None). 途中で止めた実験には問題の設定の
+    # コピーが無いので, 画面は名前が同じ実験を合わせて見る
     target_kind: Optional[TargetKind] = None
     # 使ったモデルの定義の名前, 定義の場所の記録が無い実験は None
     model: Optional[RunModel] = None
@@ -548,8 +537,7 @@ class OptimizerInfo(BaseModel):
     modules: Optional[list[str]] = None
     scheduler: Optional[str] = None
     # Scheduler の主な引数 (ML-Found の docs/FORMAT.md の「Scheduler の
-    # 引数」. 値は数, 文字, 真偽値, null とそれらの並びと辞書). 使わない
-    # 場合と, 書かないバージョンの ML-Found の実験と辞書でない場合は None
+    # 引数」). 使わない場合と, 書かないバージョンの実験は None
     scheduler_params: Optional[dict[str, Any]] = None
 
 
@@ -568,8 +556,7 @@ class RunDetail(RunSummary):
     files: list[RunFile]
     has_git_diff: bool
     # final_model.pt の重み (best, last, エポックの途中で止めて戻せなかった
-    # partial, 学習しても良くならず, 学習を始めた解に戻した begin). run.json が
-    # 無い実験は None
+    # partial, 学習を始めた解に戻した begin). run.json が無い実験は None
     final_weights: Optional[
         Literal["best", "last", "partial", "begin"]
     ] = None
@@ -880,11 +867,9 @@ class ProblemRun(RunSummary):
 
 
 class ProblemRuns(BaseModel):
-    # 問題と段の学習のプロジェクトにある実験. part は使った段の名前 (段が
-    # 1 つの問題は None), project_path は記録した場所 (開けなければ None),
-    # project_id は登録した ID (登録していなければ None), reason は学習の
-    # プロジェクトを開けない理由, runs は新しい順の実験 (limit まで), total
-    # は全ての実験の数
+    # 問題と段の学習のプロジェクトにある実験. part は使った段の名前,
+    # project_path は記録した場所, project_id は登録した ID, reason は学習の
+    # プロジェクトを開けない理由, runs は新しい順の実験, total は全ての数
     problem_id: str
     part: Optional[str] = None
     project_path: Optional[str] = None
@@ -895,9 +880,8 @@ class ProblemRuns(BaseModel):
 
 
 class RunBrief(BaseModel):
-    # 実験の結果を問題の言葉で書いたもの (実験にコピーした problem.yaml
-    # から). title は見出し (予測すること), problem は問題の名前, part は
-    # 段の名前, lines は要点の文 (当たり, 見逃し, 空振りや列ごとのずれ)
+    # 実験の結果を問題の言葉で書いたもの. title は見出し, problem は問題の
+    # 名前, part は段の名前, lines は要点の文
     title: Optional[str] = None
     problem: Optional[str] = None
     part: Optional[str] = None
@@ -912,9 +896,8 @@ class ClassChoice(BaseModel):
 
 class ClassNote(BaseModel):
     # 番号に変えて学習した実験で, 問題の答えと違うクラスを当たりとして数えた
-    # ことの知らせ. title は数えたクラス, reason は起きたことの文. どちらの
-    # クラスを当たりにしたいのかは分からないので, 次にすることは choices に
-    # 分けて書く
+    # ことの知らせ. title は数えたクラス, reason は起きたことの文, choices は
+    # 当たりにしたいクラスごとの次にすること
     title: str
     reason: str
     choices: list[ClassChoice]
@@ -938,11 +921,9 @@ class RunResults(BaseModel):
     # 結果の良し悪しの判定 (evaluations/trivial_<分割>.json から. 無ければ
     # 判定できない)
     verdict: Optional[Verdict] = None
-    # 比べ終えていないもの (無ければ None). 学習の後の評価 (evaluations),
-    # 問題の設定で答えた損得 (payoff), 予測を使わずに決める場合
-    # (no_prediction. 損得を列の名前で書いた前の実験), 今のやり方 (current).
-    # 判定が緑でない理由がモデルの良し悪しではないので, 画面は別のモデルや
-    # データではなく, 比べ終えることを先に勧める
+    # 比べ終えていないもの (無ければ None). 判定が緑でない理由がモデルの
+    # 良し悪しではないので, 画面は別のモデルやデータではなく, 比べ終えることを
+    # 先に勧める
     unfinished: Optional[Unfinished] = None
     # 式を組み立てて学習したか, 計算した実験か. 比べる相手やデータの列を持た
     # ないことがあるので, 画面は判定が黄のときの文と次に試すことを替える
@@ -955,10 +936,8 @@ class RunResults(BaseModel):
     # 問題の答えと違うクラスを当たりとして数えたことの知らせ (同じか, 分から
     # なければ None)
     class_note: Optional[ClassNote] = None
-    # 指標の意味の文のうち, 実験にコピーした問題の設定に合う文 (キーは
-    # 指標の名前. loss のように役割で意味の違う指標を, その実験の役割の
-    # 文で読むため. コピーが無ければ空で, 画面は /api/names の共通の文を
-    # 使う)
+    # 指標の意味の文のうち, 実験にコピーした問題の設定に合う文 (キーは指標の
+    # 名前). コピーが無ければ空で, 画面は /api/names の共通の文を使う
     metric_notes: dict[str, str] = {}
     # 読めなかったファイルなど (画面に注意として出す)
     notices: list[str] = []
@@ -1001,11 +980,9 @@ class Requirement(BaseModel):
 
 
 class InstalledLibrary(BaseModel):
-    # プロジェクトの Python に入っている自前のライブラリ (ML-Found と段階の
-    # ライブラリ) の, pip で入れるときの名前と, 入れたコミット (分からなければ
-    # None). from_git は git の URL から入れたものか (False はフォルダから
-    # 入れたものなど, ユーザーが自分で入れたもの). complete は入れ終えて
-    # いるか (False は入れている途中で止まったもの)
+    # プロジェクトの Python に入っている自前のライブラリの, pip で入れるときの
+    # 名前と, 入れたコミット. from_git は git の URL から入れたものか,
+    # complete は入れ終えているか
     name: str
     commit: Optional[str] = None
     from_git: bool = False
@@ -1119,10 +1096,9 @@ class ModelShapeCheck(BaseModel):
 class LibraryDifference(BaseModel):
     # 学習の環境に入っている自前のライブラリのうち, このアプリと違う
     # バージョンのもの. name は画面に出す名前, installed は入っている
-    # コミット (分からなければ None), wanted はこのアプリのコミット.
-    # action は replace (入れ直す. installed が None なら, 入れている途中で
-    # 止まったもの), keep (違うが, ユーザーが用意したものなので入れ直さない),
-    # unknown (どのバージョンかが分からないので, そのまま使う)
+    # コミット, wanted はこのアプリのコミット. action は replace (入れ直す),
+    # keep (ユーザーが用意したものなので入れ直さない), unknown (バージョンが
+    # 分からないので, そのまま使う)
     name: str
     installed: Optional[str] = None
     wanted: str

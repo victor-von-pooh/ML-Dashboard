@@ -4,10 +4,10 @@
 推論の段階 (ML-Provide) は, 段をつないだ結果の結論の判定のコピーを, 自分の
 保存場所の results/<id>/result.yaml の chain_verdict に残す. ここでは, 実験の
 問題と段を元の問題の設定から確認し, その実験を最後の段に使った結果のうち
-一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
-作らない. コピーは ML-Provide が起動の
-後と読むたびに今の判定に保つ. まだ決め直していないコピーは実験の評価の
-ファイルとコピーで判定を確かめた時刻 (written_at) を比べて見分け, 文を添える
+一番新しいもののコピーを読む
+
+判定の言葉と文はコピーのまま出し, ここでは作らない. まだ決め直していない
+コピーは, 実験の評価のファイルと written_at を比べて見分け, 文を添える
 """
 
 import logging
@@ -217,9 +217,8 @@ def evaluation_time(run_dir: Path) -> Optional[float]:
     """
     実験の評価のファイルのうち, 最も新しい更新時刻を返す関数
 
-    ML-Provide がコピーで判定を確かめた時刻 (written_at) と比べるファイルと
-    同じものを, 同じ方法で見る (比べ方が違うと, ML-Provide が書き直さないのに
-    文が出続けるか, 出るべき文が出ないため)
+    ML-Provide が written_at と比べるファイルと同じものを, 同じ方法で見る
+    (比べ方が違うと, 出すべきでない文が出続けるため)
 
     Parameters
     ----------
@@ -229,10 +228,8 @@ def evaluation_time(run_dir: Path) -> Optional[float]:
     Returns
     ----------
     newest: Optional[float]
-        evaluations/ の直下の .json のファイル (名前が . で始まるもの,
-        ディレクトリ, リンクを除く) の, リンクをたどらない更新時刻の最大
-        (エポックからの秒). evaluations/ が無いかリンクか, ファイルが
-        無ければ None
+        evaluations/ の直下の .json のファイルの, リンクをたどらない更新時刻の
+        最大 (エポックからの秒). ファイルが無ければ None
     """
     folder = run_dir / EVALUATIONS_DIR
     if folder.is_symlink() or not folder.is_dir():
@@ -264,8 +261,7 @@ def stale_copy(found: dict[str, Any], run_dir: Path) -> bool:
     Returns
     ----------
     stale: bool
-        評価のファイルの更新時刻の最大が written_at より新しいか. 評価の
-        ファイルが無いか, 評価のファイルの時刻を読めなければ偽.
+        評価のファイルの更新時刻の最大が written_at より新しいか.
         written_at が無いか読めなければ, 評価のファイルがあるときに真
         (ML-Provide が次に読むときに書き直すため)
     """
@@ -404,14 +400,13 @@ def newest_chain_verdict(
     results_dir: Path
         推論の段階の保存場所の results
     cache: Optional[ChainCache] = None
-        読んだ結果を使い回す入れ物 (None なら毎回読む)
+        読んだ結果を使い回す入れ物
 
     Returns
     ----------
     verdict: ChainVerdict
-        一番新しい結果 (created_at の新しい順) のコピー. 実験の評価が
-        コピーで判定を確かめた時刻より後に変わっていれば, そのことを伝える文
-        (stale_note) も添える. 結果が無いか, 一番新しい結果にコピーが
+        一番新しい結果 (created_at の新しい順) のコピー. 実験の評価がその後に
+        変わっていれば, そのことを伝える文 (stale_note) も添える. コピーが
         無ければ, 推論の段階で出ると案内する文 (note)
     """
     if cache is None:
@@ -480,14 +475,13 @@ def chain_verdict(
         推論の段階の保存場所の results (省くと環境変数か既定の場所)
     cache: Optional[ChainCache] = None
         1 回の応答の間, 読んだ結果と元の問題の設定を使い回す入れ物
-        (None なら毎回読む)
 
     Returns
     ----------
     verdict: Optional[ChainVerdict]
-        段に分けた問題の最後の段の実験なら, コピーした判定か, 推論の
-        段階で出ると案内する文. 他の実験と, 予期しないエラーでは None
-        (補助の情報なので画面を止めない)
+        段に分けた問題の最後の段の実験なら, コピーした判定か, 推論の段階で
+        出ると案内する文. 他の実験と, 予期しないエラーでは None (補助の情報
+        なので画面を止めない)
     """
     try:
         problem_id = (

@@ -47,13 +47,15 @@ export interface paths {
          * Get Names
          * @description 画面に出す名前の表を返す関数
          *
-         *     名前は値を決めているライブラリが持つ (指標, 役割, 出力の形, 作り方,
-         *     評価の種類と列, 意思決定の欄, 判定のバッジの語は ML-Quest, 前処理の
-         *     手順, 正解の出どころ, 終わり方は ML-EDA, 分割と異常の度合いの決め方は
-         *     ML-Inference, コピーしなかった理由, Optimizer の引数の名前, Scheduler
-         *     の引数の名前は ML-Found, ジョブの状態はこのアプリの job_state). 画面は
-         *     名前の表を持たず, ここから読む (段階をまたいで同じ名前で読めるように).
-         *     ML-Inference と ML-Found は名前の表だけを読むので, PyTorch を読まない
+         *     画面は名前の表を持たず, ここから読む (段階をまたいで同じ名前で読める
+         *     ように). 名前の出どころは次の通り
+         *
+         *     - ML-Quest: 指標, 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄,
+         *       判定のバッジの語
+         *     - ML-EDA: 前処理の手順, 正解の出どころ, 終わり方
+         *     - ML-Inference: 分割と異常の度合いの決め方
+         *     - ML-Found: コピーしなかった理由, Optimizer と Scheduler の引数
+         *     - このアプリの job_state: ジョブの状態
          *
          *     Parameters
          *     ----------
@@ -62,19 +64,17 @@ export interface paths {
          *     Returns
          *     ----------
          *     names: Names
-         *         metrics (指標), steps (前処理の手順), roles (役割), outputs (出力の
-         *         形), origins (正解の出どころ), ends (終わり方), splits (分割),
-         *         scores (異常の度合いの決め方), skips (モデルの定義をコピーしなかった
-         *         理由), states (ジョブと実験の状態), optimizer_params (Optimizer の
-         *         引数), scheduler_params (Scheduler の引数), methods (作り方),
-         *         evaluation_titles (評価の種類) ごとの, キーから名前への辞書と,
-         *         evaluation_columns (評価の種類ごとの列の名前), item_columns (判定
-         *         の文を件で数える実験の列の名前), column_prefixes (名前がデータで
-         *         決まる列の名前), row_units (判定の表の unit の値から数える単位),
-         *         decision_fields (意思決定の欄), decision_type_fields (意思決定の
-         *         型ごとに名前の変わる欄), level_badges (判定のバッジの語),
-         *         metric_better (指標の向き), metric_notes (指標の共通の意味の文).
-         *         学習・評価の画面はタスクの名前を出さないので, タスクの表は返さない
+         *         次のキーから, キーと名前の辞書への辞書. 学習・評価の画面はタスクの
+         *         名前を出さないので, タスクの表は返さない
+         *
+         *         - metrics, methods, roles, outputs, steps, origins, ends, splits,
+         *           scores: 指標とタスクとデータの種類
+         *         - optimizer_params, scheduler_params: Optimizer と Scheduler の引数
+         *         - evaluation_titles, evaluation_columns, item_columns,
+         *           column_prefixes, row_units: 評価の表の題と列
+         *         - decision_fields, decision_type_fields: 意思決定の欄
+         *         - level_badges, metric_better, metric_notes: 判定の語と指標の向き
+         *         - skips, states: コピーしなかった理由と状態
          */
         get: operations["get_names"];
         put?: never;
@@ -248,21 +248,20 @@ export interface paths {
          * Get Parts Progress
          * @description 段に分けた問題について, 段ごとの学習の進捗を返す関数
          *
-         *     学習が終わったジョブの画面で, 次に学習する段が残っているか (残って
-         *     いれば次の段へ, 無ければ推論の段階へ) を案内するために使う
+         *     学習が終わったジョブの画面で, 次に学習する段が残っているかを案内する
+         *     ために使う
          *
          *     Parameters
          *     ----------
          *     request: Request
          *         リクエスト
          *     problem: str
-         *         問題の識別子 (保存場所の直下のディレクトリの名前)
+         *         問題の識別子
          *
          *     Returns
          *     ----------
          *     progress: PartsProgress
-         *         current (上部のバーの「段」の欄で選んだ段. 問題に無い段なら None)
-         *         と, 段の順の進捗 (段が 1 つの問題では空)
+         *         current (上部のバーの「段」の欄で選んだ段) と, 段の順の進捗
          *
          *     Raises
          *     ----------
@@ -313,15 +312,15 @@ export interface paths {
          * Register Problem Project
          * @description 識別子の問題の設定が記録した学習のプロジェクトを登録して返す関数
          *
-         *     既に登録していれば, 登録し直さずにそのプロジェクトを返す (ML-Studio
-         *     で選んだ問題を開いたときに自動で登録するため, 何度呼んでも 1 つにする)
+         *     既に登録していれば, 登録し直さずにそのプロジェクトを返す (ML-Studio で
+         *     選んだ問題を開いたときに自動で登録するため, 何度呼んでも 1 つにする)
          *
          *     Parameters
          *     ----------
          *     request: Request
          *         リクエスト
          *     problem_id: str
-         *         問題の設定の識別子 (保存場所の problems の直下のディレクトリの名前)
+         *         問題の設定の識別子
          *
          *     Returns
          *     ----------
@@ -331,8 +330,8 @@ export interface paths {
          *     Raises
          *     ----------
          *     HTTPException
-         *         保存場所に無い識別子は 404. 開けない問題 (記録が無いなど) は 409,
-         *         登録できない場所は 400
+         *         保存場所に無い識別子は 404, 開けない問題は 409, 登録できない場所は
+         *         400
          */
         post: operations["register_problem_project"];
         delete?: never;
@@ -354,18 +353,16 @@ export interface paths {
          *     判定を付けて新しい順に返す関数
          *
          *     学習・評価の段階のジョブを通さずに動かした実験も, プロジェクトの出力先に
-         *     あれば返す. 登録していないプロジェクトも記録した場所から読む. 概要と
-         *     判定は返す実験だけ読む
+         *     あれば返す. 登録していないプロジェクトも記録した場所から読む
          *
          *     Parameters
          *     ----------
          *     request: Request
          *         リクエスト
          *     problem_id: str
-         *         問題の設定の識別子 (保存場所 problems の直下にあるディレクトリの名前)
+         *         問題の設定の識別子
          *     part: Optional[str]
-         *         段に分けた問題の段の名前 (無いか空ならヘッダー x-ml-part の段. 段が
-         *         1 つの問題では見ない)
+         *         段に分けた問題の段の名前 (無いか空ならヘッダー x-ml-part の段)
          *     limit: Optional[int]
          *         返す実験の数の上限 (None は全て)
          *
@@ -373,8 +370,7 @@ export interface paths {
          *     ----------
          *     result: ProblemRuns
          *         使った段, 記録したプロジェクトの場所と登録の ID, 学習のプロジェクトを
-         *         開けない理由, 新しい順の実験 (判定 verdict は完了した実験だけ), 全ての
-         *         実験の数
+         *         開けない理由, 新しい順の実験, 全ての実験の数
          *
          *     Raises
          *     ----------
@@ -1638,8 +1634,7 @@ export interface paths {
          *
          *     共有していない学習のプロジェクトの登録と, そのジョブ, 候補のまとまり,
          *     メモ, 環境のジョブの記録と, 前の問題から預かった学習の設定を消す. 学習の
-         *     プロジェクトのフォルダ (実験と .venv) は消さない. 途中の処理があれば
-         *     何も消さずに 409
+         *     プロジェクトのフォルダは消さない. 途中の処理があれば何も消さずに 409
          *
          *     Parameters
          *     ----------
@@ -1837,7 +1832,7 @@ export interface paths {
          *     time: str
          *         時刻のディレクトリ名
          *     simulator: bool = False
-         *         シミュレータだけで動くことを, 使う人が確かめたか
+         *         シミュレータだけで動くことを確かめたか
          *
          *     Returns
          *     ----------
@@ -1965,8 +1960,7 @@ export interface paths {
          *     関数
          *
          *     今の設定を写しておくので, 後で前の問題を変えても消しても, 次の問題は
-         *     変わらない. 引き継げないときも, 理由を画面に出すために記録を残す. 同じ
-         *     問題にもう一度頼まれたら, 前の記録と入れ替える
+         *     変わらない. 引き継げないときも, 理由を画面に出すために記録を残す
          *
          *     Parameters
          *     ----------
@@ -2003,8 +1997,7 @@ export interface paths {
          * Read Carried
          * @description 学習を始める画面に入れる, 前の問題の設定を返す関数
          *
-         *     次の問題を作った後に, 使う人が問題の答えやテンプレートを変えることがあるの
-         *     で,
+         *     次の問題を作った後に問題の答えやテンプレートが変わることがあるので,
          *     入れられるかは開くたびに確かめる
          *
          *     Parameters

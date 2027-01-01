@@ -140,7 +140,7 @@ def copy_simulation(
     time: str
         時刻のディレクトリ名
     simulator: bool = False
-        シミュレータだけで動くことを, 使う人が確かめたか
+        シミュレータだけで動くことを確かめたか
 
     Returns
     ----------

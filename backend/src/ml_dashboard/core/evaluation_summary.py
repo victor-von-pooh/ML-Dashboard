@@ -125,10 +125,9 @@ def metric_better(
     """
     指標の名前から, 小さいほど良いか大きいほど良いかを決める関数
 
-    評価の better に向きの無い列だけに使う. 監視する指標と同じ名前なら
-    監視の向き (実験が実際に最良を選んだ向き), 次に ML-Quest の
-    metric_better の向き (指標の表と, 選べない指標の向き), どちらでも
-    なければ名前の語から推し量る. 学習曲線の向きと同じ順
+    評価の better に向きの無い列だけに使う. 監視する指標と同じ名前なら監視の
+    向き, 次に ML-Quest の metric_better の向き, どちらでもなければ名前の語
+    から推し量る
 
     Parameters
     ----------
@@ -254,8 +253,8 @@ def verdict_rows(evaluation: Evaluation) -> Optional[list[dict[str, Any]]]:
     判定の表から, 判定に使う行 (metric が null か無い行) だけを取り出す関数
 
     判定の表には判定に使う行の後ろに, 問題の設定で選んだ指標で正解の列ごとに
-    比べた行 (metric のある行) を持つことがある. その行は列ごと × 相手の数
-    だけあり, 判定に使わないので, 一覧と比較の値からは除く
+    比べた行 (metric のある行) を持つことがある. その行は判定に使わないので,
+    一覧と比較の値からは除く
 
     Parameters
     ----------
@@ -265,8 +264,7 @@ def verdict_rows(evaluation: Evaluation) -> Optional[list[dict[str, Any]]]:
     Returns
     ----------
     rows: Optional[list[dict[str, Any]]]
-        判定に使う行. 返した行で切った表の最後の行も判定に使う行で, 後ろに
-        判定に使う行が残るかもしれない場合は None
+        判定に使う行. 後ろに判定に使う行が残るかもしれないときは None
     """
     rows = [
         row for row in evaluation.rows
@@ -373,11 +371,9 @@ def rival_values(
     Returns
     ----------
     values: list[EvaluationValue]
-        値 (列の順). 相手の側の列と, 行で値の違うモデルの側の列は相手
-        ごとに出し (rival_marks の呼び方と目印を持つ), 全ての行で同じ値の
-        モデルの側の列は 1 つにする. 比べる相手がいつも返す答え
-        (trivial_answer) と相手の種類 (trivial_kind) は除く. 判定に使う
-        行を決められない表は空
+        値 (列の順). 相手の側の列と, 行で値の違うモデルの側の列は相手ごとに
+        出し, 全ての行で同じ値のモデルの側の列は 1 つにする. 比べる相手が
+        いつも返す答えと相手の種類は除く
     """
     values: list[EvaluationValue] = []
     rows = verdict_rows(evaluation)
@@ -454,13 +450,9 @@ def rival_marks(
     ----------
     marks: list[tuple[str, str, str]]
         行ごとの, 見出しの呼び方 (rival), 列の名前に @ で付ける目印
-        (rival_key), 相手の名前 (rival_name). 目印は相手の種類で決め,
-        実験どうしで相手の数や順が違っても同じ相手は同じ列になる. 常に
-        同じ答えを返すモデルは, 答えを伏せた名前も目印に入れる (回帰の
-        平均値と中央値のように 1 つの実験に何行もあるため). 種類の分から
-        ない行と, 他の種類で同じ種類の行が 2 つ目からある場合は伏せる前の
-        名前を, 同じ目印の行が重なる場合は番号を足して別の列にする (値を
-        混ぜないため)
+        (rival_key), 相手の名前 (rival_name). 目印は相手の種類で決めるので,
+        実験どうしで相手の数や順が違っても同じ相手は同じ列になる. 同じ目印の
+        行が重なるときは番号を足して別の列にする (値を混ぜないため)
     """
     marks: list[tuple[str, str, str]] = []
     seen: set[str] = set()
@@ -563,10 +555,9 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     判定の表 (trivial_<分割>) から, モデルの accuracy を求める関数
 
     判定の表はモデルが当てた数 (correct) と比べた行の数 (rows) を持つが,
-    accuracy の列を持たない. 比べる画面で実験の accuracy を並べられるように,
-    当てた数を行の数で割った値を足す. 行の数は学習に使っていない分割
-    (テスト用か全ての行) の行の数. 指標の推移 (history.csv) の accuracy
-    (バッチごとの平均) は使わない. 行の数が無く, 学習用の行の値も混ざるため
+    accuracy の列を持たない. 比べる画面で並べられるように, 当てた数を行の数で
+    割った値を足す. 指標の推移 (history.csv) の accuracy は, 行の数が無く
+    学習用の行の値も混ざるので使わない
 
     Parameters
     ----------
@@ -576,10 +567,9 @@ def trivial_accuracy(evaluation: Evaluation) -> Optional[EvaluationValue]:
     Returns
     ----------
     value: Optional[EvaluationValue]
-        accuracy. 判定の表でないか, 判定に使うどの行 (metric の無い行) も
-        同じ当てた数と行の数を持たなければ None. 当てた数が負か整数でないとき,
-        行の数より多いときも None (行ごとに相手が違っても, モデルが当てた
-        数は同じ)
+        accuracy. 判定の表でないか, 判定に使うどの行も同じ当てた数と行の数を
+        持たなければ None. 当てた数が負か整数でないとき, 行の数より多いときも
+        None
     """
     if not TRIVIAL_NAME.fullmatch(evaluation.name) or not evaluation.rows:
         return None
@@ -847,10 +837,9 @@ def summarize_evaluations(
         EVALUATION_SUMMARY_CACHE.pop(str(run_dir), None)
         return None
 
-    # ファイル (リンクはリンクそのもの) の名前, i-node, 大きさ, 更新の時刻,
-    # 種類と権限, 状態の変更の時刻 (chmod など) が同じなら, 前に求めた結果.
-    # 推論パッケージの説明と前処理のレシピは評価より後に書かれ, 相手の名前,
-    # 当たりとして数えたクラス, 値の単位を変えるので一緒に見る
+    # ファイルの名前, i-node, 大きさ, 更新の時刻, 種類と権限, 変更の時刻が
+    # 同じなら, 前に求めた結果. 推論パッケージの説明と前処理のレシピは評価
+    # より後に書かれ, 相手の名前などを変えるので一緒に見る
     files = evaluation_files(run_dir)
     stats: list[tuple[str, int, int, int, int, int]] = []
     for path in [*files, run_dir / BUNDLE_FILE, run_dir / RECIPE_FILE]:

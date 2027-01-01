@@ -302,7 +302,7 @@ def make_plan(
 
     プロジェクトのファイルのうち, 前の実験, 仮想環境, 隠しファイルを除いた
     ものと, config が指すプロジェクトの外のファイルを送る. 前の実験でも,
-    config が指すもの (再開元のチェックポイントなど) は送る
+    config が指すものは送る
 
     Parameters
     ----------
@@ -318,8 +318,7 @@ def make_plan(
     Returns
     ----------
     plan: SendPlan
-        送るファイル, 大きさ, プロジェクトの外の場所 (リンクを解決した
-        パス), 送る前の実験
+        送るファイル, 大きさ, プロジェクトの外の場所, 送る前の実験
     """
     outside: list[str] = []
     runs: list[str] = []
@@ -471,8 +470,8 @@ def own_process(name: str, data: bytes, hostname: str) -> bytes:
     Returns
     ----------
     replaced: bytes
-        番号と名前を替えた中身. 対象のファイルでない場合, 読めない場合,
-        Colab で書いたものでない場合 (送った前の実験など) はそのまま
+        番号と名前を替えた中身. 対象のファイルでないか, Colab で書いたもので
+        なければそのまま
     """
     if name not in PROCESS_FILES:
         return data

@@ -30,10 +30,9 @@ from ml_dashboard.unexpected import message_of
 # ML-Found の確認の方法は find_spec でモジュールを探すだけなので, Gymnasium
 # などは読み込まない. 学習のスクリプトの出力と混ざらないように目印を付けて出力
 REPORT_MARK = "ML_DASHBOARD_REQUIREMENTS "
-# 入っている自前のライブラリの, 入れた元の記録 (direct_url.json. PyPI から
-# 入れたものなどは None) も添える. 入れ終えたものにはファイルの一覧 (RECORD)
-# があり, 一覧のファイルが全てあるので, そうでなければ入れ直しの途中で
-# 止まったものとする (読み込むときに作られる .pyc は, 消えていてもよい)
+# 入っている自前のライブラリの, 入れた元の記録 (direct_url.json) も添える.
+# 入れ終えたものにはファイルの一覧 (RECORD) があり, 一覧のファイルが全て
+# あるので, そうでなければ入れ直しの途中で止まったものとする
 CHECK_SCRIPT = f"""\
 import csv
 import importlib.metadata

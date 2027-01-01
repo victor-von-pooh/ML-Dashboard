@@ -38,9 +38,7 @@ def read_missing_evaluations(run_dir: Path) -> Optional[list[str]]:
     ----------
     names: Optional[list[str]]
         評価の名前 (記録はあるが名前を読めなければ空). 記録が無いか, 推論
-        パッケージが出来ていなければ None. 記録は評価を始める前にも書くので,
-        途中で止まった実験にもある. 推論パッケージは評価の後に作るので, 出来て
-        いれば, 学習のスクリプトは最後まで進んでいる
+        パッケージが出来ていなければ None
     """
     if not has_missing_record(run_dir) or not has_bundle(run_dir):
         return None
