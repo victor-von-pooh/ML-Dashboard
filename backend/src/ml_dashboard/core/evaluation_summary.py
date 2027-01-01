@@ -469,7 +469,7 @@ def rival_marks(
         name = rival_name(row)
         kind = rival_kind(row, name)
         # 括弧の中を伏せるのは常に同じ答えを返すモデルだけ (他の相手の括弧
-        # の中は, 頭だけ学習したモデルの backbone のように相手を見分ける名前)
+        # の中は頭だけ学習したモデルの backbone のように相手を見分ける名前)
         compact = KEY_UNSAFE.sub("", name)
         if kind == "constant":
             masked = ANSWER_PARTS.sub(lambda found: found[0][0] + "…"

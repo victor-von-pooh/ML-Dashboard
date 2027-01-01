@@ -766,7 +766,7 @@ def to_evaluation(data: dict[str, Any]) -> Optional[Evaluation]:
         epoch=int_or_none(data.get("epoch")),
         created_at=text_or_none(data.get("created_at")),
         title=text_or_none(data.get("title")),
-        # 知らない描き方は, 今までの曲線と同じく線で結ぶ
+        # 知らない描き方は今までの曲線と同じく線で結ぶ
         draw=(
             "points" if kind == "curve" and data.get("draw") == "points"
             else None
