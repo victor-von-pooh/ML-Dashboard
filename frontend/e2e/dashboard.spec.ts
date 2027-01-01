@@ -66,7 +66,7 @@ test('プロジェクトから実験の一覧と詳細を開く', async ({ page 
   await expect(page.getByRole('columnheader').first()).toHaveText('学習の評価')
   await expect(page.getByText(/^学習の評価: /).first()).toBeVisible()
 
-  // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験は, どちらも比べる相手
+  // テスト用の評価の列と守る指標の状態の表示. 3 エポックの実験はどちらも比べる相手
   // (先頭 20 点の最近傍の規則) よりクラスの accuracy が落ちる
   await expect(page.getByRole('columnheader', { name: 'ガードレール指標' })).toBeVisible()
   // 見出しは画面の名前だけで, 列の名前 (accuracy_diff など) は出さない
@@ -220,7 +220,7 @@ test('学習の準備のカードで, 環境を作る前に動かすコマンド
 })
 
 test('何の実験か, データ全体の評価, 見本を見る', async ({ page, request }) => {
-  // デモの学習は, 学習の後に task.yaml, evaluations/, samples/ を書く
+  // デモの学習は学習の後に task.yaml, evaluations/, samples/ を書く
   const listed = await request.get(`/api/projects/${projectId}/runs`)
   const runs = (await listed.json()) as { id: string }[]
   await page.goto(`/projects/${projectId}/runs/${runs[0]!.id}`)
@@ -249,7 +249,7 @@ test('何の実験か, データ全体の評価, 見本を見る', async ({ page
   await expect(page.getByRole('img', { name: 'points の点群を上から見た図' })).toBeVisible()
   await expect(page.getByText(/を正しく分けた/)).toBeVisible()
   await expect(page.getByText('学習の後の予測の要約')).toBeVisible()
-  // 直下の番号付きの画像の置き場所は, 今の形の名前で案内する
+  // 直下の番号付きの画像の置き場所は今の形の名前で案内する
   await expect(page.getByText(/samples\/ の直下の番号付きの画像/)).toBeVisible()
 })
 
@@ -320,7 +320,7 @@ test('実験の詳細から, 同じ設定を入れた学習の起動の画面を
   )
   await expect(page.getByRole('textbox', { name: '学習の設定の中身' })).toHaveValue(/name: SGD/)
 
-  // 起動の前の確認は, 実験が元にした default で行う
+  // 起動の前の確認は実験が元にした default で行う
   await page.getByRole('button', { name: '学習の設定を確認する' }).click()
   await expect(page.getByText(/読み込めました/)).toBeVisible()
   await expect(page.getByText('既定: configs/default/train.yaml')).toBeVisible()

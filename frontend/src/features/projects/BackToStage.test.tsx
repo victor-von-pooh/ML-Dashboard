@@ -210,7 +210,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
     expect(screen.queryByRole('button', { name: /の段階へ/ })).toBeNull()
   })
 
-  it('一度出たボタンは, 読み直しが失敗したら消える', async () => {
+  it('一度出たボタンは読み直しが失敗したら消える', async () => {
     let answer: StageProgress | number = blocked('data')
     stubApi(() => answer)
     renderAt('/projects/p1', { onStageChange: vi.fn() })
@@ -309,7 +309,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       expect(screen.queryByText(MISMATCH)).toBeNull()
     })
 
-    it('一度出た文は, 問題の読み直しが失敗したら (retry の後) 消える', async () => {
+    it('一度出た文は問題の読み直しが失敗したら (retry の後) 消える', async () => {
       const fetchMock = stubApi(blocked('data'), { ...PROBLEM, project_id: 'other' })
       const base = fetchMock.getMockImplementation()!
       let fail = false

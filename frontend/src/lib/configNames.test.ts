@@ -104,7 +104,7 @@ describe('configName', () => {
     }
   })
 
-  it('種類で意味が違う引数と真偽値の引数は, どの種類でも誤りにならない名前にする', () => {
+  it('種類で意味が違う引数と真偽値の引数はどの種類でも誤りにならない名前にする', () => {
     expect(configName('optimizer.params.lambd')).toBe('重みと学習率の減衰の係数 (ASGD)')
     expect(configName('scheduler.params.three_phase')).toBe(
       '3 段目での学習率の下げきり (OneCycleLR)',
@@ -120,7 +120,7 @@ describe('configName', () => {
     expect(names.filter((name) => /\([a-z_0-9, ]+\)/.test(name))).toEqual([])
   })
 
-  it('ML-Found の項目の名前は, schema.py にあるキーだけに付ける', () => {
+  it('ML-Found の項目の名前は schema.py にあるキーだけに付ける', () => {
     const keys = schemaKeys(schema)
     // 読み方が崩れて空になっていないか
     expect(keys.has('trainer.early_stopping.use')).toBe(true)
@@ -156,7 +156,7 @@ describe('configValueText', () => {
     expect(configValueText([0.9, 0.999])).toBe('[0.9,0.999]')
   })
 
-  it('他の型の値と同じ見た目になる文字列は, 引用符で囲んで見分けられるようにする', () => {
+  it('他の型の値と同じ見た目になる文字列は引用符で囲んで見分けられるようにする', () => {
     // 数と文字列の 1 が同じ「1」に見えないように
     expect(configValueText(1)).toBe('1')
     for (const text of ['1', '-1', '0.5', '.5', '1e-3', '0x10', '0o17']) {

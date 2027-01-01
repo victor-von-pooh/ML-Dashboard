@@ -95,7 +95,7 @@ interface Derived {
  * 読み方の設定にある, 条件から作る列 (名前の順)
  *
  * 1 つなら辞書でも書ける. 名前は文字列にして前後の空白を除く (ML-EDA の derive_columns と同じ).
- * 名前の順に並べるのは, 書いた順だけの違いを違いにしないため
+ * 名前の順に並べるのは書いた順だけの違いを違いにしないため
  */
 function derivedColumns(reading: Reading): Derived[] {
   const specs = reading.options?.derive
@@ -166,7 +166,7 @@ function literalText(value: unknown): string {
  *
  * 値の扱いは ML-EDA の compared_values に合わせる. 大小を比べる (<, <=, >, >=) ときは数にそろえる
  * ので, '1' と 1.0 と '1,000' のような書き方の違いは同じ条件になる. 他の比べ方では, 数の列なら数に
- * そろえるが, 列の型はここでは分からないので書いた値のまま比べる. in の値は, 文字列ならカンマで
+ * そろえるが, 列の型はここでは分からないので書いた値のまま比べる. in の値は文字列ならカンマで
  * 分けて前後の空白を除き, リストでも文字列でもなければ 1 つの値とする
  */
 function predicateOf(compare: unknown, value: unknown): Predicate | null {
@@ -298,7 +298,7 @@ function stepsBesidesDrop(steps: Step[]): Step[] {
 /**
  * 手順の列を名前の順にそろえる (違いを比べるとき)
  *
- * 手順の列の並びは, 手順が作る列の並びしか変えない. 使った列は並びを問わずに比べるので, 列の
+ * 手順の列の並びは手順が作る列の並びしか変えない. 使った列は並びを問わずに比べるので, 列の
  * 並びだけの違いは違いにしない (列の削除は表でもこの順に出す. sortedSteps). 列の無い列の削除は,
  * 削除が無いのと同じなので除く
  */
@@ -362,7 +362,7 @@ function stepChanges(before: Step[], after: Step[]): RunChange[] {
  * 前の実験 before から実験 after への違いを, ユーザーの言葉で並べる
  *
  * 元のデータの読み方, 使った列, 前処理の手順, モデルの定義, 学習の設定 (config の差分) の順.
- * 読み方は, 目的変数の作り方のようにユーザーが自分で変えた一番大事な違いなので先に出す.
+ * 読み方は目的変数の作り方のようにユーザーが自分で変えた一番大事な違いなので先に出す.
  * 使った列が変われば, 列の削除の手順の違いは数えない (同じことを 2 回言わないため).
  * 分からないもの (読めない入力, 読み方を記録していない前の実験) は比べない
  */
@@ -399,7 +399,7 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
       text: named ? `モデルの定義を ${after.model?.name} にした` : 'モデルの定義を変えた',
     })
   }
-  // 実験の名前は, 矢印の前後の実験の名前に出ているので比べない
+  // 実験の名前は矢印の前後の実験の名前に出ているので比べない
   const keys = [...new Set([...Object.keys(before.diff), ...Object.keys(after.diff)])]
     .filter((key) => key !== 'experiment.name')
     .sort()
@@ -409,13 +409,13 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
   const changed = keys.filter(
     (key) => !same(experimentValue(before.diff[key]), experimentValue(after.diff[key])),
   )
-  // 既知の値は, 式の中の数を変えると一緒に外れる. ユーザーが変えたものではないので言わない
+  // 既知の値は式の中の数を変えると一緒に外れる. ユーザーが変えたものではないので言わない
   const numbers = changed.some((key) => key.startsWith('compose.') && !isKnownKey(key))
   for (const key of changed) {
     if (numbers && isKnownKey(key)) continue
     const was = experimentValue(before.diff[key])
     const now = experimentValue(after.diff[key])
-    // 式を組み立てた課題の数は, どの数をいくつからいくつにしたかで言う
+    // 式を組み立てた課題の数はどの数をいくつからいくつにしたかで言う
     const present = (value: unknown) => (value === UNDEFINED_MARK ? undefined : value)
     const words = numberChange(
       key,
@@ -456,7 +456,7 @@ export function changesBetween(before: RunSummary, after: RunSummary): RunChange
 /**
  * experiment.name が同じ実験のうち, run の直前に始めて完了した実験 (無ければ null)
  *
- * 失敗した実験と学習中の実験は, 使った列などを読めないことがあるので前の実験にしない
+ * 失敗した実験と学習中の実験は使った列などを読めないことがあるので前の実験にしない
  */
 export function previousRun(run: RunSummary, runs: RunSummary[]): RunSummary | null {
   let found: RunSummary | null = null

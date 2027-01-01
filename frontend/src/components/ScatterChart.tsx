@@ -59,7 +59,7 @@ export function ScatterChart({
     const chart = echarts.init(ref.current, undefined, { renderer: 'canvas' })
     chartRef.current = chart
     chart.on('click', (event) => {
-      // まとめた点は, 最良の実験が含まれていればそれを開く
+      // まとめた点は最良の実験が含まれていればそれを開く
       const data = event.data as { id?: string; ids?: string[] } | undefined
       const target = data?.ids?.includes(highlightRef.current ?? '')
         ? highlightRef.current
@@ -186,7 +186,7 @@ export function ScatterChart({
                   opacity: 0.9,
                 },
                 symbolSize: (top ? 14 : 10) + Math.log2(item.ids.length) * 4,
-                // 同じ値の実験をまとめた点は, 何件かを横に出す
+                // 同じ値の実験をまとめた点は何件かを横に出す
                 label: {
                   show: item.ids.length > 1,
                   position: 'right',

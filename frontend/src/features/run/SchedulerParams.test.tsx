@@ -137,7 +137,7 @@ describe('ModelTab の Scheduler の引数', () => {
 })
 
 describe('ModelTab のパラメータの無いモデル', () => {
-  it('optimizers が空の実験は, Optimizer と Scheduler の欄に使わない旨を出す', () => {
+  it('optimizers が空の実験は Optimizer と Scheduler の欄に使わない旨を出す', () => {
     render(<ModelTab run={{ ...runWith([], null), optimizer: null }} />)
     expect(
       screen.getAllByText(

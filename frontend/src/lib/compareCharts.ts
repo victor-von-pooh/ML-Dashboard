@@ -43,7 +43,7 @@ export function withoutAxis(entries: CompareEntry[], x: string): string[] {
 
 /**
  * 全ての実験の列を, 指標の順にそろえて 1 つの指標ごとのグラフにする.
- * 検証用がある指標の学習用は, showTrain の場合だけ出す. 横軸 x にエポック以外の列を
+ * 検証用がある指標の学習用は showTrain の場合だけ出す. 横軸 x にエポック以外の列を
  * 選んだ場合は, その列を横軸に使える実験だけを描き, 横軸の列そのもののグラフは出さない
  */
 export function compareCharts(

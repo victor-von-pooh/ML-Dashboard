@@ -208,7 +208,7 @@ export function LineChart({
           ...series.map((s) => {
             const color = cssVar(s.color)
             // 値の無い点で線を途切れさせると, 前後に値の無い点は見えないので記号で描く.
-            // 何エポックかおきにだけ記録する系列は, 値の無い点を飛ばしてつなぎ,
+            // 何エポックかおきにだけ記録する系列は値の無い点を飛ばしてつなぎ,
             // 記録した全ての点に記号を付ける
             const style = pointStyle(s.points)
             const isolated = style.isolated
@@ -222,7 +222,7 @@ export function LineChart({
               name: s.name,
               data: s.points,
               showSymbol: dotted || isolated.size > 0 || sparse,
-              // 線で結ばない点は, 色が分かるように中を塗る
+              // 線で結ばない点は色が分かるように中を塗る
               ...(dotted ? { symbol: 'circle' } : {}),
               symbolSize: (_: unknown, params: { dataIndex: number }) =>
                 marked(params.dataIndex) ? (s.dotSize ?? 8) : 0,

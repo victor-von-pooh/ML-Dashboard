@@ -1,7 +1,7 @@
 /**
  * 学習のスクリプトに対応する experiment の config を探す.
  * train_hf.py なら configs/experiment/hf.yaml, 次に train_hf.yaml の順.
- * 名前の導き方は, バックエンドが default の config (configs/default/) を選ぶ規則と同じ
+ * 名前の導き方はバックエンドが default の config (configs/default/) を選ぶ規則と同じ
  */
 export function configForScript(script: string, configs: string[]): string | undefined {
   // train_ で始まる名前だけを対応させ, train.py は train.yaml (バックエンドの既定と同じ)

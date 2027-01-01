@@ -289,7 +289,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const setGuardFilter = (value: GuardCheck['state'] | null) => update({ guard: value })
 
   // 比較に選んだ実験は URL に残し, 比較から戻っても選んだままにする
-  // 読み込んだ後は, 一覧に無い ID と重複を除外
+  // 読み込んだ後は一覧に無い ID と重複を除外
   const known = runs.data ? new Set(runs.data.map((run) => run.id)) : null
   const selected = [...new Set(params.getAll('sel'))].filter((id) => !known || known.has(id))
   const setSelected = (ids: string[]) => {
@@ -310,7 +310,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const shownColumns = chooseColumns(evaluationColumns, requestedColumns, MAX_LIST_COLUMNS, metrics)
   const leadColumns = shownColumns.filter((column) => metrics.has(column.column))
   const restColumns = shownColumns.filter((column) => !metrics.has(column.column))
-  // 日本語の名前が同じ列は, 見出しに評価の名前を添えて見分ける
+  // 日本語の名前が同じ列は見出しに評価の名前を添えて見分ける
   const sameLabel = sameLabelKeys(shownColumns)
   const setShownColumns = (keys: string[]) => {
     const next = new URLSearchParams(params)
@@ -320,7 +320,7 @@ function RunsPage({ projectId }: { projectId: string }) {
     setParams(next, { replace: true })
   }
   // 並べている評価の列 (並べていない列の並べ替えは捨てる. 何で並んでいるか分かるように)
-  // (@ の付かない古い列の名前は, 今の列の名前に読み替える)
+  // (@ の付かない古い列の名前は今の列の名前に読み替える)
   const findShownColumn = (key: string): EvaluationColumn | undefined =>
     key.startsWith(EVALUATION_SORT_PREFIX)
       ? findColumn(shownColumns, key.slice(EVALUATION_SORT_PREFIX.length))
@@ -410,7 +410,7 @@ function RunsPage({ projectId }: { projectId: string }) {
       starredCount: present.filter((note) => note.starred).length,
     }
   }, [all, notes.data])
-  // 絞り込み中のタグは, そのタグが無くなっても外せるように一覧に残す
+  // 絞り込み中のタグはそのタグが無くなっても外せるように一覧に残す
   const [showAllTags, setShowAllTags] = useState(false)
   const TAG_LIMIT = 12
   const tagChips =
@@ -433,7 +433,7 @@ function RunsPage({ projectId }: { projectId: string }) {
     return result
   }, [all])
 
-  // 絞り込みの欄とチップは, 実験が多いときか, 絞り込んでいるときだけ出す (絞り込んだまま
+  // 絞り込みの欄とチップは実験が多いときか, 絞り込んでいるときだけ出す (絞り込んだまま
   // 欄を隠すと, 外せなくなるため)
   // 絞り込んでいるか (URL か入力欄に条件がある). 絞り込みは ③ にたたむので, ① の表の上にも
   // 絞り込んでいることと外すボタンを出す (たたんだまま表が欠けて見えないように)
@@ -469,7 +469,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   }
 
   const visibleIds = new Set(visible.map((run) => run.id))
-  // 当たりとして数えたクラスは, 並んでいる名前が同じ実験の中で違うときだけ出す
+  // 当たりとして数えたクラスは並んでいる名前が同じ実験の中で違うときだけ出す
   const mixed = mixedPositives(visible)
   // 値の単位も同じ. ただしベストを選ばないときは, 絞り込んで隠れた実験も入れて理由を残す
   const compared = all.filter(
@@ -486,7 +486,7 @@ function RunsPage({ projectId }: { projectId: string }) {
   const totalTime = all.reduce((sum, run) => sum + (run.duration_sec ?? 0), 0)
   const full = selected.length >= MAX_COMPARE
 
-  // 評価の列は, 初めに押したときに良い順
+  // 評価の列は初めに押したときに良い順
   const onSort = (key: SortKey) =>
     setSort((previous) => ({
       key,
@@ -510,7 +510,7 @@ function RunsPage({ projectId }: { projectId: string }) {
     navigate(`/projects/${projectId}/compare?${next.toString()}`)
   }
 
-  // 学習を起動する画面へのリンク. 緑にするのは, 次にすることが学習の起動のときだけ (緑のボタンは
+  // 学習を起動する画面へのリンク. 緑にするのは次にすることが学習の起動のときだけ (緑のボタンは
   // 1 画面に 1 つで, 実験があれば次は結果を読むことのため). ML-Studio の下で問題を選んでいる間は
   // 進捗の次にすることがこのプロジェクトの起動の画面か, 単独では準備が済んでいて実験が無いかで決める
   const launchPrimary =
@@ -784,7 +784,7 @@ function RunsPage({ projectId }: { projectId: string }) {
                         role="group"
                         aria-label="状態で絞り込む"
                       >
-                        {/* 選んでいる状態は, 実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
+                        {/* 選んでいる状態は実験が無くなっても出す (何で絞り込んでいるか分かるように) */}
                         {STATUS_FILTERS.filter(
                           (item) => item === 'all' || counts[item] || item === status,
                         ).map((item) => (
@@ -1106,7 +1106,7 @@ function RunRow({
           // 完了していない実験は判定を求めない
           <NoVerdict label="判定なし" />
         ) : notRecorded(run.verdict) ? (
-          // 判定に使う評価を書かない実験は, 灰のバッジで一覧を埋めない
+          // 判定に使う評価を書かない実験は灰のバッジで一覧を埋めない
           <NoVerdict label="評価の記録がありません" />
         ) : (
           <RunVerdict verdict={run.verdict} />

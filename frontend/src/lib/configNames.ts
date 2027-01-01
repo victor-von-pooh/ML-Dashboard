@@ -6,10 +6,10 @@ import { getNames } from './names'
  * 使う人は config を自分で書いていないので, キー (optimizer.params.lr など) では何の条件かが
  * 分からない. よく出る項目に名前を付けて, config を出す画面 (実験の一覧, 実験の詳細の config のタブ,
  * 学習の起動の画面の確認の結果, 比較の画面) に出す.
- * ML-Found の項目の名前は, ML-Found の config の型 (config/schema.py) のコメントに合わせる.
+ * ML-Found の項目の名前は ML-Found の config の型 (config/schema.py) のコメントに合わせる.
  * Optimizer と Scheduler の引数の名前は, この画面では持たず, ML-Found の名前の表
  * (OPTIMIZER_PARAM_NAMES と SCHEDULER_PARAM_NAMES) を /api/names から読んで使う.
- * プロジェクト固有の項目は, ML-Quest のテンプレートがどの課題でも
+ * プロジェクト固有の項目は ML-Quest のテンプレートがどの課題でも
  * 書くものだけに名前を付ける.
  * 違う項目に同じ名前を付けない (表で同じ名前の行が並ぶと見分けられないため)
  */

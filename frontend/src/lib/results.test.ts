@@ -158,7 +158,7 @@ describe('dotSizes', () => {
       points: Array.from({ length: points }, (__, x): [number, number] => [x, index]),
     }))
 
-  it('少ない系列は, 値が同じでも両方が見えるように先の系列ほど大きくする', () => {
+  it('少ない系列は値が同じでも両方が見えるように先の系列ほど大きくする', () => {
     expect(dotSizes(series(1, 18))).toEqual([8])
     expect(dotSizes(series(2, 18))).toEqual([12, 8])
     expect(dotSizes(series(3, 18))).toEqual([16, 12, 8])

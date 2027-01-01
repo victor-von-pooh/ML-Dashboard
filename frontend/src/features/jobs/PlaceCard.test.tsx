@@ -111,7 +111,7 @@ describe('PlaceCard', () => {
     chooseColab()
     fireEvent.click(await screen.findByRole('checkbox'))
     expect(reason()).toBe('押せる')
-    // 増えた場所を読み上げる要素は, 調べ直す間も残す (作り直すと読み上げられないため)
+    // 増えた場所を読み上げる要素は調べ直す間も残す (作り直すと読み上げられないため)
     const [region] = screen.getAllByRole('status')
 
     edit('data:\n  dir: /data/private\n')

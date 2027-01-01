@@ -385,7 +385,7 @@ export function createApi(base: string, part: string | null = null) {
         body: JSON.stringify(body),
       }),
     listBatches: () => call<BatchInfo[]>(`${base}/batches`),
-    // force は, 別のプロセスが持ち主で応答しないまとまりも取りやめる
+    // force は別のプロセスが持ち主で応答しないまとまりも取りやめる
     stopBatch: (batchId: string, force = false) =>
       call<BatchInfo>(
         `${base}/batches/${encodeURIComponent(batchId)}/stop${force ? '?force=true' : ''}`,

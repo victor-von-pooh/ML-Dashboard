@@ -150,7 +150,7 @@ function ValueTable({
   )
 }
 
-/** 行をそろえた表の 1 つの値. 書かせた文のような長い文字は, 表を横に伸ばさずに折り返す */
+/** 行をそろえた表の 1 つの値. 書かせた文のような長い文字は表を横に伸ばさずに折り返す */
 function AlignedCell({ column, value }: { column: AlignedColumn; value: number | string | null }) {
   if (column.numeric) return cellText(value)
   return <div className="max-w-64 min-w-24 break-words">{cellText(value)}</div>
@@ -365,7 +365,7 @@ function pairGroups(groups: ComposedGroup[][]) {
   return keys.map((key) => {
     const found = groups.map((items) => items.find((group) => group.key === key))
     const { title, unknown } = found.find((group) => group !== undefined)!
-    // 図と同じ値の点ごとの表は, 図だけを並べれば足りる (実験の画面からダウンロードできる)
+    // 図と同じ値の点ごとの表は図だけを並べれば足りる (実験の画面からダウンロードできる)
     const shown = found.map(
       (group) => group?.outputs.filter((output) => !output.downloadOnly) ?? [],
     )

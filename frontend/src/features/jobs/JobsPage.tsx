@@ -46,7 +46,7 @@ export function JobsPage() {
         </EmptyState>
       )}
       {batches.error && <ErrorBox error={batches.error} live={false} />}
-      {/* ① 決める欄. 候補のまとまりと実行中の学習は, 進み具合を見て止めるかを決めるので上に並べる */}
+      {/* ① 決める欄. 候補のまとまりと実行中の学習は進み具合を見て止めるかを決めるので上に並べる */}
       {lastFailed && (
         <p className="mb-6 text-[15px]">
           <span className="text-critical-text">最後に終わった学習は失敗しました。</span>{' '}

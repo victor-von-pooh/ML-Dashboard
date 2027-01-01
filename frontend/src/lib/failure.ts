@@ -223,7 +223,7 @@ export function memoryFix(
 // モデルの入力と出力の形をデータセットに合わせ直す直し方 (準備の確認の reshapeHint と同じボタンの名前)
 const RESHAPE_FIX = `${STAGE_NAMES.model}の段階で「入力と出力を作る」を押し、定義を保存し直してください。入力と出力の形を、データセットに合わせて作り直します。`
 
-// OS に止められた終了コード (macOS と Linux は, メモリが足りないとき SIGKILL で止める.
+// OS に止められた終了コード (macOS と Linux はメモリが足りないとき SIGKILL で止める.
 // シェルを挟むと 137)
 const KILLED = new Set(memoryErrors.killed_codes)
 
@@ -263,7 +263,7 @@ const TRACEBACK = /Traceback \(most recent call last\):/
 // 出す (止まる前に出た別の案内の行を混ぜないため)
 const SCRIPT_START = /に必要なものがインストールされていません|バージョンが足りません/
 // 学習を終えて推論パッケージまで作り, 評価の一部だけができていないときのテンプレートの文. 実験の記録が
-// あればジョブは「完了」になり, ここには来ない. 実験を消すか, プロジェクトの登録を外した後は, 残った
+// あればジョブは「完了」になり, ここには来ない. 実験を消すか, プロジェクトの登録を外した後は残った
 // 出力だけで見分ける
 const EVALUATION_MISSING = /^学習は終わり, 推論パッケージは .+ に出来ています/
 // 方策のプロジェクトの環境 (env.py) を見本から書き換えていないときのテンプレートの文. 5 行あり, 最後の行は動くか
@@ -300,7 +300,7 @@ function scriptMessage(
     .map((line) => line.trim())
   const last = lines[lines.length - 1] ?? ''
   if (!JAPANESE.test(last) || EXCEPTION_LINE.test(last)) return null
-  // 足りないものと見本の環境の案内は, 始まりの行から後ろをまとめる
+  // 足りないものと見本の環境の案内は始まりの行から後ろをまとめる
   const start = lines.findIndex((line) => SCRIPT_START.test(line) || SAMPLE_ENVIRONMENT.test(line))
   return start >= 0 ? lines.slice(start).join(' ') : last
 }
@@ -308,7 +308,7 @@ function scriptMessage(
 /**
  * 式で組み立てた学習のコードが, 直す所を並べて止まったときの文を返す
  *
- * コードは, 何が起きたかを 1 行目に, 直す所を「- 」で始まる行に 1 つずつ書いて, 終了コード 1 で
+ * コードは何が起きたかを 1 行目に, 直す所を「- 」で始まる行に 1 つずつ書いて, 終了コード 1 で
  * 終わる. 最後の行だけを出すと何が起きたかが分からないので, 全ての行を返す
  *
  * @param error - 実験に残ったエラーの文 (無ければ null)
@@ -387,7 +387,7 @@ export function failureCause({
   place?: FailurePlace
   onColab?: boolean
 }): FailureCause {
-  // Colab で続けられなかった理由は, 必ず最後の行に出る. 学習の出力から決める原因より確か
+  // Colab で続けられなかった理由は必ず最後の行に出る. 学習の出力から決める原因より確か
   const colabReason = onColab ? COLAB_FAILED.exec(tailOf(output, 1))?.[1] : undefined
   if (colabReason) {
     return {
@@ -402,7 +402,7 @@ export function failureCause({
   const text = `${error ?? ''}\n${tailOf(output, TAIL_LINES)}`
   const advice = batchAdvice(config)
   const fixMemory = memoryFix(advice, place, onColab)
-  // 強制終了は, メモリを空けて試した後にバッチサイズを下げる (値が 1 なら下げられないので,
+  // 強制終了はメモリを空けて試した後にバッチサイズを下げる (値が 1 なら下げられないので,
   // メモリを空ける案内を重ねずにモデルを小さくする)
   const fixKilled = onColab
     ? fixMemory

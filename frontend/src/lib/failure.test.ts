@@ -188,7 +188,7 @@ describe('failureCause', () => {
     expect(environmentFailureCause('MemoryError').kind).toBe('unknown')
   })
 
-  it('学習の途中の警告は, 末尾から離れていれば原因にしない', () => {
+  it('学習の途中の警告は末尾から離れていれば原因にしない', () => {
     const output = [
       'WARNING: CUDA out of memory, retrying with a smaller batch',
       'Connection refused (retrying)',
@@ -227,7 +227,7 @@ describe('failureCause', () => {
     }
   })
 
-  it('重みの読み込みで形が合わないエラーは, 形の食い違いでなく学習済みの重みの原因にする', () => {
+  it('重みの読み込みで形が合わないエラーは形の食い違いでなく学習済みの重みの原因にする', () => {
     const header = fromOutput(
       'RuntimeError: Error(s) in loading state_dict for Net:\n\tsize mismatch for fc.weight: copying a param with shape torch.Size([10, 512]) from checkpoint',
     )
@@ -263,14 +263,14 @@ describe('failureCause', () => {
     )
   })
 
-  it('正解のクラスの番号が負の数のエラーは, 出力の数でなくデータの分析へ案内する', () => {
+  it('正解のクラスの番号が負の数のエラーは出力の数でなくデータの分析へ案内する', () => {
     const cause = fromOutput('IndexError: Target -3 is out of bounds.')
     expect(cause.kind).toBe('target')
     expect(cause.stage).toBe('data')
     expect(cause.fix).not.toMatch(/出力の数/)
   })
 
-  it('正解の値の型が分類に合わないエラーは, 整数に変える案内にし, やり直す案内を続けない', () => {
+  it('正解の値の型が分類に合わないエラーは整数に変える案内にし, やり直す案内を続けない', () => {
     const cause = fromOutput(
       'RuntimeError: expected target dtype to be Long or Byte, but got Float',
     )
@@ -280,7 +280,7 @@ describe('failureCause', () => {
     expect(cause.rerun).toBe(false)
   })
 
-  it('埋め込みの添字の型のエラーは, 正解の値の型の原因にしない', () => {
+  it('埋め込みの添字の型のエラーは正解の値の型の原因にしない', () => {
     expect(
       fromOutput(
         "RuntimeError: Expected tensor for argument #1 'indices' to have one of the following scalar types: Long, Int; but got torch.FloatTensor instead",
@@ -291,7 +291,7 @@ describe('failureCause', () => {
     )
   })
 
-  it('MPS で使えない計算は, デバイスを cpu にする案内にする', () => {
+  it('MPS で使えない計算はデバイスを cpu にする案内にする', () => {
     for (const line of [
       "NotImplementedError: The operator 'aten::foo' is not currently implemented for the MPS device.",
       'TypeError: Cannot convert a MPS Tensor to float64 dtype as the MPS framework does not support float64.',
@@ -303,7 +303,7 @@ describe('failureCause', () => {
     }
   })
 
-  it('ディスクの空きが無いエラーは, 原因をディスクの空きにする', () => {
+  it('ディスクの空きが無いエラーは原因をディスクの空きにする', () => {
     expect(fromOutput('OSError: [Errno 28] No space left on device').kind).toBe('disk')
   })
 
@@ -325,7 +325,7 @@ describe('failureCause', () => {
     expect(cause.fix).toMatch(/「入力と出力を作る」/)
   })
 
-  it('メモリとパッケージの原因は, 形の食い違いの文と一緒に出ても先に決める', () => {
+  it('メモリとパッケージの原因は形の食い違いの文と一緒に出ても先に決める', () => {
     expect(
       fromOutput(
         'RuntimeError: mat1 and mat2 shapes cannot be multiplied\nRuntimeError: CUDA out of memory.',
@@ -360,7 +360,7 @@ describe('failureCause', () => {
 
   it('評価の一部だけができていないときの文は, 学習の前に止まったとは書かない', () => {
     const line =
-      '学習は終わり, 推論パッケージは outputs/churn/2026-12-27/10-00-00/inference に出来ています. ただし, 評価のうち「今のやり方との比較」は, 途中でエラーが出たのでできていません. 学習し直す前に, エラーの内容を outputs/churn/2026-12-27/10-00-00/train.log で確かめてください'
+      '学習は終わり, 推論パッケージは outputs/churn/2026-12-27/10-00-00/inference に出来ています. ただし, 評価のうち「今のやり方との比較」は途中でエラーが出たのでできていません. 学習し直す前に, エラーの内容を outputs/churn/2026-12-27/10-00-00/train.log で確かめてください'
     const cause = fromOutput(`保存先: outputs/churn/2026-12-27/10-00-00\n${line}`)
     expect(cause.kind).toBe('evaluation')
     expect(cause.title).toBe('学習は終わりましたが、学習の後の評価にできていないものがあります。')
@@ -396,7 +396,7 @@ describe('failureCause', () => {
     expect(fromOutput(output).kind).toBe('unknown')
   })
 
-  it('止まる前に出た別の案内の行は, テンプレートの文に混ぜない', () => {
+  it('止まる前に出た別の案内の行はテンプレートの文に混ぜない', () => {
     const output = [
       'models/policy.yaml に観測と行動の空間から既定の定義を書きました',
       'config の guards を直してください (壊れた)',
@@ -406,7 +406,7 @@ describe('failureCause', () => {
     )
   })
 
-  it('足りないものの案内は, 始まりの行から後ろをまとめて出す', () => {
+  it('足りないものの案内は始まりの行から後ろをまとめて出す', () => {
     const output = [
       'epoch 0',
       '機能 rl に必要なものがインストールされていません: gymnasium',
@@ -451,11 +451,11 @@ describe('failureCause', () => {
     expect(fromOutput(listed, -9).kind).toBe('killed')
     expect(failureCause({ error: '壊れた', output: listed, returnCode: 1 }).kind).toBe('unknown')
     expect(fromOutput(`Traceback (most recent call last):\n${listed}`).kind).toBe('unknown')
-    // 文でない行の後の箇条書きは, 何が起きたかの文が無いので, これまでどおり最後の行を出す
+    // 文でない行の後の箇条書きは何が起きたかの文が無いので, これまでどおり最後の行を出す
     expect(fromOutput('進み具合\n- 列を直してください。').title).toBe(
       '学習の前の確認で止まりました。',
     )
-    // 段階へのボタンを出せる原因は, その案内を残す
+    // 段階へのボタンを出せる原因はその案内を残す
     const dataset = fromOutput(
       '/p/outputs/dataset にデータセットがありません。\n- README の「次にすること」の 1 で、データの分析から書き出してください。',
     )

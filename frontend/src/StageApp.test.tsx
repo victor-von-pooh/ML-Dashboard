@@ -313,7 +313,7 @@ describe('StageApp', () => {
     expect(screen.queryByText('選んだ問題')).not.toBeInTheDocument()
   })
 
-  it('読むだけの明暗は, ML-Studio が html のクラスを替えたら読み直す', async () => {
+  it('読むだけの明暗は ML-Studio が html のクラスを替えたら読み直す', async () => {
     function Probe() {
       const { theme, toggle } = useTheme()
       return (
@@ -719,7 +719,7 @@ describe('外したときの下書き', () => {
     expect(notice).not.toBeInTheDocument()
   })
 
-  it('消えた config を指す下書きは, 書き換えると新しい下書きに置き換わる', async () => {
+  it('消えた config を指す下書きは書き換えると新しい下書きに置き換わる', async () => {
     stubApi()
     const gone = { script: 'train.py', configPath: 'configs/experiment/gone.yaml', text: 'x: 1\n' }
     window.localStorage.setItem(
@@ -827,7 +827,7 @@ describe('外したときの下書き', () => {
     fireEvent.click(start)
     expect(await screen.findByText('起動しません')).toBeInTheDocument()
     expect(launchDraft()?.value.text).toBe('trainer:\n  epochs: 9\n')
-    // 失敗した後は, 押し直せる状態に戻る
+    // 失敗した後は押し直せる状態に戻る
     expect(screen.getByRole('button', { name: '学習を開始' })).toBeEnabled()
   })
 })
@@ -1109,7 +1109,7 @@ describe('学習を開始の前に環境を作る', () => {
     ).toBeInTheDocument()
   })
 
-  it('画面を離れる前に始めた環境のジョブは, 終わると学習を始めることを出す', async () => {
+  it('画面を離れる前に始めた環境のジョブは終わると学習を始めることを出す', async () => {
     stubEnvironment(() => 'succeeded', {
       project_id: 'p1',
       status: 'running',
@@ -1689,7 +1689,7 @@ describe('学習の起動の画面の調整する欄', () => {
     expect(panel.querySelectorAll('.bg-primary-bg')).toHaveLength(0)
   })
 
-  it('列の無いデータで失敗したジョブは, 無い列と直す場所を出し, エラーの文を畳む', async () => {
+  it('列の無いデータで失敗したジョブは無い列と直す場所を出し, エラーの文を畳む', async () => {
     const inner = stubApi()
     const failed = {
       id: 'j1',
@@ -1769,7 +1769,7 @@ function jobOf(id: string, status: 'running' | 'finished', state: string) {
 }
 
 describe('ジョブと追加の依存の画面の 3 つの欄', () => {
-  it('ジョブの一覧は, 実行中の学習を ① に出し, 終わった学習は「詳しく見る」にたたむ', async () => {
+  it('ジョブの一覧は実行中の学習を ① に出し, 終わった学習は「詳しく見る」にたたむ', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1792,7 +1792,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(panel.querySelectorAll('.bg-primary-bg')).toHaveLength(0)
   })
 
-  it('ジョブの一覧は, 実行中の学習が無ければ ① にそのことを出す', async () => {
+  it('ジョブの一覧は実行中の学習が無ければ ① にそのことを出す', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1807,7 +1807,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     )
   })
 
-  it('ジョブの一覧は, 最後に終わった学習が失敗していれば, 実行中の学習があっても ① にそのことと失敗の理由へのリンクを出す', async () => {
+  it('ジョブの一覧は最後に終わった学習が失敗していれば, 実行中の学習があっても ① にそのことと失敗の理由へのリンクを出す', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1834,7 +1834,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     )
   })
 
-  it('ジョブの一覧は, 最後に終わった学習が成功していれば失敗の文を出さない', async () => {
+  it('ジョブの一覧は最後に終わった学習が成功していれば失敗の文を出さない', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1852,7 +1852,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(screen.queryByText('最後に終わった学習は失敗しました。')).toBeNull()
   })
 
-  it('ジョブの一覧は, 終わった時刻 (finished_at) が無いジョブを起動した時刻で並べて, 最後に終わった学習を選ぶ', async () => {
+  it('ジョブの一覧は終わった時刻 (finished_at) が無いジョブを起動した時刻で並べて, 最後に終わった学習を選ぶ', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1876,7 +1876,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     )
   })
 
-  it('ジョブの一覧は, 終わった時刻が無いジョブでも, 起動した時刻が新しければ最後に終わった学習として選ぶ', async () => {
+  it('ジョブの一覧は終わった時刻が無いジョブでも, 起動した時刻が新しければ最後に終わった学習として選ぶ', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/jobs')
@@ -1926,7 +1926,7 @@ describe('ジョブと追加の依存の画面の 3 つの欄', () => {
     expect(screen.queryByRole('button', { name: /^詳しく見る/ })).toBeNull()
   })
 
-  it('追加の依存の画面は, 機能のカードを ① に出し, 書き方の説明は「詳しく見る」にたたむ', async () => {
+  it('追加の依存の画面は機能のカードを ① に出し, 書き方の説明は「詳しく見る」にたたむ', async () => {
     const inner = stubApi()
     vi.stubGlobal('fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
       if (String(input).split('?')[0] === '/api/train/projects/p1/requirements')

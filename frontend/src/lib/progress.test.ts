@@ -16,7 +16,7 @@ const base: Progress = {
 }
 
 describe('progress', () => {
-  it('エポックの中の割合は, 検証中は 1 とする', () => {
+  it('エポックの中の割合は検証中は 1 とする', () => {
     expect(progressRatio(base)).toBe(0.5)
     expect(progressRatio({ ...base, phase: 'valid', batch: 1 })).toBe(1)
     expect(progressRatio({ ...base, total_batches: null })).toBe(0)

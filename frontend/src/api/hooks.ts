@@ -196,7 +196,7 @@ export function useAddProject() {
  * ML-Studio で選んだ問題が記録したプロジェクトを登録する (登録済みなら同じプロジェクトを返す).
  * 返すのは登録した後に移る先. ML-Studio の中では進捗を読み直し, 次にすることの行き先 (学習の前なら
  * 起動の画面) があればそこ, 無いか読めなければプロジェクトの画面. 単独ではプロジェクトの画面.
- * 移る先は, 問題との対応や一覧を読み直す前に onRegistered に渡す (読み直すと段階の頭がプロジェクト
+ * 移る先は問題との対応や一覧を読み直す前に onRegistered に渡す (読み直すと段階の頭がプロジェクト
  * の画面へ移すため)
  */
 export function useRegisterProblemProject(
@@ -690,7 +690,7 @@ export function useRequiresStatus(
     queryKey,
     queryFn: () => api.getRequiresStatus(projectId, settled, script, defaultConfig),
     enabled: active,
-    // 前の結果を出し続けるのは, 同じプロジェクト, スクリプト, default で中身だけを
+    // 前の結果を出し続けるのは同じプロジェクト, スクリプト, default で中身だけを
     // 書き換えた場合だけ (別のプロジェクトの結果でボタンを止めないため)
     placeholderData: (previous, previousQuery) =>
       previousQuery && sameTarget(previousQuery.queryKey, queryKey) ? previous : undefined,
@@ -856,7 +856,7 @@ export function useBatches() {
   return useQuery({
     queryKey: keys.batches,
     // 進めている途中のまとまりが現れたら, ジョブの一覧も読み直す
-    // (ジョブの一覧の間隔は, ジョブの一覧を読み直したときにしか決め直さないため)
+    // (ジョブの一覧の間隔はジョブの一覧を読み直したときにしか決め直さないため)
     queryFn: async () => {
       const before = client.getQueryData<BatchInfo[]>(keys.batches)
       const batches = await api.listBatches()

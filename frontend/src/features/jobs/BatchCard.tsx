@@ -44,7 +44,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
   const jobOf = new Map(jobs.map((job) => [job.id, job]))
   // 候補のジョブが残した実験と, 比較の画面の URL (比べられる数まで)
   const { runIds, url: compareUrl } = compareCandidates(batch, jobs)
-  // 終わったまとまりは, もう何も待たない
+  // 終わったまとまりはもう何も待たない
   const waiting = batch.finished ? [] : (batch.waiting_for ?? [])
   const waitingEnvironment = waiting.includes(ENVIRONMENT_MARK)
   const waitingJobs = waiting.filter((id) => id !== ENVIRONMENT_MARK)
@@ -178,7 +178,7 @@ export function BatchCard({ batch, jobs }: { batch: BatchInfo; jobs: JobInfo[] }
                 {label}
               </span>
               <span className="font-mono text-xs">{candidate.name}</span>
-              {/* 終わった候補は, 完了か失敗か中断かをジョブの状態で添える */}
+              {/* 終わった候補は完了か失敗か中断かをジョブの状態で添える */}
               {candidate.state === 'finished' && job && <StatusBadge status={jobStatus(job)} />}
               {candidate.job_id && (
                 <Link

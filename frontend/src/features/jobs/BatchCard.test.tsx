@@ -55,7 +55,7 @@ afterEach(() => {
 })
 
 describe('BatchCard', () => {
-  it('終わったまとまりは, 確かめてから記録を消す', async () => {
+  it('終わったまとまりは確かめてから記録を消す', async () => {
     const fetchMock = vi.fn(async () => new Response(null, { status: 204 }))
     vi.stubGlobal('fetch', fetchMock)
     const confirm = vi.fn(() => true)

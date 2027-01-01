@@ -53,7 +53,7 @@ function columnValue(column: ColumnVerdict, value: number): string {
   return formatMetric(value)
 }
 
-/** 列ごとの判定の印と語と色 (緑でも差の割合が小さい列は, 黄の印と色で「差が小さい」の語を出す) */
+/** 列ごとの判定の印と語と色 (緑でも差の割合が小さい列は黄の印と色で「差が小さい」の語を出す) */
 function columnMark(column: ColumnVerdict): { mark: string; label: string; text: string } {
   const small = column.level === 'good' && column.small
   const mark = small ? COLUMN_MARKS.unclear : COLUMN_MARKS[column.level]
@@ -64,7 +64,7 @@ function columnMark(column: ColumnVerdict): { mark: string; label: string; text:
  * 予測する列ごとの判定 (列, 判定, 指標, モデルの値, 最も手強い相手とその値).
  * 幅が sm (640px) 以上では表にし, 判定を列の名前のすぐ後ろに置く. 狭い幅では列ごとに 1 枚のカードを
  * 縦に並べる (表を横にスクロールすると, 判定が画面の外に出て, スクロールできることも分からないため).
- * 緑でも差の割合が小さい列は, 黄の「差が小さい」と差の割合を出す (全体の判定の色は変えない)
+ * 緑でも差の割合が小さい列は黄の「差が小さい」と差の割合を出す (全体の判定の色は変えない)
  */
 function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
   return (
@@ -116,7 +116,7 @@ function ColumnTable({ columns }: { columns: ColumnVerdict[] }) {
               <th className="py-1.5 pr-3 font-medium">判定</th>
               <th className="py-1.5 pr-3 font-medium">指標</th>
               <th className="py-1.5 pr-3 text-right font-medium">値</th>
-              {/* 相手の名前と値の見出しは, 比べる相手との比較の評価 (trivial) の列の名前 */}
+              {/* 相手の名前と値の見出しは比べる相手との比較の評価 (trivial) の列の名前 */}
               <th className="py-1.5 pr-3 font-medium">
                 {evaluationColumnName('trivial', 'trivial_name') ?? 'trivial_name'}
               </th>
@@ -188,7 +188,7 @@ function LearningFit({ metric, outcomes }: { metric?: Verdict | null; outcomes?:
 
 /**
  * 段に分けた問題の最後の段で, 推論の段階 (ML-Provide) が数えた段をつないだ判定を見出しにしたときの, 見出しの下の
- * 中身. 理由の見出しと理由の文は, 推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文).
+ * 中身. 理由の見出しと理由の文は推論の段階が結果に残したコピーをそのまま出す (結論の画面と同じ判定と文).
  * 元の実験の評価がコピーの後に変わっていれば, その文 (stale_note) を添え, ML-Studio の下では推論の段階で結果を
  * 見るボタンも出す (単独の起動では文だけ. 次の段階への案内のボタンと紛れないように名前を分ける)
  */
@@ -221,7 +221,7 @@ function ChainBody({ chain }: { chain: ChainCopy }) {
 }
 
 /**
- * この段の判定 (ML-Quest の判定) の, 見出しの下の中身. 段に分けた問題の後ろの段は, この段だけで数えた判定で
+ * この段の判定 (ML-Quest の判定) の, 見出しの下の中身. 段に分けた問題の後ろの段はこの段だけで数えた判定で
  * あることの文 (part_note) を先に添える
  */
 function PartBody({ verdict }: { verdict: Verdict }) {
@@ -282,7 +282,7 @@ function ChainNote({ note }: { note: string }) {
 /**
  * 実験の結果の良し悪しの判定 (単純な答えと比べた赤・黄・緑と, 判定できない場合の灰).
  * 損の差で判定した実験 (measure が decision) は, 損の差の判定を全体の判定として出し, 指標の判定
- * (metric_verdict) と見逃しと空振りの数 (outcomes) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段は, この段だけで
+ * (metric_verdict) と見逃しと空振りの数 (outcomes) を下に「学習の当たり方」として添える. 段に分けた問題の後ろの段はこの段だけで
  * 数えた判定であることの文 (part_note) を添える. 最後の段で, 推論の段階が数えた段をつないだ判定 (chain) の
  * コピーがあれば, それを見出しにし, この段だけの判定を下に並べる (結論の画面と同じ判定を見出しにするため).
  * 赤では次に試すことへ移るボタンと, 承知の上で次の段階への案内を出すボタンを置く. 赤と黄は見出しの判定の色で決める

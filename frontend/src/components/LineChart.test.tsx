@@ -66,7 +66,7 @@ describe('LineChart', () => {
     setOption.mockClear()
   })
 
-  it('線で結ばない系列は, 値のある全ての点を指定の大きさで描き, 線を描かない', () => {
+  it('線で結ばない系列は値のある全ての点を指定の大きさで描き, 線を描かない', () => {
     const [found] = drawn([{ name: '道のり', color: '--series-1', points, dotSize: 12 }])
     expect(found!.symbol).toBe('circle')
     expect(found!.showSymbol).toBe(true)
@@ -92,7 +92,7 @@ describe('LineChart', () => {
     expect(line!.sizes).toEqual([8, 0, 8])
   })
 
-  it('凡例の印は, 線で結ばない点の図では丸, 線の図では横棒にする', () => {
+  it('凡例の印は線で結ばない点の図では丸, 線の図では横棒にする', () => {
     const plain = [
       { name: '答え', color: '--series-1', points },
       { name: '予測', color: '--series-2', points },

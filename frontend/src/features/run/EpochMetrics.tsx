@@ -67,7 +67,7 @@ export function EpochMetrics({
       {epoch == null ? '同じエポックの評価' : `エポック ${epoch} の評価`}
     </h4>
   )
-  // 学習の後の見本は, どのエポックの重みで作ったかが分からないので並べない
+  // 学習の後の見本はどのエポックの重みで作ったかが分からないので並べない
   if (epoch == null) {
     return (
       <section aria-label={`${name} の見本と同じエポックの評価`} className="space-y-1">

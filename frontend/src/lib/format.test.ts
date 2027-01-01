@@ -116,7 +116,7 @@ describe('shortPath', () => {
     expect(shortPath('/Users/alice/x', '/Users/alice/')).toBe('~/x')
   })
 
-  it('ホームでない場所は, 名前の形が似ていても縮めない', () => {
+  it('ホームでない場所は名前の形が似ていても縮めない', () => {
     expect(shortPath('/home/datasets/x', '/home/runner')).toBe('/home/datasets/x')
     expect(shortPath('/Users/Shared/data', '/Users/alice')).toBe('/Users/Shared/data')
     expect(shortPath('/Users/alice2/x', '/Users/alice')).toBe('/Users/alice2/x')

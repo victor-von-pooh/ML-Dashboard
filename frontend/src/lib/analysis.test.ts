@@ -49,7 +49,7 @@ describe('analysis', () => {
     expect(metricOptions([named]).map((option) => option.id)).toEqual(['best', 'final:valid/loss'])
   })
 
-  it('ベストと最後の指標の選択肢は, 指標の名前で出す', () => {
+  it('ベストと最後の指標の選択肢は指標の名前で出す', () => {
     expect(metricOptions(runs.slice(0, 1))).toEqual([
       { id: 'best', label: 'ベスト (検証用の accuracy)' },
       { id: 'final:valid/loss', label: '最終 検証用の loss' },
@@ -209,7 +209,7 @@ describe('結果の値の単位', () => {
       ['単位が分からない実験 (3 件)', ['d', 'f', 'g']],
     ])
     expect(unitGroups(mixed, 'best').map(({ unknown }) => unknown)).toEqual([false, false, true])
-    // テスト用のずれは, どの実験も元の単位で数えている
+    // テスト用のずれはどの実験も元の単位で数えている
     expect(groups(mixed, 'eval:target_errors_test:mae')).toEqual([])
   })
 
@@ -239,12 +239,12 @@ describe('結果の値の単位', () => {
     const known: RunParams = { ...counted('d', null), target_kind: 'class' }
     expect(groups([...mixed, known], 'best')).toEqual([])
     expect(groups([...mixed, known], 'final:valid/loss')).toEqual([])
-    // テスト用のずれは, クラスを当てるとみなした実験でも単位で分ける
+    // テスト用のずれはクラスを当てるとみなした実験でも単位で分ける
     const errors = [counted('a', RAW), counted('b', RAW, 1, LOG), known]
     expect(groups(errors, 'eval:target_errors_test:mae')).toHaveLength(2)
   })
 
-  it('分けずに比べられるテスト用のずれは, 2 つ以上の実験の単位が全て分かってそろうときだけ返す', () => {
+  it('分けずに比べられるテスト用のずれは 2 つ以上の実験の単位が全て分かってそろうときだけ返す', () => {
     const shared = (...runs: RunParams[]) => sharedErrors(runs, metricOptions(runs))?.id
     const mae = 'eval:target_errors_test:mae'
     expect(shared(counted('a', LOG), counted('b', RAW))).toBe(mae)
