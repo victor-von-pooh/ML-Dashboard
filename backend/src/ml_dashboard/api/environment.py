@@ -157,7 +157,7 @@ def start_environment_job(
     job: EnvironmentJob
         始めたジョブ
     """
-    # 学習が動いていないことは, 学習の起動と共有するロックの中で確かめる
+    # 学習が動いていないことは学習の起動と共有するロックの中で確かめる
     project = get_project(request, project_id)
     then: Optional[
         tuple[Literal["job", "batch"], JobCreate | BatchCreate]
