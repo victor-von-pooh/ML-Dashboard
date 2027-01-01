@@ -153,7 +153,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     assert brief["problem"] == "3 日後に折り畳み傘を持っていくか"
     assert brief["part"] == "傘"
     assert brief["lines"] == [
-        "この実験は、見逃しと空振りの数を記録しない学習のスクリプトで"
+        "この実験は見逃しと空振りの数を記録しない学習のスクリプトで"
         "学習したので、数を出せません。"
     ]
 

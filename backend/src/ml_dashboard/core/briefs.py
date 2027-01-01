@@ -568,7 +568,7 @@ def outcome_lines(
     """
     if evaluation is None:
         return [
-            "この実験は、見逃しと空振りの数を記録しない学習のスクリプトで"
+            "この実験は見逃しと空振りの数を記録しない学習のスクリプトで"
             "学習したので、数を出せません。"
         ]
     row = evaluation.rows[0]

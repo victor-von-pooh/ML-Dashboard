@@ -272,9 +272,9 @@ def decide_state(
     if status == "finished" and run_status == "completed":
         # 学習のスクリプトは, できていない評価があると推論パッケージまで作って
         # 終了コード 1 で終わる. 学習は終わっていて次の段階へ進めるので完了に
-        # し, 欠けた評価は JobInfo の missing_evaluations で伝える. 状態を
-        # 増やさないのは値で見分ける ML-Studio と ML-Mobile で, 知らない
-        # 状態として扱われないようにするため
+        # し, 欠けた評価は JobInfo の missing_evaluations で伝える.
+        # ML-Studio と ML-Mobile が値で状態を見分けるので, 知らない状態と
+        # して扱われないように状態を増やさない
         if evaluations_missing:
             state = "completed"
             return state
