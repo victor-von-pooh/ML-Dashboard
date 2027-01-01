@@ -487,10 +487,10 @@ def stale_progress(
 @dataclass
 class PlaceJobs:
     # 学習のプロジェクトの場所を登録したプロジェクトのジョブの様子 (1 度の
-    # 走査で求める). running は実行中か終了処理中のジョブ, environment は
-    # 環境のジョブが動いているか, then はそのジョブの後に学習を起動するか,
-    # latest と run_dir は最も新しいジョブとその実験, output はそのジョブが
-    # 失敗したときの標準出力の末尾 (メモリ不足の見分けに使う)
+    # 走査で求める). running は実行中か終了処理中のジョブがあるか,
+    # environment は環境のジョブが動いているか, then はそのジョブの後に学習を
+    # 起動するか, latest と run_dir は最も新しいジョブとその実験, output は
+    # そのジョブが失敗したときの標準出力の末尾 (メモリ不足の見分けに使う)
     running: bool = False
     environment: bool = False
     then: bool = False
@@ -650,7 +650,8 @@ def failure_step(
     step: Optional[NextStep]
         実験があれば実験の画面, 実験の前に止まっていればジョブの画面への
         次の 1 手. メモリ不足か強制終了で止まっていれば, 理由と下げるバッチ
-        サイズを detail に書く. 失敗していないか直した後なら None
+        サイズを detail に書く. 失敗していないか, 失敗の後にデータセットか
+        モデルの定義が変わった (直した) なら None
     """
     latest = jobs.latest
     if latest is None or not job_failed(latest):

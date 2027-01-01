@@ -54,7 +54,8 @@ export interface paths {
          *       判定のバッジの語
          *     - ML-EDA: 前処理の手順, 正解の出どころ, 終わり方
          *     - ML-Inference: 分割と異常の度合いの決め方
-         *     - ML-Found: コピーしなかった理由, Optimizer と Scheduler の引数
+         *     - ML-Found: モデルの定義をコピーしなかった理由, Optimizer と Scheduler
+         *       の引数
          *     - このアプリの job_state: ジョブの状態
          *
          *     Parameters
@@ -64,11 +65,12 @@ export interface paths {
          *     Returns
          *     ----------
          *     names: Names
-         *         次のキーから, キーと名前の辞書への辞書. 学習・評価の画面はタスクの
-         *         名前を出さないので, タスクの表は返さない
+         *         次のキーごとの, 名前の表. 学習・評価の画面はタスクの名前を出さないので,
+         *         タスクの表は返さない
          *
          *         - metrics, methods, roles, outputs, steps, origins, ends, splits,
-         *           scores: 指標とタスクとデータの種類
+         *           scores: 指標, 作り方, 役割, 出力の形, 前処理の手順, 正解の出どころ,
+         *           終わり方, 分割, 異常の度合いの決め方
          *         - optimizer_params, scheduler_params: Optimizer と Scheduler の引数
          *         - evaluation_titles, evaluation_columns, item_columns,
          *           column_prefixes, row_units: 評価の表の題と列
@@ -1832,7 +1834,7 @@ export interface paths {
          *     time: str
          *         時刻のディレクトリ名
          *     simulator: bool = False
-         *         シミュレータだけで動くことを確かめたか
+         *         シミュレータだけで動くことを, ユーザーが確かめたか
          *
          *     Returns
          *     ----------
@@ -1997,7 +1999,7 @@ export interface paths {
          * Read Carried
          * @description 学習を始める画面に入れる, 前の問題の設定を返す関数
          *
-         *     次の問題を作った後に問題の答えやテンプレートが変わることがあるので,
+         *     次の問題を作った後に, その問題の答えやテンプレートが変わることがあるので,
          *     入れられるかは開くたびに確かめる
          *
          *     Parameters

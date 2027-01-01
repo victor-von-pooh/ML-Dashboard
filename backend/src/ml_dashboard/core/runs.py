@@ -1430,7 +1430,7 @@ class RunData:
             - 起動の時刻を確認できるなら, プロセスが started_at から
               PROCESS_START_SLACK_SEC より後に始まっていなければ True
             - 確認できないなら, 学習の記録が JOB_STALL_SEC 以上変わらなければ
-              False
+              False, それ以外は True
         """
         key = str(self.run_dir)
         pid = self.status.get("pid")

@@ -119,8 +119,8 @@ class BatchActiveError(Exception):
 class BatchHooks(Protocol):
     # まとまりの進め方がジョブと起動の確認に使う入口. busy は学習中のジョブの
     # ID, check は起動の前の確認, launch は起動してジョブの ID を返す,
-    # finished はジョブが終わったか, run_sha256 と current_sha256 は実験の
-    # コピーと候補の定義の今の sha256
+    # finished はジョブが終わったか, run_sha256 はジョブの実験のコピーの
+    # sha256, current_sha256 は候補の定義の今の sha256
 
     def busy(self) -> list[str]: ...
 

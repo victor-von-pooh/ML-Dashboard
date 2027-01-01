@@ -389,7 +389,8 @@ def get_names() -> Names:
       判定のバッジの語
     - ML-EDA: 前処理の手順, 正解の出どころ, 終わり方
     - ML-Inference: 分割と異常の度合いの決め方
-    - ML-Found: コピーしなかった理由, Optimizer と Scheduler の引数
+    - ML-Found: モデルの定義をコピーしなかった理由, Optimizer と Scheduler
+      の引数
     - このアプリの job_state: ジョブの状態
 
     Parameters
@@ -399,11 +400,12 @@ def get_names() -> Names:
     Returns
     ----------
     names: Names
-        次のキーから, キーと名前の辞書への辞書. 学習・評価の画面はタスクの
-        名前を出さないので, タスクの表は返さない
+        次のキーごとの, 名前の表. 学習・評価の画面はタスクの名前を出さないので,
+        タスクの表は返さない
 
         - metrics, methods, roles, outputs, steps, origins, ends, splits,
-          scores: 指標とタスクとデータの種類
+          scores: 指標, 作り方, 役割, 出力の形, 前処理の手順, 正解の出どころ,
+          終わり方, 分割, 異常の度合いの決め方
         - optimizer_params, scheduler_params: Optimizer と Scheduler の引数
         - evaluation_titles, evaluation_columns, item_columns,
           column_prefixes, row_units: 評価の表の題と列

@@ -218,7 +218,7 @@ def evaluation_time(run_dir: Path) -> Optional[float]:
     実験の評価のファイルのうち, 最も新しい更新時刻を返す関数
 
     ML-Provide が written_at と比べるファイルと同じものを, 同じ方法で見る
-    (比べ方が違うと, 出すべきでない文が出続けるため)
+    (比べ方が違うと, 出すべき文が出ないか, 出すべきでない文が出続けるため)
 
     Parameters
     ----------
@@ -405,9 +405,9 @@ def newest_chain_verdict(
     Returns
     ----------
     verdict: ChainVerdict
-        一番新しい結果 (created_at の新しい順) のコピー. 実験の評価がその後に
-        変わっていれば, そのことを伝える文 (stale_note) も添える. コピーが
-        無ければ, 推論の段階で出ると案内する文 (note)
+        一番新しい結果 (created_at の新しい順) のコピー. 実験の評価が
+        written_at より後に変わっていれば, そのことを伝える文 (stale_note) も
+        添える. コピーが無ければ, 推論の段階で出ると案内する文 (note)
     """
     if cache is None:
         found_results = newest_results(problem_id, results_dir)

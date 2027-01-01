@@ -418,7 +418,7 @@ class ChainVerdict(BaseModel):
     # つないだ判定 (ML-Provide の result.yaml の chain_verdict のコピー).
     # level は色, label はラベル, heading は理由の見出し, reason は理由の文.
     # コピーが無ければ note に推論の段階で出ると案内する文. stale_note は元の
-    # 実験の評価がその後に変わったときに添える文
+    # 実験の評価が written_at より後に変わったときに添える文
     level: Optional[VerdictLevel] = None
     label: Optional[str] = None
     heading: Optional[str] = None
@@ -432,13 +432,14 @@ class Verdict(BaseModel):
     #
     # - title, text, chance, reason: 見出し, 数を入れた 1 文, 偶然で起きる
     #   見込みの文, 判定できない理由
-    # - split, rows, p_value, unit: 使った分割 (test か valid), 数, 観た差の
-    #   向きの片側の確率, 判定の文で数えた単位 (行か件)
+    # - split, rows, p_value, unit: 使った分割 (test か valid), 比べた行の数,
+    #   観た差の向きの片側の確率, 判定の文で数えた単位 (行か件)
     # - measure, metric_verdict: 何で判定したか (損の差の表 decision か指標
     #   metric) と, 損の差で判定したときの指標の判定
     # - columns, outcomes: 選んだ指標で列ごとに判定した結果と, 同じ分割の
     #   見逃しと空振りの数の文
-    # - recorded: 判定に使う評価を記録した実験か
+    # - recorded: 判定に使う評価を記録した実験か (記録が無くて判定できない
+    #   ときだけ False)
     # - part_note, chain: 前の段からつないだ入力がある段の実験に添える文と,
     #   段をつないだ判定
     level: VerdictLevel

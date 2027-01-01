@@ -27,7 +27,7 @@
     "/api/names": {
       "get": {
         "summary": "Get Names",
-        "description": "画面に出す名前の表を返す関数\n\n画面は名前の表を持たず, ここから読む (段階をまたいで同じ名前で読める\nように). 名前の出どころは次の通り\n\n- ML-Quest: 指標, 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄,\n  判定のバッジの語\n- ML-EDA: 前処理の手順, 正解の出どころ, 終わり方\n- ML-Inference: 分割と異常の度合いの決め方\n- ML-Found: コピーしなかった理由, Optimizer と Scheduler の引数\n- このアプリの job_state: ジョブの状態\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    次のキーから, キーと名前の辞書への辞書. 学習・評価の画面はタスクの\n    名前を出さないので, タスクの表は返さない\n\n    - metrics, methods, roles, outputs, steps, origins, ends, splits,\n      scores: 指標とタスクとデータの種類\n    - optimizer_params, scheduler_params: Optimizer と Scheduler の引数\n    - evaluation_titles, evaluation_columns, item_columns,\n      column_prefixes, row_units: 評価の表の題と列\n    - decision_fields, decision_type_fields: 意思決定の欄\n    - level_badges, metric_better, metric_notes: 判定の語と指標の向き\n    - skips, states: コピーしなかった理由と状態",
+        "description": "画面に出す名前の表を返す関数\n\n画面は名前の表を持たず, ここから読む (段階をまたいで同じ名前で読める\nように). 名前の出どころは次の通り\n\n- ML-Quest: 指標, 役割, 出力の形, 作り方, 評価の種類と列, 意思決定の欄,\n  判定のバッジの語\n- ML-EDA: 前処理の手順, 正解の出どころ, 終わり方\n- ML-Inference: 分割と異常の度合いの決め方\n- ML-Found: モデルの定義をコピーしなかった理由, Optimizer と Scheduler\n  の引数\n- このアプリの job_state: ジョブの状態\n\nParameters\n----------\nNone\n\nReturns\n----------\nnames: Names\n    次のキーごとの, 名前の表. 学習・評価の画面はタスクの名前を出さないので,\n    タスクの表は返さない\n\n    - metrics, methods, roles, outputs, steps, origins, ends, splits,\n      scores: 指標, 作り方, 役割, 出力の形, 前処理の手順, 正解の出どころ,\n      終わり方, 分割, 異常の度合いの決め方\n    - optimizer_params, scheduler_params: Optimizer と Scheduler の引数\n    - evaluation_titles, evaluation_columns, item_columns,\n      column_prefixes, row_units: 評価の表の題と列\n    - decision_fields, decision_type_fields: 意思決定の欄\n    - level_badges, metric_better, metric_notes: 判定の語と指標の向き\n    - skips, states: コピーしなかった理由と状態",
         "operationId": "get_names",
         "responses": {
           "200": {
@@ -2663,7 +2663,7 @@
       },
       "post": {
         "summary": "Copy Simulation",
-        "description": "環境のコピーが無い前の実験に, 今のプロジェクトの環境をコピーする関数\n\nどのファイルを読むかを調べるために, 環境を 1 度だけ作って初めの状態に\nする. コピーが既にあれば何もしない\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\nsimulator: bool = False\n    シミュレータだけで動くことを確かめたか\n\nReturns\n----------\nsimulation: PolicySimulation\n    環境のコピー, 成功を知らせるか, 評価",
+        "description": "環境のコピーが無い前の実験に, 今のプロジェクトの環境をコピーする関数\n\nどのファイルを読むかを調べるために, 環境を 1 度だけ作って初めの状態に\nする. コピーが既にあれば何もしない\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nname: str\n    実験の名前\ndate: str\n    日付のディレクトリ名\ntime: str\n    時刻のディレクトリ名\nsimulator: bool = False\n    シミュレータだけで動くことを, ユーザーが確かめたか\n\nReturns\n----------\nsimulation: PolicySimulation\n    環境のコピー, 成功を知らせるか, 評価",
         "operationId": "copy_simulation",
         "parameters": [
           {
@@ -2912,7 +2912,7 @@
     "/api/projects/{project_id}/carried": {
       "get": {
         "summary": "Read Carried",
-        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に問題の答えやテンプレートが変わることがあるので,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
+        "description": "学習を始める画面に入れる, 前の問題の設定を返す関数\n\n次の問題を作った後に, その問題の答えやテンプレートが変わることがあるので,\n入れられるかは開くたびに確かめる\n\nParameters\n----------\nrequest: Request\n    リクエスト\nproject_id: str\n    プロジェクトの ID\nconfig_path: str\n    選んだ experiment の config の, プロジェクトからの相対パス\nscript: Optional[str] = None\n    学習のスクリプトの名前\n\nReturns\n----------\nsettings: Optional[StartSettings]\n    入れる設定と引き継がなかった設定 (頼まれていない問題は None)\n\nRaises\n----------\nHTTPException\n    プロジェクトか config が無ければ 404, 読めなければ 422",
         "operationId": "read_carried",
         "parameters": [
           {

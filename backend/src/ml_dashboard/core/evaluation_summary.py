@@ -264,7 +264,8 @@ def verdict_rows(evaluation: Evaluation) -> Optional[list[dict[str, Any]]]:
     Returns
     ----------
     rows: Optional[list[dict[str, Any]]]
-        判定に使う行. 後ろに判定に使う行が残るかもしれないときは None
+        判定に使う行. 表が途中で切れていて, 返していない行にも判定に使う行が
+        あるかもしれないときは None
     """
     rows = [
         row for row in evaluation.rows
@@ -372,8 +373,8 @@ def rival_values(
     ----------
     values: list[EvaluationValue]
         値 (列の順). 相手の側の列と, 行で値の違うモデルの側の列は相手ごとに
-        出し, 全ての行で同じ値のモデルの側の列は 1 つにする. 比べる相手が
-        いつも返す答えと相手の種類は除く
+        出し, 全ての行で同じ値のモデルの側の列は 1 つにする. trivial_answer
+        (相手がいつも返す答え) と trivial_kind (相手の種類) の列は除く
     """
     values: list[EvaluationValue] = []
     rows = verdict_rows(evaluation)
@@ -837,9 +838,9 @@ def summarize_evaluations(
         EVALUATION_SUMMARY_CACHE.pop(str(run_dir), None)
         return None
 
-    # ファイルの名前, i-node, 大きさ, 更新の時刻, 種類と権限, 変更の時刻が
-    # 同じなら, 前に求めた結果. 推論パッケージの説明と前処理のレシピは評価
-    # より後に書かれ, 相手の名前などを変えるので一緒に見る
+    # ファイルの名前, i-node, 大きさ, 更新の時刻, 種類と権限, 変更の時刻
+    # (ctime) が同じなら, 前に求めた結果. 推論パッケージの説明と前処理の
+    # レシピは評価より後に書かれ, 相手の名前などを変えるので一緒に見る
     files = evaluation_files(run_dir)
     stats: list[tuple[str, int, int, int, int, int]] = []
     for path in [*files, run_dir / BUNDLE_FILE, run_dir / RECIPE_FILE]:

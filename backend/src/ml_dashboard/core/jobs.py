@@ -88,7 +88,7 @@ FORCE_SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGKILL)
 # 自分で起動したジョブに SIGINT を送ってから, 止まり始めた様子が無ければ
 # 1 回だけ送り直すまでの秒数 (起動の直後の子の Python は, 準備の途中で受けた
 # 割り込みをまれに捨てる. 受けた割り込みはすぐにプロセスの終わりか実験の
-# 状態に現れるので, CI の遅れを見込んでも取り違えない長さ)
+# 状態に現れるので, CI の遅れを見込んでも受けた割り込みを取り違えない長さ)
 STOP_RESEND_SEC = 3.0
 
 # 送り直しの対象にする SIGINT の, プロセスの起動からの秒数 (割り込みが消える
@@ -317,8 +317,9 @@ def post_end(run_dir: Path) -> Optional[datetime]:
     ended: Optional[datetime]
         心拍の ended_at か, 無ければ run.json の finished_at を, 実験の
         ディレクトリの名前と同じ形 (タイムゾーンの無い秒までの時刻) にした
-        もの. ML-Found は名前も時刻も学習のプロセスのタイムゾーンで書くので,
-        タイムゾーンを除くだけで名前と比べられる
+        もの. どちらも読めなければ None. ML-Found は名前も時刻も学習の
+        プロセスのタイムゾーンで書くので, タイムゾーンを除くだけで名前と
+        比べられる
     """
     for name, key in (
         (HEARTBEAT_FILE, "ended_at"), ("run.json", "finished_at")
@@ -881,9 +882,9 @@ class JobManager:
 
         # pid を別のプロセスが使い回していれば終了扱い. ただし実験の run.json
         # が実行中なら, 学習の記録が止まったと分かるまで実行中のまま (時計の
-        # 合わせ直しで ps の時刻がずれた本物を, 戻せない終了にしないため).
-        # 確かめられない場合は, 心拍が終えたか止まったと分かり, 同じプロセスが
-        # 次の学習を続けていないときだけ終了扱い
+        # 合わせ直しで ps の時刻がずれた本物を終了扱いにすると戻せないため).
+        # 確かめられない場合は, 心拍から終了処理が終えたか止まったと分かり,
+        # 同じプロセスが次の学習を続けていないときだけ終了扱い
         same = self.check_process(job)
         status = read_json(run_dir / "run.json") if run_dir else {}
         if same is not False:
@@ -1277,8 +1278,8 @@ class JobManager:
             project = project_of.get(job.project_id)
 
             # まずは止める要求を実験のディレクトリに配置 (中身が無ければ
-            # エポックの区切りで, now ならエポックの途中でも). 置くのは実験が
-            # run.json を書いた後だけで, 準備中の実験にはシグナルを送る
+            # エポックの区切りで, now ならエポックの途中でも). STOP を置くのは
+            # 実験が run.json を書いた後だけで, 準備中の実験にはシグナルを送る
             run_dir = self.find_run(job, project) if project else None
             started = run_dir is not None and (run_dir / "run.json").is_file()
             if run_dir is not None and started and not force:
@@ -1455,6 +1456,9 @@ class JobManager:
             - プロセスが動いている
             - 同じプロセスと確かめられたか, run.json が実行中で前に使い回しと
               読んでいない
+
+            Colab の学習は, 実験の記録が届く前でも同じプロセスと確かめられれば
+            True
         """
         if job.id in self.processes:
             return True

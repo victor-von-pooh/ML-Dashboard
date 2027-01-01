@@ -1693,7 +1693,8 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
 
         - evaluations: できていない評価の記録
         - payoff: 問題の設定で答えた損得で数えていない
-        - no_prediction: 予測を使わずに決める場合と比べていない
+        - no_prediction: 損得を列の名前で書いた課題で, 予測を使わずに決める
+          場合と比べていない
         - current: 今のやり方と比べていない
     """
     if verdict.chain is not None and verdict.chain.level is not None:

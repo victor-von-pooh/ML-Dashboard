@@ -295,7 +295,8 @@ def lacks_library(name: str, installed: set[str]) -> bool:
     機能が使う自前のライブラリのうち, 環境に無いものがあるかを返す関数
 
     登録簿の確認は機能の入口のモジュールだけを見るので, 入れ直しの途中で
-    止まって他のライブラリが消えたままでも使えると返るため
+    止まって他のライブラリが消えたままでも使えると返る. そのため, ここで
+    別に確かめる
 
     Parameters
     ----------
@@ -1066,7 +1067,7 @@ class EnvironmentJobs:
             プロジェクトの ID から, 学習のジョブが動いているかを返す関数
         then: Optional[tuple[str, Callable[[], str]]] = None
             終わった後に起動するものの種類 (job か batch) と, 起動して ID を
-            返す関数
+            返す関数 (成功したときだけ呼ぶ)
 
         Returns
         ----------

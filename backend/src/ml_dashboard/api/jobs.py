@@ -819,7 +819,7 @@ def check_config(
     ----------
     checked: CheckedConfig
         default との差分と, 学習に使う config 全体. どちらも環境変数を引く値は
-        書いたままで, 画面に出す文の値だけ参照の書き方に置換
+        書いたまま. 警告, 通知, エラーメッセージの中の値は参照の書き方に置換
     """
     # 確認は解決した値で行い, 画面に返す文から環境変数の値を除去
     default_path = default or default_config_for(Path(project.path), script)
@@ -935,9 +935,9 @@ def select_device(
     """
     config の experiment.device が学習で使えるかを確かめる関数
 
-    まずダッシュボードのプロセスで確かめる. ダッシュボードとプロジェクトで
-    入っている PyTorch が違うことがあるので, 使えないと出たときと, auto で
-    cpu が選ばれたときだけ, プロジェクトの Python で確かめ直す
+    まずダッシュボードのプロセスで確かめる. プロジェクトの Python には違う
+    PyTorch が入っていることがあるので, 使えないと出たときと, auto で cpu が
+    選ばれたときだけ, プロジェクトの Python で確かめ直す
 
     Parameters
     ----------
