@@ -273,10 +273,10 @@ function AlignedTable({
         {rows > MAX_ROWS &&
           `${rows.toLocaleString()} 行のうち、先頭の ${MAX_ROWS.toLocaleString()} 行を出しています。`}
         {changed.length === 0
-          ? '求めた値は、どの実験でも同じです。'
-          : '太字は、1 つ目の実験と違う値です。'}
+          ? '求めた値はどの実験でも同じです。'
+          : '太字は 1 つ目の実験と違う値です。'}
         {columns.some((column) => column.numbering) &&
-          '順番や割り当ての値は、0 から数えた番号です。'}
+          '順番や割り当ての値は 0 から数えた番号です。'}
       </p>
     </div>
   )
@@ -412,7 +412,7 @@ export function ComposedCompare({ runs, projectId }: { runs: ComposedRun[]; proj
         <div className="space-y-6">
           {!sameFormula && (
             <p className="text-sm text-ink-2">
-              式も違う実験です。違う所は、下の「設定の違い」にあります。
+              式も違う実験です。違う所は下の「設定の違い」にあります。
             </p>
           )}
           <ValueTable

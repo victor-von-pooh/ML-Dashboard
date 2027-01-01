@@ -296,8 +296,7 @@ describe('VerdictCard', () => {
   })
 
   it('段に分けた問題の後ろの段は, この段だけで数えた判定であることを見出しの下に添える', () => {
-    const note =
-      'この段だけで数えた判定です。前の段の予測を入れた判定は、推論の段階の結論に出ます。'
+    const note = 'この段だけで数えた判定です。前の段の予測を入れた判定は推論の段階の結論に出ます。'
     renderCard({ ...DECISION, part_note: note })
     expect(screen.getByText(note)).toBeInTheDocument()
   })
@@ -425,9 +424,9 @@ describe('VerdictCard', () => {
   })
 
   it('段をつないだ判定がまだ無ければ, この段だけの判定を見出しにし, 推論の段階で出ることを伝える', () => {
-    const note = '段をつないだ判定は、推論の段階で段を順に推論すると出ます。'
+    const note = '段をつないだ判定は推論の段階で段を順に推論すると出ます。'
     const partNote =
-      'この段だけで数えた判定です。前の段の予測を入れた判定は、推論の段階の結論に出ます。'
+      'この段だけで数えた判定です。前の段の予測を入れた判定は推論の段階の結論に出ます。'
     renderCard({
       ...DECISION,
       part_note: partNote,

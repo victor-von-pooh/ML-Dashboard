@@ -220,14 +220,14 @@ export function targetNote<T extends NamedRun>(
   const rescaled = mix.groups.length > 1 && new Set(mix.groups.map(({ key }) => key)).size === 1
   const reason =
     mix.groups.length < 2
-      ? '検証用の値の単位が分からない実験が混ざっています。その実験の検証用の値と学習曲線は、ほかの実験と大小を比べられません。'
+      ? '検証用の値の単位が分からない実験が混ざっています。その実験の検証用の値と学習曲線はほかの実験と大小を比べられません。'
       : rescaled
         ? `目的変数の前処理に使った${mix.groups[0]!.scale}が違う実験が混ざっています。この値は学習用の行から決まるので、同じ前処理でもデータや分割が違えば変わります。検証用の値と学習曲線はこの値で割った後の数なので、大小を比べられません。`
         : '目的変数にかけた前処理 (対数変換など) が違う実験が混ざっています。検証用の値と学習曲線は前処理の後の単位なので、大小を比べられません。'
   const chosen = best?.mixed
     ? 'そのため、ベストは選んでいません。'
     : best && best.unknown > 0
-      ? 'ベストは、単位の分かる実験から選んでいます。'
+      ? 'ベストは単位の分かる実験から選んでいます。'
       : ''
   return `${reason}${chosen}${testAdvice(mix, runs, rescaled)}`
 }
@@ -240,7 +240,7 @@ function testAdvice<T extends NamedRun>(mix: UnitMix<T>, runs: T[], rescaled: bo
   const rows = rescaled ? 'テスト用の行が違う実験どうしでは、行の違いによる差も入ります。' : ''
   const [first] = groups
   if (!first || total < 2) {
-    return mix.groups.length > 1 ? '検証用の値は、単位が同じ実験どうしで比べてください。' : ''
+    return mix.groups.length > 1 ? '検証用の値は単位が同じ実験どうしで比べてください。' : ''
   }
   if (groups.length + unknown.length === 1) {
     const text = `テスト用のずれは${first.label}でそろっているので、`

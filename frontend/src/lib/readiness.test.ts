@@ -257,7 +257,7 @@ describe('違うバージョンのライブラリ', () => {
       made({ commands: [], libraries: [library('ML-EDA', 'unknown')], prepares: false }),
     )[1]
     expect(item?.state).toBe('ok')
-    expect(item?.note).toBe('ML-EDA は、どのバージョンかを確認できないので、そのまま使います')
+    expect(item?.note).toBe('ML-EDA はどのバージョンかを確認できないので、そのまま使います')
   })
 })
 

@@ -244,7 +244,7 @@ describe('targetNote', () => {
     '前のバージョンで書き出した学習のプロジェクトなら、問題の設定の段階で書き出し直してから学習し直すと、テスト用のずれが元の単位でそろいます。部品を組み合わせて作ったプロジェクトでは元の単位に戻らないので、比べたい実験の目的変数の前処理をそろえて学習し直してください。'
   const LOST =
     '「テスト用のずれの単位は不明」の実験どうしは、単位が同じとは限らないので比べられません。'
-  const VALID = '検証用の値は、単位が同じ実験どうしで比べてください。'
+  const VALID = '検証用の値は単位が同じ実験どうしで比べてください。'
   const ORDER = '大小を比べられません。'
 
   /** 理由の 1 文目と, 比べ方の文 */
@@ -313,7 +313,7 @@ describe('targetNote', () => {
       targetNote(mixedUnits(runs, 'target').get('demo')!, runs, chooseBest(runs, runs[0])),
     )
     expect(texts[0]).toContain('そのため、ベストは選んでいません。')
-    expect(texts[1]).toContain('ベストは、単位の分かる実験から選んでいます。')
+    expect(texts[1]).toContain('ベストは単位の分かる実験から選んでいます。')
   })
 })
 

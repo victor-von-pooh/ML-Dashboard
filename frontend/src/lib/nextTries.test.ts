@@ -71,7 +71,7 @@ describe('nextTries', () => {
     const tries = nextTries(verdictOf('unclear', null), null, null, true)
     expect(tries.map((item) => item.kind)).toEqual(['settings'])
     // 何を変えるかは課題で違うので, 判定の文に任せる
-    expect(tries[0]!.reason).toContain('変える所は、上の判定の文にあります')
+    expect(tries[0]!.reason).toContain('変える所は上の判定の文にあります')
     expect(tries[0]!.reason).not.toMatch(/重み|学習率|エポック/)
     // 注意する所の無い実験には, 勧めることが無い
     expect(nextTries(verdictOf('unknown', null), null, null, true)).toEqual([])
@@ -163,7 +163,7 @@ describe('nextTries と段をつないだ判定', () => {
       label: null,
       heading: null,
       reason: null,
-      note: '段をつないだ判定は、推論の段階で段を順に推論すると出ます。',
+      note: '段をつないだ判定は推論の段階で段を順に推論すると出ます。',
       stale_note: null,
     }
     expect(nextTries({ ...verdictOf('good'), chain }, null)[0]?.kind).toBe('infer')

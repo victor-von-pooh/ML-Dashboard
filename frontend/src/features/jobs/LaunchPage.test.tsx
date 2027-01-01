@@ -189,7 +189,7 @@ describe('LaunchPage の環境に入れるもの', () => {
   const waiting = () =>
     vi.fn((_project: string, _commands: string[][], _then: unknown) => new Promise(() => {}))
 
-  it('違うバージョンのライブラリは、何を入れるかを見せてから、入れ直して始める', async () => {
+  it('違うバージョンのライブラリは何を入れるかを見せてから、入れ直して始める', async () => {
     const createJob = vi.fn()
     const startEnvironmentJob = waiting()
     // 前に入れたときのジョブが, 終わったまま残っている
@@ -778,7 +778,7 @@ describe('LaunchPage の前の問題の設定', () => {
     expect(sent(again).config_text).toContain('epochs: 200')
   })
 
-  it('自分で書き換えた設定は、テンプレートに戻しても残し、開き直すと下書きを優先する', async () => {
+  it('自分で書き換えた設定はテンプレートに戻しても残し、開き直すと下書きを優先する', async () => {
     const createJob = open()
     await screen.findByRole('list', { name: '前の問題から入れた設定' })
     await editBody((text) => text.replace('epochs: 200', 'epochs: 120'))
@@ -955,7 +955,7 @@ describe('LaunchPage の式の中の数', () => {
     expect(await start(createJob)).toEqual({})
   })
 
-  it('番号に使う表は、整数だけを受け付け、全ての値に掛ける欄を出さない', async () => {
+  it('番号に使う表は整数だけを受け付け、全ての値に掛ける欄を出さない', async () => {
     const createJob = await open({
       compose: {
         ...compose,
@@ -977,7 +977,7 @@ describe('LaunchPage の式の中の数', () => {
   it('数でない字のままでは始めず、理由を出す', async () => {
     const createJob = await open()
     await write('予算', '多め')
-    expect(screen.getByText('「予算」は、数で書いてください。')).toBeInTheDocument()
+    expect(screen.getByText('「予算」は数で書いてください。')).toBeInTheDocument()
     await waitFor(() => expect(startButton()).toBeEnabled())
     fireEvent.click(startButton())
     expect(await screen.findByText(/フォームにエラーのある欄があります/)).toBeInTheDocument()

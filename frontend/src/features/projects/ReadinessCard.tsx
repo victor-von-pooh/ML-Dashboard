@@ -290,7 +290,7 @@ function ReadinessBody({
         {readiness.unknown.length > 0 && (
           <p className="text-xs text-ink-2">
             {readiness.unknown.join('、')} は確認できる追加の依存の一覧に無いため、
-            ここでは入れられません (プロジェクト固有の追加の依存は、学習のスクリプトが確認します)。
+            ここでは入れられません (プロジェクト固有の追加の依存は学習のスクリプトが確認します)。
           </p>
         )}
         {readiness.requires_error && <ErrorBox error={readiness.requires_error} live={false} />}

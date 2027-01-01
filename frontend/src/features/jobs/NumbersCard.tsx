@@ -81,7 +81,7 @@ function NumberInput({
       return
     }
     const number = readNumber(raw)
-    if (number === null) fail(`「${label}」は、数で書いてください。`)
+    if (number === null) fail(`「${label}」は数で書いてください。`)
     else if (spot.positive && number.value < 0)
       fail(`「${label}」はべき乗の元の数なので、0 以上にしてください。`)
     else if (entry.whole && !Number.isInteger(number.value))

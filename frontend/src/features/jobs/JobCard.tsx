@@ -205,7 +205,7 @@ function MissingNote({ names, logTo }: { names: string[]; logTo: string }) {
   const what =
     names.length > 0
       ? `学習の後の評価のうち${names.map((name) => `「${name}」`).join('と')}は、`
-      : '学習の後の評価の一部は、'
+      : '学習の後の評価の一部は'
   return (
     <p className="mt-3 flex items-start gap-1.5 text-sm text-warning-text">
       <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />

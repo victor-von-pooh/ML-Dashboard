@@ -289,7 +289,7 @@ export function Layout() {
                 <p>
                   {otherPart === null
                     ? '開いている学習のプロジェクトは選んだ問題のものではありません。'
-                    : `開いている学習のプロジェクトは、選んだ問題の別の段「${otherPart}」のものです。`}
+                    : `開いている学習のプロジェクトは選んだ問題の別の段「${otherPart}」のものです。`}
                 </p>
                 <Button onClick={() => void navigate('/')}>プロジェクトの画面へ</Button>
               </div>

@@ -482,7 +482,7 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     value: '比べた指標でのモデルの値',
     trivial_value: '比べた指標での比べる相手の値',
     diff_mean:
-      'モデル − 相手の差です。良いのは、accuracy では大きいほう、MAE、RMSE、cross-entropy loss では小さいほうです。RMSE の行は、二乗誤差の差の平均です。',
+      'モデル − 相手の差です。良いのは accuracy では大きいほう、MAE、RMSE、cross-entropy loss では小さいほうです。RMSE の行は二乗誤差の差の平均です。',
     diff_sd: '行ごとの差 (モデル − 相手) の標準偏差。1 行なら「-」。',
   },
   outcomes: {
@@ -499,7 +499,7 @@ const EVALUATION_NOTES: Record<string, Record<string, string | null | (() => str
     trivial_mae: '学習用の行の平均をいつも答えたときのずれ',
     rows: null,
     value_unit:
-      '「前処理で作り直した値の単位」は、条件で作った値や番号に変えた値のまま数えたことを表し、データの列の値とは比べられません。この列が無い表は、データセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
+      '「前処理で作り直した値の単位」は条件で作った値や番号に変えた値のまま数えたことを表し、データの列の値とは比べられません。この列が無い表はデータセットを書き出したときの単位で数えています。目的変数に対数などをかけていれば、元の単位とは違います。',
   },
   // 今のやり方と比べなかったときに ML-Quest のテンプレートが書く 1 行の表. 判定の文にも同じことが出る
   current_untested: {

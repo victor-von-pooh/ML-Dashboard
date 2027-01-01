@@ -242,8 +242,7 @@ describe('前提が足りないときに戻る段階へのボタン', () => {
       await vi.waitFor(() => expect(window.location.pathname).toBe('/projects/other'))
     })
 
-    const OTHER_PART =
-      '開いている学習のプロジェクトは、選んだ問題の別の段「引き止め方」のものです。'
+    const OTHER_PART = '開いている学習のプロジェクトは選んだ問題の別の段「引き止め方」のものです。'
 
     it('同じ問題の別の段のプロジェクトでは, 段の名前を書いた文を出す', async () => {
       stubApi(

@@ -124,7 +124,7 @@ function ColabLoginSteps({
   return (
     <div className="space-y-3">
       <p className="text-ink-2">
-        Colab を使うには、Google アカウントでのログインが必要です。ログインの情報は、Google の Colab
+        Colab を使うには、Google アカウントでのログインが必要です。ログインの情報は Google の Colab
         CLI がこの PC に保存します。次からはログインせずに使えます。
       </p>
       {start.data === undefined ? (
@@ -318,7 +318,7 @@ function SendCheck({
           <p className="flex items-start gap-1.5 text-xs text-ink-3">
             <Info className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             名前が「.」で始まるファイル (.env など)、Python の環境、この PC
-            の環境変数は送りません。前の実験の記録は、学習の設定で指定しているものだけを送ります。
+            の環境変数は送りません。前の実験の記録は学習の設定で指定しているものだけを送ります。
           </p>
           <label className="flex items-start gap-2 font-medium text-ink">
             <input
