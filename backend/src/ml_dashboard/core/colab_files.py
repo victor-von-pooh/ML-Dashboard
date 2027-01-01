@@ -174,7 +174,7 @@ def walk_files(
             if is_skipped(entry.name):
                 continue
             if entry.is_symlink():
-                # 先が無いリンクと, 自分を指すリンクは, 送るものが無い
+                # 先が無いリンクと, 自分を指すリンクは送るものが無い
                 if not entry.exists():
                     continue
                 target = entry.resolve()
@@ -329,14 +329,14 @@ def make_plan(
     tops = [project_dir]
     for path in config_paths(cfg, project_dir):
         # リンクの名前で書いた場所は, 先が替わると送るものも変わる. 送って
-        # よいかは, 必ずリンクを解決した場所で判断
+        # よいかは必ずリンクを解決した場所で判断
         real = path.resolve()
         within = path.is_relative_to(project_dir)
         # プロジェクトのファイルを集めるだけでは入らない場所
         apart = not within or any(
             map(is_skipped, path.relative_to(project_dir).parts)
         )
-        # 前の実験の中かは, 書いた場所とリンクの先の両方で判断 (実験の中の
+        # 前の実験の中かは書いた場所とリンクの先の両方で判断 (実験の中の
         # 重みを別の場所に移し, リンクを置いていることがある)
         places = {real, *real.parents, *(up.resolve() for up in path.parents)}
         used = [run for run in real_runs if run in places]
@@ -456,7 +456,7 @@ def own_process(name: str, data: bytes, hostname: str) -> bytes:
     """
     Colab のプロセスの番号と計算機の名前を, 見守る手元のプロセスに替える関数
 
-    ダッシュボードは, 記録の番号のプロセスが手元で動いているかで, 学習中か
+    ダッシュボードは記録の番号のプロセスが手元で動いているかで, 学習中か
     落ちたかを決める. Colab の番号のままだと, 学習中でも落ちたと読むため
 
     Parameters

@@ -1390,7 +1390,7 @@ def trajectory_refusal(info: dict[str, Any]) -> Optional[str]:
         isinstance(space, dict) and space.get("type") == "discrete"
         and is_count(space.get("n"), 1) and is_count(space.get("start"))
     ):
-        # 空間の種類は, 画面に出すので型の名前でなく言葉にする
+        # 空間の種類は画面に出すので型の名前でなく言葉にする
         kind = space.get("type") if isinstance(space, dict) else None
         shown = "連続の値" if kind == "box" else "不明な形"
         reason = (
@@ -1679,7 +1679,7 @@ def unfinished_of(run_dir: Path, verdict: Verdict) -> Optional[Unfinished]:
     判定が緑でない理由が, 比べ終えていないことなら, 何が残っているかを返す
     関数
 
-    ML-Quest は, 比べた分では上回っていても, 比べ終えていないものがあれば黄に
+    ML-Quest は比べた分では上回っていても, 比べ終えていないものがあれば黄に
     する. 差がはっきりしない黄と同じ色なので, 画面が次に勧めることを分けられる
     ようにする
 

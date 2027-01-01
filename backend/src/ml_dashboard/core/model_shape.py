@@ -485,7 +485,7 @@ def output_findings(
         return [], None
     name = spec_outputs[0]
 
-    # 推定できない出力は, 理由を添えて確認しない
+    # 推定できない出力は理由を添えて確認しない
     value = inferred.get("value")
     reason = inferred.get("reason")
     if reason is None and isinstance(value, dict) and value.get("error"):

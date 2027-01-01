@@ -589,7 +589,7 @@ def test_success_told_only_when_reached(
     won = sum(count_by_hand("center", 40))
     measurement = result["measurement"]
     assert measurement["metrics"][0]["value"] == pytest.approx(won / 40)
-    assert f"{40 - won} 回は、成功しなかったと" in measurement["notes"][0]
+    assert f"{40 - won} 回は成功しなかったと" in measurement["notes"][0]
     assert result["other"] is None and result["answer"] is None
 
 
@@ -980,7 +980,7 @@ def test_secret_files_are_told(
     assert "api_key.txt" not in "".join(first["answer"]["limits"])
     (project_dir / "api_key.txt").write_text("second", encoding="utf-8")
     second = measure(client, body)["result"]
-    assert "api_key.txt は、鍵や認証" in "".join(second["answer"]["limits"])
+    assert "api_key.txt は鍵や認証" in "".join(second["answer"]["limits"])
 
 
 @pytest.mark.parametrize("fallback, word", [
@@ -1034,7 +1034,7 @@ def test_stopped_episodes(
     ] == pytest.approx(sum(count_by_hand("center", 40)) / 40)
     assert result["answer"]["answer"] == "second"
     notes = "".join(main["notes"])
-    assert f"40 回のうち {stopped} 回は、安全上の制約で" in notes
+    assert f"40 回のうち {stopped} 回は安全上の制約で" in notes
     assert word in notes and "範囲の外" in notes
     assert result["other"]["measurement"]["notes"] == []
 
@@ -1136,7 +1136,7 @@ def test_policy_that_never_moves(
         body["evaluation"]["metric"] = metric
         found = measure(client, body)
         assert found["status"] == "failed" and found["result"] is None
-        assert f"実験 {broken} の方策は、40 回とも" in found["error"]
+        assert f"実験 {broken} の方策は 40 回とも" in found["error"]
         assert "重みが壊れている" in found["error"]
 
 

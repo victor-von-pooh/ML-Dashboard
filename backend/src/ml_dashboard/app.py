@@ -450,7 +450,7 @@ def create_api(
     # 間の値にする
     app.add_middleware(PartMiddleware)
 
-    # 想定外の例外は, 英語の文を出さずに固定の日本語の文にする (一番外の
+    # 想定外の例外は英語の文を出さずに固定の日本語の文にする (一番外の
     # ミドルウェアを置くので最後に呼ぶ)
     install_unexpected(app)
 

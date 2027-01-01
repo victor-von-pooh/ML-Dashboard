@@ -232,7 +232,7 @@ class JobCreate(BaseModel):
     place: JobPlace = "local"
     gpu: ColabGpu = "T4"
     # Google の計算機に送ってよいとユーザーが画面で確認した, プロジェクトの
-    # 外の場所と前の実験 (ColabPlan の outside と runs). None は, 送ることを
+    # 外の場所と前の実験 (ColabPlan の outside と runs). None は送ることを
     # まだ確認していない (Colab で学習する場合だけ必要)
     confirmed_places: Optional[list[str]] = None
 
@@ -277,7 +277,7 @@ class JobInfo(BaseModel):
     return_code: Optional[int]
     stop_requested: bool
     # プロセスに割り込めるかどうか (JobManager.owns). 起動し直した後の
-    # 終了処理中のジョブは, 起動の時刻から同じプロセスと確かめられた場合
+    # 終了処理中のジョブは起動の時刻から同じプロセスと確かめられた場合
     # だけ真 (終了処理中のプロセスに割り込めるかを画面が決めるため)
     attached: bool
     run_id: Optional[str]
@@ -978,7 +978,7 @@ def select_device(
     except ValueError as error:
         value_error = f"experiment.device のエラー: {error}"
 
-    # 確かめ直すのは, 名前の書き方が正しく, 使えないと出た場合と, auto で
+    # 確かめ直すのは名前の書き方が正しく, 使えないと出た場合と, auto で
     # cpu が選ばれた場合 (学習の環境では cuda が選ばれることがあり, bf16 を
     # cpu で確かめて誤って止めないため) だけ
     recheck = False
@@ -1684,7 +1684,7 @@ def validate_config(
         )
         return result
 
-    # 値のエラーは, フォームで直せるように読み込めた config と一緒に返却
+    # 値のエラーはフォームで直せるように読み込めた config と一緒に返却
     result = ValidateResult(
         ok=checked.value_error is None, error=checked.value_error,
         diff=checked.diff, config=checked.config, warnings=checked.warnings,
@@ -1800,7 +1800,7 @@ def create_job(
                 config_path, body.gpu, body.confirmed_places or []
             )
         # 確認の後に環境のジョブが始まった場合は起動しない. 確認と
-        # 起動は, 環境のジョブの開始と共有するロックの中で行う
+        # 起動は環境のジョブの開始と共有するロックの中で行う
         environments = request.app.state.environments
         with environments.launch_lock:
             # 確認の間に登録を外した (問題と一緒に消した) プロジェクトは
@@ -1978,7 +1978,7 @@ def rerun_job(request: Request, job_id: str) -> JobInfo:
     default_config = job.default_config
     if default_config not in list_default_configs(Path(project.path)):
         default_config = None
-    # 学習する場所も同じにする. Colab に送る場所は, 元の起動で確認した
+    # 学習する場所も同じにする. Colab に送る場所は元の起動で確認した
     # ものに限定 (設定のファイルが書き換わって増えていれば断る)
     place: dict[str, Any] = {"place": job.place}
     if job.place == "colab":
@@ -2074,7 +2074,7 @@ def find_run_experiment(
     )
     if not allowed:
         raise ValueError(
-            "実験用の学習の設定は、プロジェクトの configs の中か画面から"
+            "実験用の学習の設定はプロジェクトの configs の中か画面から"
             f"起動した学習の YAML だけを読みます: {experiment}"
         )
     if not path.is_file():
@@ -2324,7 +2324,7 @@ def plan_relaunch(
             "書き換えられています。今の中身を使います。"
         )
 
-    # 起動の前の確認は, 実験が元にした default (無ければスクリプトから)
+    # 起動の前の確認は実験が元にした default (無ければスクリプトから)
     default_config = None
     if source.default in list_default_configs(project_dir):
         default_config = source.default

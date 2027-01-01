@@ -41,7 +41,7 @@ MAX_PROBLEM_BYTES = 256 * 1024
 # 後ろの段は学習では本当の観測で学ぶので, この段だけの判定は, 前の段の予測を
 # 入れた段をつないだ判定より良く出るため
 PART_NOTE = (
-    "この段だけで数えた判定です。前の段の予測を入れた判定は、"
+    "この段だけで数えた判定です。前の段の予測を入れた判定は"
     "推論の段階の結論に出ます。"
 )
 
@@ -595,8 +595,8 @@ def outcome_lines(
     verb, negative = words["verb"], words["negative"]
     if verb and negative:
         lines.append(
-            f"見逃しは、{verb}必要がある{unit}に「{negative}」と答えた数。"
-            f"空振りは、必要が無い{unit}に「{verb}」と答えた数。"
+            f"見逃しは{verb}必要がある{unit}に「{negative}」と答えた数。"
+            f"空振りは必要が無い{unit}に「{verb}」と答えた数。"
         )
     # 境目は表の値をそのまま使う (学習した時点の境目で, 表の数と合うため)
     counted, rule = threshold_line(row, words)
@@ -607,7 +607,7 @@ def outcome_lines(
     budget = words["budget"]
     if words["decision_type"] in ("select", "triage") and budget:
         lines.append(
-            f"この数は、上限の {budget:,} {counted_unit}を考えずに数えた。"
+            f"この数は上限の {budget:,} {counted_unit}を考えずに数えた。"
             f"推論では、渡した行から確率の高い順に {budget:,} {counted_unit}"
             f"まで{acting}ので、{acting}{counted_unit}が変わることがある。"
         )
@@ -620,7 +620,7 @@ def outcome_lines(
         always = (false_alarm + passed) * alarm_cost
         never = (hit + miss) * miss_cost
         lines.append(
-            f"見逃しと空振りの損は、問題で決めた損の重さで数えると合わせて "
+            f"見逃しと空振りの損は問題で決めた損の重さで数えると合わせて "
             f"{number_text(actual)}。同じ数え方で、いつも{verb}場合は "
             f"{number_text(always)}、"
             f"いつも{negative}場合は {number_text(never)}。"
@@ -680,14 +680,14 @@ def count_line(
     ----------
     line: str
         「テスト用の 548 日のうち、「1」が正解なのは 134 日。そのうち 88 日は
-        傘を持っていく。残りの 46 日は見逃す。傘を持っていく 90 日の内訳は、
+        傘を持っていく。残りの 46 日は見逃す。傘を持っていく 90 日の内訳は
         当たりが 88 日、空振りが 2 日。」
     """
     hit, miss, false_alarm = counts
     verb, unit = count_words(words)
     # 問題の言葉が無ければ「「yes」が正解の行は無い」(推論と同じ言い方)
     things = unit if words["verb"] and words["unit"] else "行"
-    # 予測した結果を書く文は, 見逃しも過去の形にそろえる
+    # 予測した結果を書く文は見逃しも過去の形にそろえる
     missed = "見逃した" if words["decision_type"] == "none" else "見逃す"
     positives, acting = hit + miss, hit + false_alarm
     # どちらかが 0 なら「3 件とも選ぶ。」と言い, 「残りの 0 件」を作らない
@@ -708,7 +708,7 @@ def count_line(
     )
     second = "" if acting == 0 else (
         f"{verb} {acting:,} {unit}に空振りは無い。" if false_alarm == 0
-        else f"{verb} {acting:,} {unit}の内訳は、当たりが {hit:,} {unit}、"
+        else f"{verb} {acting:,} {unit}の内訳は当たりが {hit:,} {unit}、"
         f"空振りが {false_alarm:,} {unit}。"
     )
 
@@ -744,7 +744,7 @@ def threshold_line(
     # 境目を書く前のテンプレートの表は, 確率 50% で数えた表
     if "threshold" not in row:
         line = (
-            "この数は、確率 50% を境目に数えたものです。学習のプロジェクトを"
+            "この数は確率 50% を境目に数えたものです。学習のプロジェクトを"
             "書き出し直して学習すると、推論と同じ境目で数えます。"
         )
         return False, line
@@ -753,12 +753,12 @@ def threshold_line(
         if kind not in ("triage", "select"):
             return False, None
         line = (
-            "この数は、予測が最も大きいクラスを答えとして数えたものです。"
+            "この数は予測が最も大きいクラスを答えとして数えたものです。"
             "問題で決めた損得からは、行ごとに変わらない境目が決まらない"
             "ためです。"
         )
         return False, line
-    # 対象を選ぶ型は, 境目と同じ確率では選ばない
+    # 対象を選ぶ型は境目と同じ確率では選ばない
     side = "より大きい" if kind == "select" else "以上の"
     # 行動の言い方が無い問題も, どの確率で数えたかは出す
     acting, counted_unit = count_words(words)
@@ -836,7 +836,7 @@ def error_lines(
     """
     if evaluation is None:
         return [
-            "この実験は、予測する列ごとのずれを記録しない学習のスクリプトで"
+            "この実験は予測する列ごとのずれを記録しない学習のスクリプトで"
             "学習したので、列ごとのずれを出せません。"
         ]
     later = f"{words['later']}の " if words["later"] else ""
@@ -853,7 +853,7 @@ def error_lines(
             "ずれる)" if trivial is not None else ""
         )
         lines.append(
-            f"{later}{column} の予測は、平均 {number_text(mae)} ずれる"
+            f"{later}{column} の予測は平均 {number_text(mae)} ずれる"
             f"{rival}。"
         )
     if not lines:
@@ -868,7 +868,7 @@ def error_lines(
     lines.append(f"ずれは{split}の行で数えた平均で、{text}")
     if len(lines) > 2:
         lines.append(
-            "学習曲線の MAE は、これらの列のずれを 1 つに平均した値です。"
+            "学習曲線の MAE はこれらの列のずれを 1 つに平均した値です。"
             "学習用と検証用の行で数えるので、上の数とは違います。"
         )
 

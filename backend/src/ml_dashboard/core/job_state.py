@@ -116,7 +116,7 @@ def first_judged_epoch(progress: Progress, every: int) -> int:
     """
     このプロセスで最初に検証するエポックを求める関数
 
-    ML-Found は, 番号が間隔で割り切れるエポックと予定の最後のエポックで
+    ML-Found は番号が間隔で割り切れるエポックと予定の最後のエポックで
     検証する (番号は通しなので, 再開しても同じエポック)
 
     Parameters
@@ -273,7 +273,7 @@ def decide_state(
         # 学習のスクリプトは, できていない評価があると推論パッケージまで作って
         # 終了コード 1 で終わる. 学習は終わっていて次の段階へ進めるので完了に
         # し, 欠けた評価は JobInfo の missing_evaluations で伝える. 状態を
-        # 増やさないのは, 値で見分ける ML-Studio と ML-Mobile で, 知らない
+        # 増やさないのは値で見分ける ML-Studio と ML-Mobile で, 知らない
         # 状態として扱われないようにするため
         if evaluations_missing:
             state = "completed"

@@ -250,7 +250,7 @@ def remove_owned(app: Any, item: ProjectOwned) -> None:
     ----------
     None
     """
-    # 候補のまとまりは, まとまりのロックの中で終わったことを確かめて消す
+    # 候補のまとまりはまとまりのロックの中で終わったことを確かめて消す
     for batch_id in item.batches:
         app.state.batches.remove(batch_id)
     jobs = app.state.jobs
@@ -407,7 +407,7 @@ def delete_owned(request: Request, body: OwnedRequest) -> OwnedSummary:
         if is_folder_name(body.problem_id):
             app.state.carried.drop(body.problem_id)
 
-        # 返す数は, 実際に消した物と残した物
+        # 返す数は実際に消した物と残した物
         summary = summarize(owned + [item for item in first if item.shared])
 
     return summary

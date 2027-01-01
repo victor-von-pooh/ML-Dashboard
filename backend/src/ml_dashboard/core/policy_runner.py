@@ -2,7 +2,7 @@
 方策を環境で動かすか, 環境のファイルをコピーするスクリプト
 
 ダッシュボードが, プロジェクトの Python で別のプロセスとして動かす
-(環境のコードとライブラリは, そこにしか無いため). 引数は指示のファイル
+(環境のコードとライブラリはそこにしか無いため). 引数は指示のファイル
 (JSON) の場所. ダッシュボードのモジュールは読み込まない
 
 - trials: 書き出した方策を, 種を 1 つずつ進めながら動かし, 1 回ごとの結果を
@@ -573,7 +573,7 @@ class WatchedEnv:
         result: tuple[Any, Any, Any, Any, Any]
             観測, 報酬, 終了, 打ち切り, info
         """
-        # 成功は, ML-Found の学習中の検証と同じく最後の歩の値で決まる
+        # 成功は ML-Found の学習中の検証と同じく最後の歩の値で決まる
         result = self.env.step(action)
         observation, reward, terminated, truncated, info = result
         self.add(observation)
@@ -1087,7 +1087,7 @@ def main() -> None:
     ----------
     None
     """
-    # 環境のモジュールは, このスクリプトの隣ではなく今の場所から読み込む
+    # 環境のモジュールはこのスクリプトの隣ではなく今の場所から読み込む
     order = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     sys.path[0] = os.getcwd()
     watch_parent(order["parent"])

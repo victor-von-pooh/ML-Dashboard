@@ -6,7 +6,7 @@
 問題と段を元の問題の設定から確認し, その実験を最後の段に使った結果のうち
 一番新しいもののコピーを読む. 判定の言葉と文はコピーのまま出し, ここでは
 作らない. コピーは ML-Provide が起動の
-後と読むたびに今の判定に保つ. まだ決め直していないコピーは, 実験の評価の
+後と読むたびに今の判定に保つ. まだ決め直していないコピーは実験の評価の
 ファイルとコピーで判定を確かめた時刻 (written_at) を比べて見分け, 文を添える
 """
 
@@ -26,7 +26,7 @@ from ml_dashboard.core.settings import get_provide_results_dir
 from ml_dashboard.unexpected import log_caught
 
 # コピーが無いときの文 (ML-Provide と同じ文)
-CHAIN_MISSING = "段をつないだ判定は、推論の段階で段を順に推論すると出ます。"
+CHAIN_MISSING = "段をつないだ判定は推論の段階で段を順に推論すると出ます。"
 
 # 元の実験の評価がコピーで判定を確かめた時刻より後に変わったときの文
 # (ML-Provide と同じ文)
@@ -284,7 +284,7 @@ def stale_copy(found: dict[str, Any], run_dir: Path) -> bool:
         written = datetime.fromisoformat(str(found["written_at"]))
     except (KeyError, ValueError):
         return True
-    # (時刻帯の無い値は, ML-Provide と同じくこの機械の時刻帯とみなす)
+    # (時刻帯の無い値は ML-Provide と同じくこの機械の時刻帯とみなす)
     if written.tzinfo is None:
         written = written.astimezone()
     stale = newest > written.timestamp()
@@ -365,7 +365,7 @@ def newest_results(
         and not results_dir.is_symlink() else []
     )
     for place in places:
-        # 推論の段階が書いている途中の結果. 途中で落ちて残ったものは, 推論の
+        # 推論の段階が書いている途中の結果. 途中で落ちて残ったものは推論の
         # 画面に出ず, 使う人が消せない
         if place.name.startswith("."):
             continue

@@ -752,7 +752,7 @@ def test_results_class_note(client: TestClient, project_dir: Path) -> None:
     assert body["class_note"] == {
         "title": "この実験は「2」を当たりとして数えています",
         "reason": "問題の設定の陽性クラスは「1」です。前処理の「ラベル"
-        "エンコード」は、列 umbrella の「1」を番号の 0 に、「2」を番号の 1 に"
+        "エンコード」は列 umbrella の「1」を番号の 0 に、「2」を番号の 1 に"
         "変えています。学習のスクリプトは答えの「1」を番号の 1 と読んだので、"
         "「2」を当たりとして数えました。",
         "choices": [{

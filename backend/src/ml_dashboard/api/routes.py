@@ -1334,7 +1334,7 @@ def get_run(
     detail = data.detail()
     detail.path = str(data.run_dir)
 
-    # モデルの定義の名前は, プロジェクトの全ての実験の source.yaml だけを
+    # モデルの定義の名前はプロジェクトの全ての実験の source.yaml だけを
     # 読んで決定 (コピーから起動し直した実験の元を辿るため)
     project = get_project(request, project_id)
     sources = {

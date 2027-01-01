@@ -4,7 +4,7 @@ ML-Pathfinder の保存場所の問題の設定から, 書き出した学習の�
 
 書き出したプロジェクトの一覧は ML-Quest に依らずに出すので, 記録の
 `project.path` と名前だけを読む. 知らない新しいバージョンは読まずに理由を返す.
-監視する指標と向きは, ML-Quest の受け渡し (`handoff`) から
+監視する指標と向きは ML-Quest の受け渡し (`handoff`) から
 受け取る (値の求め方は ML-Quest の約束のため)
 """
 
@@ -153,7 +153,7 @@ def record_of(
     skipped: Optional[str]
         段を選べない理由 (無ければ None)
     """
-    # 段に分けた問題は, 選んだ段の記録 (選べなければ理由)
+    # 段に分けた問題は選んだ段の記録 (選べなければ理由)
     record = None
     try:
         problem = scoped(problem, part)
@@ -191,7 +191,7 @@ def read_record(path: Path) -> tuple[Optional[dict[str, Any]], Optional[str]]:
         知らない新しいバージョンか, 段を選べないので読まなかった理由
         (無ければ None)
     """
-    # 段に分けた問題は, リクエストで選んだ段の記録
+    # 段に分けた問題はリクエストで選んだ段の記録
     problem, skipped = load_problem(path)
     if problem is None:
         return None, skipped
@@ -571,7 +571,7 @@ def training_of(path: Path) -> ProblemTraining:
     name = problem.get("name") if isinstance(problem, dict) else None
     title = name if isinstance(name, str) and name else path.parent.name
     try:
-        # 段に分けた問題は, リクエストで選んだ段だけを持つ問題の設定に
+        # 段に分けた問題はリクエストで選んだ段だけを持つ問題の設定に
         problem = scoped(problem, CURRENT_PART.get())
         stages = ml_quest.handoff(problem)
     except Exception as error:
@@ -593,7 +593,7 @@ def training_of(path: Path) -> ProblemTraining:
         recorded, str
     ) else None
 
-    # 値が None なのは, 学習しない問題の設定 (異常の検知の距離に基づく異常
+    # 値が None なのは学習しない問題の設定 (異常の検知の距離に基づく異常
     # スコア), 学習のコードを自分で用意する問題の設定 (合うテンプレートが無い),
     # 監視
     # する指標を書き出した学習のコードが決める問題の設定 (書いた式から組み立
@@ -611,7 +611,7 @@ def training_of(path: Path) -> ProblemTraining:
             "コードで決めます。" if own else
             "学習しない (距離に基づく異常スコア) 問題なので、"
             "監視する指標がありません。" if kind == "anomaly" else
-            "監視する指標は、書き出した学習のコードが決めます。指標の欄は、空の"
+            "監視する指標は書き出した学習のコードが決めます。指標の欄は空の"
             "ままで学習できます。"
         )
         training = ProblemTraining(

@@ -168,7 +168,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     assert lines[0] == (
         "テスト用の 548 日のうち、「1」が正解なのは 134 日。"
         "そのうち 88 日は傘を持っていく。残りの 46 日は見逃す。"
-        "傘を持っていく 90 日の内訳は、当たりが 88 日、空振りが 2 日。"
+        "傘を持っていく 90 日の内訳は当たりが 88 日、空振りが 2 日。"
     )
     assert "「傘を持っていかない」と答えた数" in lines[1]
     assert lines[2] == (
@@ -176,7 +176,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
         "「傘を持っていく」と答えたとして数えた。"
     )
     assert lines[3] == (
-        "見逃しと空振りの損は、問題で決めた損の重さで数えると合わせて 232。"
+        "見逃しと空振りの損は問題で決めた損の重さで数えると合わせて 232。"
         "同じ数え方で、いつも傘を持っていく場合は 414、"
         "いつも傘を持っていかない場合は 670。"
     )
@@ -226,7 +226,7 @@ def test_classification_brief(client: TestClient, project_dir: Path) -> None:
     assert lines[0] == (
         "検証用の 100 日のうち、「1」が正解なのは 25 日。"
         "そのうち 20 日は傘を持っていく。残りの 5 日は見逃す。"
-        "傘を持っていく 23 日の内訳は、当たりが 20 日、空振りが 3 日。"
+        "傘を持っていく 23 日の内訳は当たりが 20 日、空振りが 3 日。"
     )
 
 
@@ -299,10 +299,10 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
     lines = client.get(url).json()["brief"]["lines"]
     assert lines == [
         "テスト用の 12 件のうち、「yes」が正解なのは 3 件。3 件とも選ぶ。"
-        "選ぶ 12 件の内訳は、当たりが 3 件、空振りが 9 件。",
+        "選ぶ 12 件の内訳は当たりが 3 件、空振りが 9 件。",
         "陽性クラス「yes」の確率が 13.9% より大きい件を、"
         "「選ぶ」と答えたとして数えた。",
-        "この数は、上限の 20 件を考えずに数えた。推論では、"
+        "この数は上限の 20 件を考えずに数えた。推論では、"
         "渡した行から確率の高い順に 20 件まで選ぶので、"
         "選ぶ件が変わることがある。",
     ]
@@ -316,9 +316,9 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
         lines = client.get(url).json()["brief"]["lines"]
         assert lines[0] == (
             "テスト用の 12 件のうち、「yes」が正解なのは 3 件。3 件とも選ぶ。"
-            "選ぶ 12 件の内訳は、当たりが 3 件、空振りが 9 件。"
+            "選ぶ 12 件の内訳は当たりが 3 件、空振りが 9 件。"
         )
-        assert lines[-1].startswith("この数は、上限の 20 件を考えずに")
+        assert lines[-1].startswith("この数は上限の 20 件を考えずに")
 
     # 両方あれば問題の言葉で書く
     problem = churn_problem()
@@ -327,10 +327,10 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
     lines = client.get(url).json()["brief"]["lines"]
     assert lines[0] == (
         "テスト用の 12 人のうち、「yes」が正解なのは 3 人。3 人とも連絡する。"
-        "連絡する 12 人の内訳は、当たりが 3 人、空振りが 9 人。"
+        "連絡する 12 人の内訳は当たりが 3 人、空振りが 9 人。"
     )
     assert lines[-1] == (
-        "この数は、上限の 20 人を考えずに数えた。推論では、"
+        "この数は上限の 20 人を考えずに数えた。推論では、"
         "渡した行から確率の高い順に 20 人まで連絡するので、"
         "連絡する人が変わることがある。"
     )
@@ -341,10 +341,10 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
     write_problem(run_dir, problem)
     lines = client.get(url).json()["brief"]["lines"]
     assert lines[0].endswith(
-        "回す 12 件の内訳は、当たりが 3 件、空振りが 9 件。"
+        "回す 12 件の内訳は当たりが 3 件、空振りが 9 件。"
     )
     assert lines[-1] == (
-        "この数は、上限の 20 件を考えずに数えた。推論では、"
+        "この数は上限の 20 件を考えずに数えた。推論では、"
         "渡した行から確率の高い順に 20 件まで回すので、"
         "回す件が変わることがある。"
     )
@@ -359,7 +359,7 @@ def test_select_brief(client: TestClient, project_dir: Path) -> None:
          "その 1 件は見逃す。"),
         ({"rows": 12, "hit": 0, "miss": 0, "false_alarm": 2, "pass": 10},
          "テスト用の 12 件のうち、「yes」が正解の行は無い。"
-         "選ぶ 2 件の内訳は、当たりが 0 件、空振りが 2 件。"),
+         "選ぶ 2 件の内訳は当たりが 0 件、空振りが 2 件。"),
     ):
         write_evaluation(
             run_dir, "outcomes_test",
@@ -405,7 +405,7 @@ def test_no_decision_brief(client: TestClient, project_dir: Path) -> None:
     cases = (
         ({"hit": 88, "miss": 46, "false_alarm": 2, "pass": 364},
          "「yes」が正解なのは 134 件。そのうち 88 件は「yes」と予測した。"
-         "残りの 46 件は見逃した。「yes」と予測した 90 件の内訳は、"
+         "残りの 46 件は見逃した。「yes」と予測した 90 件の内訳は"
          "当たりが 88 件、空振りが 2 件。"),
         ({"hit": 134, "miss": 0, "false_alarm": 0, "pass": 366},
          "「yes」が正解なのは 134 件。134 件とも「yes」と予測した。"
@@ -450,7 +450,7 @@ def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
     brief = client.get(url).json()["brief"]
     assert brief["title"] == "3 日後の気温、湿度、気圧を予測する"
     assert brief["lines"] == [
-        "この実験は、予測する列ごとのずれを記録しない学習のスクリプトで"
+        "この実験は予測する列ごとのずれを記録しない学習のスクリプトで"
         "学習したので、列ごとのずれを出せません。"
     ]
 
@@ -466,12 +466,12 @@ def test_forecast_brief(client: TestClient, project_dir: Path) -> None:
     )
     lines = client.get(url).json()["brief"]["lines"]
     assert lines == [
-        "3 日後の temp_mean の予測は、平均 1.4 ずれる "
+        "3 日後の temp_mean の予測は平均 1.4 ずれる "
         "(学習用の行の平均をいつも答えると 7.81 ずれる)。",
-        "3 日後の humidity の予測は、平均 4.000e-4 ずれる。",
+        "3 日後の humidity の予測は平均 4.000e-4 ずれる。",
         "ずれはテスト用の行で数えた平均で、データセットを書き出したときの"
         "単位です。",
-        "学習曲線の MAE は、これらの列のずれを 1 つに平均した値です。"
+        "学習曲線の MAE はこれらの列のずれを 1 つに平均した値です。"
         "学習用と検証用の行で数えるので、上の数とは違います。",
     ]
 

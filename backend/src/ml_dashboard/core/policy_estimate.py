@@ -221,7 +221,7 @@ def estimate_trajectory(
     n = int(info.action_space["n"])
     start = int(info.action_space["start"])
 
-    # 最も多い行動は, 同じ読み方にするため ML-Found に数える関数を渡して
+    # 最も多い行動は同じ読み方にするため ML-Found に数える関数を渡して
     # 数える (重みは使わない)
     best = None
     if policy == "uniform":
