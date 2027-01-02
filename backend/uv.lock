@@ -1007,7 +1007,7 @@ dev = [
 [[package]]
 name = "ml-eda"
 version = "0.1.4"
-source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#b177a5391ac47385125d2b316b85e2b34d43abdc" }
+source = { git = "https://github.com/victor-von-pooh/ML-EDA.git#93d3a769e9f004e2934308290de3f850421a9096" }
 dependencies = [
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "numpy", version = "2.5.4", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
@@ -1059,7 +1059,7 @@ provides-extras = ["dev", "examples", "rl", "mujoco", "fid", "huggingface", "pef
 [[package]]
 name = "ml-inference"
 version = "0.1.2"
-source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#2b0bd87b63268569d6ce3a37ed2ca5ab38347dc0" }
+source = { git = "https://github.com/victor-von-pooh/ML-Inference.git#3f1f9992a71b196043fe8f31ba8a183233d4f322" }
 dependencies = [
     { name = "ml-eda", extra = ["parquet"] },
     { name = "ml-modelcontrol" },
