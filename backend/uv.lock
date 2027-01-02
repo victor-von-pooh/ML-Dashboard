@@ -1074,7 +1074,7 @@ dependencies = [
 [[package]]
 name = "ml-modelcontrol"
 version = "0.1.0"
-source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#9165d33994832b3860157e98434eb570afa6caef" }
+source = { git = "https://github.com/victor-von-pooh/ML-ModelControl.git#d013b81ab2ef9e007e51a4f8522761aa889a6f2f" }
 dependencies = [
     { name = "contourpy", version = "1.3.3", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
     { name = "contourpy", version = "1.4.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
